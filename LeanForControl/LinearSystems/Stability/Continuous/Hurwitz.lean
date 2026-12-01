@@ -37,6 +37,49 @@ open scoped Matrix.Norms.Operator ComplexOrder
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
+/-! ## Two-dimensional criterion -/
+
+/-- A real two-by-two matrix with negative trace and positive determinant is Hurwitz.
+
+Reference: Steven H. Strogatz, *Nonlinear Dynamics and Chaos* (2nd ed.), classification of
+two-dimensional linear systems. -/
+@[blueprint "lem:isHurwitz-of-trace-neg-of-det-pos"
+  (title := "Trace and determinant criterion in dimension two")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A$ be a real $2 \times 2$ matrix. If $\operatorname{tr} A < 0$ and
+    $\det A > 0$, then $A$ is Hurwitz (\cref{def:stability-isHurwitz}). -/)
+  (proof := /-- Each eigenvalue satisfies the characteristic quadratic. For a nonreal root,
+    its imaginary part gives $2 \operatorname{Re}\mu = \operatorname{tr} A$. For a real root,
+    the quadratic is strictly positive on the nonnegative real axis. -/)]
+theorem isHurwitz_of_trace_neg_of_det_pos {A : Matrix (Fin 2) (Fin 2) ℝ}
+    (htrace : A.trace < 0) (hdet : 0 < A.det) : IsHurwitz A := by
+  intro μ v hv heig
+  have hroot : A.complexify.charpoly.IsRoot μ := by
+    rw [← Matrix.charpoly_toLin', ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
+    refine Module.End.hasEigenvalue_of_hasEigenvector ⟨?_, hv⟩
+    rw [Module.End.mem_eigenspace_iff]
+    simpa [Matrix.toLin'_apply'] using heig
+  have htraceC : A.complexify.trace = (A.trace : ℂ) := by
+    rw [Matrix.complexify_eq_map]
+    exact (AddMonoidHom.map_trace (algebraMap ℝ ℂ) A).symm
+  have hdetC : A.complexify.det = (A.det : ℂ) := by
+    rw [Matrix.complexify_eq_map]
+    exact ((algebraMap ℝ ℂ).map_det A).symm
+  have heq : μ ^ 2 - (A.trace : ℂ) * μ + (A.det : ℂ) = 0 := by
+    simpa [Polynomial.IsRoot, Matrix.charpoly_fin_two, htraceC, hdetC] using hroot
+  have him := congrArg Complex.im heq
+  simp only [pow_two, Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.zero_im, zero_mul, add_zero] at him
+  have hfactor : (2 * μ.re - A.trace) * μ.im = 0 := by linear_combination him
+  rcases mul_eq_zero.mp hfactor with hreal | him_zero
+  · linarith
+  · have hre := congrArg Complex.re heq
+    simp only [pow_two, Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.zero_re, him_zero, mul_zero, sub_zero] at hre
+    by_contra! hμ
+    have hmul := mul_nonpos_of_nonpos_of_nonneg htrace.le hμ
+    nlinarith [mul_self_nonneg μ.re]
+
 /-! ## The rate-indexed predicate -/
 
 omit [DecidableEq X] in
