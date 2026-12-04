@@ -5,20 +5,19 @@ import Architect
 /-!
 # The contraction bound for one-sided Lipschitz systems
 
-A system whose vector field is one-sided Lipschitz with `-c` on a set `C`, in any norm, is
-infinitesimally contracting with rate `c` on `C`:
+A system infinitesimally contracting with rate `c` on a set `C`, i.e. whose vector field is
+one-sided Lipschitz with `-c` on `C` in some norm, is contracting with rate `c` on `C` in that norm:
 
-* `ContinuousSystem.IsContractingOn.of_oneSidedLipschitz_conj` — the same in coordinates
-  `z = e x`: `osL ≤ -c` for the field in those coordinates gives contraction in `‖e (x - y)‖`;
-* `ContinuousSystem.IsInfinitesimallyContractingOn.of_oneSidedLipschitz` —
-  `osL(F(t, ·, u(t))) ≤ -c` on `C` for almost every `t` gives
-  `IsInfinitesimallyContractingOn s u C c`;
+* `ContinuousSystem.IsContractingOn.of_oneSidedLipschitz_conj` — in coordinates `z = e x`:
+  `osL ≤ -c` for the field in those coordinates gives contraction in `‖e (x - y)‖`;
+* `ContinuousSystem.IsInfinitesimallyContractingOn.isContractingOn` — the contraction bound:
+  `IsInfinitesimallyContractingOn s u C c` gives `IsContractingOn s u C (fun x y => ‖x - y‖) c`;
 * `ContinuousSystem.IsInfinitesimallyContractingOn.of_logNorm` — the Jacobian form:
   `μ(DF(t, x)) ≤ -c` on an open convex `C`, for almost every `t`;
 * `ContinuousSystem.IsInfinitesimallyContractingOn.of_affine` — `F(t, x, u(t)) = A x + b(t)` with
   `μ(A) ≤ -c`;
-* `ContinuousSystem.IsInfinitesimallyContractingOn.eqOn` — forward uniqueness: in a contracting
-  system, trajectories in `C` from the same point agree;
+* `ContinuousSystem.IsInfinitesimallyContractingOn.eqOn` — forward uniqueness: in an
+  infinitesimally contracting system, trajectories in `C` from the same point agree;
   `ContinuousSystem.IsInfinitesimallyContractingOn.hasUniqueSolutions` — on the whole space, the
   system has unique solutions.
 
@@ -78,28 +77,29 @@ theorem IsContractingOn.of_oneSidedLipschitz_conj {F : Type*} [NormedAddCommGrou
   rw [mul_comm (t - t₀)] at hb
   exact hb
 
-/-- **The contraction bound**: if `osL(F(t, ·, u(t))) ≤ -c` on `C` for almost every `t`, the system
-is infinitesimally contracting with rate `c` on `C`. -/
-@[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-of-oneSidedLipschitz"
+/-- **The contraction bound**: a system infinitesimally contracting with rate `c` on `C` is
+contracting with rate `c` on `C` in the norm, `‖x(t) - y(t)‖ ≤ e^{-c(t - t₀)} ‖x(t₀) - y(t₀)‖`. -/
+@[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-isContractingOn"
   (title := "Contraction bound")
-  (statement := /-- If the vector field (\cref{def:continuousSystem-vectorField}) satisfies
-    $\operatorname{osL}(F(t, \cdot, u(t))) \le -c$ on $C$ (\cref{def:oneSidedLipschitz}) for
-    almost every $t$, the system is infinitesimally contracting with rate $c$ on $C$
-    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
+  (statement := /-- If the system is infinitesimally contracting with rate $c$ on $C$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), it is contracting with rate $c$
+    on $C$ (\cref{def:continuousSystem-isContractingOn}) in the distance $d(x, y) = \|x - y\|$
+    of the norm of the state space.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
     Chapter 3. -/)
   (proof := /-- \cref{thm:continuousSystem-isContractingOn-of-oneSidedLipschitz-conj} with $e$ the
     identity. -/)]
-theorem IsInfinitesimallyContractingOn.of_oneSidedLipschitz
-    (hF : ∀ᵐ t, osL (s.vectorField u t) on C ≤ ((-c : ℝ) : EReal)) :
-    s.IsInfinitesimallyContractingOn u C c := by
+theorem IsInfinitesimallyContractingOn.isContractingOn
+    (h : s.IsInfinitesimallyContractingOn u C c) :
+    s.IsContractingOn u C (fun x y => ‖x - y‖) c := by
   simpa using IsContractingOn.of_oneSidedLipschitz_conj (ContinuousLinearEquiv.refl ℝ E)
     (by
       simp only [ContinuousLinearEquiv.refl_apply, ContinuousLinearEquiv.coe_refl', image_id_eq,
-        id_eq, ContinuousLinearEquiv.refl_symm, vectorField_apply, EReal.coe_neg]
-      exact hF)
+        id_eq, ContinuousLinearEquiv.refl_symm]
+      exact h)
 
+omit [CompleteSpace E] in
 /-- **The Jacobian form of the contraction bound**: on an open convex `C`, if for almost every `t`
 the vector field has derivative `DF t x` with `μ(DF t x) ≤ -c` at every `x ∈ C`, the system is
 infinitesimally contracting with rate `c` on `C`. -/
@@ -113,18 +113,18 @@ infinitesimally contracting with rate `c` on `C`. -/
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
     Chapter 3. -/)
   (proof := /-- The Jacobian test (\cref{thm:oneSidedLipschitz-eq-iSup-logNorm}) gives
-    $\operatorname{osL}(F(t, \cdot, u(t))) \le -c$ on $C$ for almost every $t$;
-    apply \cref{thm:continuousSystem-isInfinitesimallyContractingOn-of-oneSidedLipschitz}. -/)]
+    $\operatorname{osL}(F(t, \cdot, u(t))) \le -c$ on $C$ for almost every $t$. -/)]
 theorem IsInfinitesimallyContractingOn.of_logNorm [Nontrivial E] {DF : ℝ → E → E →L[ℝ] E}
     (hCo : IsOpen C) (hCc : Convex ℝ C)
     (hF : ∀ᵐ t, ∀ x ∈ C, HasFDerivAt (s.vectorField u t) (DF t x) x)
     (hμ : ∀ᵐ t, ∀ x ∈ C, μ (DF t x) ≤ -c) :
     s.IsInfinitesimallyContractingOn u C c := by
   -- the Jacobian test turns the log-norm bound into the one-sided Lipschitz bound
-  refine .of_oneSidedLipschitz ?_
+  unfold IsInfinitesimallyContractingOn
   filter_upwards [hF, hμ] with t hFt hμt
   exact (oneSidedLipschitz_le_iff_logNorm_le hCo hCc hFt _).2 hμt
 
+omit [CompleteSpace E] in
 /-- **Affine systems**: if `F(t, x, u(t)) = A x + b(t)` with `μ(A) ≤ -c`, the system is
 infinitesimally contracting with rate `c` on the whole space. -/
 @[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-of-affine"
@@ -137,13 +137,12 @@ infinitesimally contracting with rate `c` on the whole space. -/
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
     Chapter 3. -/)
   (proof := /-- $\operatorname{osL}(x \mapsto A x + b(t)) = \mu(A)$
-    (\cref{thm:oneSidedLipschitz-affine}); apply
-    \cref{thm:continuousSystem-isInfinitesimallyContractingOn-of-oneSidedLipschitz}. -/)]
+    (\cref{thm:oneSidedLipschitz-affine}). -/)]
 theorem IsInfinitesimallyContractingOn.of_affine [Nontrivial E] (A : E →L[ℝ] E) (b : ℝ → E)
     (hF : ∀ t x, s.vectorField u t x = A x + b t) (hA : μ A ≤ -c) :
     s.IsInfinitesimallyContractingOn u univ c :=
   -- `osL(x ↦ A x + b(t)) = μ(A)`
-  .of_oneSidedLipschitz <| .of_forall fun t => by
+  Filter.Eventually.of_forall fun t => by
     rw [show s.vectorField u t = fun x => A x + b t from funext (hF t), oneSidedLipschitz_affine]
     exact EReal.coe_le_coe_iff.2 hA
 
@@ -155,8 +154,9 @@ in `C` that start at the same point agree. -/
     (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), with any rate, and $x, y$ are
     trajectories (\cref{def:continuousSystem-isTrajectoryOn}) on $[t_0, t_1]$ with values in $C$
     and $x(t_0) = y(t_0)$, then $x = y$ on $[t_0, t_1]$. -/)
-  (proof := /-- The contraction estimate bounds $\|x(t) - y(t)\|$ by a multiple of
-    $\|x(t_0) - y(t_0)\| = 0$. -/)]
+  (proof := /-- The contraction bound
+    (\cref{thm:continuousSystem-isInfinitesimallyContractingOn-isContractingOn}) bounds
+    $\|x(t) - y(t)\|$ by a multiple of $\|x(t_0) - y(t_0)\| = 0$. -/)]
 theorem IsInfinitesimallyContractingOn.eqOn (h : s.IsInfinitesimallyContractingOn u C c)
     {x y : ℝ → E} {t₀ t₁ : ℝ}
     (hx : s.IsTrajectoryOn u x (Icc t₀ t₁)) (hy : s.IsTrajectoryOn u y (Icc t₀ t₁))
@@ -164,8 +164,8 @@ theorem IsInfinitesimallyContractingOn.eqOn (h : s.IsInfinitesimallyContractingO
     EqOn x y (Icc t₀ t₁) := by
   intro t ht
   rcases lt_or_ge t₀ t₁ with h01 | h10
-  · -- the contraction estimate, from `‖x t₀ - y t₀‖ = 0`
-    have hb := h t₀ t₁ h01 x y hx hy hxC hyC t ht
+  · -- the contraction bound, from `‖x t₀ - y t₀‖ = 0`
+    have hb := h.isContractingOn t₀ t₁ h01 x y hx hy hxC hyC t ht
     beta_reduce at hb
     rw [h₀, sub_self, norm_zero, mul_zero] at hb
     exact sub_eq_zero.1 (norm_le_zero_iff.1 hb)

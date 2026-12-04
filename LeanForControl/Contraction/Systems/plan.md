@@ -25,7 +25,7 @@ Remaining work only; done results are removed. Status: ◐ partial or stated wit
 
 | Result | Status | Where / what is needed |
 |---|---|---|
-| Converse of the contraction bound: `IsInfinitesimallyContractingOn s u C c` ⇒ `osL(F(t, ·, u(t))) ≤ -c` on open `C` | ✗ med | difference quotients of pairs of trajectories through every point of `C` (an existence assumption) |
+| Converse of the contraction bound: `IsContractingOn s u C (fun x y => ‖x - y‖) c` ⇒ `IsInfinitesimallyContractingOn s u C c` on open `C` | ✗ med | difference quotients of pairs of trajectories through every point of `C` (an existence assumption) |
 | Discrete twin: Lipschitz with `b` ⟺ `‖x(k+1) - y(k+1)‖ ≤ b ‖x(k) - y(k)‖` | ✗ easy | |
 | Speed bound `‖F(x(t))‖ ≤ e^{-c(t-s)} ‖F(x(s))‖`, any norm | ✗ med | contraction bound applied to `x` and its time shift |
 | Averaged estimate: `D⁺‖x - y‖ ≤ (∫₀¹ μ(DF(t, y + α(x - y))) dα) ‖x - y‖` | ✗ med | optional; integral form of the mean value theorem |
@@ -34,7 +34,7 @@ Remaining work only; done results are removed. Status: ◐ partial or stated wit
 
 | Result | Status | Where / what is needed |
 |---|---|---|
-| Continuous time: strictly contracting (`‖x(t) - y(t)‖` decreasing, no rate) | ✗ easy | `IsContractingOn` covers rate `c` (strong for `c > 0`, nonexpansive for `c = 0`) |
+| Continuous time: strictly contracting (`‖x(t) - y(t)‖` decreasing, no rate) | ✗ easy | `IsInfinitesimallyContractingOn` (vector field) and `IsContractingOn` (trajectories) cover rate `c` (strong for `c > 0`, nonexpansive for `c = 0`) |
 | Discrete time: nonexpansive, strictly contracting, strongly contracting (factor `ρ`) | ✗ easy | |
 | Strong ⇒ strict ⇒ nonexpansive | ✗ easy | |
 | Discrete Jacobian form `‖DF‖ ≤ ρ` | ✗ easy | discrete-time definitions (above) |
