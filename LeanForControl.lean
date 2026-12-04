@@ -69,6 +69,7 @@ import LeanForControl.MatrixAlgebra.CayleyHamilton
 import LeanForControl.MatrixAlgebra.Complexify
 import LeanForControl.MatrixAlgebra.EuclideanCLM
 import LeanForControl.MatrixAlgebra.Exponential
+import LeanForControl.MatrixAlgebra.Metzler
 import LeanForControl.MatrixAlgebra.PosDef
 import LeanForControl.MatrixAlgebra.QuadraticForm
 import LeanForControl.MatrixAlgebra.Rank
