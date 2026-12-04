@@ -14,11 +14,11 @@ same statement rearranged.  All of it holds over an arbitrary commutative ring, 
 `mem_spectrum_iff_exists_eigenpair`, which identifies the spectrum of a matrix over a field with
 its eigenvalues.
 
-The second part is about real spectra.  A real matrix `S` is *symmetrizable* when `S P` is
-symmetric for some `P ≻ 0`.  Such an `S` is similar to the symmetric matrix `P^{-½} (S P) P^{-½}`,
-so its spectrum is real; symmetric matrices are the case `P = I`.  `Matrix.lambdaMax` is defined for
-every real matrix as its largest real eigenvalue; on symmetrizable matrices it is the largest
-eigenvalue.
+The second part is about real spectra.  A real matrix `S` is *symmetrizable*
+(`Matrix.IsPosDefSymmetrizable`) when `S P` is symmetric for some `P ≻ 0`.  Such an `S` is similar
+to the symmetric matrix `P^{-½} (S P) P^{-½}`, so its spectrum is real; symmetric matrices are the
+case `P = I`.  `Matrix.lambdaMax` is defined for every real matrix as its largest real eigenvalue;
+on symmetrizable matrices it is the largest eigenvalue.
 
 Reference: standard linear algebra.
 -/
@@ -101,20 +101,23 @@ section RealSpectrum
 
 variable {n : Type*} [Fintype n]
 
-/-- `S` is *symmetrizable*: `S P` is symmetric for some `P ≻ 0`.  Then `S` is similar to a symmetric
-matrix, so its spectrum is real. -/
-@[blueprint "def:isSymmetrizable"
+/-- `S` is *symmetrizable* by a positive definite matrix: `S P` is symmetric for some `P ≻ 0`.  Then
+`S` is similar to a symmetric matrix, so its spectrum is real.
+
+This is not Mathlib's `Matrix.IsSymmetrizable`, which asks for a diagonal symmetrizer: `D S`
+symmetric for a diagonal `D` whose entries are not zero divisors. -/
+@[blueprint "def:isPosDefSymmetrizable"
   (title := "Symmetrizable matrix")
   (statement := /-- A matrix $S \in \mathbb{R}^{n \times n}$ is \emph{symmetrizable} if $S P$ is
     symmetric for some $P \succ 0$.  Then $S$ is similar to the symmetric matrix
     $P^{-1/2} (S P) P^{-1/2}$, so its eigenvalues are real.  Symmetric matrices are the case
-    $P = I$. -/)]
-def IsSymmetrizable (S : Matrix n n ℝ) : Prop :=
+    $P = I$.  (This is not the diagonal notion of symmetrizability in Mathlib.) -/)]
+def IsPosDefSymmetrizable (S : Matrix n n ℝ) : Prop :=
   ∃ P : Matrix n n ℝ, P.PosDef ∧ (S * P).IsHermitian
 
 /-- A symmetric matrix is symmetrizable, with `P = I`. -/
-theorem IsHermitian.isSymmetrizable {S : Matrix n n ℝ} (hS : S.IsHermitian) :
-    S.IsSymmetrizable := by
+theorem IsHermitian.isPosDefSymmetrizable {S : Matrix n n ℝ} (hS : S.IsHermitian) :
+    S.IsPosDefSymmetrizable := by
   classical
   exact ⟨1, PosDef.one, by rwa [Matrix.mul_one]⟩
 
@@ -125,8 +128,8 @@ has none).  For a symmetrizable `S` the spectrum is real, and this is its larges
 @[blueprint "def:lambdaMax"
   (title := "Largest eigenvalue")
   (statement := /-- For $S \in \mathbb{R}^{n \times n}$, $\lambda_{\max}(S)$ is the largest real
-    eigenvalue of $S$.  For a symmetrizable $S$ (\cref{def:isSymmetrizable}) every eigenvalue is
-    real, and $\lambda_{\max}(S)$ is its largest eigenvalue. -/)]
+    eigenvalue of $S$.  For a symmetrizable $S$ (\cref{def:isPosDefSymmetrizable}) every
+    eigenvalue is real, and $\lambda_{\max}(S)$ is its largest eigenvalue. -/)]
 noncomputable def lambdaMax (S : Matrix n n ℝ) : ℝ :=
   sSup (spectrum ℝ S)
 
