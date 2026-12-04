@@ -102,16 +102,13 @@ section RealSpectrum
 variable {n : Type*} [Fintype n]
 
 /-- `S` is *symmetrizable* by a positive definite matrix: `S P` is symmetric for some `P ≻ 0`.  Then
-`S` is similar to a symmetric matrix, so its spectrum is real.
-
-This is not Mathlib's `Matrix.IsSymmetrizable`, which asks for a diagonal symmetrizer: `D S`
-symmetric for a diagonal `D` whose entries are not zero divisors. -/
+`S` is similar to a symmetric matrix, so its spectrum is real. -/
 @[blueprint "def:isPosDefSymmetrizable"
   (title := "Symmetrizable matrix")
   (statement := /-- A matrix $S \in \mathbb{R}^{n \times n}$ is \emph{symmetrizable} if $S P$ is
     symmetric for some $P \succ 0$.  Then $S$ is similar to the symmetric matrix
     $P^{-1/2} (S P) P^{-1/2}$, so its eigenvalues are real.  Symmetric matrices are the case
-    $P = I$.  (This is not the diagonal notion of symmetrizability in Mathlib.) -/)]
+    $P = I$. -/)]
 def IsPosDefSymmetrizable (S : Matrix n n ℝ) : Prop :=
   ∃ P : Matrix n n ℝ, P.PosDef ∧ (S * P).IsHermitian
 
