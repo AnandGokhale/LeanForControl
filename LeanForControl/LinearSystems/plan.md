@@ -200,7 +200,7 @@ visible gap rather than an unstated assumption that this library is continuous-t
 | Result | Lean name | File | Status |
 |---|---|---|---|
 | Hurwitz predicates | `IsHurwitz`, `IsHurwitzWithRate` | `Continuous/DefsHurwitz.lean` | ✅ done |
-| Negative trace and positive determinant imply Hurwitz stability in dimension two | `isHurwitz_of_trace_neg_of_det_pos` | `Continuous/Hurwitz.lean` | ✅ done |
+| Negative trace and positive determinant imply Hurwitz stability in dimension two | `isHurwitz_fin_two_of_trace_neg_of_det_pos` | `Continuous/Hurwitz.lean` | ✅ done |
 | Rate monotonicity, spectral shift | `IsHurwitzWithRate.mono`, `isHurwitzWithRate_iff_add_smul_one` | `Continuous/Hurwitz.lean` | ✅ done |
 | Hurwitz ⟹ `‖exp(kA)‖ < 1` for some `k` | `IsHurwitz.exists_norm_exp_nat_smul_lt_one` | `Continuous/ExponentialStability.lean` | ✅ done |
 | Lyapunov equation solvable with `P` positive definite | `IsHurwitz.exists_posDef_unique_solution_continuous_lyapunov` | `Continuous/LyapunovEquation.lean` | ✅ done |
