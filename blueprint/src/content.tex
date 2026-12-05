@@ -9,12 +9,15 @@
   \input{../../.lake/build/blueprint/library/LeanForControl}%
 }{}
 
-\chapter{Analysis toolbox}
+\chapter{Mathematical foundations}
 
-Facts about real functions, limits and integrals with no differential-equation content of their
-own.  Each section says which later results consume it.
+Real analysis and matrix algebra with no control content of their own, one section per
+folder (\texttt{Analysis/}, \texttt{MatrixAlgebra/}) and one subsection per file.  Each
+subsection says which later results consume it.
 
-\section{Continuity toolbox}
+\section{Analysis}
+
+\subsection{Continuity}
 
 Continuity gives the last root before a sign change and the first exit of a curve from an
 open region. First sphere crossing is the open-ball specialization of the general exit lemma.
@@ -30,7 +33,7 @@ A field cut off outside a set stays Lipschitz.
 
 \inputleannode{lem:lipschitzWith-smul-of-lipschitzOnWith}
 
-\section{Dini derivatives}
+\subsection{Dini derivatives}
 
 The upper right Dini derivative replaces the ordinary derivative where a function is only known
 to be continuous, which is the situation of the comparison lemma. As in the literature it takes
@@ -40,7 +43,7 @@ real number are characterized by the difference quotients themselves.
 
 \inputleannode{def:diniDerivRight}
 
-\subsection{Relationship to the classical derivative}
+\subsubsection{Relationship to the classical derivative}
 
 \inputleannode{lem:hasDerivWithinAt-tendsto-slope-zero-right}
 
@@ -48,7 +51,7 @@ real number are characterized by the difference quotients themselves.
 
 \inputleannode{lem:diniDerivRight-of-hasDerivWithinAt}
 
-\subsection{Upper bounds}
+\subsubsection{Upper bounds}
 
 \inputleannode{lem:diniDerivRight-le-iff}
 
@@ -57,13 +60,13 @@ real number are characterized by the difference quotients themselves.
 \inputleannode{lem:diniDerivRight-mono}
 \inputleannode{lem:hasDerivWithinAt-le-of-le-of-eq}
 
-\subsection{Gr\"onwall's inequality in Dini form}
+\subsubsection{Gr\"onwall's inequality in Dini form}
 
 \inputleannode{thm:le-mul-exp-of-diniDerivRight-le}
 
 \inputleannode{lem:diniDerivRight-le-of-add-integral-le}
 
-\section{Interval integrals}
+\subsection{Interval integrals}
 
 Estimates and integrability side conditions for the interval integral, used wherever a
 differential equation is handled in integral form. The last three concern an integral whose
@@ -99,7 +102,7 @@ class $\mathcal{KL}$ construction of the chapter on comparison functions.
 
 \inputleannode{lem:tendsto-integral-average-atTop-zero}
 
-\section{Absolutely continuous functions}
+\subsection{Absolutely continuous functions}
 
 A Carath\'eodory solution of $\dot x = g(t)$ is a curve $x$ with $x(t) - x(a) =
 \int_a^t g$ for an integrable $g$: it is absolutely continuous and has derivative $g(t)$ at
@@ -147,7 +150,7 @@ function of an absolutely continuous curve.
 
 \inputleannode{lem:absolutelyContinuousOnInterval-le-gronwallBound-of-deriv-le}
 
-\section{Norm inequalities}
+\subsection{Norm inequalities}
 
 \inputleannode{lem:abs-norm-sq-sub-norm-sq-le}
 
@@ -155,7 +158,7 @@ function of an absolutely continuous curve.
 \inputleannode{lem:hasDerivWithinAt-norm-add-smul}
 \inputleannode{lem:derivWithin-norm-add-smul-le}
 
-\section{Positive definite functions}
+\subsection{Positive definite functions}
 
 Positive definiteness in the sense of functions, not matrices: a function that vanishes at a
 point and is positive elsewhere.  It is the shape every Lyapunov function and every comparison
@@ -168,6 +171,237 @@ bound takes.
 \inputleannode{lem:isPositiveDefiniteOn-norm-sub}
 
 \inputleannode{lem:isPositiveDefiniteOn-mul-norm-sub-sq}
+
+\subsection{Monotone functions}
+
+A function $W$ that is continuous and strictly antitone on $(0,\infty)$, blows up at $0^+$ and
+vanishes at $+\infty$ surjects onto $(0,\infty)$, and its right inverse has the same shape.  This
+is the mechanism behind the class $\mathcal{KL}$ construction of the chapter on comparison
+functions: $W$ is a mean-value bound and its inverse supplies the decay rate.
+
+\inputleannode{lem:memImageIoiOfTendsto}
+
+\inputleannode{lem:applyInvFunOnEq}
+
+\inputleannode{lem:invFunOnPos}
+
+\inputleannode{lem:strictAntiOnInvFunOn}
+
+\inputleannode{lem:invFunOnTendstoZero}
+
+\inputleannode{lem:invFunOnContinuousOn}
+
+\inputleannode{lem:invFunOnTendstoAtTop}
+
+A monotone bound is replaced by a continuous strictly increasing one, which is how a
+positive definite function gets class $\mathcal{K}$ bounds
+(\cref{thm:lyapunov-class-K-bounds}).
+
+\inputleannode{lem:exists-strictMono-lower-bound}
+
+\inputleannode{lem:exists-strictMono-upper-bound-global}
+
+\inputleannode{lem:exists-strictMono-upper-bound}
+
+A function monotone in one variable and antitone in the other is jointly continuous once
+it is continuous in each: the continuity criterion of the class $\mathcal{KL}$ smoothing
+(\cref{lem:exists-classKL-upper-bound}).
+
+\inputleannode{lem:continuous-uncurry-of-monotone-antitone}
+
+\inputleannode{lem:monotoneOn-weak-triangle}
+
+\inputleannode{lem:antitoneOn-exists-tendsto-atTop}
+
+\subsection{Order topology}
+
+\inputleannode{lem:exists-Icc-mem-nhdsWithin}
+
+\subsection{Integral solutions}
+
+\inputleannode{def:isIntegralSolution}
+
+\inputleannode{lem:isIntegralSolution-reanchor}
+
+\inputleannode{lem:isIntegralSolution-reflect}
+
+\inputleannode{lem:isIntegralSolution-continuousOn}
+
+\inputleannode{lem:isIntegralSolution-const}
+
+\subsubsection{The integral and differential formulations}
+
+An ODE can be written as a differential equation, $\dot x = F(t,x)$, or as an integral equation.
+The integral form presupposes no differentiability and carries its initial condition; it is the
+form of the trajectories of the Systems chapter, which are integral solutions on every segment,
+so the continuous-dependence and Gr\"onwall arguments of the ODE chapter apply to them directly.
+When the field is continuous along the solution the two forms are equivalent; the results below
+are the two directions of the fundamental theorem of calculus relating them.
+
+\inputleannode{lem:isIntegralCurveOn-isIntegralSolution}
+
+\inputleannode{lem:isIntegralSolution-isIntegralCurveOn}
+
+\inputleannode{lem:isIntegralSolution-iff-isIntegralCurveOn}
+
+\inputleannode{lem:isIntegralSolution-iff-isIntegralCurveOn-Icc}
+
+\inputleannode{lem:isIntegralCurveOn-const}
+
+\subsection{Lie derivatives}
+
+The rate of change of a function $V(t, x)$ along the integral curves of a time-dependent vector
+field, with no differential-equation content beyond the chain rule: the quantity that every
+Lyapunov, Chetaev and invariance argument bounds.  Along a classical solution it is the derivative
+of $t \mapsto V(t, x(t))$ at every time.  Along a trajectory of a system, $t \mapsto V(t, x(t))$
+is only absolutely continuous, for $V$ locally Lipschitz: the Lie derivative is its derivative at
+almost every time, and the arguments integrate a bound on it.
+
+\inputleannode{def:lieDerivative}
+
+\inputleannode{lem:lieDerivative-const}
+
+\inputleannode{lem:lieDerivative-add-mul}
+
+\inputleannode{lem:isIntegralCurveOn-hasDerivWithinAt-lieDerivative}
+
+\inputleannode{lem:isIntegralCurveOn-lieDerivative-eq-of-hasDerivWithinAt}
+
+\inputleannode{lem:isIntegralCurveOn-lieDerivative-eq-of-eq-add-integral}
+
+\inputleannode{lem:lieDerivative-eq-add-fderiv-sub}
+
+\inputleannode{lem:isIntegralCurveOn-antitoneOn-of-lieDerivative-nonpos}
+
+\inputleannode{lem:continuous-lieDerivative}
+
+\subsection{\texorpdfstring{$\omega$}{omega}-limit sets}
+
+The points a curve or sequence returns arbitrarily close to, arbitrarily late: its cluster
+points at infinity, which is the $\omega$-limit of topological dynamics for a single orbit.
+These are the topological facts behind LaSalle's invariance principle, in continuous and in
+discrete time alike: a continuous function converging along the orbit is constant on its
+$\omega$-limit set, an orbit trapped in a closed set has its $\omega$-limit set there, and an orbit
+trapped in a compact set converges to its $\omega$-limit set.
+
+\inputleannode{def:omegaLimitSet}
+
+\inputleannode{lem:mem-omegaLimitSet-iff}
+
+\inputleannode{lem:omegaLimitSet-eq-omegaLimit}
+
+\inputleannode{lem:eq-of-tendsto-of-mem-omegaLimitSet}
+
+\inputleannode{lem:omegaLimitSet-subset-of-eventually-mem}
+
+\inputleannode{lem:tendsto-nhdsSet-of-omegaLimitSet-subset}
+
+\subsection{Sublevel sets}
+
+For a continuous radially unbounded function the sublevel sets are compact: the hypothesis of
+the global Lyapunov theorem.
+
+\inputleannode{lem:isCompact-sublevel-set}
+
+\subsection{Spectral radius}
+
+A Banach-algebra fact, stated with no matrices in it: an element of spectral radius below one
+has a contractive power.  The exponential decay estimates of Hurwitz matrices rest on it.
+
+\inputleannode{lem:exists-pow-norm-lt-one}
+
+\subsection{Fr\'echet derivatives}
+
+Bounds on the remainder of a first-order expansion: what absorbs the linearization error in
+Lyapunov's indirect method.
+
+\inputleannode{thm:contDiff-exists-uniform-linearization-error-bound}
+
+\inputleannode{thm:convex-norm-image-sub-sub-le-of-lipschitzOnWith}
+
+\inputleannode{lem:hasFDerivAt-apply-le-of-increment-le}
+
+\inputleannode{lem:norm-fderiv-inner-apply-self-le}
+
+\subsection{Jacobians}
+
+\inputleannode{def:hasJacobianAt}
+
+\section{Matrix algebra}
+
+\subsection{Spectrum}
+
+What the elementary operations on a matrix do to its eigenpairs.  Over a field the spectrum of a
+matrix is its set of eigenvalues, which is how a condition on eigenpairs meets the spectral
+radius.
+
+\inputleannode{lem:smul-mulVec-eigenpair}
+
+\inputleannode{lem:pow-mulVec-eigenpair}
+
+\inputleannode{lem:mulVec-add-smul-one}
+
+\inputleannode{lem:mulVec-sub-smul-one-eq-zero}
+
+\inputleannode{lem:mem-spectrum-iff-exists-eigenpair}
+
+A matrix symmetrizable by a positive definite matrix has real spectrum, and $\lambda_{\max}$
+is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
+
+\inputleannode{def:isPosDefSymmetrizable}
+
+\inputleannode{def:lambdaMax}
+
+\subsection{Complexification}
+
+Spectral arguments must happen over $\mathbb{C}$, because $\mathbb{R}$ is not algebraically
+closed, while the systems of interest have real coefficients. Entrywise complexification is the
+bridge, and these record what it commutes with. The one with content is the transfer of positive
+definiteness: a real positive-definite matrix remains positive definite against \emph{complex}
+vectors, which is what lets a Lyapunov certificate be evaluated against an eigenvector.
+
+\inputleannode{def:matrix-complexify}
+
+\subsection{Positive definite matrices}
+
+\inputleannode{lem:posSemidef-tsum}
+
+\inputleannode{lem:matrix-posDef-complexify}
+
+\subsection{The matrix exponential}
+
+These say nothing about trajectories, initial times or state transition matrices — they are
+facts about $\exp$ and $A$ alone, and are proved as such. The complexification bridge is what
+lets spectral arguments, which must happen over $\mathbb{C}$, yield bounds on a real
+exponential; P6.5 collapses the exponential series to a finite polynomial in $A$. The
+eigenpair lemma is the half of spectral mapping that is pure power-series algebra, and is what
+turns an eigenvalue condition on $A$ into a statement about the growth of $e^{At}$.
+
+\inputleannode{lem:complexification-exp}
+
+\inputleannode{lem:exp-mulVec-eigenpair}
+
+\inputleannode{thm:exp-const-add}
+
+\inputleannode{thm:exists-exp-eq-sum-smul-pow}
+
+\inputleannode{lem:spectralRadius-exp-complexify-lt-one}
+
+\subsection{Quadratic forms}
+
+\inputleannode{def:quadraticForm}
+
+\inputleannode{lem:exists-abs-fderiv-centeredQuadraticForm-remainder-le}
+
+\subsection{Euclidean operators}
+
+\inputleannode{lem:toEuclideanCLM-transpose}
+
+\subsection{Metzler matrices}
+
+\inputleannode{def:isMetzler}
+
+\inputleannode{def:metzlerMajorant}
 
 \chapter{Ordinary differential equations}
 
@@ -184,43 +418,11 @@ $C e^{\mu(t-a)}$ bound behind every continuous-dependence estimate.
 
 \inputleannode{lem:gronwall-const}
 
-\section{Existence, uniqueness and continuous dependence}
+\section{Existence and uniqueness}
 
-\inputleannode{def:isIntegralSolution}
-
-\inputleannode{lem:isIntegralSolution-reanchor}
-
-\inputleannode{lem:isIntegralSolution-reflect}
-
-\inputleannode{lem:isIntegralSolution-continuousOn}
-
-\inputleannode{lem:isIntegralSolution-const}
-
-\subsection{The integral and differential formulations}
-
-An ODE can be written as a differential equation, $\dot x = F(t,x)$, or as an integral equation.
-The integral form presupposes no differentiability and carries its initial condition; it is the
-form of the trajectories of the Systems chapter, which are integral solutions on every segment,
-so the continuous-dependence and Gr\"onwall arguments of this chapter apply to them directly.
-When the field is continuous along the solution the two forms are equivalent; the results below
-are the two directions of the fundamental theorem of calculus relating them.  The last result is
-how statements on segments reach arbitrary intervals.
-
-\inputleannode{lem:isIntegralCurveOn-isIntegralSolution}
-
-\inputleannode{lem:isIntegralSolution-isIntegralCurveOn}
-
-\inputleannode{lem:isIntegralSolution-iff-isIntegralCurveOn}
-
-\inputleannode{lem:isIntegralSolution-iff-isIntegralCurveOn-Icc}
-
-\inputleannode{lem:exists-Icc-mem-nhdsWithin}
-
-\subsection{Local existence}
-
-\inputleannode{lem:isIntegralCurveOn-const}
-
-\inputleannode{lem:contDiffAt-exists-isIntegralCurveOn-Icc}
+Solutions are integral solutions (\cref{def:isIntegralSolution}); when the field is continuous
+along the solution these are the classical ones
+(\cref{lem:isIntegralSolution-iff-isIntegralCurveOn}).
 
 \inputleannode{thm:exists-isIntegralCurveOn-Icc}
 
@@ -230,11 +432,15 @@ how statements on segments reach arbitrary intervals.
 
 \inputleannode{lem:eqOn-of-isIntegralCurveOn-Icc}
 
-\inputleannode{thm:exists-isIntegralCurveOn-Ici}
-
 \inputleannode{thm:exists-isIntegralSolution-Icc-of-lipschitz}
 
-\subsection{Continuous dependence}
+\inputleannode{thm:exists-isIntegralCurveOn-Ici}
+
+\section{Continuous dependence}
+
+A $C^1$ field has a local solution through every point.
+
+\inputleannode{lem:contDiffAt-exists-isIntegralCurveOn-Icc}
 
 Two solutions of the same equation, started at different points or subject to different
 perturbations, separate no faster than exponentially — at a rate fixed by the Lipschitz constant
@@ -263,62 +469,65 @@ $\|x(t)\|$, not differentiable where a trajectory crosses the origin.
 
 \inputleannode{thm:absolutelyContinuousOnInterval-comparison-lemma}
 
-\section{Lie derivatives}
+\section{Peano--Baker series and the state transition matrix}
 
-The rate of change of a function $V(t, x)$ along the integral curves of a time-dependent vector
-field, with no differential-equation content beyond the chain rule: the quantity that every
-Lyapunov, Chetaev and invariance argument bounds.  Along a classical solution it is the derivative
-of $t \mapsto V(t, x(t))$ at every time.  Along a trajectory of a system, $t \mapsto V(t, x(t))$
-is only absolutely continuous, for $V$ locally Lipschitz: the Lie derivative is its derivative at
-almost every time, and the arguments integrate a bound on it.
+For a genuinely time-varying coefficient $A(t)$ in a real Banach algebra --- matrices under
+any submultiplicative norm, or the bounded operators on a Banach space --- this section
+constructs the state transition matrix $\Phi(t,t_0)$ as the Peano--Baker series and proves
+Theorem 5.1: $\Phi$ solves $\dot\Phi(t,t_0) = A(t)\Phi(t,t_0)$ with $\Phi(t_0,t_0) = 1$, and
+consequently $x(t) := \Phi(t,t_0)x_0$ solves $\dot x = A(t)x$, $x(t_0) = x_0$.
 
-\inputleannode{def:lieDerivative}
+\emph{Standing hypothesis.} Throughout this section $A$ is continuous. The term-wise estimates
+additionally assume a bound $\|A(s)\| \le M$ on the segment between the two times named; the
+results about $\Phi$ itself need none, since $A$ is bounded on every compact interval.
 
-\inputleannode{lem:lieDerivative-const}
+\inputleannode{def:peanoBakerTerm}
 
-\inputleannode{lem:lieDerivative-add-mul}
+\inputleannode{def:stateTransitionMatrix}
 
-\inputleannode{lem:isIntegralCurveOn-hasDerivWithinAt-lieDerivative}
+\inputleannode{lem:continuous-peanoBakerTerm}
 
-\inputleannode{lem:isIntegralCurveOn-lieDerivative-eq-of-hasDerivWithinAt}
+\inputleannode{lem:norm-peanoBakerTerm-le}
 
-\inputleannode{lem:isIntegralCurveOn-lieDerivative-eq-of-eq-add-integral}
+\inputleannode{lem:summable-peanoBakerTerm}
 
-\inputleannode{lem:lieDerivative-eq-add-fderiv-sub}
+\inputleannode{thm:hasDerivAt-stateTransitionMatrix}
 
-\inputleannode{lem:isIntegralCurveOn-antitoneOn-of-lieDerivative-nonpos}
+\inputleannode{thm:stateTransitionMatrix-self}
 
-\inputleannode{lem:continuous-lieDerivative}
+\subsection{Uniqueness}
 
-\section{\texorpdfstring{$\omega$}{omega}-limit sets}
+\inputleannode{thm:ODE-solution-unique-linear}
 
-The points a curve or sequence returns arbitrarily close to, arbitrarily late: its cluster
-points at infinity, which is the $\omega$-limit of topological dynamics for a single orbit.
-These are the topological facts behind LaSalle's invariance principle, in continuous and in
-discrete time alike: a continuous function converging along the orbit is constant on its
-$\omega$-limit set, an orbit trapped in a closed set has its $\omega$-limit set there, and an orbit
-trapped in a compact set converges to its $\omega$-limit set.
+\subsection{Semigroup, invertibility and composition}
 
-\inputleannode{def:omegaLimitSet}
+Uniqueness is what makes these available: two expressions that solve the same matrix initial
+value problem must agree, and each identity below is an instance of that.
 
-\inputleannode{lem:mem-omegaLimitSet-iff}
+\inputleannode{thm:stateTransitionMatrix-mul}
 
-\inputleannode{lem:omegaLimitSet-eq-omegaLimit}
+\inputleannode{thm:stateTransitionMatrix-mul-swap}
 
-\inputleannode{lem:antitoneOn-exists-tendsto-atTop}
+\inputleannode{thm:hasDerivAt-stateTransitionMatrix-snd}
 
-\inputleannode{lem:eq-of-tendsto-of-mem-omegaLimitSet}
+\inputleannode{lem:norm-stateTransitionMatrix-le}
 
-\inputleannode{lem:omegaLimitSet-subset-of-eventually-mem}
+\subsection{The time-invariant case}
 
-\inputleannode{lem:tendsto-nhdsSet-of-omegaLimitSet-subset}
+For a constant coefficient the Peano--Baker series sums to the exponential.
+
+\inputleannode{lem:peanoBakerTerm-const}
+
+\inputleannode{lem:stateTransitionMatrix-const-eq-tsum}
+
+\inputleannode{thm:stateTransitionMatrix-const}
 
 \chapter{Systems}
 
 The most general systems the library considers are $\dot x = F(t, x, u)$ in continuous time and
 $x^{+} = F(k, x, u)$ in discrete time, each with an output $y = h(t, x, u)$. As for the linear
-systems of the next chapter, there is one object per time domain: the data has the same shape, but a continuous
-trajectory is an integral curve and a discrete one is a recursion.
+systems of the Linear systems chapter, there is one object per time domain: the data has the same
+shape, but a continuous trajectory is an integral curve and a discrete one is a recursion.
 
 Special cases are constructors on the general object, each with a predicate recognising it:
 \emph{time invariance} drops $t$, and \emph{autonomy} drops $u$. Autonomy is used here in the
@@ -572,492 +781,6 @@ escapes in finite time, and nothing like forward completeness is ever needed.
 
 \inputleannode{lem:discreteSystem-zeroInput-isTrajectoryOn-iff}
 
-\chapter{Contraction theory}
-
-A \emph{pairing} replaces the inner product in contraction analysis for norms that come from no
-inner product.  Regular pairings are the pairings for which the norm of a curve can be
-differentiated through the pairing, which is what contraction arguments use.
-
-\section{Regular pairings}
-
-\inputleannode{def:regularPairing}
-\inputleannode{lem:regularPairing-abs-le-norm-mul-norm}
-\inputleannode{lem:regularPairing-abs-sub-le}
-\inputleannode{lem:regularPairing-add-smul-self}
-
-Every normed space carries a regular pairing, built from the norm alone; on an inner product space
-the inner product is another.
-
-\inputleannode{def:regularPairing-ofInner}
-\inputleannode{def:regularPairing-ofNorm}
-\inputleannode{lem:normPairing-eq-inner}
-
-\section{What a regular pairing says about the norm}
-
-Every regular pairing lies between the left and right derivatives of the norm, and so it computes
-the derivative of the norm along any curve.  This is what makes $\frac12 \|x\|^2$ usable as a
-Lyapunov function for every norm.
-
-\inputleannode{thm:regularPairing-le-ofNorm}
-\inputleannode{lem:hasDerivWithinAt-norm-sq}
-\inputleannode{thm:hasDerivAt-norm-sq}
-\inputleannode{thm:norm-le-exp-integral-of-pairing-le}
-\inputleannode{thm:norm-le-exp-integral-add-of-pairing-le}
-
-\section{The logarithmic norm}
-
-\inputleannode{def:logNorm}
-\inputleannode{thm:regularPairing-pairing-le-logNorm}
-\inputleannode{thm:regularPairing-logNorm-le}
-
-With Lumer's property, each basic property of the log norm reduces to a property of a pairing.
-
-\inputleannode{lem:logNorm-add-le}
-\inputleannode{lem:logNorm-smul}
-\inputleannode{lem:logNorm-add-smul-one}
-\inputleannode{lem:abs-logNorm-sub-logNorm-le}
-\inputleannode{lem:neg-logNorm-mul-norm-le}
-\inputleannode{lem:opNorm-symm-le-of-logNorm-neg}
-\inputleannode{thm:logNorm-le-sup-of-mem-convexHull}
-\inputleannode{lem:logNorm-conj}
-
-On an inner product space the pairing is the inner product, so a log-norm bound is a quadratic-form
-inequality.
-
-\inputleannode{thm:logNorm-le-iff-inner-le}
-
-\section{Weighted norms}
-
-A weighted norm is an ordinary norm, so every result above applies to it; the one new fact is how
-its operator and log norms relate to the unweighted ones.
-
-\inputleannode{def:weightedNorm}
-\inputleannode{thm:weightedNorm-logNorm-eq}
-
-A weight also carries a regular pairing to the weighted norm.
-
-\inputleannode{def:regularPairing-weighted}
-
-\section{Log norms of matrices}
-
-\inputleannode{thm:logNormLpWeight-eq}
-\inputleannode{thm:logNorm-linfty}
-\inputleannode{thm:logNorm-l1}
-\inputleannode{thm:logNorm-l1-diagonal}
-\inputleannode{thm:logNorm-linfty-diagonal}
-\inputleannode{def:isMetzler}
-\inputleannode{def:metzlerMajorant}
-\inputleannode{thm:logNorm-l1-diagonal-le-iff}
-\inputleannode{thm:logNorm-linfty-diagonal-le-iff}
-
-The $\ell_1$ and $\ell_\infty$ norms have regular pairings in closed form, and through them a
-weighted log-norm bound is an inequality for every vector.
-
-\inputleannode{def:regularPairing-sign}
-\inputleannode{def:regularPairing-max}
-\inputleannode{thm:logNormLpWeight-le-iff-pairing}
-
-For the norm $\sqrt{x^\top P x}$ the log norm is a quadratic-form bound and an eigenvalue; the
-Euclidean norm is the case $P = I$.
-
-\inputleannode{def:isPosDefSymmetrizable}
-\inputleannode{def:lambdaMax}
-\inputleannode{thm:logNormL2PosDef-le-iff}
-\inputleannode{thm:logNormL2PosDef-eq-lambdaMax}
-\inputleannode{thm:logNormL2PosDef-le-iff-lmi}
-\inputleannode{thm:logNorm-euclidean-le-iff}
-\inputleannode{thm:logNorm-euclidean-eq-lambdaMax}
-
-\section{One-sided Lipschitz maps}
-
-The one-sided Lipschitz constant extends the log norm from linear to nonlinear maps.  For a
-differentiable map it is the largest log norm of the Jacobian, which is how
-contractivity of a nonlinear system is checked in practice.
-
-\inputleannode{def:oneSidedLipschitz}
-
-\inputleannode{thm:oneSidedLipschitz-le-iff}
-\inputleannode{thm:regularPairing-pairing-le-of-oneSidedLipschitz-le}
-\inputleannode{thm:oneSidedLipschitz-le-iff-inner}
-\inputleannode{thm:oneSidedLipschitz-affine}
-\inputleannode{thm:oneSidedLipschitz-le-of-lipschitzOnWith}
-\inputleannode{thm:oneSidedLipschitz-properties}
-\inputleannode{thm:oneSidedLipschitz-eq-iSup-logNorm}
-\inputleannode{thm:regularPairing-logNorm-fderiv-le-iff}
-\inputleannode{thm:norm-sub-le-exp-integral-of-oneSidedLipschitz}
-
-For maps of $\mathbb{R}^n$ the Jacobian test combines with the matrix log norms above.
-
-\inputleannode{def:hasJacobianAt}
-\inputleannode{thm:oneSidedLipschitzLpWeight-eq-iSup}
-\inputleannode{thm:oneSidedLipschitzL2PosDef-le-iff}
-\inputleannode{thm:oneSidedLipschitzLpWeight-le-iff-pairing}
-\inputleannode{thm:row-test-iff-ordered-increments}
-
-\section{Contracting systems}
-
-A system is contracting when the distance between any two of its trajectories decays
-exponentially.  In a norm, a one-sided Lipschitz bound on the vector field is a certificate for
-it, as a Lyapunov function is for stability.
-
-\inputleannode{def:continuousSystem-isContractingOn}
-\inputleannode{def:continuousSystem-isInfinitesimallyContractingOn}
-\inputleannode{thm:continuousSystem-isContractingOn-of-oneSidedLipschitz-conj}
-\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-isContractingOn}
-\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-of-logNorm}
-\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-of-affine}
-\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-eqOn}
-\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutions}
-\inputleannode{thm:continuousSystem-isContractingOn-of-logNormLpWeight}
-\inputleannode{thm:continuousSystem-isContractingOn-of-logNormL2PosDef}
-\inputleannode{thm:continuousSystem-exists-isContractingOn-of-isHurwitz}
-
-\chapter{Linear systems}
-
-\section{The linear system objects}
-
-Linear systems are a special case of the general systems of the Systems chapter: the
-continuous-time system with $F(t, x, u) = A(t)x + B(t)u$ and $h(t, x, u) = C(t)x + D(t)u$, and its
-discrete-time counterpart. The objects below carry only the coefficient data. Each is the input of
-a constructor into the general system, and the semantics --- state equation, output equation,
-trajectories --- are defined through that constructor, so every result about general systems
-applies to linear ones unchanged.
-
-There are two objects per time domain: a \emph{linear time-varying} (LTV) system with coefficient
-maps $A(t), B(t), C(t), D(t)$, and a \emph{linear time-invariant} (LTI) system with constant
-matrices. An LTI system is not a different kind of system: it builds the LTV system with constant
-coefficients, and the general system it describes is the time-invariant system of the Systems
-chapter, by definition.
-
-\subsection{Continuous-time LTV systems}
-
-\inputleannode{def:continuousLTV}
-
-\inputleannode{def:continuousLTV-toContinuousSystem}
-
-\inputleannode{def:continuousLTV-vectorField}
-
-\inputleannode{lem:continuousLTV-vectorField-zero-input}
-
-\inputleannode{lem:continuousLTV-vectorField-apply-zero}
-
-\inputleannode{def:continuousLTV-outputMap}
-
-\inputleannode{def:continuousLTV-isTrajectoryOn}
-
-\inputleannode{def:continuousLTV-isTrajectory}
-
-\inputleannode{thm:continuousLTV-isTrajectoryOn-iff-isIntegralCurveOn}
-
-\inputleannode{thm:continuousLTV-isTrajectory-iff-isIntegralCurve}
-
-\inputleannode{thm:continuousLTV-isTrajectoryOn-zero-iff-isIntegralCurveOn}
-
-\inputleannode{thm:continuousLTV-isTrajectory-zero-iff-isIntegralCurve}
-
-\inputleannode{def:continuousLTV-isTimeInvariant}
-
-\inputleannode{lem:continuousLTV-isTimeInvariant-toContinuousSystem}
-
-\subsection{Continuous-time LTI systems}
-
-\inputleannode{def:continuousLTI}
-
-\inputleannode{def:continuousLTI-toLTV}
-
-\inputleannode{lem:continuousLTI-isTimeInvariant-toLTV}
-
-
-\inputleannode{def:continuousLTI-toContinuousSystem}
-
-\inputleannode{lem:continuousLTI-toContinuousSystem-eq-timeInvariant}
-
-\subsection{Discrete-time LTV systems}
-
-\inputleannode{def:discreteLTV}
-
-\inputleannode{def:discreteLTV-toDiscreteSystem}
-
-\inputleannode{def:discreteLTV-vectorField}
-
-\inputleannode{lem:discreteLTV-vectorField-zero-input}
-
-\inputleannode{lem:discreteLTV-vectorField-apply-zero}
-
-\inputleannode{def:discreteLTV-outputMap}
-
-\inputleannode{def:discreteLTV-isTrajectoryOn}
-
-\inputleannode{def:discreteLTV-isTrajectory}
-
-\inputleannode{def:discreteLTV-isTimeInvariant}
-
-\inputleannode{lem:discreteLTV-isTimeInvariant-toDiscreteSystem}
-
-\subsection{Discrete-time LTI systems}
-
-\inputleannode{def:discreteLTI}
-
-\inputleannode{def:discreteLTI-toLTV}
-
-\inputleannode{lem:discreteLTI-isTimeInvariant-toLTV}
-
-\inputleannode{lem:discreteLTV-isTimeInvariant-exists-eq}
-
-\inputleannode{def:discreteLTI-toDiscreteSystem}
-
-\inputleannode{lem:discreteLTI-toDiscreteSystem-eq-timeInvariant}
-
-\section{Peano--Baker series and the state transition matrix}
-
-For a genuinely time-varying coefficient $A(t)$ in a real Banach algebra --- matrices under
-any submultiplicative norm, or the bounded operators on a Banach space --- this section
-constructs the state transition matrix $\Phi(t,t_0)$ as the Peano--Baker series and proves
-Theorem 5.1: $\Phi$ solves $\dot\Phi(t,t_0) = A(t)\Phi(t,t_0)$ with $\Phi(t_0,t_0) = 1$, and
-consequently $x(t) := \Phi(t,t_0)x_0$ solves $\dot x = A(t)x$, $x(t_0) = x_0$.
-
-\emph{Standing hypothesis.} Throughout this section $A$ is continuous. The term-wise estimates
-additionally assume a bound $\|A(s)\| \le M$ on the segment between the two times named; the
-results about $\Phi$ itself need none, since $A$ is bounded on every compact interval.
-
-\inputleannode{def:peanoBakerTerm}
-
-\inputleannode{def:stateTransitionMatrix}
-
-\inputleannode{lem:continuous-peanoBakerTerm}
-
-\inputleannode{lem:norm-peanoBakerTerm-le}
-
-\inputleannode{lem:summable-peanoBakerTerm}
-
-\inputleannode{thm:hasDerivAt-stateTransitionMatrix}
-
-
-\inputleannode{thm:stateTransitionMatrix-self}
-
-
-
-
-\subsection{Uniqueness}
-
-\inputleannode{thm:ODE-solution-unique-linear}
-
-
-
-
-\subsection{Semigroup, invertibility and composition}
-
-Uniqueness is what makes these available: two expressions that solve the same matrix initial
-value problem must agree, and each identity below is an instance of that.
-
-\inputleannode{thm:stateTransitionMatrix-mul}
-
-\inputleannode{thm:stateTransitionMatrix-mul-swap}
-
-\inputleannode{thm:hasDerivAt-stateTransitionMatrix-snd}
-
-\inputleannode{lem:norm-stateTransitionMatrix-le}
-
-The matrix-level forms below, with the times ordered, predate the general results above and
-are being retired.
-
-
-
-
-
-
-
-\subsection{Variation of constants}
-
-With a forcing term $B(t)u(t)$, the solution acquires a convolution against $\Phi$. The
-difficulty is that the elapsed time appears both as the upper limit of integration and inside the
-integrand; the proof factors the two apart rather than differentiating $\Phi$ in its second
-argument.
-
-
-
-
-\subsection{The forced response as a trajectory}
-
-The solution theory above is stated on the coefficient maps $A$ and $B$, which is where the
-analysis lives. The results below restate it for the system object of
-\cref{def:continuousLTV}: the variation-of-constants formula is a \emph{trajectory} in the
-sense of \cref{def:continuousLTV-isTrajectory}, which the stability theory
-quantifies over.
-
-\inputleannode{def:forcedResponse}
-
-
-
-
-
-\inputleannode{thm:isIntegralCurve-forcedResponse}
-
-\inputleannode{thm:isTrajectory-forcedResponse}
-
-\inputleannode{thm:eq-forcedResponse-of-isTrajectoryOn}
-
-
-\inputleannode{def:continuousLTV-stateTransition}
-
-\inputleannode{thm:continuousLTV-stateTransition-comp}
-
-\inputleannode{thm:isTrajectory-homogeneousResponse}
-
-
-\inputleannode{thm:isTrajectoryOn-homogeneousResponse}
-
-\inputleannode{thm:eq-homogeneousResponse-of-isTrajectoryOn}
-
-The log norm of $A(t)$, for any norm on the state space, bounds the growth of solutions.
-
-\inputleannode{thm:continuousLTV-norm-stateTransition-le}
-\inputleannode{thm:continuousLTV-le-norm-stateTransition}
-\inputleannode{thm:continuousLTV-norm-forcedResponse-le}
-\inputleannode{thm:continuousLTV-norm-forcedResponse-le-of-const}
-
-\inputleannode{thm:continuousLTV-isForwardComplete-zeroInput}
-
-\inputleannode{thm:continuousLTV-hasUniqueSolutions-zero}
-
-\inputleannode{thm:continuousLTV-stateTransitionMap-zero}
-
-\subsection{The time-invariant case: the matrix exponential}
-
-For a constant state matrix the Peano--Baker series sums to the matrix exponential, which is
-Hespanha's (6.1)--(6.2). The point of proving it is economy: every property of $\Phi$ established
-above for a time-varying $A$ then holds for $e^{A(t-t_0)}$ by specialization, with no separate LTI
-theory. The two exponential facts that need no solution theory at all — the semigroup law (P6.3)
-and the finite-polynomial form via Cayley--Hamilton (P6.5) — are proved as statements about
-$\exp$ and $A$ alone.
-
-\inputleannode{lem:peanoBakerTerm-const}
-
-\inputleannode{lem:stateTransitionMatrix-const-eq-tsum}
-
-\inputleannode{thm:stateTransitionMatrix-const}
-
-\inputleannode{thm:continuousLTI-stateTransition-toLTV}
-
-\inputleannode{thm:continuousLTI-eq-exp-of-isTrajectoryOn}
-
-
-
-\subsection{The forced response of a time-invariant system}
-
-For a time-invariant system the state transition matrix is the matrix exponential, so the
-variation-of-constants formula collapses to the closed form every textbook writes.
-
-\inputleannode{lem:forcedResponse-timeInvariant}
-
-\inputleannode{thm:isTrajectory-timeInvariant}
-
-
-\section{The matrix exponential and complexification}
-
-\subsection{Complexification}
-
-Spectral arguments must happen over $\mathbb{C}$, because $\mathbb{R}$ is not algebraically
-closed, while the systems of interest have real coefficients. Entrywise complexification is the
-bridge, and these record what it commutes with. The one with content is the transfer of positive
-definiteness: a real positive-definite matrix remains positive definite against \emph{complex}
-vectors, which is what lets a Lyapunov certificate be evaluated against an eigenvector.
-
-\inputleannode{def:matrix-complexify}
-
-\inputleannode{lem:matrix-posDef-complexify}
-
-Over a field the spectrum of a matrix is its set of eigenvalues, which is how a condition on
-eigenpairs meets the spectral radius.
-
-\inputleannode{lem:mem-spectrum-iff-exists-eigenpair}
-
-\subsection{Spectral facts about the exponential}
-
-These say nothing about trajectories, initial times or state transition matrices — they are
-facts about $\exp$ and $A$ alone, and are proved as such. The complexification bridge is what
-lets spectral arguments, which must happen over $\mathbb{C}$, yield bounds on a real
-exponential; P6.5 collapses the exponential series to a finite polynomial in $A$. The
-eigenpair lemma is the half of spectral mapping that is pure power-series algebra, and is what
-turns an eigenvalue condition on $A$ into a statement about the growth of $e^{At}$.
-
-\inputleannode{lem:complexification-exp}
-
-\inputleannode{lem:exp-mulVec-eigenpair}
-
-\inputleannode{lem:smul-mulVec-eigenpair}
-
-\inputleannode{lem:pow-mulVec-eigenpair}
-
-\inputleannode{lem:mulVec-add-smul-one}
-
-\inputleannode{lem:mulVec-sub-smul-one-eq-zero}
-
-\inputleannode{lem:spectralRadius-exp-complexify-lt-one}
-
-\inputleannode{thm:exp-const-add}
-
-\inputleannode{thm:exists-exp-eq-sum-smul-pow}
-
-\section{The discrete-time state transition matrix}
-
-For $x(t+1) = A(t)x(t)$ the state transition matrix is an ordered product rather than a series,
-and the whole theory becomes finite: every proof below is an induction, with no convergence,
-no differentiation and no Gronwall estimate. Two differences from the continuous case are
-substantive rather than merely technical. There is no standing bound on $A$ to carry, since a
-finite product always converges; and $\Phi$ need not be invertible, so the semigroup property
-genuinely requires $\tau \le s \le t$ instead of holding in any order.
-
-\inputleannode{def:discStateTransitionMatrix}
-
-\inputleannode{lem:discStateTransitionMatrix-self}
-
-\inputleannode{lem:discStateTransitionMatrix-succ}
-
-\inputleannode{thm:discStateTransitionMatrix-unique}
-
-\inputleannode{thm:discStateTransitionMatrix-mulVec-unique}
-
-\inputleannode{thm:discStateTransitionMatrix-col-unique}
-
-\inputleannode{thm:discStateTransitionMatrix-semigroup}
-
-\subsection{Discrete variation of constants}
-
-\inputleannode{lem:discVariationOfConstants-self}
-
-\inputleannode{thm:discVariationOfConstants-succ}
-
-\inputleannode{thm:discVariationOfConstants-unique}
-
-\subsection{The discrete responses as trajectories}
-
-The variation-of-constants formula and its unforced part, named, and read on the system object
-(\cref{def:discreteLTV}): they are exactly the trajectories of the system from a given initial
-state, which is the form in which the solution theory reaches the stability theory.
-
-\inputleannode{def:discForcedResponse}
-
-\inputleannode{def:discHomogeneousResponse}
-
-\inputleannode{lem:discForcedResponse-self}
-
-\inputleannode{lem:discForcedResponse-succ}
-
-\inputleannode{lem:discHomogeneousResponse-self}
-
-\inputleannode{lem:discHomogeneousResponse-succ}
-
-\inputleannode{thm:discStateTransitionMatrix-const}
-
-\inputleannode{thm:isTrajectoryOn-discForcedResponse}
-
-\inputleannode{thm:eq-discForcedResponse-of-isTrajectoryOn}
-
-\inputleannode{thm:isTrajectoryOn-discHomogeneousResponse}
-
-\inputleannode{thm:eq-discHomogeneousResponse-of-isTrajectoryOn}
-
 \chapter{Comparison functions}
 
 Comparison functions are the vocabulary of stability estimates: a class $\mathcal{K}$ function
@@ -1107,8 +830,6 @@ functions as the standard examples, and the restriction back to class $\mathcal{
 
 \inputleannode{lem:classKInfty-addMonotone}
 
-\inputleannode{lem:monotoneOn-weak-triangle}
-
 \inputleannode{lem:classKInfty-smul}
 
 \inputleannode{lem:classKInfty-min-fn}
@@ -1120,27 +841,6 @@ functions as the standard examples, and the restriction back to class $\mathcal{
 \inputleannode{def:classKInfty-integral}
 
 \inputleannode{lem:exists-classKInfty-upper-bound}
-
-\section{Inverses of antitone functions}
-
-A function $W$ that is continuous and strictly antitone on $(0,\infty)$, blows up at $0^+$ and
-vanishes at $+\infty$ surjects onto $(0,\infty)$, and its right inverse has the same shape.  This
-is the mechanism behind the class $\mathcal{KL}$ construction of the next section: $W$ is a
-mean-value bound and its inverse supplies the decay rate.
-
-\inputleannode{lem:memImageIoiOfTendsto}
-
-\inputleannode{lem:applyInvFunOnEq}
-
-\inputleannode{lem:invFunOnPos}
-
-\inputleannode{lem:strictAntiOnInvFunOn}
-
-\inputleannode{lem:invFunOnTendstoZero}
-
-\inputleannode{lem:invFunOnContinuousOn}
-
-\inputleannode{lem:invFunOnTendstoAtTop}
 
 \section{Class \texorpdfstring{$\mathcal{KL}$}{KL} functions and the Osgood construction}
 
@@ -1201,9 +901,8 @@ A candidate bound that has the right qualitative behaviour — monotone in the i
 decaying in time — need not itself be class $\mathcal{KL}$: it may fail continuity or strict
 monotonicity. These two results replace such a candidate by a genuine class $\mathcal{KL}$
 function dominating it, which is how the stability characterizations produce their bounds.
-The first lemma below is the continuity criterion the construction rests on.
-
-\inputleannode{lem:continuous-uncurry-of-monotone-antitone}
+The construction rests on the continuity criterion
+\cref{lem:continuous-uncurry-of-monotone-antitone}.
 
 \inputleannode{lem:exists-classKL-upper-bound}
 
@@ -1214,13 +913,8 @@ The first lemma below is the continuity criterion the construction rests on.
 A Lyapunov function is positive definite: a pointwise condition, awkward to combine with
 estimates. The theorem below converts it into monotone bounds in the single variable $\|x\|$,
 after which every Lyapunov argument can be run in the comparison-function calculus. It rests on
-two smoothing results, which replace a monotone bound by a continuous strictly increasing one.
-
-\inputleannode{lem:exists-strictMono-lower-bound}
-
-\inputleannode{lem:exists-strictMono-upper-bound-global}
-
-\inputleannode{lem:exists-strictMono-upper-bound}
+two smoothing results, which replace a monotone bound by a continuous strictly increasing one
+(\cref{lem:exists-strictMono-lower-bound}, \cref{lem:exists-strictMono-upper-bound}).
 
 \inputleannode{thm:lyapunov-class-K-bounds}
 
@@ -1419,11 +1113,6 @@ solution is assumed to exist for all time.
 
 \inputleannode{thm:continuousSystem-isStrictUniformLyapunovFunction-uniformlyAsymptoticallyStable}
 
-In the global theorem compact sublevel sets of $V$ are the hypothesis; for a continuous $V$
-they follow from radial unboundedness.
-
-\inputleannode{lem:isCompact-sublevel-set}
-
 \inputleannode{thm:continuousSystem-globallyUniformlyAsymptoticallyStable-of-lyapunov}
 
 \inputleannode{thm:continuousSystem-isExponentialLyapunovFunction-locallyExponentiallyStable}
@@ -1537,6 +1226,46 @@ The exponential criterion is its corollary on the full positive set $D=\{V>0\}$.
 
 \inputleannode{thm:exponential-chetaev-unstable}
 
+\section{Lyapunov's indirect method}
+
+Near an equilibrium a nonlinear system behaves like its linearization: if the Jacobian is Hurwitz
+the equilibrium is locally exponentially stable, and if the Jacobian has an eigenvalue with
+positive real part it is unstable.  Both branches run the same way.  A quadratic certificate for
+the linear system (\cref{thm:hurwitz-lyapunov-equation},
+\cref{thm:positive-real-eigenvalue-quadratic-certificate}) is a certificate for the nonlinear one
+as well, once the linearization error is absorbed near the equilibrium.
+
+\subsection{The stable branch}
+
+The stable-branch theorem gives uniform local exponential decay on every finite
+forward solution segment, without silently excluding solutions that are not
+globally defined.
+
+\inputleannode{thm:hurwitz-linearization-locally-exponentially-stable}
+
+\subsection{Time-varying systems}
+
+For a time-varying system the linearization is itself time-varying, and exponential stability
+transfers between the two in both directions.  The converse Lyapunov function of the nonlinear
+system serves for its linearization; conversely, the solution of the differential Lyapunov
+equation of the linearization serves for the nonlinear system.
+
+\inputleannode{thm:continuousSystem-locallyExponentiallyStable-linearization}
+
+\inputleannode{thm:continuousSystem-locallyExponentiallyStable-of-linearization-zero}
+
+\inputleannode{thm:continuousSystem-locallyExponentiallyStable-of-linearization}
+
+\inputleannode{thm:continuousSystem-locallyExponentiallyStable-iff-linearization}
+
+\subsection{The unstable branch}
+
+The quadratic certificate is fed to Chetaev's theorem (\cref{thm:exponential-chetaev-unstable}).
+
+\inputleannode{thm:positive-real-eigenvalue-unstable}
+
+\inputleannode{thm:unstable-linear-of-eigenvalue-re-pos}
+
 \chapter{Stability of discrete-time systems}
 
 The notions of the previous chapter for an autonomous discrete-time system $x^{+} = f(k, x)$
@@ -1621,6 +1350,233 @@ inside the region where $V$ is controlled.
 
 \inputleannode{thm:discreteSystem-globallyExponentiallyStable-of-lyapunov}
 
+\chapter{Linear systems}
+
+\section{The linear system objects}
+
+Linear systems are a special case of the general systems of the Systems chapter: the
+continuous-time system with $F(t, x, u) = A(t)x + B(t)u$ and $h(t, x, u) = C(t)x + D(t)u$, and its
+discrete-time counterpart. The objects below carry only the coefficient data. Each is the input of
+a constructor into the general system, and the semantics --- state equation, output equation,
+trajectories --- are defined through that constructor, so every result about general systems
+applies to linear ones unchanged.
+
+There are two objects per time domain: a \emph{linear time-varying} (LTV) system with coefficient
+maps $A(t), B(t), C(t), D(t)$, and a \emph{linear time-invariant} (LTI) system with constant
+matrices. An LTI system is not a different kind of system: it builds the LTV system with constant
+coefficients, and the general system it describes is the time-invariant system of the Systems
+chapter, by definition.
+
+\subsection{Continuous-time LTV systems}
+
+\inputleannode{def:continuousLTV}
+
+\inputleannode{def:continuousLTV-toContinuousSystem}
+
+\inputleannode{def:continuousLTV-vectorField}
+
+\inputleannode{lem:continuousLTV-vectorField-zero-input}
+
+\inputleannode{lem:continuousLTV-vectorField-apply-zero}
+
+\inputleannode{def:continuousLTV-outputMap}
+
+\inputleannode{def:continuousLTV-isTrajectoryOn}
+
+\inputleannode{def:continuousLTV-isTrajectory}
+
+\inputleannode{thm:continuousLTV-isTrajectoryOn-iff-isIntegralCurveOn}
+
+\inputleannode{thm:continuousLTV-isTrajectory-iff-isIntegralCurve}
+
+\inputleannode{thm:continuousLTV-isTrajectoryOn-zero-iff-isIntegralCurveOn}
+
+\inputleannode{thm:continuousLTV-isTrajectory-zero-iff-isIntegralCurve}
+
+\inputleannode{def:continuousLTV-isTimeInvariant}
+
+\inputleannode{lem:continuousLTV-isTimeInvariant-toContinuousSystem}
+
+\subsection{Continuous-time LTI systems}
+
+\inputleannode{def:continuousLTI}
+
+\inputleannode{def:continuousLTI-toLTV}
+
+\inputleannode{lem:continuousLTI-isTimeInvariant-toLTV}
+
+\inputleannode{def:continuousLTI-toContinuousSystem}
+
+\inputleannode{lem:continuousLTI-toContinuousSystem-eq-timeInvariant}
+
+\subsection{Discrete-time LTV systems}
+
+\inputleannode{def:discreteLTV}
+
+\inputleannode{def:discreteLTV-toDiscreteSystem}
+
+\inputleannode{def:discreteLTV-vectorField}
+
+\inputleannode{lem:discreteLTV-vectorField-zero-input}
+
+\inputleannode{lem:discreteLTV-vectorField-apply-zero}
+
+\inputleannode{def:discreteLTV-outputMap}
+
+\inputleannode{def:discreteLTV-isTrajectoryOn}
+
+\inputleannode{def:discreteLTV-isTrajectory}
+
+\inputleannode{def:discreteLTV-isTimeInvariant}
+
+\inputleannode{lem:discreteLTV-isTimeInvariant-toDiscreteSystem}
+
+\subsection{Discrete-time LTI systems}
+
+\inputleannode{def:discreteLTI}
+
+\inputleannode{def:discreteLTI-toLTV}
+
+\inputleannode{lem:discreteLTI-isTimeInvariant-toLTV}
+
+\inputleannode{lem:discreteLTV-isTimeInvariant-exists-eq}
+
+\inputleannode{def:discreteLTI-toDiscreteSystem}
+
+\inputleannode{lem:discreteLTI-toDiscreteSystem-eq-timeInvariant}
+
+\section{Continuous-time solutions}
+
+The state transition matrix of the ODE chapter (\cref{def:stateTransitionMatrix}) gives the
+solutions of a continuous-time linear system.
+
+\subsection{Variation of constants}
+
+With a forcing term $B(t)u(t)$, the solution acquires a convolution against $\Phi$. The
+difficulty is that the elapsed time appears both as the upper limit of integration and inside the
+integrand; the proof factors the two apart rather than differentiating $\Phi$ in its second
+argument.
+
+\subsection{The forced response as a trajectory}
+
+The solution theory above is stated on the coefficient maps $A$ and $B$, which is where the
+analysis lives. The results below restate it for the system object of
+\cref{def:continuousLTV}: the variation-of-constants formula is a \emph{trajectory} in the
+sense of \cref{def:continuousLTV-isTrajectory}, which the stability theory
+quantifies over.
+
+\inputleannode{def:forcedResponse}
+
+\inputleannode{thm:isIntegralCurve-forcedResponse}
+
+\inputleannode{thm:isTrajectory-forcedResponse}
+
+\inputleannode{thm:eq-forcedResponse-of-isTrajectoryOn}
+
+\inputleannode{def:continuousLTV-stateTransition}
+
+\inputleannode{thm:continuousLTV-stateTransition-comp}
+
+\inputleannode{thm:isTrajectory-homogeneousResponse}
+
+\inputleannode{thm:isTrajectoryOn-homogeneousResponse}
+
+\inputleannode{thm:eq-homogeneousResponse-of-isTrajectoryOn}
+
+The log norm of $A(t)$, for any norm on the state space, bounds the growth of solutions.
+
+\inputleannode{thm:continuousLTV-norm-stateTransition-le}
+\inputleannode{thm:continuousLTV-le-norm-stateTransition}
+\inputleannode{thm:continuousLTV-norm-forcedResponse-le}
+\inputleannode{thm:continuousLTV-norm-forcedResponse-le-of-const}
+
+\inputleannode{thm:continuousLTV-isForwardComplete-zeroInput}
+
+\inputleannode{thm:continuousLTV-hasUniqueSolutions-zero}
+
+\inputleannode{thm:continuousLTV-stateTransitionMap-zero}
+
+\subsection{The time-invariant case: the matrix exponential}
+
+For a constant state matrix the Peano--Baker series sums to the matrix exponential, which is
+Hespanha's (6.1)--(6.2) (\cref{thm:stateTransitionMatrix-const}). The point of proving it is
+economy: every property of $\Phi$ established in the ODE chapter for a time-varying $A$ then holds
+for $e^{A(t-t_0)}$ by specialization, with no separate LTI theory. The two exponential facts that need no solution theory at all — the semigroup law (P6.3)
+and the finite-polynomial form via Cayley--Hamilton (P6.5) — are proved as statements about
+$\exp$ and $A$ alone.
+
+\inputleannode{thm:continuousLTI-stateTransition-toLTV}
+
+\inputleannode{thm:continuousLTI-eq-exp-of-isTrajectoryOn}
+
+\subsection{The forced response of a time-invariant system}
+
+For a time-invariant system the state transition matrix is the matrix exponential, so the
+variation-of-constants formula collapses to the closed form every textbook writes.
+
+\inputleannode{lem:forcedResponse-timeInvariant}
+
+\inputleannode{thm:isTrajectory-timeInvariant}
+
+\section{The discrete-time state transition matrix}
+
+For $x(t+1) = A(t)x(t)$ the state transition matrix is an ordered product rather than a series,
+and the whole theory becomes finite: every proof below is an induction, with no convergence,
+no differentiation and no Gronwall estimate. Two differences from the continuous case are
+substantive rather than merely technical. There is no standing bound on $A$ to carry, since a
+finite product always converges; and $\Phi$ need not be invertible, so the semigroup property
+genuinely requires $\tau \le s \le t$ instead of holding in any order.
+
+\inputleannode{def:discStateTransitionMatrix}
+
+\inputleannode{lem:discStateTransitionMatrix-self}
+
+\inputleannode{lem:discStateTransitionMatrix-succ}
+
+\inputleannode{thm:discStateTransitionMatrix-unique}
+
+\inputleannode{thm:discStateTransitionMatrix-mulVec-unique}
+
+\inputleannode{thm:discStateTransitionMatrix-col-unique}
+
+\inputleannode{thm:discStateTransitionMatrix-semigroup}
+
+\subsection{Discrete variation of constants}
+
+\inputleannode{lem:discVariationOfConstants-self}
+
+\inputleannode{thm:discVariationOfConstants-succ}
+
+\inputleannode{thm:discVariationOfConstants-unique}
+
+\subsection{The discrete responses as trajectories}
+
+The variation-of-constants formula and its unforced part, named, and read on the system object
+(\cref{def:discreteLTV}): they are exactly the trajectories of the system from a given initial
+state, which is the form in which the solution theory reaches the stability theory.
+
+\inputleannode{def:discForcedResponse}
+
+\inputleannode{def:discHomogeneousResponse}
+
+\inputleannode{lem:discForcedResponse-self}
+
+\inputleannode{lem:discForcedResponse-succ}
+
+\inputleannode{lem:discHomogeneousResponse-self}
+
+\inputleannode{lem:discHomogeneousResponse-succ}
+
+\inputleannode{thm:discStateTransitionMatrix-const}
+
+\inputleannode{thm:isTrajectoryOn-discForcedResponse}
+
+\inputleannode{thm:eq-discForcedResponse-of-isTrajectoryOn}
+
+\inputleannode{thm:isTrajectoryOn-discHomogeneousResponse}
+
+\inputleannode{thm:eq-discHomogeneousResponse-of-isTrajectoryOn}
+
 \chapter{Stability of linear systems}
 
 The stability notions of a linear system are those of
@@ -1673,8 +1629,6 @@ The time-varying form of the Lyapunov equation.
 
 \inputleannode{def:differentialLyapunovEquation}
 
-\inputleannode{lem:toEuclideanCLM-transpose}
-
 \inputleannode{lem:differentialLyapunovEquation-const-iff}
 
 \inputleannode{def:continuousLTV-lyapunovIntegrand}
@@ -1712,11 +1666,6 @@ $\operatorname{Re}(\mu) < 0$.
 \inputleannode{thm:isHurwitzWithRate-iff-spectral-shift}
 
 \inputleannode{thm:isHurwitz-exists-pos-rate}
-
-The exponential decay estimates rest on a general Banach-algebra fact, stated with no matrices in
-it: an element of spectral radius below one has a contractive power.
-
-\inputleannode{lem:exists-pow-norm-lt-one}
 
 The two predicates are related by a spectral shift
 (\cref{thm:isHurwitzWithRate-iff-spectral-shift}), and they agree at rate zero.
@@ -1764,8 +1713,6 @@ matrix. Two generic facts about exponential envelopes are recorded first.
 
 \inputleannode{def:continuousLyapunovEquation}
 
-\inputleannode{def:quadraticForm}
-
 Hespanha's Theorem 8.2 ties the spectral condition to solvability of $PA + A^{\mathsf T}P = -Q$.
 The direction a Lyapunov certificate is \emph{used} in comes first: exhibiting a single
 positive-definite $P$ proves the spectrum lies in the open left half-plane.
@@ -1779,8 +1726,6 @@ $\int_{0}^{m} e^{tA^{\mathsf T}}Qe^{tA}\,\mathrm{d}t$ is summed into a convergen
 Lyapunov series, with convergence and uniqueness both coming from the contraction
 $\|e^{Am}\| < 1$. A Hurwitz matrix supplies that contraction, which is
 \cref{thm:hurwitz-lyapunov-equation}.
-
-\inputleannode{lem:posSemidef-tsum}
 
 \inputleannode{thm:exists-posDef-unique-lyapunov-solution-of-contraction}
 
@@ -1931,70 +1876,18 @@ $\sum_{k} (A^{\mathsf T})^{k}QA^{k}$.
 
 \inputleannode{thm:discreteLTI-lyapunovStability-tfae}
 
-\chapter{Lyapunov's indirect method}
-
-Near an equilibrium a nonlinear system behaves like its linearization: if the Jacobian is Hurwitz
-the equilibrium is locally exponentially stable, and if the Jacobian has an eigenvalue with
-positive real part it is unstable.  Both branches run the same way.  A quadratic certificate for
-the linear system (\cref{thm:hurwitz-lyapunov-equation},
-\cref{thm:positive-real-eigenvalue-quadratic-certificate}) is a certificate for the nonlinear one
-as well, once the linearization error is absorbed near the equilibrium.
-
-\section{The linearization error}
-
-\inputleannode{thm:contDiff-exists-uniform-linearization-error-bound}
-
-\inputleannode{thm:convex-norm-image-sub-sub-le-of-lipschitzOnWith}
-
-\inputleannode{lem:norm-fderiv-inner-apply-self-le}
-
-\inputleannode{lem:hasFDerivAt-apply-le-of-increment-le}
-
-\inputleannode{lem:exists-abs-fderiv-centeredQuadraticForm-remainder-le}
-
-\section{The stable branch}
-
-The stable-branch theorem gives uniform local exponential decay on every finite
-forward solution segment, without silently excluding solutions that are not
-globally defined.
-
-\inputleannode{thm:hurwitz-linearization-locally-exponentially-stable}
-
-\section{Time-varying systems}
-
-For a time-varying system the linearization is itself time-varying, and exponential stability
-transfers between the two in both directions.  The converse Lyapunov function of the nonlinear
-system serves for its linearization; conversely, the solution of the differential Lyapunov
-equation of the linearization serves for the nonlinear system.
-
-\inputleannode{thm:continuousSystem-locallyExponentiallyStable-linearization}
-
-\inputleannode{thm:continuousSystem-locallyExponentiallyStable-of-linearization-zero}
-
-\inputleannode{thm:continuousSystem-locallyExponentiallyStable-of-linearization}
-
-\inputleannode{thm:continuousSystem-locallyExponentiallyStable-iff-linearization}
-
-\section{The unstable branch}
-
-The quadratic certificate is fed to Chetaev's theorem (\cref{thm:exponential-chetaev-unstable}).
-
-\inputleannode{thm:positive-real-eigenvalue-unstable}
-
-\inputleannode{thm:unstable-linear-of-eigenvalue-re-pos}
-
 \chapter{Controllability and observability}
-
-\section{Observability and controllability matrices}
 
 For a finite-dimensional linear system
 \[
   \dot{x} = A x + B u, \qquad y = C x,
 \]
-with state matrix $A$, input matrix $B$, and output matrix $C$, this section
-collects the (finite-horizon) controllability and observability matrices and
-the bridge theorem connecting the textbook observability predicate to the
-kernel of the observability matrix.
+with state matrix $A$, input matrix $B$, and output matrix $C$, this chapter
+collects the (finite-horizon) observability and controllability matrices, the bridge theorem
+connecting the textbook observability predicate to the kernel of the observability matrix, the
+rank and Hautus tests, and the Kalman decomposition.
+
+\section{Observability}
 
 \subsection{Observability matrix}
 
@@ -2006,23 +1899,11 @@ kernel of the observability matrix.
 
 \inputleannode{lem:observabilityMatrix-mulVec-apply}
 
-\subsection{Controllability matrix}
-
-\inputleannode{def:controllabilityMatrix}
-
-\inputleannode{lem:controllabilityMatrix-apply}
-
-\inputleannode{def:isControllable}
-
 \subsection{Milestone: observability iff trivial kernel of \texorpdfstring{$\mathcal{O}$}{O}}
 
 \inputleannode{thm:isObservable-iff-ker-trivial}
 
-\subsection{Rank characterizations}
-
 \inputleannode{thm:isObservable-iff-rank}
-
-\inputleannode{thm:isControllable-iff-rank}
 
 \subsection{Hautus observability}
 
@@ -2042,13 +1923,25 @@ kernel of the observability matrix.
 
 \inputleannode{thm:isObservable-iff-hautus}
 
+\section{Controllability}
+
+\subsection{Controllability matrix}
+
+\inputleannode{def:controllabilityMatrix}
+
+\inputleannode{lem:controllabilityMatrix-apply}
+
+\inputleannode{def:isControllable}
+
+\inputleannode{thm:isControllable-iff-rank}
+
 \subsection{Hautus controllability}
 
 \inputleannode{def:hautusControllabilityMatrix}
 
 \inputleannode{thm:isControllable-iff-hautus}
 
-\section{Reachable subspace and Kalman decomposition}
+\subsection{Reachable subspace}
 
 \inputleannode{def:reachableSubspace}
 
@@ -2058,6 +1951,8 @@ kernel of the observability matrix.
 
 \inputleannode{lem:reachableSubspace-invariant}
 
+\section{Kalman decomposition}
+
 \inputleannode{def:kalman-decomposition}
 
 \inputleannode{thm:kalman-subspaces-exist}
@@ -2065,3 +1960,140 @@ kernel of the observability matrix.
 \inputleannode{def:kalman-adapted-equivalence}
 
 \inputleannode{thm:kalman-block-matrix-zero-pattern}
+
+\chapter{Contraction theory}
+
+A \emph{pairing} replaces the inner product in contraction analysis for norms that come from no
+inner product.  Regular pairings are the pairings for which the norm of a curve can be
+differentiated through the pairing, which is what contraction arguments use.
+
+\section{Norms}
+
+\subsection{Regular pairings}
+
+\inputleannode{def:regularPairing}
+\inputleannode{lem:regularPairing-abs-le-norm-mul-norm}
+\inputleannode{lem:regularPairing-abs-sub-le}
+\inputleannode{lem:regularPairing-add-smul-self}
+
+Every normed space carries a regular pairing, built from the norm alone; on an inner product space
+the inner product is another.
+
+\inputleannode{def:regularPairing-ofInner}
+\inputleannode{def:regularPairing-ofNorm}
+\inputleannode{lem:normPairing-eq-inner}
+
+\subsection{What a regular pairing says about the norm}
+
+Every regular pairing lies between the left and right derivatives of the norm, and so it computes
+the derivative of the norm along any curve.  This is what makes $\frac12 \|x\|^2$ usable as a
+Lyapunov function for every norm.
+
+\inputleannode{thm:regularPairing-le-ofNorm}
+\inputleannode{lem:hasDerivWithinAt-norm-sq}
+\inputleannode{thm:hasDerivAt-norm-sq}
+\inputleannode{thm:norm-le-exp-integral-of-pairing-le}
+\inputleannode{thm:norm-le-exp-integral-add-of-pairing-le}
+
+\subsection{The logarithmic norm}
+
+\inputleannode{def:logNorm}
+\inputleannode{thm:regularPairing-pairing-le-logNorm}
+\inputleannode{thm:regularPairing-logNorm-le}
+
+With Lumer's property, each basic property of the log norm reduces to a property of a pairing.
+
+\inputleannode{lem:logNorm-add-le}
+\inputleannode{lem:logNorm-smul}
+\inputleannode{lem:logNorm-add-smul-one}
+\inputleannode{lem:abs-logNorm-sub-logNorm-le}
+\inputleannode{lem:neg-logNorm-mul-norm-le}
+\inputleannode{lem:opNorm-symm-le-of-logNorm-neg}
+\inputleannode{thm:logNorm-le-sup-of-mem-convexHull}
+\inputleannode{lem:logNorm-conj}
+
+On an inner product space the pairing is the inner product, so a log-norm bound is a quadratic-form
+inequality.
+
+\inputleannode{thm:logNorm-le-iff-inner-le}
+
+\subsection{Weighted norms}
+
+A weighted norm is an ordinary norm, so every result above applies to it; the one new fact is how
+its operator and log norms relate to the unweighted ones.
+
+\inputleannode{def:weightedNorm}
+\inputleannode{thm:weightedNorm-logNorm-eq}
+
+A weight also carries a regular pairing to the weighted norm.
+
+\inputleannode{def:regularPairing-weighted}
+
+\subsection{Log norms of matrices}
+
+\inputleannode{thm:logNormLpWeight-eq}
+\inputleannode{thm:logNorm-linfty}
+\inputleannode{thm:logNorm-l1}
+\inputleannode{thm:logNorm-l1-diagonal}
+\inputleannode{thm:logNorm-linfty-diagonal}
+\inputleannode{thm:logNorm-l1-diagonal-le-iff}
+\inputleannode{thm:logNorm-linfty-diagonal-le-iff}
+
+The $\ell_1$ and $\ell_\infty$ norms have regular pairings in closed form, and through them a
+weighted log-norm bound is an inequality for every vector.
+
+\inputleannode{def:regularPairing-sign}
+\inputleannode{def:regularPairing-max}
+\inputleannode{thm:logNormLpWeight-le-iff-pairing}
+
+For the norm $\sqrt{x^\top P x}$ the log norm is a quadratic-form bound and an eigenvalue; the
+Euclidean norm is the case $P = I$.
+
+\inputleannode{thm:logNormL2PosDef-le-iff}
+\inputleannode{thm:logNormL2PosDef-eq-lambdaMax}
+\inputleannode{thm:logNormL2PosDef-le-iff-lmi}
+\inputleannode{thm:logNorm-euclidean-le-iff}
+\inputleannode{thm:logNorm-euclidean-eq-lambdaMax}
+
+\subsection{One-sided Lipschitz maps}
+
+The one-sided Lipschitz constant extends the log norm from linear to nonlinear maps.  For a
+differentiable map it is the largest log norm of the Jacobian, which is how
+contractivity of a nonlinear system is checked in practice.
+
+\inputleannode{def:oneSidedLipschitz}
+
+\inputleannode{thm:oneSidedLipschitz-le-iff}
+\inputleannode{thm:regularPairing-pairing-le-of-oneSidedLipschitz-le}
+\inputleannode{thm:oneSidedLipschitz-le-iff-inner}
+\inputleannode{thm:oneSidedLipschitz-affine}
+\inputleannode{thm:oneSidedLipschitz-le-of-lipschitzOnWith}
+\inputleannode{thm:oneSidedLipschitz-properties}
+\inputleannode{thm:oneSidedLipschitz-eq-iSup-logNorm}
+\inputleannode{thm:regularPairing-logNorm-fderiv-le-iff}
+\inputleannode{thm:norm-sub-le-exp-integral-of-oneSidedLipschitz}
+
+For maps of $\mathbb{R}^n$ the Jacobian test combines with the matrix log norms above.
+
+\inputleannode{thm:oneSidedLipschitzLpWeight-eq-iSup}
+\inputleannode{thm:oneSidedLipschitzL2PosDef-le-iff}
+\inputleannode{thm:oneSidedLipschitzLpWeight-le-iff-pairing}
+\inputleannode{thm:row-test-iff-ordered-increments}
+
+\section{Contracting systems}
+
+A system is contracting when the distance between any two of its trajectories decays
+exponentially.  In a norm, a one-sided Lipschitz bound on the vector field is a certificate for
+it, as a Lyapunov function is for stability.
+
+\inputleannode{def:continuousSystem-isContractingOn}
+\inputleannode{def:continuousSystem-isInfinitesimallyContractingOn}
+\inputleannode{thm:continuousSystem-isContractingOn-of-oneSidedLipschitz-conj}
+\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-isContractingOn}
+\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-of-logNorm}
+\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-of-affine}
+\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-eqOn}
+\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutions}
+\inputleannode{thm:continuousSystem-isContractingOn-of-logNormLpWeight}
+\inputleannode{thm:continuousSystem-isContractingOn-of-logNormL2PosDef}
+\inputleannode{thm:continuousSystem-exists-isContractingOn-of-isHurwitz}
