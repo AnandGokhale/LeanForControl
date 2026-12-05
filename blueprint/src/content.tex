@@ -327,10 +327,40 @@ Lyapunov's indirect method.
 
 \inputleannode{def:hasJacobianAt}
 
+\subsection{Metric spaces}
+
+Metric spaces, convergence, completeness and isometries are Mathlib's.  This subsection adds two
+bounds on the Hausdorff distance, which make the successor map of a disturbed contraction a
+contraction on compact sets; and three metric spaces whose distance differs from the one their
+points already carry, with their completeness.
+
+\inputleannode{lem:lipschitzWith-hausdorffDist-image-le}
+
+\inputleannode{lem:hausdorffDist-add-le}
+
+\inputleannode{def:posRealLog}
+
+\inputleannode{lem:posRealLog-dist-eq}
+
+\inputleannode{def:arcSphere}
+
+\inputleannode{lem:arcSphere-dist-eq}
+
+\inputleannode{def:puncturedPlane}
+
+\inputleannode{lem:puncturedPlane-dist-eq}
+
+\inputleannode{ctds:ex:complete-metric-spaces:i}
+
+\inputleannode{ctds:ex:complete-metric-spaces:v}
+
+\inputleannode{ctds:ex:complete-metric-spaces:vi}
+
 \subsection{Lipschitz maps}
 
-The minimal Lipschitz constant and its link to Lipschitz constants.  The fixed-point theorems of
-the CTDS chapter on Banach's theorem are stated with it.
+The minimal Lipschitz constant and its link to Lipschitz constants; the fixed-point theorems
+below are stated with it.  Strictly contracting maps sit between nonexpansive maps and
+contractions; along locally Lipschitz curves a Lipschitz map bounds derivatives.
 
 \inputleannode{def:lipschitzConstant}
 
@@ -338,7 +368,163 @@ the CTDS chapter on Banach's theorem are stated with it.
 
 \inputleannode{lem:lipschitzOnWith-lipschitzConstant}
 
-\inputleannode{ctds:def:Lipschitz}
+
+
+\inputleannode{def:strictlyContractingOn}
+
+\inputleannode{lem:norm-deriv-comp-le-of-lipschitzWith}
+
+\inputleannode{ctds:ex:cts-Lip:i}
+
+\inputleannode{ctds:ex:cts-Lip:ii}
+
+\inputleannode{ctds:ex:cts-Lip:iii}
+
+\subsection{Fixed points}
+
+Banach's contraction theorem with its error estimates, and its variations: parametrized and
+local contractions, strict contractions (Edelstein), pseudocontractions, expansive maps, the
+Newton--Raphson method, the incremental small gain theorem, quasi-contractions (\'Ciri\'c) and
+minimal invariant sets.  Brouwer's theorem is stated without proof.  The Picard--Lindel\"of
+theorem of the chapter on ordinary differential equations is an application.
+
+\inputleannode{ctds:thm:BCT:i}
+
+\inputleannode{ctds:thm:BCT:ii}
+
+\inputleannode{ctds:thm:BCT:iii:geometric}
+
+\inputleannode{ctds:thm:BCT:iii:a-priori}
+
+\inputleannode{ctds:thm:BCT:iii:a-posteriori}
+
+\inputleannode{ctds:def:uniform-Lipschitz:ii}
+
+\inputleannode{ctds:thm:parametrized-contraction:i}
+
+\inputleannode{ctds:thm:parametrized-contraction:ii}
+
+\inputleannode{ctds:lemma:local-BCT:invariant}
+
+\inputleannode{ctds:lemma:local-BCT:fixed-point}
+
+\inputleannode{ctds:lemma:local-BCT:convergence}
+
+\inputleannode{ctds:lemma:strict-contractions:i:continuous}
+
+\inputleannode{ctds:lemma:strict-contractions:i:unique}
+
+\inputleannode{ctds:lemma:strict-contractions:ii}
+
+\inputleannode{ctds:lemma:strict-contractions:ii:convergence}
+
+\inputleannode{ctds:lemma:strict-contractions:iii}
+
+\inputleannode{ctds:lemma:strict-contractions:example:finite-dim}
+
+\inputleannode{def:pseudocontractingWith}
+
+\inputleannode{ctds:lemma:pseudocontractions:contraction}
+
+\inputleannode{ctds:lemma:pseudocontractions:i}
+
+\inputleannode{ctds:lemma:pseudocontractions:ii}
+
+\inputleannode{ctds:lemma:pseudocontractions:iii}
+
+\inputleannode{ctds:thm:Brouwer:derivative-bound:max}
+
+\inputleannode{ctds:thm:Brouwer:derivative-bound:fixed-point}
+
+\inputleannode{thm:brouwer}
+
+\inputleannode{ctds:thm:Brouwer}
+
+\inputleannode{ctds:ex:expansive-maps:ii}
+
+\inputleannode{ctds:ex:expansive-maps:ii:convergence}
+
+\inputleannode{ctds:ex:Newton-contraction:i}
+
+\inputleannode{ctds:ex:Newton-contraction:ii}
+
+\inputleannode{ctds:ex:Newton-contraction:ii:zero}
+
+\inputleannode{ctds:ex:Newton-contraction:iii}
+
+\inputleannode{ctds:thm:incremental-small-gain:i}
+
+\inputleannode{ctds:thm:incremental-small-gain:i:well-posed}
+
+\inputleannode{ctds:thm:incremental-small-gain:ii}
+
+\inputleannode{ctds:thm:incremental-small-gain:ii:rate}
+
+\inputleannode{ctds:thm:incremental-small-gain:ii:outputs}
+
+\inputleannode{ctds:thm:incremental-small-gain:iii}
+
+\inputleannode{ctds:thm:incremental-small-gain:iii:outputs}
+
+\inputleannode{def:quasiContractingWith}
+
+\inputleannode{ctds:ex:Ciric-quasicontraction:i}
+
+\inputleannode{ctds:ex:Ciric-quasicontraction:ii:orbit}
+
+\inputleannode{ctds:ex:Ciric-quasicontraction:ii}
+
+\inputleannode{ctds:ex:Ciric-quasicontraction:iii}
+
+\inputleannode{def:successorSet}
+
+\inputleannode{ctds:ex:minimal-invariant-sets:i:contraction}
+
+\inputleannode{ctds:ex:minimal-invariant-sets:i:lipschitz}
+
+\inputleannode{ctds:ex:minimal-invariant-sets:ii}
+
+\inputleannode{ctds:ex:minimal-invariant-sets:ii:minimal}
+
+\inputleannode{ctds:ex:minimal-invariant-sets:iii}
+
+\inputleannode{ctds:ex:minimal-invariant-sets:iii:trajectories}
+
+\inputleannode{ctds:ex:minimal-invariant-sets:iv}
+
+\subsection{The proximal operator}
+
+The Euclidean projection onto a nonempty closed convex set is the proximal operator of its
+indicator; its variational characterizations, the saturation, which is the projection onto a
+box, and elementary contracting and nonexpansive maps built from them.
+
+\inputleannode{lem:eq-prox-convexIndicator-iff-isMinOn}
+
+\inputleannode{lem:eq-prox-convexIndicator-iff}
+
+\inputleannode{def:saturation}
+
+\inputleannode{ctds:ex:elementary-maps:i}
+
+\inputleannode{ctds:ex:elementary-maps:i:nonexpansive}
+
+\inputleannode{ctds:ex:elementary-maps:i:contraction}
+
+\inputleannode{ctds:ex:elementary-maps:iii:lip}
+
+\inputleannode{ctds:ex:elementary-maps:iv:box}
+
+\inputleannode{ctds:ex:elementary-maps:iv:nonexpansive}
+
+\inputleannode{ctds:ex:elementary-maps:iv:symmetric}
+
+\inputleannode{ctds:ex:elementary-maps:iv:relu}
+
+\inputleannode{ctds:ex:elementary-maps:iv:projected-contraction}
+
+\inputleannode{ctds:ex:elementary-maps:iv:projected-fixed-point}
+
+\inputleannode{ctds:ex:elementary-maps:iv:projected-convergence}
 
 \section{Matrix algebra}
 
@@ -448,6 +634,22 @@ along the solution these are the classical ones
 \inputleannode{thm:exists-isIntegralSolution-Icc-of-lipschitz}
 
 \inputleannode{thm:exists-isIntegralCurveOn-Ici}
+
+On a symmetric interval short enough that $\ell \delta < 1$, the Picard operator is a
+contraction of the continuous functions with the max-norm, and its fixed point is the unique
+solution, which is continuously differentiable.
+
+\inputleannode{ctds:ex:Picard-Lindelof-from-Banach:ii:continuous}
+
+\inputleannode{ctds:ex:Picard-Lindelof-from-Banach:ii}
+
+\inputleannode{ctds:ex:Picard-Lindelof-from-Banach:iii}
+
+\inputleannode{ctds:ex:Picard-Lindelof-from-Banach:iv}
+
+\inputleannode{ctds:thm:PL:existence}
+
+\inputleannode{ctds:thm:PL:regularity}
 
 \section{Continuous dependence}
 
