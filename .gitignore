@@ -45,6 +45,12 @@ texput.log
 # Local reference PDFs.
 CTDS-*.pdf
 
+# Local Claude Code config, hooks and agent worktrees.
+/.claude/
+
+# Python bytecode of the CTDS scripts.
+__pycache__/
+
 # Local audit tooling and approvals.
 /audit/
 
