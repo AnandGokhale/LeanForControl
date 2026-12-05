@@ -9,6 +9,7 @@ import LeanForControl.Analysis.IntegralCurves
 import LeanForControl.Analysis.Integrals
 import LeanForControl.Analysis.Jacobian
 import LeanForControl.Analysis.LieDerivative
+import LeanForControl.Analysis.Lipschitz
 import LeanForControl.Analysis.MonotoneFunctions
 import LeanForControl.Analysis.Norm
 import LeanForControl.Analysis.OmegaLimit
