@@ -10,7 +10,7 @@ is `ℓ`-Lipschitz is `1/ℓ`-cocoercive,
     ‖∇E(x) - ∇E(y)‖² ≤ ℓ ⟪∇E(x) - ∇E(y), x - y⟫.
 
 The proof combines the descent lemma `Convex.norm_image_sub_sub_le_of_lipschitzOnWith` with the
-first-order inequality `ConvexOn.gradient_mem_subdifferential` into the sharpened first-order
+first-order inequality `ConvexOn.add_inner_gradient_le` into the sharpened first-order
 inequality `ConvexOn.add_inner_add_norm_sq_div_le`, and adds it at `(x, y)` and `(y, x)`.
 -/
 
@@ -41,7 +41,7 @@ theorem ConvexOn.add_inner_add_norm_sq_div_le {E : X → ℝ} {ℓ : NNReal}
     linarith [le_abs_self (E z - E y - ⟪∇ E y, z - y⟫),
       Real.norm_eq_abs (E z - E y - ⟪∇ E y, z - y⟫)]
   -- First-order inequality at `x`: `E x + ⟪∇E x, z - x⟫ ≤ E z`.
-  have h_first := (hE.gradient_mem_subdifferential (Set.mem_univ x) (hd x)).2 z (Set.mem_univ z)
+  have h_first := hE.add_inner_gradient_le (Set.mem_univ x) (hd x) (Set.mem_univ z)
   have hzy : z - y = -((ℓ : ℝ)⁻¹ • g) := by simp [z]
   have hzx : z - x = (y - x) - (ℓ : ℝ)⁻¹ • g := by simp only [z]; abel
   have hn : ‖(ℓ : ℝ)⁻¹‖ = (ℓ : ℝ)⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 (NNReal.coe_nonneg ℓ))
