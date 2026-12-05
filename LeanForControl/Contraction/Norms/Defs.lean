@@ -27,8 +27,8 @@ files.  After `open scoped LogNorm`:
 Each `osL` form takes an optional `on C`; without it, `C` is the whole space.
 
 Also: `RegularPairing`, `WeightedNorm.opNorm` (`‖A‖_R`), `Matrix.toWeight` (a matrix weight),
-`Matrix.WeightedEuclidean` (`ℝⁿ` with `√(xᵀ P x)`),
-`Matrix.IsMetzler` and `Matrix.metzlerMajorant` (`|A|_M`).
+and `Matrix.WeightedEuclidean` (`ℝⁿ` with `√(xᵀ P x)`).  The Metzler majorant `|A|_M` is in
+`MatrixAlgebra/Metzler.lean`.
 
 ## Regular pairings
 
@@ -347,12 +347,6 @@ scoped[LogNorm] notation:max "μ_{" p "}" => Matrix.logNormLp p
 scoped[LogNorm] notation:max "μ_{" p ", " R "}" => Matrix.logNormLpWeight p R
 
 end Lp
-
-/-- **Metzler matrix**: every off-diagonal entry is nonnegative. -/
-def IsMetzler (A : Matrix n n ℝ) : Prop := ∀ i j, i ≠ j → 0 ≤ A i j
-
-/-- **The Metzler majorant** `|A|_M`: the diagonal of `A`, and `|aᵢⱼ|` off the diagonal. -/
-def metzlerMajorant (A : Matrix n n ℝ) : Matrix n n ℝ := fun i j => if i = j then A i i else |A i j|
 
 /-! ### The weighted Euclidean norm `‖x‖_{2,P^½} = √(xᵀ P x)` -/
 

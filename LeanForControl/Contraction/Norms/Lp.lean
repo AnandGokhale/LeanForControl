@@ -1,6 +1,7 @@
 import LeanForControl.Contraction.Norms.WeightedNorm
 import LeanForControl.Analysis.Jacobian
 import LeanForControl.MatrixAlgebra.Spectrum
+import LeanForControl.MatrixAlgebra.Metzler
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Algebra.Group.Pi.Units
