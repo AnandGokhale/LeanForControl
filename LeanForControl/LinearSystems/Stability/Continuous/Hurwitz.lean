@@ -37,6 +37,57 @@ open scoped Matrix.Norms.Operator ComplexOrder
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
+/-! ## Two-dimensional criterion -/
+
+private theorem eigenpair_quadratic_fin_two {A : Matrix (Fin 2) (Fin 2) ℝ}
+    {μ : ℂ} {v : Fin 2 → ℂ} (hv : v ≠ 0) (heig : A.complexify *ᵥ v = μ • v) :
+    μ ^ 2 - (A.trace : ℂ) * μ + (A.det : ℂ) = 0 := by
+  have hroot : A.complexify.charpoly.IsRoot μ := by
+    rw [← Matrix.charpoly_toLin', ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
+    refine Module.End.hasEigenvalue_of_hasEigenvector ⟨?_, hv⟩
+    rw [Module.End.mem_eigenspace_iff]
+    simpa [Matrix.toLin'_apply'] using heig
+  have hdet_map : (A.map (algebraMap ℝ ℂ)).det = (A.det : ℂ) :=
+    ((algebraMap ℝ ℂ).map_det A).symm
+  rw [Matrix.complexify_eq_map, Matrix.charpoly_fin_two,
+    ← AddMonoidHom.map_trace (algebraMap ℝ ℂ) A, hdet_map] at hroot
+  simpa [Polynomial.IsRoot] using hroot
+
+private theorem re_neg_of_quadratic_root {μ : ℂ} {trace det : ℝ}
+    (htrace : trace < 0) (hdet : 0 < det)
+    (hroot : μ ^ 2 - (trace : ℂ) * μ + (det : ℂ) = 0) : μ.re < 0 := by
+  by_cases hreal : μ.im = 0
+  · -- The quadratic is positive on the nonnegative real axis.
+    have hre := congrArg Complex.re hroot
+    simp only [pow_two, Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.zero_re, hreal, mul_zero, sub_zero] at hre
+    by_contra! hnonneg
+    nlinarith [mul_self_nonneg μ.re, mul_nonpos_of_nonpos_of_nonneg htrace.le hnonneg]
+  · -- For a nonreal root the imaginary part determines its real part.
+    have hfactor : (2 * μ.re - trace) * μ.im = 0 := by
+      have him := congrArg Complex.im hroot
+      simp only [pow_two, Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.ofReal_re,
+        Complex.ofReal_im, Complex.zero_im, zero_mul, add_zero] at him
+      linear_combination him
+    linarith [(mul_eq_zero.mp hfactor).resolve_right hreal]
+
+/-- A real two-by-two matrix with negative trace and positive determinant is Hurwitz.
+
+Reference: Steven H. Strogatz, *Nonlinear Dynamics and Chaos* (2nd ed.), classification of
+two-dimensional linear systems. -/
+@[blueprint "lem:isHurwitz-of-trace-neg-of-det-pos"
+  (title := "Trace and determinant criterion in dimension two")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A$ be a real $2 \times 2$ matrix. If $\operatorname{tr} A < 0$ and
+    $\det A > 0$, then $A$ is Hurwitz (\cref{def:stability-isHurwitz}). -/)
+  (proof := /-- Each eigenvalue satisfies the characteristic quadratic. For a nonreal root,
+    its imaginary part gives $2 \operatorname{Re}\mu = \operatorname{tr} A$. For a real root,
+    the quadratic is strictly positive on the nonnegative real axis. -/)]
+theorem isHurwitz_fin_two_of_trace_neg_of_det_pos {A : Matrix (Fin 2) (Fin 2) ℝ}
+    (htrace : A.trace < 0) (hdet : 0 < A.det) : IsHurwitz A := by
+  intro μ v hv heig
+  exact re_neg_of_quadratic_root htrace hdet (eigenpair_quadratic_fin_two hv heig)
+
 /-! ## The rate-indexed predicate -/
 
 omit [DecidableEq X] in
