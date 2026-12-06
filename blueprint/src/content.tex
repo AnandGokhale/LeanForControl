@@ -918,6 +918,15 @@ A set is forward invariant when trajectories that start in it stay in it.
 
 \inputleannode{def:continuousSystem-isForwardInvariant}
 
+On an open state space $D$, solutions exist only while they stay in $D$; invariance relative to
+$D$ constrains those solutions only.  For a closed set inside $D$ it is the same as invariance.
+
+\inputleannode{def:continuousSystem-isForwardInvariantWithin}
+
+\inputleannode{lem:continuousSystem-isForwardInvariant-isForwardInvariantWithin}
+
+\inputleannode{lem:continuousSystem-isForwardInvariantWithin-isForwardInvariant}
+
 Equilibria in invariant sets: a continuous vector field that leaves a nonempty compact convex
 set invariant vanishes in it.
 
@@ -1413,9 +1422,11 @@ derivative along the flow tests both conditions for a continuous $V$; for a cont
 differentiable $V$ it is the Lie derivative, so the classical criteria follow, relative to an
 invariant set and on the whole space.
 
+\inputleannode{thm:continuousSystem-globallyAsymptoticallyStableOn-of-antitone-of-exists-lt}
+
 \inputleannode{thm:continuousSystem-locallyAsymptoticallyStableOn-of-antitone-of-exists-lt}
 
-\inputleannode{thm:continuousSystem-globallyAsymptoticallyStableOn-of-antitone-of-exists-lt}
+\inputleannode{lem:continuousSystem-diniDerivAlong-eq-zero-of-diniDerivAlong-neg}
 
 \inputleannode{ctds:cor:Lyapunov-Dini:stable}
 
@@ -1513,9 +1524,11 @@ depend on the input.
 When $\nabla V \cdot f \le 0$ only, $V$ may stall, and Lyapunov's theorems give stability but not
 convergence.  LaSalle's principle recovers convergence for a time-invariant system: a trajectory
 confined to a compact set converges to its $\omega$-limit set, which is forward invariant and on
-which $\nabla V \cdot f = 0$.
+which $\nabla V \cdot f = 0$ and $V$ is constant.
 
 \inputleannode{lem:continuousSystem-isForwardInvariant-omegaLimitSet}
+
+\inputleannode{lem:continuousSystem-isForwardInvariant-closure-image}
 
 \inputleannode{lem:continuousSystem-fderiv-apply-eq-zero-of-mem-omegaLimitSet}
 
@@ -1533,9 +1546,10 @@ which $\nabla V \cdot f = 0$.
 
 On an open state space, a bounded trajectory from a closed forward invariant set exists for all
 forward time, and approaches the forward invariant subsets of the set where $\nabla V \cdot f$
-vanishes, on one level set of $V$.
+vanishes, on one level set of $V$: LaSalle's principle applies to the closure of the
+trajectory.
 
-\inputleannode{thm:continuousSystem-tendsto-nhdsSet-of-lasalle}
+\inputleannode{ctds:thm:invariance-principle:forward-complete}
 
 \inputleannode{ctds:thm:invariance-principle}
 

@@ -14,7 +14,7 @@
 | ω-limit set of a trajectory | `omegaLimitSet`, `mem_omegaLimitSet_iff` | `Analysis/OmegaLimit.lean` | ✅ done |
 | ω-limit set is forward invariant (Khalil Lemma 4.1) | `isForwardInvariant_omegaLimitSet` | `Continuous/LaSalle.lean` | ✅ done |
 | `V̇ = 0` on the ω-limit set | `fderiv_apply_eq_zero_of_mem_omegaLimitSet` | `Continuous/LaSalle.lean` | ✅ done |
-| LaSalle's invariance principle | `lasalle_invariance_principle` | `Continuous/LaSalle.lean` | ✅ done |
+| LaSalle's invariance principle | `lasalle_invariance_principle` | `Continuous/LaSalle.lean` | 🔄 strengthened to the level-set conclusion; proof being adapted |
 | Barbashin's theorem (local asymptotic stability via LaSalle) | `locallyAsymptoticallyStable_of_lasalle` | `Continuous/LaSalle.lean` | ✅ done |
 | Krasovskii's theorem (global asymptotic stability via LaSalle) | `globallyAsymptoticallyStable_of_lasalle` | `Continuous/LaSalle.lean` | ✅ done |
 | Stable branch of Lyapunov's indirect method | `hurwitz_linearization_locally_exponentially_stable` | `Continuous/Linearization.lean` | ✅ done |
