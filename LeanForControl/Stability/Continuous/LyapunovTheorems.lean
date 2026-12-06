@@ -10,34 +10,42 @@ import Architect
 
 Lyapunov's direct method for `ẋ = f(t, x)`: the certificates of
 `Stability.Continuous.LyapunovFunctions` imply the stability notions of
-`Stability.Continuous.Defs`.
+`Stability.Continuous.Defs`, relative to a forward invariant set `C` of initial states; the
+classical statements are the case `C = univ`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lyapunov's uniform stability and uniform
 asymptotic stability theorems for time-varying systems.
 
 ## Main results
 
-* `IsUniformLyapunovFunction.uniformlyStable` — a uniform Lyapunov function certifies uniform
-  stability (Khalil's uniform stability theorem).
-* `IsStrictUniformLyapunovFunction.uniformlyAsymptoticallyStable` — a strict uniform Lyapunov
+* `uniformlyStableOn_of_antitone`, `uniformlyAsymptoticallyStableOn_of_sub_le_integral` — the two
+  arguments behind the certificate theorems, from the behaviour of `V` along trajectories alone,
+  with no differentiability.
+* `IsUniformLyapunovFunctionOn.uniformlyStableOn`, `IsUniformLyapunovFunction.uniformlyStable` — a
+  uniform Lyapunov function certifies uniform stability (Khalil's uniform stability theorem).
+* `IsStrictUniformLyapunovFunctionOn.uniformlyAsymptoticallyStableOn`,
+  `IsStrictUniformLyapunovFunction.uniformlyAsymptoticallyStable` — a strict uniform Lyapunov
   function certifies uniform asymptotic stability (Khalil's uniform asymptotic stability
   theorem).
+* The exponential certificate (`IsExponentialLyapunovFunctionOn.locallyExponentiallyStableOn`,
+  `…globallyExponentiallyStableOn`) and the time-invariant global theorem
+  (`globallyUniformlyAsymptoticallyStableOn_of_lyapunov`), each with its case `C = univ`.
 
 ## The two arguments
 
 * **Trapping.**  `V` does not increase along a trajectory, and `W₁(x) ≤ V(t, x) ≤ W₂(x)` with
   `W₁, W₂` independent of `t`.  A trajectory starting where `W₂` is small therefore keeps `V`
-  small, and so `W₁` small: it cannot reach a sphere on which `W₁` is large.  This gives uniform
-  stability directly: to stay in the `ε`-ball, run the argument on a radius below `ε`.
-* **Decay.**  With `V̇ ≤ -W₃`, the sandwich turns this into the scalar inequality
-  `v̇ ≤ -α(v)`, almost everywhere, for the absolutely continuous `v(t) = V(t, x(t))` and a class
-  `K` function `α`.  The comparison lemma bounds
-  `v` by a class `KL` function, and the sandwich turns that into a class `KL` bound on
-  `‖x(t) - x_eq‖`, from which the uniform convergence time follows.
+  small, and so `W₁` small: it cannot reach a sphere on which `W₁` is bounded below by a larger
+  constant.  This gives uniform stability directly: to stay in the `ε`-ball, run the argument on
+  a radius below `ε`.
+* **Decay.**  If moreover `V` falls at the rate `W₃`, positive definite, a trajectory kept in a
+  compact set away from `x_eq` loses at least `γ > 0` of `V` per unit time; as `V` starts below
+  a uniform bound and stays nonnegative, it comes close to `x_eq` within a uniform time.
 
-Only segment trajectories are used, so no solution is assumed to exist for all time.  The state
-space is `E`, because the class `K` bounds on positive definite functions
-(`IsPositiveDefiniteOn.exists_classK_bounds`) use compactness of its spheres.
+Only segment trajectories are used, so no solution is assumed to exist for all time.  For these
+two arguments the state space is finite-dimensional and `C` closed, because the trapping and
+decay constants are minima of positive definite functions over spheres and annuli within `C`,
+which must be compact.
 -/
 
 open Set Filter Topology Metric
@@ -51,10 +59,10 @@ variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
 /-- **The exponential estimate** of an exponential Lyapunov function, along any trajectory segment
 that stays in its region `D`: `‖x(t) - x_eq‖ ≤ K ‖x(t₀) - x_eq‖ e^{-γ(t - t₀)}` with
 `K = (k₂/k₁)^{1/a}` and `γ = c/a`, where `c` is the decay rate of `V` along trajectories
-(`IsExponentialLyapunovFunction.exists_comp_le_mul_exp`). -/
-private lemma IsExponentialLyapunovFunction.exists_estimate {s : ContinuousSystem E Unit Y}
-    {V : ℝ → E → ℝ} {x_eq : E} {D : Set E} {a : ℝ}
-    (hV : s.IsExponentialLyapunovFunction V x_eq D a) :
+(`IsExponentialLyapunovFunctionOn.exists_comp_le_mul_exp`). -/
+private lemma IsExponentialLyapunovFunctionOn.exists_estimate {s : ContinuousSystem E Unit Y}
+    {V : ℝ → E → ℝ} {x_eq : E} {C D : Set E} {a : ℝ}
+    (hV : s.IsExponentialLyapunovFunctionOn V x_eq C D a) :
     ∃ K > 0, ∃ γ > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
       s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → (∀ τ ∈ Icc t₀ t₁, x τ ∈ D) →
         ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ K * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) := by
@@ -83,6 +91,73 @@ private lemma IsExponentialLyapunovFunction.exists_estimate {s : ContinuousSyste
     show -(c / a) * (t - t₀) * a = -c * (t - t₀) by field_simp]
   ring
 
+/-- **Lyapunov's exponential stability theorem, relative to a forward invariant set** `C`: an
+exponential Lyapunov function on a neighbourhood `D` of `x_eq` within `C` certifies local
+exponential stability relative to `C`.
+
+Reference: Khalil, *Nonlinear Systems* (3rd ed.), the exponential stability theorem, for
+`C = E`. -/
+@[blueprint "thm:continuousSystem-isExponentialLyapunovFunction-locallyExponentiallyStableOn"
+  (title := "Lyapunov's exponential stability theorem, relative to a set")
+  (statement := /-- Let $C \subseteq E$ be forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}).  If $V$ is an exponential Lyapunov function
+    for $x_{\mathrm{eq}}$ on a neighbourhood $D$ of $x_{\mathrm{eq}}$ within $C$
+    (\cref{def:continuousSystem-isExponentialLyapunovFunctionOn}), then $x_{\mathrm{eq}}$ is
+    locally exponentially stable relative to $C$
+    (\cref{def:continuousSystem-locallyExponentiallyStableOn}): for initial states in $C$ near
+    $x_{\mathrm{eq}}$,
+    \[
+      \|x(t) - x_{\mathrm{eq}}\| \le \Bigl(\frac{k_2}{k_1}\Bigr)^{1/a}
+        \|x(t_0) - x_{\mathrm{eq}}\|\, e^{-(k_3/(a k_2))(t - t_0)}.
+    \]
+    The state space is any Banach space.
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the exponential stability theorem,
+    for $C = E$. -/)
+  (proof := /-- The bounds give $\dot V \le -(k_3/k_2) V$, so
+    $V(t, x(t)) \le V(t_0, x(t_0))\, e^{-(k_3/k_2)(t - t_0)}$ while the trajectory stays in $D$
+    (\cref{lem:continuousSystem-isExponentialLyapunovFunction-exists-comp-le-mul-exp}); the
+    sandwich and an $a$-th root give the estimate.  To stay in $D$, start in $C$ within
+    $r/(K + 1)$ of $x_{\mathrm{eq}}$, where $\overline{B}(x_{\mathrm{eq}}, r) \cap C \subseteq D$
+    and $K = (k_2/k_1)^{1/a}$.  The trajectory stays in $C$, by invariance, and at the first time
+    it reached the sphere of radius $r$ the estimate would put it strictly inside. -/)]
+theorem IsExponentialLyapunovFunctionOn.locallyExponentiallyStableOn
+    {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ} {x_eq : E} {C D : Set E} {a : ℝ}
+    (hV : s.IsExponentialLyapunovFunctionOn V x_eq C D a)
+    (hC : s.IsForwardInvariant (fun _ => ()) C) :
+    s.LocallyExponentiallyStableOn C x_eq := by
+  obtain ⟨K, hK, γ, hγ, h_est⟩ := hV.exists_estimate
+  obtain ⟨r, hr, hrD⟩ := (nhdsWithin_hasBasis nhds_basis_closedBall C).mem_iff.mp hV.nhds
+  have hD : ∀ y ∈ C, ‖y - x_eq‖ ≤ r → y ∈ D := fun y hyC hy =>
+    hrD ⟨mem_closedBall_iff_norm.mpr hy, hyC⟩
+  have hρ : 0 < r / (K + 1) := div_pos hr (by linarith)
+  have hKρ : K * (r / (K + 1)) < r := by
+    calc K * (r / (K + 1)) < (K + 1) * (r / (K + 1)) := mul_lt_mul_of_pos_right (lt_add_one K) hρ
+      _ = r := mul_div_cancel₀ r (by linarith)
+  refine ⟨r / (K + 1), hρ, K, hK, γ, hγ, fun t₀ ht₀ t₁ x hx hx₀ h_init => ?_⟩
+  -- The trajectory stays in `C`, and never reaches the sphere of radius `r`, so it stays in `D`.
+  have h_inC := hC t₀ t₁ x hx hx₀
+  have h_trap : ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < r := by
+    intro t ht
+    by_contra h_out
+    push Not at h_out
+    have h_start : ‖x t₀ - x_eq‖ < r := h_init.trans (div_lt_self hr (by linarith))
+    obtain ⟨τ, hτ, hτ_eq, h_before⟩ := exists_first_sphere_hit
+      ((hx.continuousOn ordConnected_Icc).mono (Icc_subset_Icc_right ht.2)) h_start
+      ⟨ht.1, le_rfl⟩ h_out
+    have h_seg := h_est t₀ ht₀ τ x (hx.mono (Icc_subset_Icc_right (hτ.2.trans ht.2)))
+      (fun u hu => hD _ (h_inC u ⟨hu.1, hu.2.trans (hτ.2.trans ht.2)⟩) (h_before u hu)) τ
+      ⟨hτ.1, le_rfl⟩
+    have h_exp : Real.exp (-γ * (τ - t₀)) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith [hτ.1]))
+    have h_inside : ‖x τ - x_eq‖ < r :=
+      calc ‖x τ - x_eq‖ ≤ K * ‖x t₀ - x_eq‖ * Real.exp (-γ * (τ - t₀)) := h_seg
+        _ ≤ K * ‖x t₀ - x_eq‖ := mul_le_of_le_one_right (by positivity) h_exp
+        _ < K * (r / (K + 1)) := mul_lt_mul_of_pos_left h_init hK
+        _ < r := hKρ
+    exact h_inside.ne hτ_eq
+  exact h_est t₀ ht₀ t₁ x hx (fun u hu => hD _ (h_inC u hu) (h_trap u hu).le)
+
 /-- **Lyapunov's exponential stability theorem**: an exponential Lyapunov function certifies local
 exponential stability, with
 `‖x(t) - x_eq‖ ≤ (k₂/k₁)^{1/a} ‖x(t₀) - x_eq‖ e^{-(k₃/(a k₂))(t - t₀)}` near `x_eq`.
@@ -101,46 +176,14 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), the exponential stability theo
     The state space is any Banach space.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the exponential stability theorem. -/)
-  (proof := /-- The bounds give $\dot V \le -(k_3/k_2) V$, so
-    $V(t, x(t)) \le V(t_0, x(t_0))\, e^{-(k_3/k_2)(t - t_0)}$ while the trajectory stays in $D$
-    (\cref{lem:continuousSystem-isExponentialLyapunovFunction-exists-comp-le-mul-exp}); the
-    sandwich
-    and an $a$-th root give the estimate.  To stay in $D$, start within $r/(K + 1)$ of
-    $x_{\mathrm{eq}}$, where $\overline{B}(x_{\mathrm{eq}}, r) \subseteq D$
-    and $K = (k_2/k_1)^{1/a}$: at the first time the trajectory reached the sphere of radius $r$
-    the estimate would put it strictly inside. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:continuousSystem-isExponentialLyapunovFunction-locallyExponentiallyStableOn}, where
+    invariance is trivial. -/)]
 theorem IsExponentialLyapunovFunction.locallyExponentiallyStable {s : ContinuousSystem E Unit Y}
     {V : ℝ → E → ℝ} {x_eq : E} {D : Set E} {a : ℝ}
     (hV : s.IsExponentialLyapunovFunction V x_eq D a) :
-    s.LocallyExponentiallyStable x_eq := by
-  obtain ⟨K, hK, γ, hγ, h_est⟩ := hV.exists_estimate
-  obtain ⟨r, hr, hrD⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hV.nhds
-  have hD : ∀ y : E, ‖y - x_eq‖ ≤ r → y ∈ D := fun y hy => hrD (mem_closedBall_iff_norm.mpr hy)
-  have hρ : 0 < r / (K + 1) := div_pos hr (by linarith)
-  have hKρ : K * (r / (K + 1)) < r := by
-    calc K * (r / (K + 1)) < (K + 1) * (r / (K + 1)) := mul_lt_mul_of_pos_right (lt_add_one K) hρ
-      _ = r := mul_div_cancel₀ r (by linarith)
-  refine ⟨r / (K + 1), hρ, K, hK, γ, hγ, fun t₀ ht₀ t₁ x hx h_init => ?_⟩
-  -- The trajectory never reaches the sphere of radius `r`, so it stays in `D`.
-  have h_trap : ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < r := by
-    intro t ht
-    by_contra h_out
-    push Not at h_out
-    have h_start : ‖x t₀ - x_eq‖ < r := h_init.trans (div_lt_self hr (by linarith))
-    obtain ⟨τ, hτ, hτ_eq, h_before⟩ := exists_first_sphere_hit
-      ((hx.continuousOn ordConnected_Icc).mono (Icc_subset_Icc_right ht.2)) h_start
-      ⟨ht.1, le_rfl⟩ h_out
-    have h_seg := h_est t₀ ht₀ τ x (hx.mono (Icc_subset_Icc_right (hτ.2.trans ht.2)))
-      (fun u hu => hD _ (h_before u hu)) τ ⟨hτ.1, le_rfl⟩
-    have h_exp : Real.exp (-γ * (τ - t₀)) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith [hτ.1]))
-    have h_inside : ‖x τ - x_eq‖ < r :=
-      calc ‖x τ - x_eq‖ ≤ K * ‖x t₀ - x_eq‖ * Real.exp (-γ * (τ - t₀)) := h_seg
-        _ ≤ K * ‖x t₀ - x_eq‖ := mul_le_of_le_one_right (by positivity) h_exp
-        _ < K * (r / (K + 1)) := mul_lt_mul_of_pos_left h_init hK
-        _ < r := hKρ
-    exact h_inside.ne hτ_eq
-  exact h_est t₀ ht₀ t₁ x hx (fun u hu => hD _ (h_trap u hu).le)
+    s.LocallyExponentiallyStable x_eq :=
+  hV.locallyExponentiallyStableOn fun _ _ _ _ _ _ _ => mem_univ _
 
 omit [CompleteSpace E] in
 /-- **An exponential Lyapunov function survives a quadratically small change of the field.**  Let
@@ -176,7 +219,8 @@ theorem IsExponentialLyapunovFunction.of_norm_sub_le_sq {Y' : Type*} {s : Contin
     ∃ ρ > 0, s'.IsExponentialLyapunovFunction V x_eq (D ∩ ball x_eq ρ) 2 := by
   obtain ⟨k₁, hk₁, k₂, hk₂, k₃, hk₃, h_bounds⟩ := hV.bounds
   have hρ : 0 < min r (k₃ / (2 * (c * L + 1))) := lt_min hr (by positivity)
-  have hV' := hV.mono (inter_mem hV.nhds (ball_mem_nhds x_eq hρ)) inter_subset_left
+  have hV' := hV.mono
+    (inter_mem hV.nhds (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x_eq hρ))) inter_subset_left
   refine ⟨_, hρ, hV'.nhds, hV'.differentiableAt, hV'.locallyLipschitzOn, two_pos, k₁, hk₁, k₂,
     hk₂, k₃ / 2, by positivity, fun t ht x hx => ?_⟩
   obtain ⟨h_low, h_up, h_lie⟩ := h_bounds t ht x hx.1
@@ -201,6 +245,34 @@ theorem IsExponentialLyapunovFunction.of_norm_sub_le_sq {Y' : Type*} {s : Contin
           _ = k₃ / 2 := by field_simp
     _ = -(k₃ / 2 * ‖x - x_eq‖ ^ 2) := by ring
 
+/-- **Lyapunov's global exponential stability theorem, relative to a forward invariant set** `C`:
+an exponential Lyapunov function on all of `C` certifies global exponential stability relative
+to `C`; no trapping is needed.
+
+Reference: Khalil, *Nonlinear Systems* (3rd ed.), the exponential stability theorem, global case,
+for `C = E`. -/
+@[blueprint "thm:continuousSystem-isExponentialLyapunovFunction-globallyExponentiallyStableOn"
+  (title := "Lyapunov's global exponential stability theorem, relative to a set")
+  (statement := /-- Let $C \subseteq E$ be forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}).  If $V$ is an exponential Lyapunov function
+    for $x_{\mathrm{eq}}$ on $D = C$ within $C$
+    (\cref{def:continuousSystem-isExponentialLyapunovFunctionOn}), then $x_{\mathrm{eq}}$ is
+    globally exponentially stable relative to $C$
+    (\cref{def:continuousSystem-globallyExponentiallyStableOn}).
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the exponential stability theorem,
+    global case, for $C = E$. -/)
+  (proof := /-- A trajectory starting in $C$ stays in $C = D$, by invariance, so the estimate of
+    \cref{thm:continuousSystem-isExponentialLyapunovFunction-locallyExponentiallyStableOn} holds
+    on all of it. -/)]
+theorem IsExponentialLyapunovFunctionOn.globallyExponentiallyStableOn
+    {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ} {x_eq : E} {C : Set E} {a : ℝ}
+    (hV : s.IsExponentialLyapunovFunctionOn V x_eq C C a)
+    (hC : s.IsForwardInvariant (fun _ => ()) C) :
+    s.GloballyExponentiallyStableOn C x_eq := by
+  obtain ⟨K, hK, γ, hγ, h_est⟩ := hV.exists_estimate
+  exact ⟨K, hK, γ, hγ, fun t₀ ht₀ t₁ x hx hx₀ => h_est t₀ ht₀ t₁ x hx (hC t₀ t₁ x hx hx₀)⟩
+
 /-- **Lyapunov's global exponential stability theorem**: an exponential Lyapunov function on the
 whole space certifies global exponential stability; no trapping is needed.
 
@@ -214,36 +286,17 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), the exponential stability theo
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the exponential stability theorem,
     global case. -/)
-  (proof := /-- The estimate of
-    \cref{thm:continuousSystem-isExponentialLyapunovFunction-locallyExponentiallyStable} holds on
-    every trajectory segment, since every segment stays in $D = E$. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:continuousSystem-isExponentialLyapunovFunction-globallyExponentiallyStableOn},
+    where invariance is trivial. -/)]
 theorem IsExponentialLyapunovFunction.globallyExponentiallyStable {s : ContinuousSystem E Unit Y}
     {V : ℝ → E → ℝ} {x_eq : E} {a : ℝ} (hV : s.IsExponentialLyapunovFunction V x_eq univ a) :
-    s.GloballyExponentiallyStable x_eq := by
-  obtain ⟨K, hK, γ, hγ, h_est⟩ := hV.exists_estimate
-  exact ⟨K, hK, γ, hγ, fun t₀ ht₀ t₁ x hx => h_est t₀ ht₀ t₁ x hx fun _ _ => mem_univ _⟩
+    s.GloballyExponentiallyStable x_eq :=
+  hV.globallyExponentiallyStableOn fun _ _ _ _ _ _ _ => mem_univ _
 
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
-
-/-! ## Comparison-function setup -/
-
-/-- The level and radius both Lyapunov proofs work at: a level `d > 0` below `b₁` and `b₂`
-(the ranges of the class `K` bounds `α₁` on `W₁` and `α₂` on `W₂`), and the radius
-`c = α₂⁻¹(d)`, which lies in `(0, r)` and satisfies `α₂(c) = d`. -/
-private lemma exists_sandwich_level {r b₁ b₂ : ℝ} (hb₁ : 0 < b₁) (α₂ : ClassK r b₂) :
-    ∃ d : ℝ, 0 < d ∧ d < b₁ ∧ d < b₂ ∧
-      0 < α₂.invFun d ∧ α₂.invFun d < r ∧ α₂.toFun (α₂.invFun d) = d := by
-  set d := min (b₁ / 2) (b₂ / 2)
-  have hd_pos : 0 < d := lt_min (half_pos hb₁) (half_pos α₂.hb)
-  have hd_lt_b₁ : d < b₁ := (min_le_left ..).trans_lt (half_lt_self hb₁)
-  have hd_lt_b₂ : d < b₂ := (min_le_right ..).trans_lt (half_lt_self α₂.hb)
-  have hd_mem : d ∈ Ico 0 b₂ := ⟨hd_pos.le, hd_lt_b₂⟩
-  have hc_pos : 0 < α₂.invFun d :=
-    calc 0 = α₂.invFun 0 := α₂.symm.map_zero.symm
-         _ < α₂.invFun d := α₂.symm.strict_mono ⟨le_rfl, α₂.hb⟩ hd_mem hd_pos
-  exact ⟨d, hd_pos, hd_lt_b₁, hd_lt_b₂, hc_pos, (α₂.inv_maps_to hd_mem).2, α₂.right_inv hd_mem⟩
 
 /-! ## Trapping -/
 
@@ -297,68 +350,125 @@ lemma IsTrajectoryOn.trapped_in_ball {s : ContinuousSystem E Unit Y} {V : ℝ �
     τ ⟨hτ.1, le_rfl⟩
   exact (h_le.trans_lt h_level).not_ge (h_sphere τ hτ_mem hτ_norm)
 
-omit [FiniteDimensional ℝ E] in
-/-- **Trapping.**  Let `V` be a Lyapunov function on `D`, with `W₁(x) ≤ V(t, x)` on `D` and
-`α₁(‖x - x_eq‖) ≤ W₁(x)` on a closed `r`-ball inside `D`, and pick a level `d` with
-`α₁⁻¹(d) < r`.  A trajectory on `[t₀, t₁]` that starts inside the ball with
-`V(t₀, x(t₀)) < d` stays inside the ball.
-
-On a sphere `‖x - x_eq‖ = ρ` with `α₁⁻¹(d) < ρ < r`, `V ≥ W₁ ≥ α₁(ρ) > d`, and `V̇ ≤ 0` inside
-it, so `IsTrajectoryOn.trapped_in_ball` keeps the trajectory inside that sphere. -/
-private lemma norm_lt_of_trapped {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ}
-    {W₁ : E → ℝ} {x_eq : E} {D : Set E} (hV : s.IsLyapunovFunction V x_eq D)
-    (hV_lb : ∀ t : ℝ, 0 ≤ t → ∀ y ∈ D, W₁ y ≤ V t y)
-    {r b₁ : ℝ} (hrD : closedBall x_eq r ⊆ D) {α₁ : ClassK r b₁}
-    (hW₁ : ∀ y : E, ‖y - x_eq‖ < r → α₁.toFun ‖y - x_eq‖ ≤ W₁ y) {d : ℝ} (hd : d ∈ Ico 0 b₁)
-    {t₀ t₁ : ℝ} {x : ℝ → E} (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁))
-    (ht₀ : 0 ≤ t₀) (h_start : ‖x t₀ - x_eq‖ < r) (hV_start : V t₀ (x t₀) < d) :
-    ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < r := by
-  have hD : ∀ y : E, ‖y - x_eq‖ ≤ r → y ∈ D := fun y hy => hrD (mem_closedBall_iff_norm.mpr hy)
-  -- Step 1. An intermediate radius `ρ`, strictly between `α₁⁻¹(d)` and `r`.
-  have hd_inv_mem : α₁.invFun d ∈ Ico 0 r := α₁.inv_maps_to hd
-  obtain ⟨ρ, hρ_gt, hρ_lt⟩ := exists_between hd_inv_mem.2
-  -- Step 2. The trajectory starts inside the `ρ`-ball: `α₁(‖x t₀ - x_eq‖) ≤ W₁ ≤ V < d`.
-  have h_α₁_start : α₁.toFun ‖x t₀ - x_eq‖ < α₁.toFun (α₁.invFun d) := by
-    rw [α₁.right_inv hd]
-    exact (hW₁ _ h_start).trans_lt ((hV_lb t₀ ht₀ _ (hD _ h_start.le)).trans_lt hV_start)
-  have h_start_ρ : ‖x t₀ - x_eq‖ < ρ :=
-    ((α₁.strict_mono_iff ⟨norm_nonneg _, h_start⟩ hd_inv_mem).mp h_α₁_start).trans hρ_gt
-  -- Step 3. On the `ρ`-sphere `V ≥ W₁ ≥ α₁(ρ) > α₁(α₁⁻¹(d)) = d`, and inside it `V̇ ≤ 0`.
-  have h_sphere : ∀ τ ∈ Icc t₀ t₁, ‖x τ - x_eq‖ = ρ → d ≤ V τ (x τ) := fun τ hτ hτ_norm => by
-    have hτ_lt_r : ‖x τ - x_eq‖ < r := hτ_norm ▸ hρ_lt
-    calc d = α₁.toFun (α₁.invFun d) := (α₁.right_inv hd).symm
-      _ ≤ α₁.toFun ‖x τ - x_eq‖ :=
-          (α₁.strict_mono hd_inv_mem ⟨norm_nonneg _, hτ_lt_r⟩ (hτ_norm ▸ hρ_gt)).le
-      _ ≤ W₁ (x τ) := hW₁ _ hτ_lt_r
-      _ ≤ V τ (x τ) := hV_lb τ (ht₀.trans hτ.1) _ (hD _ hτ_lt_r.le)
-  have hρD : closedBall x_eq ρ ⊆ D := (closedBall_subset_closedBall hρ_lt.le).trans hrD
-  intro t ht
-  exact (hx.trapped_in_ball (η := V t₀ (x t₀))
-    (hV.locallyLipschitzOn.mono (prod_mono (fun τ hτ => ht₀.trans hτ.1) hρD))
-    (fun τ hτ y hy => hV.differentiableAt τ (ht₀.trans hτ.1) y (hρD hy))
-    h_start_ρ (by rwa [max_self]) h_sphere
-    (fun τ hτ hτ_norm _ =>
-      hV.lie_nonpos τ (ht₀.trans hτ.1.le) _ (hρD (mem_closedBall_iff_norm.2 hτ_norm)))
-    t ht).trans hρ_lt
-
-omit [NormedSpace ℝ E] [CompleteSpace E] [FiniteDimensional ℝ E] in
-/-- The bound `V(t, y) < d = α₂(c)` from the `c`-ball: `V ≤ W₂ ≤ α₂(‖y - x_eq‖) < α₂(c)`. -/
-private lemma lt_level_of_norm_lt {V : ℝ → E → ℝ} {W₂ : E → ℝ} {x_eq : E} {D : Set E}
-    (hV_ub : ∀ t : ℝ, 0 ≤ t → ∀ y ∈ D, V t y ≤ W₂ y)
-    {r b₂ : ℝ} (hrD : closedBall x_eq r ⊆ D) {α₂ : ClassK r b₂}
-    (hW₂ : ∀ y : E, ‖y - x_eq‖ < r → W₂ y ≤ α₂.toFun ‖y - x_eq‖)
-    {c d : ℝ} (hc_lt_r : c < r) (h_α₂_c : α₂.toFun c = d)
-    {t : ℝ} (ht : 0 ≤ t) {y : E} (hy : ‖y - x_eq‖ < c) :
-    V t y < d := by
-  have hy_r : ‖y - x_eq‖ < r := hy.trans hc_lt_r
-  calc V t y
-      ≤ W₂ y                   := hV_ub t ht y (hrD (mem_closedBall_iff_norm.mpr hy_r.le))
-    _ ≤ α₂.toFun ‖y - x_eq‖    := hW₂ y hy_r
-    _ < α₂.toFun c             := α₂.strict_mono ⟨norm_nonneg _, hy_r⟩
-                                    ⟨(norm_nonneg _).trans hy.le, hc_lt_r⟩ hy
-    _ = d                      := h_α₂_c
-
 /-! ## Lyapunov's uniform stability theorem -/
+
+/-- **Uniform stability from decrease along trajectories.**  Let `C` be closed and forward
+invariant, `D` a neighbourhood of `x_eq` within `C`, and `W₁(x) ≤ V(t, x) ≤ W₂(x)` on `D` for
+`t ≥ 0`, with `W₁, W₂` positive definite on `D`.  If `t ↦ V(t, x(t))` is nonincreasing along
+every trajectory segment that starts in `C` and stays in `D`, then `x_eq` is uniformly stable
+relative to `C`.  No differentiability of `V` is assumed.
+
+Closedness of `C` keeps `W₁` away from zero on the spheres about `x_eq` within `C`: for an open
+`C`, `W₁` may tend to zero towards its boundary, and the trapping fails.
+
+Reference: Khalil, *Nonlinear Systems* (3rd ed.), the proof of the uniform stability theorem. -/
+@[blueprint "thm:continuousSystem-uniformlyStableOn-of-antitone"
+  (title := "Uniform stability from decrease along trajectories")
+  (statement := /-- Let $E$ be finite-dimensional, $C \subseteq E$ closed and forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}), and $D$ a neighbourhood of
+    $x_{\mathrm{eq}}$ within $C$.  Let $W_1(x) \le V(t, x) \le W_2(x)$ for all $t \ge 0$,
+    $x \in D$, with $W_1, W_2$ positive definite on $D$ (\cref{def:isPositiveDefiniteOn}).  If
+    $t \mapsto V(t, x(t))$ is nonincreasing on $[t_0, t_1]$ for every trajectory $x$ on a
+    segment $[t_0, t_1]$, $t_0 \ge 0$ (\cref{def:continuousSystem-isTrajectoryOn}), with
+    $x(t_0) \in C$ and $x(t) \in D$ for $t \in [t_0, t_1]$, then $x_{\mathrm{eq}}$ is uniformly
+    stable relative to $C$ (\cref{def:continuousSystem-uniformlyStableOn}).  No
+    differentiability of $V$ is assumed.
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the proof of the uniform stability
+    theorem. -/)
+  (proof := /-- Given $\varepsilon$, take $r \le \varepsilon$ with
+    $\overline{B}(x_{\mathrm{eq}}, r) \cap C \subseteq D$.  On the sphere of radius $r$ within
+    $C$, which is compact, $W_1 \ge m$ for some $m > 0$; by continuity of $W_2$ at
+    $x_{\mathrm{eq}}$ there is $\delta \le r$ with $W_2 < m$ on the points of $C$ within
+    $\delta$ of $x_{\mathrm{eq}}$.  A trajectory starting there stays in $C$, by invariance.  If
+    it reached the sphere of radius $r$, then up to the first such time $\tau$ it stayed in
+    $\overline{B}(x_{\mathrm{eq}}, r) \cap C \subseteq D$, so
+    \[
+      m \le W_1(x(\tau)) \le V(\tau, x(\tau)) \le V(t_0, x(t_0)) \le W_2(x(t_0)) < m,
+    \]
+    a contradiction. -/)]
+theorem uniformlyStableOn_of_antitone {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ}
+    {W₁ W₂ : E → ℝ} {x_eq : E} {C D : Set E}
+    (hD : D ∈ 𝓝[C] x_eq)
+    (hC : s.IsForwardInvariant (fun _ => ()) C)
+    (hC_closed : IsClosed C)
+    (hW₁ : IsPositiveDefiniteOn W₁ x_eq D)
+    (hW₂ : IsPositiveDefiniteOn W₂ x_eq D)
+    (hV_lb : ∀ t : ℝ, 0 ≤ t → ∀ y ∈ D, W₁ y ≤ V t y)
+    (hV_ub : ∀ t : ℝ, 0 ≤ t → ∀ y ∈ D, V t y ≤ W₂ y)
+    (h_dec : ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
+      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → (∀ t ∈ Icc t₀ t₁, x t ∈ D) →
+        AntitoneOn (fun t => V t (x t)) (Icc t₀ t₁)) :
+    s.UniformlyStableOn C x_eq := by
+  obtain ⟨R, hR, hRD⟩ := (nhdsWithin_hasBasis nhds_basis_closedBall C).mem_iff.mp hD
+  intro ε hε
+  -- Step 1. A radius `r ≤ ε` whose closed ball, within `C`, lies in `D`.
+  set r := min ε R
+  have hr : 0 < r := lt_min hε hR
+  have hrD : closedBall x_eq r ∩ C ⊆ D :=
+    (inter_subset_inter_left C (closedBall_subset_closedBall (min_le_right ε R))).trans hRD
+  have h_sphere : sphere x_eq r ∩ C ⊆ D := fun y hy => hrD ⟨sphere_subset_closedBall hy.1, hy.2⟩
+  -- Step 2. `W₁ ≥ m > 0` on the `r`-sphere within `C`, which is compact.
+  obtain ⟨m, hm, hW₁_m⟩ := ((isCompact_sphere x_eq r).inter_right hC_closed).exists_forall_le'
+    (hW₁.1.mono h_sphere) (a := 0)
+    fun y hy => hW₁.2.2 y (h_sphere hy) (ne_of_mem_sphere hy.1 hr.ne')
+  -- Step 3. `W₂ < m` on the points of `C` near `x_eq`.
+  have h_small : ∀ᶠ y in 𝓝[C] x_eq, W₂ y < m := by
+    by_cases hx_eq : x_eq ∈ C
+    · exact ((hW₂.1 x_eq (mem_of_mem_nhdsWithin hx_eq hD)).mono_of_mem_nhdsWithin hD).tendsto
+        |>.eventually (gt_mem_nhds (hW₂.2.1 ▸ hm))
+    · filter_upwards [mem_nhdsWithin_of_mem_nhds (hC_closed.isOpen_compl.mem_nhds hx_eq),
+        self_mem_nhdsWithin] with y hy hyC
+      exact absurd hyC hy
+  obtain ⟨δ, hδ, hδ_sub⟩ := Metric.mem_nhdsWithin_iff.mp h_small
+  -- Step 4. A trajectory starting in `C` within `δ` never reaches the `r`-sphere.
+  refine ⟨min δ r, lt_min hδ hr, fun t₀ ht₀ t₁ x hx hx₀ h_init t ht => ?_⟩
+  refine lt_of_lt_of_le ?_ (min_le_left ε R)
+  by_contra h_out
+  obtain ⟨τ, hτ, hτ_norm, h_before⟩ := exists_first_sphere_hit
+    ((hx.continuousOn ordConnected_Icc).mono (Icc_subset_Icc_right ht.2))
+    (h_init.trans_le (min_le_right _ _)) ⟨ht.1, le_rfl⟩ (not_lt.mp h_out)
+  have hx_τ := hx.mono (Icc_subset_Icc_right (hτ.2.trans ht.2))
+  have h_inC : ∀ u ∈ Icc t₀ τ, x u ∈ C := hC t₀ τ x hx_τ hx₀
+  have h_inD : ∀ u ∈ Icc t₀ τ, x u ∈ D := fun u hu =>
+    hrD ⟨mem_closedBall_iff_norm.2 (h_before u hu), h_inC u hu⟩
+  have hτ₀ : t₀ ∈ Icc t₀ τ := ⟨le_rfl, hτ.1⟩
+  have hττ : τ ∈ Icc t₀ τ := ⟨hτ.1, le_rfl⟩
+  -- `m ≤ W₁(x(τ)) ≤ V(τ, x(τ)) ≤ V(t₀, x(t₀)) ≤ W₂(x(t₀)) < m`.
+  refine lt_irrefl m ?_
+  calc m ≤ W₁ (x τ) := hW₁_m _ ⟨mem_sphere_iff_norm.2 hτ_norm, h_inC τ hττ⟩
+    _ ≤ V τ (x τ) := hV_lb τ (ht₀.trans hτ.1) _ (h_inD τ hττ)
+    _ ≤ V t₀ (x t₀) := h_dec t₀ ht₀ τ x hx_τ hx₀ h_inD hτ₀ hττ hτ.1
+    _ ≤ W₂ (x t₀) := hV_ub t₀ ht₀ _ (h_inD t₀ hτ₀)
+    _ < m := hδ_sub ⟨mem_ball_iff_norm.2 (h_init.trans_le (min_le_left _ _)), hx₀⟩
+
+/-- **Lyapunov's uniform stability theorem, relative to a closed forward invariant set** `C`: a
+uniform Lyapunov function on a neighbourhood of `x_eq` within `C` certifies uniform stability
+relative to `C`.
+
+Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform stability theorem, for `C = E`. -/
+@[blueprint "thm:continuousSystem-isUniformLyapunovFunction-uniformlyStableOn"
+  (title := "Lyapunov's uniform stability theorem, relative to a set")
+  (statement := /-- Let $C \subseteq E$ be closed and forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}).  If $V$ is a uniform Lyapunov function for
+    $x_{\mathrm{eq}}$ on a neighbourhood $D$ of $x_{\mathrm{eq}}$ within $C$
+    (\cref{def:continuousSystem-isUniformLyapunovFunctionOn}) on a system with state space
+    $\mathbb{R}^n$, then $x_{\mathrm{eq}}$ is uniformly stable relative to $C$
+    (\cref{def:continuousSystem-uniformlyStableOn}).
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the uniform stability theorem, for
+    $C = E$. -/)
+  (proof := /-- $V$ does not increase along trajectories that stay in $D$
+    (\cref{lem:continuousSystem-isLyapunovFunction-antitoneOn-comp}); apply
+    \cref{thm:continuousSystem-uniformlyStableOn-of-antitone}. -/)]
+theorem IsUniformLyapunovFunctionOn.uniformlyStableOn {s : ContinuousSystem E Unit Y}
+    {V : ℝ → E → ℝ} {x_eq : E} {C D : Set E} (hV : s.IsUniformLyapunovFunctionOn V x_eq C D)
+    (hC : s.IsForwardInvariant (fun _ => ()) C) (hC_closed : IsClosed C) :
+    s.UniformlyStableOn C x_eq := by
+  obtain ⟨W₁, hW₁, hV_lb⟩ := hV.lower
+  obtain ⟨W₂, hW₂, hV_ub⟩ := hV.upper
+  exact uniformlyStableOn_of_antitone hV.nhds hC hC_closed hW₁ hW₂ hV_lb hV_ub
+    fun t₀ ht₀ t₁ x hx _ h_in => hV.antitoneOn_comp ht₀ hx h_in
 
 /-- **Lyapunov's uniform stability theorem**: a uniform Lyapunov function certifies uniform
 stability.
@@ -376,45 +486,198 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform stability theorem.
     from them.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the uniform stability theorem. -/)
-  (proof := /-- Given $\varepsilon$, work on a radius $r \le \varepsilon$ whose closed ball lies
-    in the region of the certificate.  Bound $W_1$ below and $W_2$ above by class $\mathcal{K}$
-    functions $\alpha_1, \alpha_2$ on it (\cref{thm:lyapunov-class-K-bounds}), fix a level $d$
-    below both ranges, and take $\delta = \alpha_2^{-1}(d)$: starting within $\delta$ of
-    $x_{\mathrm{eq}}$ forces $V(t_0, x(t_0)) < d$.  To leave the $r$-ball the trajectory would
-    first cross a sphere on which $W_1 > d$; up to that time $V$ has not increased
-    (\cref{lem:continuousSystem-isTrajectoryOn-trapped-in-ball}), so it is
-    still below $d$, a contradiction. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:continuousSystem-isUniformLyapunovFunction-uniformlyStableOn}, where $E$ is closed
+    and invariance is trivial. -/)]
 theorem IsUniformLyapunovFunction.uniformlyStable [Nontrivial E] {s : ContinuousSystem E Unit Y}
     {V : ℝ → E → ℝ} {x_eq : E} {D : Set E} (hV : s.IsUniformLyapunovFunction V x_eq D) :
-    s.UniformlyStable x_eq := by
-  obtain ⟨W₁, hW₁, hV_lb⟩ := hV.lower
-  obtain ⟨W₂, hW₂, hV_ub⟩ := hV.upper
-  obtain ⟨R, hR, hRD⟩ := nhds_basis_closedBall.mem_iff.mp hV.nhds
-  intro ε hε
-  -- Step 1. Work on a radius `r ≤ ε` whose closed ball lies in `D`.
-  set r := min ε R
-  have hr : 0 < r := lt_min hε hR
-  have hrD : closedBall x_eq r ⊆ D := (closedBall_subset_closedBall (min_le_right ε R)).trans hRD
-  -- Step 2. Class `K` bounds for `W₁` and `W₂`, a level `d`, and the radius `δ = α₂⁻¹(d)`.
-  obtain ⟨b₁, _, α₁, _, hW₁_bd⟩ := hW₁.exists_classK_bounds hr hrD
-  obtain ⟨_, b₂, _, α₂, hW₂_bd⟩ := hW₂.exists_classK_bounds hr hrD
-  obtain ⟨d, hd_pos, hd_lt_b₁, -, hδ_pos, hδ_lt_r, h_α₂_δ⟩ := exists_sandwich_level α₁.hb α₂
-  -- Step 3. Trajectories from the `δ`-ball are trapped in the `r`-ball, inside the `ε`-ball.
-  refine ⟨α₂.invFun d, hδ_pos, fun t₀ ht₀ t₁ x hx h_init t ht => ?_⟩
-  have h_trapped := norm_lt_of_trapped hV.toIsLyapunovFunction hV_lb hrD
-    (fun y hy => (hW₁_bd y hy).1) ⟨hd_pos.le, hd_lt_b₁⟩ hx ht₀ (h_init.trans hδ_lt_r)
-    (lt_level_of_norm_lt hV_ub hrD (fun y hy => (hW₂_bd y hy).2) hδ_lt_r h_α₂_δ ht₀ h_init)
-  exact (h_trapped t ht).trans_le (min_le_left ε R)
+    s.UniformlyStable x_eq :=
+  hV.uniformlyStableOn (fun _ _ _ _ _ _ _ => mem_univ _) isClosed_univ
 
 /-! ## Lyapunov's uniform asymptotic stability theorem -/
+
+/-- **Uniform asymptotic stability from decrease at a rate along trajectories.**  In the setting
+of `uniformlyStableOn_of_antitone`, let `V` decrease at the rate `W₃`, positive definite on `D`:
+`V(t₁, x(t₁)) - V(t₀, x(t₀)) ≤ -∫_{t₀}^{t₁} W₃(x(t)) dt` along every trajectory segment that
+starts in `C` and stays in `D`.  Then `x_eq` is uniformly asymptotically stable relative to `C`.
+No differentiability of `V` is assumed.
+
+Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform asymptotic stability theorem; the
+convergence argument is that of the Barbashin–Krasovskii theorem. -/
+@[blueprint "thm:continuousSystem-uniformlyAsymptoticallyStableOn-of-sub-le-integral"
+  (title := "Uniform asymptotic stability from decrease at a rate along trajectories")
+  (statement := /-- Let $E$ be finite-dimensional, $C \subseteq E$ closed and forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}), and $D$ a neighbourhood of
+    $x_{\mathrm{eq}}$ within $C$.  Let $W_1(x) \le V(t, x) \le W_2(x)$ for all $t \ge 0$,
+    $x \in D$, with $W_1, W_2, W_3$ positive definite on $D$ (\cref{def:isPositiveDefiniteOn}).
+    If
+    \[
+      V(t_1, x(t_1)) - V(t_0, x(t_0)) \le -\int_{t_0}^{t_1} W_3(x(t))\,\mathrm{d}t
+    \]
+    for every trajectory $x$ on a segment $[t_0, t_1]$, $0 \le t_0 \le t_1$
+    (\cref{def:continuousSystem-isTrajectoryOn}), with $x(t_0) \in C$ and $x(t) \in D$ for
+    $t \in [t_0, t_1]$, then $x_{\mathrm{eq}}$ is uniformly asymptotically stable relative to
+    $C$ (\cref{def:continuousSystem-uniformlyAsymptoticallyStableOn}).  No differentiability of
+    $V$ is assumed.
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the uniform asymptotic stability
+    theorem. -/)
+  (proof := /-- $W_3 \ge 0$, so $V$ is nonincreasing along these trajectories, on every
+    sub-segment (which starts in $C$ by invariance); uniform stability is
+    \cref{thm:continuousSystem-uniformlyStableOn-of-antitone}.  For convergence, take $r$ with
+    $\overline{B}(x_{\mathrm{eq}}, r) \cap C \subseteq D$ and $c = \delta(r)$: trajectories
+    starting in $C$ within $c$ stay in $\overline{B}(x_{\mathrm{eq}}, r) \cap C$, a compact set
+    on which $W_2 \le M$.  Given $\eta$, let $\delta = \delta(\eta)$; on the points of that
+    compact set at distance at least $\delta$ from $x_{\mathrm{eq}}$, $W_3 \ge \gamma > 0$.  A
+    trajectory that stayed at distance at least $\delta$ on $[t_0, t_0 + T]$, $T > M/\gamma$,
+    would end with $0 \le V \le M - \gamma T < 0$; so it comes within $\delta$ by time $t_0 + T$
+    and stays in the $\eta$-ball from then on. -/)]
+theorem uniformlyAsymptoticallyStableOn_of_sub_le_integral {s : ContinuousSystem E Unit Y}
+    {V : ℝ → E → ℝ} {W₁ W₂ W₃ : E → ℝ} {x_eq : E} {C D : Set E}
+    (hD : D ∈ 𝓝[C] x_eq)
+    (hC : s.IsForwardInvariant (fun _ => ()) C)
+    (hC_closed : IsClosed C)
+    (hW₁ : IsPositiveDefiniteOn W₁ x_eq D)
+    (hW₂ : IsPositiveDefiniteOn W₂ x_eq D)
+    (hW₃ : IsPositiveDefiniteOn W₃ x_eq D)
+    (hV_lb : ∀ t : ℝ, 0 ≤ t → ∀ y ∈ D, W₁ y ≤ V t y)
+    (hV_ub : ∀ t : ℝ, 0 ≤ t → ∀ y ∈ D, V t y ≤ W₂ y)
+    (h_dec : ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E), t₀ ≤ t₁ →
+      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → (∀ t ∈ Icc t₀ t₁, x t ∈ D) →
+        V t₁ (x t₁) - V t₀ (x t₀) ≤ -∫ t in t₀..t₁, W₃ (x t)) :
+    s.UniformlyAsymptoticallyStableOn C x_eq := by
+  -- Step 1. `W₃ ≥ 0`, so `V` does not increase along these trajectories: uniform stability.
+  have h_us := uniformlyStableOn_of_antitone hD hC hC_closed hW₁ hW₂ hV_lb hV_ub
+    fun t₀ ht₀ t₁ x hx hx₀ h_in a ha b hb hab => by
+      have h_sub : Icc a b ⊆ Icc t₀ t₁ := Icc_subset_Icc ha.1 hb.2
+      have h_ab := h_dec a (ht₀.trans ha.1) b x hab (hx.mono h_sub) (hC t₀ t₁ x hx hx₀ a ha)
+        fun u hu => h_in u (h_sub hu)
+      have h_nonneg : 0 ≤ ∫ u in a..b, W₃ (x u) :=
+        intervalIntegral.integral_nonneg hab fun u hu => hW₃.nonneg (h_in u (h_sub hu))
+      linarith
+  refine ⟨h_us, ?_⟩
+  -- Step 2. Trajectories from `C` within `c = δ(r)` stay in the compact `closedBall r ∩ C ⊆ D`,
+  -- on which `W₂ ≤ M`.
+  obtain ⟨r, hr, hrD⟩ := (nhdsWithin_hasBasis nhds_basis_closedBall C).mem_iff.mp hD
+  obtain ⟨c, hc, h_c⟩ := h_us r hr
+  have hK : IsCompact (closedBall x_eq r ∩ C) :=
+    (isCompact_closedBall x_eq r).inter_right hC_closed
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hW₂.1.mono hrD)
+  refine ⟨c, hc, fun η hη => ?_⟩
+  -- Step 3. With `δ = δ(η)`, `W₃ ≥ γ > 0` on the points of `closedBall r ∩ C` outside the
+  -- `δ`-ball.
+  obtain ⟨δ, hδ, h_δ⟩ := h_us η hη
+  obtain ⟨γ, hγ, h_rate⟩ := (hK.inter_right (isClosed_le continuous_const
+    (continuous_id.sub continuous_const).norm : IsClosed {y : E | δ ≤ ‖y - x_eq‖})
+    ).exists_forall_le' (hW₃.1.mono (inter_subset_left.trans hrD)) (a := 0)
+    fun y hy => hW₃.2.2 y (hrD hy.1) fun h => by
+      have h_far : δ ≤ ‖y - x_eq‖ := hy.2
+      rw [h, sub_self, norm_zero] at h_far
+      linarith
+  have hT : 0 < (|M| + 1) / γ := by positivity
+  refine ⟨(|M| + 1) / γ, hT, fun t₀ ht₀ t₁ x hx hx₀ h_init t ht => ?_⟩
+  set T := (|M| + 1) / γ
+  have hT_le : t₀ + T ≤ t₁ := ht.1.trans ht.2
+  have h_inC : ∀ u ∈ Icc t₀ t₁, x u ∈ C := hC t₀ t₁ x hx hx₀
+  have h_ball : ∀ u ∈ Icc t₀ t₁, x u ∈ closedBall x_eq r ∩ C := fun u hu =>
+    ⟨mem_closedBall_iff_norm.2 (h_c t₀ ht₀ t₁ x hx hx₀ h_init u hu).le, h_inC u hu⟩
+  -- Step 4. The trajectory comes within `δ` of `x_eq` by time `t₀ + T` ...
+  obtain ⟨τ, hτ, hτ_in⟩ : ∃ τ ∈ Icc t₀ (t₀ + T), ‖x τ - x_eq‖ < δ := by
+    by_contra h_never
+    push Not at h_never
+    have h_sub : Icc t₀ (t₀ + T) ⊆ Icc t₀ t₁ := Icc_subset_Icc_right hT_le
+    have h_inD : ∀ u ∈ Icc t₀ (t₀ + T), x u ∈ D := fun u hu => hrD (h_ball u (h_sub hu))
+    -- `V` falls by at least `γ T > M` on `[t₀, t₀ + T]`, but it starts below `M` and stays `≥ 0`.
+    have h_drop := h_dec t₀ ht₀ (t₀ + T) x (by linarith) (hx.mono h_sub) hx₀ h_inD
+    have h_int : ∫ _ in t₀..t₀ + T, γ ≤ ∫ u in t₀..t₀ + T, W₃ (x u) :=
+      intervalIntegral.integral_mono_on (by linarith) intervalIntegrable_const
+        ((hW₃.1.comp ((hx.mono h_sub).continuousOn ordConnected_Icc)
+          h_inD).intervalIntegrable_of_Icc (by linarith))
+        fun u hu => h_rate _ ⟨h_ball u (h_sub hu), h_never u hu⟩
+    have h_γT : ∫ _ in t₀..t₀ + T, γ = |M| + 1 := by
+      rw [intervalIntegral.integral_const, smul_eq_mul, add_sub_cancel_left]
+      exact div_mul_cancel₀ _ hγ.ne'
+    have hx₀_mem : t₀ ∈ Icc t₀ (t₀ + T) := ⟨le_rfl, by linarith⟩
+    have hxT_mem : t₀ + T ∈ Icc t₀ (t₀ + T) := ⟨by linarith, le_rfl⟩
+    linarith [hV_ub t₀ ht₀ _ (h_inD t₀ hx₀_mem), (Real.le_norm_self _).trans (hM _ (h_ball t₀
+      (h_sub hx₀_mem))), le_abs_self M, hW₁.nonneg (h_inD _ hxT_mem),
+      hV_lb (t₀ + T) (by linarith) _ (h_inD _ hxT_mem)]
+  -- Step 5. ... and from then on it stays in the `η`-ball.
+  exact h_δ τ (ht₀.trans hτ.1) t₁ x (hx.mono (Icc_subset_Icc_left hτ.1))
+    (h_inC τ ⟨hτ.1, hτ.2.trans hT_le⟩) hτ_in t ⟨hτ.2.trans ht.1, ht.2⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- **A rate bound on `V̇` integrates along trajectories**: if `V̇ ≤ -W₃` on `D` for a Lyapunov
+function `V` and `W₃` continuous on `D`, then along a trajectory segment that stays in `D`,
+`V(t₁, x(t₁)) - V(t₀, x(t₀)) ≤ -∫_{t₀}^{t₁} W₃(x(t)) dt`. -/
+@[blueprint "lem:continuousSystem-isLyapunovFunction-sub-le-neg-integral"
+  (title := "A rate bound on the derivative of a Lyapunov function integrates")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V$ be a Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isLyapunovFunctionOn}) with $\dot V(t, x) \le -W_3(x)$ for all
+    $t \ge 0$, $x \in D$, where $W_3$ is continuous on $D$.  Then every trajectory $x$ on a
+    segment $[t_0, t_1]$ (\cref{def:continuousSystem-isTrajectoryOn}), $0 \le t_0 \le t_1$, with
+    $x(\tau) \in D$ for $\tau \in [t_0, t_1]$ satisfies
+    \[
+      V(t_1, x(t_1)) - V(t_0, x(t_0)) \le -\int_{t_0}^{t_1} W_3(x(t))\,\mathrm{d}t.
+    \] -/)
+  (proof := /-- $t \mapsto -W_3(x(t))$ is continuous on $[t_0, t_1]$, hence integrable; apply
+    \cref{lem:continuousSystem-isTrajectoryOn-sub-le-integral-of-lieDerivative-le}. -/)]
+theorem IsLyapunovFunctionOn.sub_le_neg_integral {s : ContinuousSystem E Unit Y}
+    {V : ℝ → E → ℝ} {x_eq : E} {C D : Set E} {W₃ : E → ℝ}
+    (hV : s.IsLyapunovFunctionOn V x_eq C D)
+    (hW₃ : ContinuousOn W₃ D)
+    (h_lie : ∀ t : ℝ, 0 ≤ t → ∀ y ∈ D, s.lieDerivative V t y () ≤ -W₃ y)
+    {t₀ t₁ : ℝ} {x : ℝ → E} (ht₀ : 0 ≤ t₀) (ht : t₀ ≤ t₁)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁)) (h_in : ∀ τ ∈ Icc t₀ t₁, x τ ∈ D) :
+    V t₁ (x t₁) - V t₀ (x t₀) ≤ -∫ t in t₀..t₁, W₃ (x t) := by
+  rw [← intervalIntegral.integral_neg]
+  exact hx.sub_le_integral_of_lieDerivative_le ht hV.locallyLipschitzOn
+    (fun τ hτ => ⟨ht₀.trans hτ.1, h_in τ hτ⟩)
+    (.of_forall fun τ hτ =>
+      hV.differentiableAt τ (ht₀.trans hτ.1.le) _ (h_in τ (Ioo_subset_Icc_self hτ)))
+    ((hW₃.comp (hx.continuousOn ordConnected_Icc) h_in).neg.intervalIntegrable_of_Icc ht)
+    (.of_forall fun τ hτ => h_lie τ (ht₀.trans hτ.1.le) _ (h_in τ (Ioo_subset_Icc_self hτ)))
+
+/-- **Lyapunov's uniform asymptotic stability theorem, relative to a closed forward invariant
+set** `C`: a strict uniform Lyapunov function on a neighbourhood of `x_eq` within `C` certifies
+uniform asymptotic stability relative to `C`.
+
+Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform asymptotic stability theorem, for
+`C = E`. -/
+@[blueprint "thm:continuousSystem-isStrictUniformLyapunovFunction-uniformlyAsymptoticallyStableOn"
+  (title := "Lyapunov's uniform asymptotic stability theorem, relative to a set")
+  (statement := /-- Let $C \subseteq E$ be closed and forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}).  If $V$ is a strict uniform Lyapunov
+    function for $x_{\mathrm{eq}}$ on a neighbourhood $D$ of $x_{\mathrm{eq}}$ within $C$
+    (\cref{def:continuousSystem-isStrictUniformLyapunovFunctionOn}) on a system with state space
+    $\mathbb{R}^n$, then $x_{\mathrm{eq}}$ is uniformly asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-uniformlyAsymptoticallyStableOn}).
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the uniform asymptotic stability
+    theorem, for $C = E$. -/)
+  (proof := /-- The bound $\dot V \le -W_3$ integrates along trajectories that stay in $D$
+    (\cref{lem:continuousSystem-isLyapunovFunction-sub-le-neg-integral}); apply
+    \cref{thm:continuousSystem-uniformlyAsymptoticallyStableOn-of-sub-le-integral}. -/)]
+theorem IsStrictUniformLyapunovFunctionOn.uniformlyAsymptoticallyStableOn
+    {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ} {x_eq : E} {C D : Set E}
+    (hV : s.IsStrictUniformLyapunovFunctionOn V x_eq C D)
+    (hC : s.IsForwardInvariant (fun _ => ()) C) (hC_closed : IsClosed C) :
+    s.UniformlyAsymptoticallyStableOn C x_eq := by
+  obtain ⟨W₁, hW₁, hV_lb⟩ := hV.lower
+  obtain ⟨W₂, hW₂, hV_ub⟩ := hV.upper
+  obtain ⟨W₃, hW₃, hV_strict⟩ := hV.strict
+  exact uniformlyAsymptoticallyStableOn_of_sub_le_integral hV.nhds hC hC_closed hW₁ hW₂ hW₃
+    hV_lb hV_ub fun t₀ ht₀ t₁ x ht hx _ h_in =>
+      hV.sub_le_neg_integral hW₃.1 hV_strict ht₀ ht hx h_in
 
 /-- **Lyapunov's uniform asymptotic stability theorem**: a strict uniform Lyapunov function
 certifies uniform asymptotic stability.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform asymptotic stability
 theorem.  Khalil's two "moreover" clauses
-are not part of this conclusion: the explicit class `KL` bound, which the proof constructs, and
-the global case, when `D` is the whole space and `W₁` is radially unbounded. -/
+are not part of this conclusion: the explicit class `KL` bound, and the global case, when `D` is
+the whole space and `W₁` is radially unbounded. -/
 @[blueprint "thm:continuousSystem-isStrictUniformLyapunovFunction-uniformlyAsymptoticallyStable"
   (title := "Lyapunov's uniform asymptotic stability theorem")
   (statement := /-- If $V$ is a strict uniform Lyapunov function for $x_{\mathrm{eq}}$
@@ -429,126 +692,194 @@ the global case, when `D` is the whole space and `W₁` is radially unbounded. -
     stability theorem.  Khalil's two
     ``moreover'' clauses are not part of this conclusion: the explicit class $\mathcal{KL}$
     bound, which the proof constructs, and the global case. -/)
-  (proof := /-- Uniform stability is
-    \cref{thm:continuousSystem-isUniformLyapunovFunction-uniformlyStable}.  For convergence,
-    take class $\mathcal{K}$ bounds $\alpha_1, \alpha_2, \alpha_3$ for $W_1, W_2, W_3$ on a ball
-    in the region of the certificate, and the trapping radius $c$ of that proof.  Along a
-    trajectory from the $c$-ball,
-    $\dot V \le -W_3(x) \le -\alpha_3(\|x - x_{\mathrm{eq}}\|) \le -\alpha_3(\alpha_2^{-1}(V))$,
-    so $v(t) = V(t, x(t))$, which is absolutely continuous
-    (\cref{lem:continuousSystem-isLyapunovFunction-absolutelyContinuousOnInterval-comp}) with
-    derivative $\dot V$ almost everywhere
-    (\cref{lem:continuousSystem-isLyapunovFunction-ae-deriv-comp-eq-lieDerivative}), satisfies
-    $\dot v \le -\alpha(v)$ almost everywhere, with $\alpha = \alpha_3 \circ \alpha_2^{-1}$ of
-    class $\mathcal{K}$.  \cref{thm:classK-ae-bound} gives a class $\mathcal{KL}$ $\sigma$ with
-    $v(t) \le \sigma(v(t_0), t - t_0)$; unwinding the sandwich,
-    \[
-      \|x(t) - x_{\mathrm{eq}}\| \le
-        \alpha_1^{-1}\bigl(\sigma(\alpha_2(\|x(t_0) - x_{\mathrm{eq}}\|), t - t_0)\bigr),
-    \]
-    a class $\mathcal{KL}$ bound.  Conclude by
-    \cref{lem:continuousSystem-hasUniformConvergenceTime-of-classKL}. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:continuousSystem-isStrictUniformLyapunovFunction-uniformlyAsymptoticallyStableOn},
+    where $E$ is closed and invariance is trivial. -/)]
 theorem IsStrictUniformLyapunovFunction.uniformlyAsymptoticallyStable [Nontrivial E]
     {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ} {x_eq : E} {D : Set E}
     (hV : s.IsStrictUniformLyapunovFunction V x_eq D) :
-    s.UniformlyAsymptoticallyStable x_eq := by
-  /- Along a trajectory `v(t) = V(t, x(t))` obeys `v̇ ≤ -α₃(α₂⁻¹(v))` a.e., so the comparison lemma
-     bounds it by a class KL `σ(v(t₀), t - t₀)`; the sandwich turns this into the class KL
-     bound `‖x(t) - x_eq‖ ≤ α₁⁻¹(σ(α₂(‖x(t₀) - x_eq‖), t - t₀))`. -/
-  refine ⟨hV.toIsUniformLyapunovFunction.uniformlyStable, ?_⟩
-  obtain ⟨W₁, hW₁, hV_lb⟩ := hV.lower
-  obtain ⟨W₂, hW₂, hV_ub⟩ := hV.upper
-  obtain ⟨W₃, hW₃, hV_strict⟩ := hV.strict
-  -- Step 1. A ball in `D`, and class `K` bounds for `W₁`, `W₂`, `W₃` on it.
-  obtain ⟨r, hr, hrD⟩ := nhds_basis_closedBall.mem_iff.mp hV.nhds
-  have hD : ∀ y : E, ‖y - x_eq‖ ≤ r → y ∈ D := fun y hy => hrD (mem_closedBall_iff_norm.mpr hy)
-  obtain ⟨b₁, _, α₁, _, hW₁_bd⟩ := hW₁.exists_classK_bounds hr hrD
-  obtain ⟨_, b₂, _, α₂, hW₂_bd⟩ := hW₂.exists_classK_bounds hr hrD
-  obtain ⟨_, _, α₃, _, hW₃_bd⟩ := hW₃.exists_classK_bounds hr hrD
-  -- Step 2. The level `d` and trapping radius `c = α₂⁻¹(d)` of the uniform-stability proof.
-  obtain ⟨d, hd_pos, hd_lt_b₁, hd_lt_b₂, hc_pos, hc_lt_r, h_α₂_c⟩ :=
-    exists_sandwich_level α₁.hb α₂
-  set c := α₂.invFun d
-  have hV_lt_d : ∀ t : ℝ, 0 ≤ t → ∀ y : E, ‖y - x_eq‖ < c → V t y < d := fun t ht y hy =>
-    lt_level_of_norm_lt hV_ub hrD (fun y hy => (hW₂_bd y hy).2) hc_lt_r h_α₂_c ht hy
-  -- Step 3. A trajectory from the `c`-ball never leaves the `r`-ball ...
-  have h_in_ball : ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < c →
-        ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < r := fun t₀ ht₀ t₁ x hx h_init =>
-    norm_lt_of_trapped hV.toIsLyapunovFunction hV_lb hrD (fun y hy => (hW₁_bd y hy).1)
-      ⟨hd_pos.le, hd_lt_b₁⟩ hx ht₀ (h_init.trans hc_lt_r) (hV_lt_d t₀ ht₀ _ h_init)
-  -- ... and keeps `V` in `[0, d)`: it starts below `d` and does not increase.
-  have hV_range : ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < c →
-        ∀ t ∈ Icc t₀ t₁, V t (x t) ∈ Ico 0 d := fun t₀ ht₀ t₁ x hx h_init t ht => by
-    have h_in : ∀ u ∈ Icc t₀ t₁, x u ∈ D := fun u hu =>
-      hD _ (h_in_ball t₀ ht₀ t₁ x hx h_init u hu).le
-    exact ⟨(hW₁.nonneg (h_in t ht)).trans (hV_lb t (ht₀.trans ht.1) _ (h_in t ht)),
-      (hV.antitoneOn_comp ht₀ hx h_in ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1).trans_lt
-        (hV_lt_d t₀ ht₀ _ h_init)⟩
-  -- Step 4. The comparison function `α₃ ∘ α₂⁻¹` on `[0, d)` and its class KL bound `σ`.
-  have h_α : ∃ α : ClassK d (α₃.toFun c), ∀ y ∈ Ico 0 d, α.toFun y = α₃.toFun (α₂.invFun y) := by
-    -- Compose `α₂⁻¹ : [0, d) → [0, c)` with `α₃` restricted to `[0, c)`.  As `c` is by
-    -- definition `α₂⁻¹(d)`, the two domains match definitionally, so `ClassK.comp` needs no
-    -- cast and the composite agrees with `α₃ ∘ α₂⁻¹` by `rfl`.
-    let α₂_inv_res := α₂.symm.restrict hd_pos hd_lt_b₂
-    let α₃_res : ClassK (α₂.symm.toFun d) (α₃.toFun c) := α₃.restrict hc_pos hc_lt_r
-    exact ⟨ClassK.comp α₃_res α₂_inv_res, fun _ _ => rfl⟩
-  obtain ⟨α, hα_eq⟩ := h_α
-  obtain ⟨σ, hσ_zero, hσ⟩ := α.exists_classKL_bound_of_deriv_le
-  -- In the `r`-ball, `V̇ ≤ -W₃(y) ≤ -α₃(‖y - x_eq‖) ≤ -α₃(α₂⁻¹(V))`.
-  have hlie_comp : ∀ t : ℝ, 0 ≤ t → ∀ y : E, ‖y - x_eq‖ < r → V t y ∈ Ico 0 d →
-      s.lieDerivative V t y () ≤ -α.toFun (V t y) := fun t ht y hy hVy => by
-    have h_le : α.toFun (V t y) ≤ α₃.toFun ‖y - x_eq‖ := by
-      rw [hα_eq _ hVy]
-      exact α₂.toFun_invFun_le α₃ ⟨norm_nonneg _, hy⟩ ⟨hVy.1, hVy.2.trans hd_lt_b₂⟩
-        ((hV_ub t ht y (hD y hy.le)).trans (hW₂_bd y hy).2)
-    linarith [hV_strict t ht y (hD y hy.le), (hW₃_bd y hy).1]
-  -- Step 5. The class KL bound `β(ρ, s) = α₁⁻¹(σ(α₂(ρ), s))`.
-  obtain ⟨β, hβ_eq⟩ := ClassKL.exists_comp_sandwich α₁ α₂ (fun r hr => (hσ_zero r hr).le) hc_pos
-    hc_lt_r h_α₂_c hd_lt_b₁
-  -- Step 6. Every trajectory from the `c`-ball obeys `β`.
-  refine ⟨c / 2, half_pos hc_pos, hasUniformConvergenceTime_of_classKL β (half_lt_self hc_pos) ?_⟩
-  intro t₀ ht₀ t₁ x hx h_init t ht
-  have h_ball := h_in_ball t₀ ht₀ t₁ x hx h_init
-  have h_range := hV_range t₀ ht₀ t₁ x hx h_init
-  have h_xt_lt_r : ‖x t - x_eq‖ < r := h_ball t ht
-  have ht_sub : 0 ≤ t - t₀ := sub_nonneg.mpr ht.1
-  have ht₀_mem : t₀ ∈ Icc t₀ t₁ := ⟨le_rfl, ht.1.trans ht.2⟩
-  -- `V(t, x(t)) ≤ σ(V(t₀, x(t₀)), t - t₀)`, by the comparison lemma: on `[t₀, t]`,
-  -- `v(τ) = V(τ, x(τ))` is absolutely continuous, with derivative `V̇ ≤ -α(v)` almost everywhere.
-  have h_σ_bound : V t (x t) ≤ σ.toFun (V t₀ (x t₀)) (t - t₀) := by
-    have h_sub : Icc t₀ t ⊆ Icc t₀ t₁ := Icc_subset_Icc_right ht.2
-    have h_in : ∀ τ ∈ Icc t₀ t, x τ ∈ D := fun τ hτ => hD _ (h_ball τ (h_sub hτ)).le
-    refine hσ ht.1 _ (hV.absolutelyContinuousOnInterval_comp ht₀ (hx.mono h_sub) ht.1 h_in)
-      (h_range t₀ ht₀_mem) (fun τ hτ => h_range τ (h_sub (Ico_subset_Icc_self hτ))) ?_
-    filter_upwards [hV.ae_deriv_comp_eq_lieDerivative ht₀ (hx.mono h_sub) h_in] with τ hτ hmem
-    have hτ' := h_sub (Ioo_subset_Icc_self hmem)
-    exact (hτ hmem).trans_le (hlie_comp τ (ht₀.trans hτ'.1) _ (h_ball τ hτ') (h_range τ hτ'))
-  -- `V(t₀, x(t₀))` and `α₂(‖x(t₀) - x_eq‖)` lie in `[0, d)`, and `σ(·, t - t₀)` keeps `[0, d)`.
-  have hV_t₀_mem : V t₀ (x t₀) ∈ Ico 0 d := h_range t₀ ht₀_mem
-  have h_α₂_t₀_mem : α₂.toFun ‖x t₀ - x_eq‖ ∈ Ico 0 d :=
-    α₂.toFun_mem_Ico hc_lt_r h_α₂_c ⟨norm_nonneg _, h_init⟩
-  have h_σ_mem : σ.toFun (α₂.toFun ‖x t₀ - x_eq‖) (t - t₀) ∈ Ico 0 d :=
-    σ.toFun_mem_Ico (fun r hr => (hσ_zero r hr).le) h_α₂_t₀_mem ht_sub
-  -- `α₁(‖x(t) - x_eq‖) ≤ W₁ ≤ V ≤ σ(V(t₀, x(t₀)), t - t₀) ≤ σ(α₂(‖x(t₀) - x_eq‖), t - t₀)`.
-  have h_x₀_lt_r : ‖x t₀ - x_eq‖ < r := h_init.trans hc_lt_r
-  have h_chain : α₁.toFun ‖x t - x_eq‖ ≤ σ.toFun (α₂.toFun ‖x t₀ - x_eq‖) (t - t₀) :=
-    calc α₁.toFun ‖x t - x_eq‖
-      _ ≤ W₁ (x t) := (hW₁_bd (x t) h_xt_lt_r).1
-      _ ≤ V t (x t) := hV_lb t (ht₀.trans ht.1) (x t) (hD _ h_xt_lt_r.le)
-      _ ≤ σ.toFun (V t₀ (x t₀)) (t - t₀) := h_σ_bound
-      _ ≤ σ.toFun (α₂.toFun ‖x t₀ - x_eq‖) (t - t₀) :=
-            (σ.strict_mono_r (t - t₀) ht_sub).monotoneOn hV_t₀_mem h_α₂_t₀_mem
-              ((hV_ub t₀ ht₀ _ (hD _ h_x₀_lt_r.le)).trans (hW₂_bd _ h_x₀_lt_r).2)
-  -- Apply `α₁⁻¹`, which is increasing on `[0, b₁) ⊇ [0, d)`.
-  calc ‖x t - x_eq‖
-      ≤ α₁.invFun (σ.toFun (α₂.toFun ‖x t₀ - x_eq‖) (t - t₀)) :=
-        (α₁.le_invFun_iff ⟨norm_nonneg _, h_xt_lt_r⟩
-          ⟨h_σ_mem.1, h_σ_mem.2.trans hd_lt_b₁⟩).mpr h_chain
-    _ = β.toFun ‖x t₀ - x_eq‖ (t - t₀) := (hβ_eq _ _).symm
+    s.UniformlyAsymptoticallyStable x_eq :=
+  hV.uniformlyAsymptoticallyStableOn (fun _ _ _ _ _ _ _ => mem_univ _) isClosed_univ
 
 /-! ## Global asymptotic stability of a time-invariant system -/
+
+/-- **Lyapunov's global asymptotic stability theorem, relative to a forward invariant set** `C`,
+for a time-invariant system `ẋ = f(x)`: a `C¹` function `V`, positive definite on `C`, with
+compact sublevel sets within `C` and `∇V · f < 0` on `C` away from `x_eq`, makes `x_eq` globally
+uniformly asymptotically stable relative to `C`.
+
+No hypothesis `f(x_eq) = 0` is needed, and `C` need not be closed: along a trajectory in `C`,
+`V(x(t))` is least wherever `x(t) = x_eq`, so its derivative vanishes there.
+
+Reference: Khalil, *Nonlinear Systems* (3rd ed.), the Barbashin–Krasovskii theorem, for
+`C = E`. -/
+@[blueprint "thm:continuousSystem-globallyUniformlyAsymptoticallyStableOn-of-lyapunov"
+  (title := "Lyapunov's global asymptotic stability theorem, relative to a set")
+  (statement := /-- Let the state equation be $\dot x = f(x)$ with $f$ continuous, on
+    $\mathbb{R}^n$, and let $C \subseteq \mathbb{R}^n$ be forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}).  Let
+    $V : \mathbb{R}^n \to \mathbb{R}$ be $C^1$, positive definite about $x_{\mathrm{eq}}$ on $C$
+    (\cref{def:isPositiveDefiniteOn}), with compact sets $\{x \in C : V(x) \le c\}$ and
+    $\nabla V(x) \cdot f(x) < 0$ for $x \in C$, $x \ne x_{\mathrm{eq}}$.  Then
+    $x_{\mathrm{eq}}$ is globally uniformly asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-globallyUniformlyAsymptoticallyStableOn}).
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the Barbashin--Krasovskii
+    theorem, for $C = \mathbb{R}^n$. -/)
+  (proof := /-- Trajectories starting in $C$ stay in $C$, and $V$ does not increase along them:
+    where $x(t) \ne x_{\mathrm{eq}}$, $\nabla V \cdot f < 0$, and where
+    $x(t) = x_{\mathrm{eq}}$, $t \mapsto V(x(t))$ is least, since $V \ge 0 = V(x_{\mathrm{eq}})$
+    on $C$, so its derivative vanishes.  So a trajectory starting below every value $V$ takes
+    on $C$ outside the $\varepsilon$-ball never leaves it.  Take $\delta(\varepsilon)$ the
+    supremum of the radii $\rho \le \varepsilon$ such that on the points of $C$ in the closed
+    $\rho$-ball $V$ lies strictly below those values: it is positive, since $V$ is bounded below
+    by a positive constant on $C$ outside the $\varepsilon$-ball and small near
+    $x_{\mathrm{eq}}$, and it tends to $\infty$, since $V$ is bounded on each ball and large on
+    $C$ far out.  This is global uniform stability relative to $C$.
+
+    For convergence from the points of $C$ in the $c$-ball, trajectories stay in the compact set
+    $\{x \in C : V(x) \le M\}$, $M = \max_{\overline B(x_{\mathrm{eq}}, c)} V$, on which, outside
+    the $\delta(\eta)$-ball, $\nabla V \cdot f \le -\gamma < 0$.  So $V$ falls at rate $\gamma$
+    while the trajectory is outside
+    (\cref{lem:continuousSystem-isTrajectoryOn-sub-le-integral-of-fderiv-le}), and since
+    $V \ge 0$ on $C$ it enters the $\delta(\eta)$-ball by time $t_0 + M/\gamma + 1$; from then
+    on it stays in the $\eta$-ball. -/)]
+theorem globallyUniformlyAsymptoticallyStableOn_of_lyapunov
+    {s : ContinuousSystem E Unit Y} {f : E → E} (hF : ∀ t x, s.F t x () = f x)
+    (hf : Continuous f) {V : E → ℝ} {x_eq : E} {C : Set E} (hV_c1 : ContDiff ℝ 1 V)
+    (hV_pos : IsPositiveDefiniteOn V x_eq C)
+    (hV_sub : ∀ c, IsCompact {x | x ∈ C ∧ V x ≤ c})
+    (hV_neg : ∀ x ∈ C, x ≠ x_eq → fderiv ℝ V x (f x) < 0)
+    (hC : s.IsForwardInvariant (fun _ => ()) C) :
+    s.GloballyUniformlyAsymptoticallyStableOn C x_eq := by
+  have hV : Differentiable ℝ V := hV_c1.differentiable one_ne_zero
+  have hV_lip : LocallyLipschitzOn univ V := hV_c1.locallyLipschitz.locallyLipschitzOn
+  have hV_cont : Continuous V := hV.continuous
+  have h_far_closed : ∀ r : ℝ, IsClosed {y : E | r ≤ ‖y - x_eq‖} := fun r =>
+    isClosed_le continuous_const (continuous_id.sub continuous_const).norm
+  -- Step 1. `V` does not increase along trajectories starting in `C`.  Away from `x_eq`,
+  -- `∇V · f < 0`; where `x(τ) = x_eq`, `σ ↦ V(x(σ))` is least at `τ` (as `V ≥ 0` on `C`), so its
+  -- derivative there vanishes.
+  have h_dec : ∀ {a b : ℝ} {x : ℝ → E}, s.IsTrajectoryOn (fun _ => ()) x (Icc a b) → x a ∈ C →
+      ∀ t ∈ Icc a b, V (x t) ≤ V (x a) := fun {a b x} hx hxa t ht => by
+    have h_inC := hC a b x hx hxa
+    refine hx.antitoneOn_of_fderiv_nonpos hV_lip (fun _ _ => mem_univ _)
+      (.of_forall fun τ _ => hV _) ?_ ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1
+    filter_upwards [hx.ae_hasDerivAt] with τ hτ hmem
+    rcases eq_or_ne (x τ) x_eq with h_eq | h_ne
+    · have h_min : IsLocalMin (fun σ => V (x σ)) τ :=
+        Filter.mem_of_superset (Icc_mem_nhds hmem.1 hmem.2) fun σ hσ => by
+          change V (x τ) ≤ V (x σ)
+          rw [h_eq, hV_pos.2.1]
+          exact hV_pos.nonneg (h_inC σ hσ)
+      exact (h_min.hasDerivAt_eq_zero ((hV (x τ)).hasFDerivAt.comp_hasDerivAt τ
+        (hτ (by rwa [interior_Icc])))).le
+    · rw [vectorField_apply, hF]
+      exact (hV_neg _ (h_inC τ (Ioo_subset_Icc_self hmem)) h_ne).le
+  -- Step 2. Trapping: a trajectory that starts in `C` below every value `V` takes on `C` outside
+  -- the `ε`-ball never leaves it.
+  have h_trap : ∀ {ε a b : ℝ} {x : ℝ → E}, s.IsTrajectoryOn (fun _ => ()) x (Icc a b) →
+      x a ∈ C → (∀ z ∈ C, ε ≤ ‖z - x_eq‖ → V (x a) < V z) → ∀ t ∈ Icc a b, ‖x t - x_eq‖ < ε :=
+    fun hx hxa h_lt t ht => not_le.mp fun h_out =>
+      absurd (h_dec hx hxa t ht) (h_lt _ (hC _ _ _ hx hxa t ht) h_out).not_ge
+  -- Step 3. `δ(ε)` is the supremum of the radii `ρ ≤ ε` such that on the points of `C` in the
+  -- closed `ρ`-ball `V` lies strictly below every value it takes on `C` outside the `ε`-ball.
+  let S : ℝ → Set ℝ := fun ε => {ρ | ρ ∈ Icc 0 ε ∧
+    ∀ y ∈ C, ∀ z ∈ C, ‖y - x_eq‖ ≤ ρ → ε ≤ ‖z - x_eq‖ → V y < V z}
+  have hS_bdd : ∀ ε, BddAbove (S ε) := fun ε => ⟨ε, fun _ hρ => hρ.1.2⟩
+  -- On `C` outside the `ε`-ball `V` is bounded below by some `m > 0` ...
+  have h_far_pos : ∀ ε > 0, ∃ m > 0, ∀ z ∈ C, ε ≤ ‖z - x_eq‖ → m ≤ V z := fun ε hε => by
+    obtain ⟨m₀, hm₀, h_le⟩ := ((hV_sub 1).inter_right (h_far_closed ε)).exists_forall_le'
+      hV_cont.continuousOn (a := 0) fun z hz => hV_pos.2.2 z hz.1.1 fun h => by
+        have h_far : ε ≤ ‖z - x_eq‖ := hz.2
+        rw [h, sub_self, norm_zero] at h_far
+        linarith
+    refine ⟨min m₀ 1, lt_min hm₀ one_pos, fun z hzC hz => ?_⟩
+    by_cases hz₁ : V z ≤ 1
+    · exact (min_le_left _ _).trans (h_le z ⟨⟨hzC, hz₁⟩, hz⟩)
+    · exact (min_le_right _ _).trans (not_le.mp hz₁).le
+  -- ... so small balls qualify, and `δ(ε) > 0`.
+  have hS_pos : ∀ ε > 0, ∃ ρ > 0, ρ ∈ S ε := fun ε hε => by
+    obtain ⟨m, hm, h_m⟩ := h_far_pos ε hε
+    obtain ⟨ρ₀, hρ₀, h_near⟩ := Metric.continuousAt_iff.mp hV_cont.continuousAt m hm
+    have hρ_pos : 0 < min (ρ₀ / 2) ε := lt_min (half_pos hρ₀) hε
+    refine ⟨min (ρ₀ / 2) ε, hρ_pos, ⟨hρ_pos.le, min_le_right _ _⟩, fun y _ z hzC hy hz => ?_⟩
+    have h_dist : dist y x_eq < ρ₀ := by
+      rw [dist_eq_norm]
+      linarith [min_le_left (ρ₀ / 2) ε]
+    have h_small := h_near h_dist
+    rw [Real.dist_eq, hV_pos.2.1, sub_zero] at h_small
+    exact (le_abs_self _).trans_lt (h_small.trans_le (h_m z hzC hz))
+  let δ : ℝ → ℝ := fun ε => sSup (S ε)
+  have hδ_pos : ∀ ε > 0, 0 < δ ε := fun ε hε => by
+    obtain ⟨ρ, hρ_pos, hρ⟩ := hS_pos ε hε
+    exact hρ_pos.trans_le (le_csSup (hS_bdd ε) hρ)
+  -- Starting in `C` within `δ(ε)` traps the trajectory in the `ε`-ball, from any initial time.
+  have h_trap_δ : ∀ ε > 0, ∀ {a b : ℝ} {x : ℝ → E},
+      s.IsTrajectoryOn (fun _ => ()) x (Icc a b) → x a ∈ C → ‖x a - x_eq‖ < δ ε →
+        ∀ t ∈ Icc a b, ‖x t - x_eq‖ < ε := fun ε hε {a b x} hx hxa h_init => by
+    obtain ⟨ρ, -, hρ⟩ := hS_pos ε hε
+    obtain ⟨ρ', hρ', h_lt⟩ := exists_lt_of_lt_csSup ⟨ρ, hρ⟩ h_init
+    exact h_trap hx hxa fun z hzC hz => hρ'.2 _ hxa z hzC h_lt.le hz
+  -- `δ(ε) → ∞`: every radius `R` qualifies once `ε` is large, since `V` is bounded on the
+  -- `R`-ball and exceeds that bound on `C` far out.
+  have hδ_tendsto : Tendsto δ atTop atTop := by
+    refine tendsto_atTop.mpr fun R => ?_
+    obtain ⟨B, hB⟩ :=
+      (isCompact_closedBall x_eq (max R 0)).exists_bound_of_continuousOn hV_cont.continuousOn
+    obtain ⟨ρ₁, hρ₁⟩ := (hV_sub B).isBounded.subset_closedBall x_eq
+    refine eventually_atTop.mpr ⟨max (max R 0) (ρ₁ + 1), fun ε hε => ?_⟩
+    have hR_mem : max R 0 ∈ S ε := by
+      refine ⟨⟨le_max_right _ _, (le_max_left _ _).trans hε⟩, fun y _ z hzC hy hz => ?_⟩
+      have hVy : V y ≤ B := (Real.le_norm_self _).trans (hB y (mem_closedBall_iff_norm.mpr hy))
+      have hVz : B < V z := by
+        by_contra h
+        have h_in := mem_closedBall_iff_norm.mp (hρ₁ ⟨hzC, not_lt.mp h⟩)
+        linarith [(le_max_right (max R 0) (ρ₁ + 1)).trans hε]
+      exact hVy.trans_lt hVz
+    exact (le_max_left R 0).trans (le_csSup (hS_bdd ε) hR_mem)
+  refine ⟨⟨δ, hδ_pos, hδ_tendsto, fun ε hε t₀ _ t₁ x hx hx₀ h_init =>
+    h_trap_δ ε hε hx hx₀ h_init⟩, fun c hc η hη => ?_⟩
+  -- Step 4. From the `c`-ball, `V ≤ M`, and trajectories stay in the compact
+  -- `{x ∈ C | V x ≤ M}` ...
+  obtain ⟨M, hM⟩ :=
+    (isCompact_closedBall x_eq c).exists_bound_of_continuousOn hV_cont.continuousOn
+  have hM_ball : ∀ y : E, ‖y - x_eq‖ ≤ c → V y ≤ M := fun y hy =>
+    (Real.le_norm_self _).trans (hM y (mem_closedBall_iff_norm.mpr hy))
+  have hM_nonneg : 0 ≤ M := hV_pos.2.1.symm.le.trans (hM_ball x_eq (by simpa using hc.le))
+  -- ... on which, outside the `δ(η)`-ball, `∇V · f ≤ -γ < 0`.
+  obtain ⟨γ, hγ, h_rate⟩ := ((hV_sub M).inter_right (h_far_closed (δ η))).exists_forall_le'
+    (f := fun y => -fderiv ℝ V y (f y))
+    ((hV_c1.continuous_fderiv one_ne_zero).clm_apply hf).neg.continuousOn (a := 0)
+    fun y hy => neg_pos.mpr (hV_neg y hy.1.1 fun h => by
+      have h_far : δ η ≤ ‖y - x_eq‖ := hy.2
+      rw [h, sub_self, norm_zero] at h_far
+      linarith [hδ_pos η hη])
+  have hT_pos : 0 < M / γ + 1 := add_pos_of_nonneg_of_pos (div_nonneg hM_nonneg hγ.le) one_pos
+  refine ⟨M / γ + 1, hT_pos, fun t₀ _ t₁ x hx hx₀ h_init t ht => ?_⟩
+  have hT_le : t₀ + (M / γ + 1) ≤ t₁ := ht.1.trans ht.2
+  have hx_T := hx.mono (Icc_subset_Icc_right hT_le)
+  have h_inC := hC t₀ (t₀ + (M / γ + 1)) x hx_T hx₀
+  -- Step 5. `V` falls at rate `γ` while the trajectory is outside the `δ(η)`-ball, so it has
+  -- entered that ball by time `t₀ + M / γ + 1`.
+  obtain ⟨τ, hτ, hτ_in⟩ : ∃ τ ∈ Icc t₀ (t₀ + (M / γ + 1)), ‖x τ - x_eq‖ < δ η := by
+    by_contra h_never
+    push Not at h_never
+    have h_drop := hx_T.sub_le_integral_of_fderiv_le (h := fun _ => -γ) (by linarith) hV_lip
+      (fun _ _ => mem_univ _) (.of_forall fun τ _ => hV _) intervalIntegrable_const
+      (.of_forall fun τ hτ => by
+        have hτ' : τ ∈ Icc t₀ (t₀ + (M / γ + 1)) := Ioo_subset_Icc_self hτ
+        rw [vectorField_apply, hF]
+        linarith [show γ ≤ -fderiv ℝ V (x τ) (f (x τ)) from h_rate _
+          ⟨⟨h_inC τ hτ', (h_dec hx_T hx₀ τ hτ').trans (hM_ball _ h_init.le)⟩, h_never τ hτ'⟩])
+    have h_eq : ∫ _ in t₀..t₀ + (M / γ + 1), -γ = -(M + γ) := by
+      rw [intervalIntegral.integral_const, smul_eq_mul]
+      field_simp
+      ring
+    linarith [hM_ball _ h_init.le, hV_pos.nonneg (h_inC _ ⟨by linarith, le_rfl⟩)]
+  -- Step 6. From then on the trajectory stays in the `η`-ball.
+  exact h_trap_δ η hη (hx.mono (Icc_subset_Icc_left hτ.1))
+    (hC t₀ t₁ x hx hx₀ τ ⟨hτ.1, hτ.2.trans hT_le⟩) hτ_in t ⟨hτ.2.trans ht.1, ht.2⟩
 
 /-- **Lyapunov's global asymptotic stability theorem** for a time-invariant system
 `ẋ = f(x)`: a `C¹` function `V`, positive definite on the whole space, with compact sublevel sets
@@ -570,149 +901,17 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), the Barbashin–Krasovskii the
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the Barbashin--Krasovskii
     theorem. -/)
-  (proof := /-- $V$ does not increase along trajectories: $\nabla V \cdot f \le 0$ everywhere,
-    since $\nabla V(x_{\mathrm{eq}}) = 0$ at the minimum.  So a trajectory starting below every
-    value $V$ takes outside the $\varepsilon$-ball never leaves it.  Take $\delta(\varepsilon)$
-    the supremum of the radii $\rho \le \varepsilon$ whose closed ball lies strictly below those
-    values: it is positive, since $V$ is bounded below by a positive constant outside the
-    $\varepsilon$-ball and small near $x_{\mathrm{eq}}$, and it tends to $\infty$, since
-    $V$ is bounded on each ball and large far out.  This is global uniform stability.
-
-    For convergence from the $c$-ball, trajectories stay in the compact set $\{V \le M\}$,
-    $M = \max_{\overline B(x_{\mathrm{eq}}, c)} V$, on which, outside the
-    $\delta(\eta)$-ball, $\nabla V \cdot f \le -\gamma < 0$.  So $V$ falls at rate $\gamma$
-    while the trajectory is outside
-    (\cref{lem:continuousSystem-isTrajectoryOn-sub-le-integral-of-fderiv-le}), and since
-    $V \ge 0$ it enters the $\delta(\eta)$-ball by time $t_0 + M/\gamma + 1$; from then on it
-    stays in the $\eta$-ball. -/)]
+  (proof := /-- The case $C = \mathbb{R}^n$ of
+    \cref{thm:continuousSystem-globallyUniformlyAsymptoticallyStableOn-of-lyapunov}, where
+    invariance is trivial. -/)]
 theorem globallyUniformlyAsymptoticallyStable_of_lyapunov
     {s : ContinuousSystem E Unit Y} {f : E → E} (hF : ∀ t x, s.F t x () = f x)
     (hf : Continuous f) {V : E → ℝ} {x_eq : E} (hV_c1 : ContDiff ℝ 1 V)
     (hV_pos : IsPositiveDefiniteOn V x_eq univ) (hV_sub : ∀ c, IsCompact {x | V x ≤ c})
     (hV_neg : ∀ x, x ≠ x_eq → fderiv ℝ V x (f x) < 0) :
-    s.GloballyUniformlyAsymptoticallyStable x_eq := by
-  have hV : Differentiable ℝ V := hV_c1.differentiable one_ne_zero
-  have hV_lip : LocallyLipschitzOn univ V := hV_c1.locallyLipschitz.locallyLipschitzOn
-  have hV_cont : Continuous V := hV.continuous
-  have hV_nonneg : ∀ y, 0 ≤ V y := fun y => hV_pos.nonneg (mem_univ y)
-  have h_far_closed : ∀ r : ℝ, IsClosed {y : E | r ≤ ‖y - x_eq‖} := fun r =>
-    isClosed_le continuous_const (continuous_id.sub continuous_const).norm
-  -- Step 1. `x_eq` minimizes `V`, so `∇V(x_eq) = 0` and `∇V · f ≤ 0` everywhere.
-  have h_crit : fderiv ℝ V x_eq = 0 :=
-    (IsMinOn.isLocalMin (isMinOn_iff.mpr fun y _ => by rw [hV_pos.2.1]; exact hV_nonneg y)
-      Filter.univ_mem).fderiv_eq_zero
-  have h_nonpos : ∀ y, fderiv ℝ V y (f y) ≤ 0 := fun y => by
-    rcases eq_or_ne y x_eq with rfl | hy
-    · simp [h_crit]
-    · exact (hV_neg y hy).le
-  -- `V` does not increase along trajectories.
-  have h_dec : ∀ {a b : ℝ} {x : ℝ → E}, s.IsTrajectoryOn (fun _ => ()) x (Icc a b) →
-      ∀ t ∈ Icc a b, V (x t) ≤ V (x a) := fun {a b x} hx t ht => by
-    exact hx.antitoneOn_of_fderiv_nonpos hV_lip (fun _ _ => mem_univ _)
-      (.of_forall fun τ _ => hV _)
-      (.of_forall fun τ _ => (congrArg _ (hF τ _)).trans_le (h_nonpos _))
-      ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1
-  -- Step 2. Trapping: a trajectory that starts below every value `V` takes outside the
-  -- `ε`-ball never leaves it.
-  have h_trap : ∀ {ε a b : ℝ} {x : ℝ → E}, s.IsTrajectoryOn (fun _ => ()) x (Icc a b) →
-      (∀ z, ε ≤ ‖z - x_eq‖ → V (x a) < V z) → ∀ t ∈ Icc a b, ‖x t - x_eq‖ < ε :=
-    fun hx h_lt t ht => not_le.mp fun h_out => absurd (h_dec hx t ht) (h_lt _ h_out).not_ge
-  -- Step 3. `δ(ε)` is the supremum of the radii `ρ ≤ ε` whose closed ball lies strictly below
-  -- every value `V` takes outside the `ε`-ball.
-  let S : ℝ → Set ℝ := fun ε => {ρ | ρ ∈ Icc 0 ε ∧
-    ∀ y z : E, ‖y - x_eq‖ ≤ ρ → ε ≤ ‖z - x_eq‖ → V y < V z}
-  have hS_bdd : ∀ ε, BddAbove (S ε) := fun ε => ⟨ε, fun _ hρ => hρ.1.2⟩
-  -- Outside the `ε`-ball `V` is bounded below by some `m > 0` ...
-  have h_far_pos : ∀ ε > 0, ∃ m > 0, ∀ z : E, ε ≤ ‖z - x_eq‖ → m ≤ V z := fun ε hε => by
-    obtain ⟨m₀, hm₀, h_le⟩ := ((hV_sub 1).inter_right (h_far_closed ε)).exists_forall_le'
-      hV_cont.continuousOn (a := 0) fun z hz => hV_pos.2.2 z (mem_univ z) fun h => by
-        subst h
-        simp at hz
-        linarith [hz.2]
-    refine ⟨min m₀ 1, lt_min hm₀ one_pos, fun z hz => ?_⟩
-    by_cases hz₁ : V z ≤ 1
-    · exact (min_le_left _ _).trans (h_le z ⟨hz₁, hz⟩)
-    · exact (min_le_right _ _).trans (not_le.mp hz₁).le
-  -- ... so small balls qualify, and `δ(ε) > 0`.
-  have hS_pos : ∀ ε > 0, ∃ ρ > 0, ρ ∈ S ε := fun ε hε => by
-    obtain ⟨m, hm, h_m⟩ := h_far_pos ε hε
-    obtain ⟨ρ₀, hρ₀, h_near⟩ := Metric.continuousAt_iff.mp hV_cont.continuousAt m hm
-    have hρ_pos : 0 < min (ρ₀ / 2) ε := lt_min (half_pos hρ₀) hε
-    refine ⟨min (ρ₀ / 2) ε, hρ_pos, ⟨hρ_pos.le, min_le_right _ _⟩, fun y z hy hz => ?_⟩
-    have h_dist : dist y x_eq < ρ₀ := by
-      rw [dist_eq_norm]
-      linarith [min_le_left (ρ₀ / 2) ε]
-    have h_small := h_near h_dist
-    rw [Real.dist_eq, hV_pos.2.1, sub_zero, abs_of_nonneg (hV_nonneg y)] at h_small
-    exact h_small.trans_le (h_m z hz)
-  let δ : ℝ → ℝ := fun ε => sSup (S ε)
-  have hδ_pos : ∀ ε > 0, 0 < δ ε := fun ε hε => by
-    obtain ⟨ρ, hρ_pos, hρ⟩ := hS_pos ε hε
-    exact hρ_pos.trans_le (le_csSup (hS_bdd ε) hρ)
-  -- Starting within `δ(ε)` traps the trajectory in the `ε`-ball, from any initial time.
-  have h_trap_δ : ∀ ε > 0, ∀ {a b : ℝ} {x : ℝ → E},
-      s.IsTrajectoryOn (fun _ => ()) x (Icc a b) → ‖x a - x_eq‖ < δ ε →
-        ∀ t ∈ Icc a b, ‖x t - x_eq‖ < ε := fun ε hε {a b x} hx h_init => by
-    obtain ⟨ρ, -, hρ⟩ := hS_pos ε hε
-    obtain ⟨ρ', hρ', h_lt⟩ := exists_lt_of_lt_csSup ⟨ρ, hρ⟩ h_init
-    exact h_trap hx fun z hz => hρ'.2 _ z h_lt.le hz
-  -- `δ(ε) → ∞`: every radius `R` qualifies once `ε` is large, since `V` is bounded on the
-  -- `R`-ball and exceeds that bound far out.
-  have hδ_tendsto : Tendsto δ atTop atTop := by
-    refine tendsto_atTop.mpr fun R => ?_
-    obtain ⟨C, hC⟩ :=
-      (isCompact_closedBall x_eq (max R 0)).exists_bound_of_continuousOn hV_cont.continuousOn
-    obtain ⟨ρ₁, hρ₁⟩ := (hV_sub C).isBounded.subset_closedBall x_eq
-    refine eventually_atTop.mpr ⟨max (max R 0) (ρ₁ + 1), fun ε hε => ?_⟩
-    have hR_mem : max R 0 ∈ S ε := by
-      refine ⟨⟨le_max_right _ _, (le_max_left _ _).trans hε⟩, fun y z hy hz => ?_⟩
-      have hVy : V y ≤ C := (Real.le_norm_self _).trans (hC y (mem_closedBall_iff_norm.mpr hy))
-      have hVz : C < V z := by
-        by_contra h
-        have h_in := mem_closedBall_iff_norm.mp (hρ₁ (not_lt.mp h))
-        linarith [(le_max_right (max R 0) (ρ₁ + 1)).trans hε]
-      exact hVy.trans_lt hVz
-    exact (le_max_left R 0).trans (le_csSup (hS_bdd ε) hR_mem)
-  refine ⟨⟨δ, hδ_pos, hδ_tendsto, fun ε hε t₀ _ t₁ x hx h_init => h_trap_δ ε hε hx h_init⟩,
-    fun c hc η hη => ?_⟩
-  -- Step 4. From the `c`-ball, `V ≤ M`, and trajectories stay in the compact `{V ≤ M}` ...
-  obtain ⟨M, hM⟩ :=
-    (isCompact_closedBall x_eq c).exists_bound_of_continuousOn hV_cont.continuousOn
-  have hM_ball : ∀ y : E, ‖y - x_eq‖ ≤ c → V y ≤ M := fun y hy =>
-    (Real.le_norm_self _).trans (hM y (mem_closedBall_iff_norm.mpr hy))
-  have hM_nonneg : 0 ≤ M := (hV_nonneg x_eq).trans (hM_ball x_eq (by simpa using hc.le))
-  -- ... on which, outside the `δ(η)`-ball, `∇V · f ≤ -γ < 0`.
-  obtain ⟨γ, hγ, h_rate⟩ := ((hV_sub M).inter_right (h_far_closed (δ η))).exists_forall_le'
-    (f := fun y => -fderiv ℝ V y (f y))
-    ((hV_c1.continuous_fderiv one_ne_zero).clm_apply hf).neg.continuousOn (a := 0)
-    fun y hy => neg_pos.mpr (hV_neg y fun h => by
-      subst h
-      simp at hy
-      linarith [hy.2, hδ_pos η hη])
-  have hT_pos : 0 < M / γ + 1 := add_pos_of_nonneg_of_pos (div_nonneg hM_nonneg hγ.le) one_pos
-  refine ⟨M / γ + 1, hT_pos, fun t₀ _ t₁ x hx h_init t ht => ?_⟩
-  have hT_le : t₀ + (M / γ + 1) ≤ t₁ := ht.1.trans ht.2
-  have hx_T := hx.mono (Icc_subset_Icc_right hT_le)
-  -- Step 5. `V` falls at rate `γ` while the trajectory is outside the `δ(η)`-ball, so it has
-  -- entered that ball by time `t₀ + M / γ + 1`.
-  obtain ⟨τ, hτ, hτ_in⟩ : ∃ τ ∈ Icc t₀ (t₀ + (M / γ + 1)), ‖x τ - x_eq‖ < δ η := by
-    by_contra h_never
-    push Not at h_never
-    have h_drop := hx_T.sub_le_integral_of_fderiv_le (h := fun _ => -γ) (by linarith) hV_lip
-      (fun _ _ => mem_univ _) (.of_forall fun τ _ => hV _) intervalIntegrable_const
-      (.of_forall fun τ hτ => by
-        have hτ' : τ ∈ Icc t₀ (t₀ + (M / γ + 1)) := Ioo_subset_Icc_self hτ
-        rw [vectorField_apply, hF]
-        linarith [show γ ≤ -fderiv ℝ V (x τ) (f (x τ)) from h_rate _
-          ⟨(h_dec hx_T τ hτ').trans (hM_ball _ h_init.le), h_never τ hτ'⟩])
-    have h_eq : ∫ _ in t₀..t₀ + (M / γ + 1), -γ = -(M + γ) := by
-      rw [intervalIntegral.integral_const, smul_eq_mul]
-      field_simp
-      ring
-    linarith [hM_ball _ h_init.le, hV_nonneg (x (t₀ + (M / γ + 1)))]
-  -- Step 6. From then on the trajectory stays in the `η`-ball.
-  exact h_trap_δ η hη (hx.mono (Icc_subset_Icc_left hτ.1)) hτ_in t
-    ⟨hτ.2.trans ht.1, ht.2⟩
+    s.GloballyUniformlyAsymptoticallyStable x_eq :=
+  globallyUniformlyAsymptoticallyStableOn_of_lyapunov hF hf hV_c1 hV_pos
+    (fun c => by simpa using hV_sub c) (fun x _ hx => hV_neg x hx) fun _ _ _ _ _ _ _ => mem_univ _
 
 end FiniteDimensional
 

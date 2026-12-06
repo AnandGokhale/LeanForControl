@@ -125,9 +125,9 @@ private theorem isExponentialLyapunovFunction_of_continuousLyapunovEquation
   let p : ℝⁿ →L[ℝ] ℝⁿ := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P
   have hV : ContDiff ℝ 1 (centeredQuadraticForm P x_eq) :=
     (centeredQuadraticForm_contDiff P x_eq).of_le (by norm_num)
-  refine ⟨r, hr, .of_timeInvariant_of_contDiffAt (Metric.ball_mem_nhds x_eq hr)
-    (fun _ _ => hV.contDiffAt) two_pos ⟨m, hm, ‖p‖ + 1, by positivity, 1 / 2, by norm_num,
-    fun t _ x hx => ⟨?_, ?_, ?_⟩⟩⟩
+  refine ⟨r, hr, .of_timeInvariant_of_contDiffAt
+    (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x_eq hr)) (fun _ _ => hV.contDiffAt) two_pos
+    ⟨m, hm, ‖p‖ + 1, by positivity, 1 / 2, by norm_num, fun t _ x hx => ⟨?_, ?_, ?_⟩⟩⟩
   · rw [Real.rpow_two]
     simpa [centeredQuadraticForm] using hm_lower (x - x_eq)
   · rw [Real.rpow_two]
@@ -169,7 +169,7 @@ theorem hurwitz_linearization_locally_exponentially_stable {Y : Type*}
     sys.LocallyExponentiallyStable x_eq := by
   by_cases hn0 : n = 0
   · subst n
-    refine ⟨1, one_pos, 1, one_pos, 1, one_pos, fun t₀ _ t₁ φ _ _ t _ => ?_⟩
+    refine ⟨1, one_pos, 1, one_pos, 1, one_pos, fun t₀ _ t₁ φ _ _ _ t _ => ?_⟩
     rw [Subsingleton.elim (φ t) x_eq, Subsingleton.elim (φ t₀) x_eq]
     simp
   · have hn : 0 < n := Nat.pos_of_ne_zero hn0
@@ -451,7 +451,7 @@ theorem ContinuousSystem.locallyExponentiallyStable_linearization {Y : Type*}
     nlinarith)
   obtain ⟨V, hV, c₄, hc₄, h_grad⟩ := s.exists_quadraticLyapunov_of_exponentialEstimate h_eq hf
     h_lip hk hγ hr₀ hr₀r fun t₀ ht₀ t₁ x hx h_init =>
-      h_est t₀ ht₀ t₁ x hx (h_init.trans_le (min_le_left _ _))
+      h_est t₀ ht₀ t₁ x hx trivial (h_init.trans_le (min_le_left _ _))
   -- Step 2. The linearization differs from `f` by the quadratic remainder and
   -- `∂V/∂x = O(‖x - x_eq‖)`, so `V` serves for it near `x_eq`.
   obtain ⟨ρ, -, hV_lin⟩ := hV.of_norm_sub_le_sq (s' := ContinuousSystem.autonomous

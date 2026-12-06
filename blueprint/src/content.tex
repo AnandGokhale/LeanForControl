@@ -787,9 +787,13 @@ taken. Theorems that need either property assume it.
 
 \inputleannode{def:continuousSystem-isForwardComplete}
 
+\inputleannode{def:continuousSystem-hasUniqueSolutionsOn}
+
 \inputleannode{def:continuousSystem-hasUniqueSolutions}
 
 \inputleannode{thm:continuousSystem-isTrajectoryOn-dist-le-mul-exp}
+
+\inputleannode{thm:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn}
 
 \inputleannode{thm:continuousSystem-hasUniqueSolutions-of-lipschitz}
 
@@ -1076,57 +1080,81 @@ $[t_0, \infty)$.
 
 \section{Definitions}
 
+\inputleannode{def:continuousSystem-stableOn}
 \inputleannode{def:continuousSystem-stable}
 
+\inputleannode{def:continuousSystem-unstableOn}
 \inputleannode{def:continuousSystem-unstable}
 
+\inputleannode{def:continuousSystem-uniformlyStableOn}
 \inputleannode{def:continuousSystem-uniformlyStable}
 
+\inputleannode{def:continuousSystem-globallyUniformlyStableOn}
 \inputleannode{def:continuousSystem-globallyUniformlyStable}
 
+\inputleannode{def:continuousSystem-locallyAsymptoticallyStableOn}
 \inputleannode{def:continuousSystem-locallyAsymptoticallyStable}
 
+\inputleannode{def:continuousSystem-globallyAsymptoticallyStableOn}
 \inputleannode{def:continuousSystem-globallyAsymptoticallyStable}
 
+\inputleannode{def:continuousSystem-hasUniformConvergenceTimeOn}
 \inputleannode{def:continuousSystem-hasUniformConvergenceTime}
 
+\inputleannode{def:continuousSystem-uniformlyAsymptoticallyStableOn}
 \inputleannode{def:continuousSystem-uniformlyAsymptoticallyStable}
 
+\inputleannode{def:continuousSystem-globallyUniformlyAsymptoticallyStableOn}
 \inputleannode{def:continuousSystem-globallyUniformlyAsymptoticallyStable}
 
+\inputleannode{def:continuousSystem-locallyExponentiallyStableOn}
 \inputleannode{def:continuousSystem-locallyExponentiallyStable}
 
+\inputleannode{def:continuousSystem-globallyExponentiallyStableOn}
 \inputleannode{def:continuousSystem-globallyExponentiallyStable}
 
 Boundedness is a property of the system near a point that need not be an equilibrium:
 trajectories stay, or end up and stay, within a prescribed distance of it.
 
+\inputleannode{def:continuousSystem-uniformlyBoundedOn}
 \inputleannode{def:continuousSystem-uniformlyBounded}
 
+\inputleannode{def:continuousSystem-globallyUniformlyBoundedOn}
 \inputleannode{def:continuousSystem-globallyUniformlyBounded}
 
+\inputleannode{def:continuousSystem-uniformlyUltimatelyBoundedOn}
 \inputleannode{def:continuousSystem-uniformlyUltimatelyBounded}
 
+\inputleannode{def:continuousSystem-globallyUniformlyUltimatelyBoundedOn}
 \inputleannode{def:continuousSystem-globallyUniformlyUltimatelyBounded}
 
 \section{Implications}
 
+\inputleannode{lem:continuousSystem-unstableOn-of-escape}
 \inputleannode{lem:continuousSystem-unstable-of-escape}
 
+\inputleannode{lem:continuousSystem-uniformlyStable-stableOn}
 \inputleannode{lem:continuousSystem-uniformlyStable-stable}
 
+\inputleannode{lem:continuousSystem-globallyAsymptoticallyStable-localOn}
 \inputleannode{lem:continuousSystem-globallyAsymptoticallyStable-local}
 
+\inputleannode{lem:continuousSystem-uniformlyAsymptoticallyStable-localOn}
 \inputleannode{lem:continuousSystem-uniformlyAsymptoticallyStable-local}
 
+\inputleannode{lem:continuousSystem-globallyUniformlyAsymptoticallyStable-globalOn}
 \inputleannode{lem:continuousSystem-globallyUniformlyAsymptoticallyStable-global}
 
+\inputleannode{lem:continuousSystem-locallyExponentiallyStable-uniformlyStableOn}
 \inputleannode{lem:continuousSystem-locallyExponentiallyStable-uniformlyStable}
 
+\inputleannode{lem:continuousSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStableOn}
 \inputleannode{lem:continuousSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStable}
 
+\inputleannode{lem:continuousSystem-globallyExponentiallyStable-localOn}
 \inputleannode{lem:continuousSystem-globallyExponentiallyStable-local}
 
+\inputleannode{lem:continuousSystem-globallyExponentiallyStable-globallyUniformlyAsymptoticallyStableOn}
 \inputleannode{lem:continuousSystem-globallyExponentiallyStable-globallyUniformlyAsymptoticallyStable}
 
 \inputleannode{lem:continuousSystem-locallyExponentiallyStable-of-semiconj}
@@ -1180,11 +1208,19 @@ positive definite upper bound as well (decrescence) is what makes the conclusion
 time-invariant $V(x)$ is its own lower and upper bound, so it is a uniform certificate as soon as
 it decreases along the system.
 
+\inputleannode{def:continuousSystem-isLyapunovFunctionOn}
+
 \inputleannode{def:continuousSystem-isLyapunovFunction}
+
+\inputleannode{def:continuousSystem-isUniformLyapunovFunctionOn}
 
 \inputleannode{def:continuousSystem-isUniformLyapunovFunction}
 
+\inputleannode{def:continuousSystem-isStrictUniformLyapunovFunctionOn}
+
 \inputleannode{def:continuousSystem-isStrictUniformLyapunovFunction}
+
+\inputleannode{def:continuousSystem-isExponentialLyapunovFunctionOn}
 
 \inputleannode{def:continuousSystem-isExponentialLyapunovFunction}
 
@@ -1227,15 +1263,31 @@ solution is assumed to exist for all time.
 
 \inputleannode{lem:continuousSystem-isTrajectoryOn-trapped-in-ball}
 
+\inputleannode{thm:continuousSystem-uniformlyStableOn-of-antitone}
+
+\inputleannode{thm:continuousSystem-isUniformLyapunovFunction-uniformlyStableOn}
+
 \inputleannode{thm:continuousSystem-isUniformLyapunovFunction-uniformlyStable}
+
+\inputleannode{thm:continuousSystem-uniformlyAsymptoticallyStableOn-of-sub-le-integral}
+
+\inputleannode{lem:continuousSystem-isLyapunovFunction-sub-le-neg-integral}
+
+\inputleannode{thm:continuousSystem-isStrictUniformLyapunovFunction-uniformlyAsymptoticallyStableOn}
 
 \inputleannode{thm:continuousSystem-isStrictUniformLyapunovFunction-uniformlyAsymptoticallyStable}
 
+\inputleannode{thm:continuousSystem-globallyUniformlyAsymptoticallyStableOn-of-lyapunov}
+
 \inputleannode{thm:continuousSystem-globallyUniformlyAsymptoticallyStable-of-lyapunov}
+
+\inputleannode{thm:continuousSystem-isExponentialLyapunovFunction-locallyExponentiallyStableOn}
 
 \inputleannode{thm:continuousSystem-isExponentialLyapunovFunction-locallyExponentiallyStable}
 
 \inputleannode{lem:continuousSystem-isExponentialLyapunovFunction-of-norm-sub-le-sq}
+
+\inputleannode{thm:continuousSystem-isExponentialLyapunovFunction-globallyExponentiallyStableOn}
 
 \inputleannode{thm:continuousSystem-isExponentialLyapunovFunction-globallyExponentiallyStable}
 
@@ -1314,8 +1366,8 @@ depend on the input.
 
 When $\nabla V \cdot f \le 0$ only, $V$ may stall, and Lyapunov's theorems give stability but not
 convergence.  LaSalle's principle recovers convergence for a time-invariant system: a trajectory
-confined to a compact set converges to its $\omega$-limit set, on which $V$ is constant, and
-forward invariance of that set turns constancy of $V$ into $\nabla V \cdot f = 0$.
+confined to a compact set converges to its $\omega$-limit set, which is forward invariant and on
+which $\nabla V \cdot f = 0$.
 
 \inputleannode{lem:continuousSystem-isForwardInvariant-omegaLimitSet}
 
@@ -1323,7 +1375,13 @@ forward invariance of that set turns constancy of $V$ into $\nabla V \cdot f = 0
 
 \inputleannode{thm:continuousSystem-lasalle-invariance-principle}
 
+\inputleannode{lem:continuousSystem-isForwardCompleteOn-of-isCompact}
+
+\inputleannode{thm:continuousSystem-locallyAsymptoticallyStableOn-of-lasalle}
+
 \inputleannode{thm:continuousSystem-locallyAsymptoticallyStable-of-lasalle}
+
+\inputleannode{thm:continuousSystem-globallyAsymptoticallyStableOn-of-lasalle}
 
 \inputleannode{thm:continuousSystem-globallyAsymptoticallyStable-of-lasalle}
 
@@ -1395,59 +1453,83 @@ geometric, $\rho^{k - k_0}$ with $0 \le \rho < 1$, in place of $e^{-\gamma(t - t
 
 \section{Definitions}
 
+\inputleannode{def:discreteSystem-stableOn}
 \inputleannode{def:discreteSystem-stable}
 
+\inputleannode{def:discreteSystem-unstableOn}
 \inputleannode{def:discreteSystem-unstable}
 
+\inputleannode{def:discreteSystem-uniformlyStableOn}
 \inputleannode{def:discreteSystem-uniformlyStable}
 
+\inputleannode{def:discreteSystem-globallyUniformlyStableOn}
 \inputleannode{def:discreteSystem-globallyUniformlyStable}
 
+\inputleannode{def:discreteSystem-locallyAsymptoticallyStableOn}
 \inputleannode{def:discreteSystem-locallyAsymptoticallyStable}
 
+\inputleannode{def:discreteSystem-globallyAsymptoticallyStableOn}
 \inputleannode{def:discreteSystem-globallyAsymptoticallyStable}
 
+\inputleannode{def:discreteSystem-hasUniformConvergenceTimeOn}
 \inputleannode{def:discreteSystem-hasUniformConvergenceTime}
 
+\inputleannode{def:discreteSystem-uniformlyAsymptoticallyStableOn}
 \inputleannode{def:discreteSystem-uniformlyAsymptoticallyStable}
 
+\inputleannode{def:discreteSystem-globallyUniformlyAsymptoticallyStableOn}
 \inputleannode{def:discreteSystem-globallyUniformlyAsymptoticallyStable}
 
+\inputleannode{def:discreteSystem-locallyExponentiallyStableOn}
 \inputleannode{def:discreteSystem-locallyExponentiallyStable}
 
+\inputleannode{def:discreteSystem-globallyExponentiallyStableOn}
 \inputleannode{def:discreteSystem-globallyExponentiallyStable}
 
 Boundedness is a property of the system near a point that need not be an equilibrium:
 trajectories stay, or end up and stay, within a prescribed distance of it.
 
+\inputleannode{def:discreteSystem-uniformlyBoundedOn}
 \inputleannode{def:discreteSystem-uniformlyBounded}
 
+\inputleannode{def:discreteSystem-globallyUniformlyBoundedOn}
 \inputleannode{def:discreteSystem-globallyUniformlyBounded}
 
+\inputleannode{def:discreteSystem-uniformlyUltimatelyBoundedOn}
 \inputleannode{def:discreteSystem-uniformlyUltimatelyBounded}
 
+\inputleannode{def:discreteSystem-globallyUniformlyUltimatelyBoundedOn}
 \inputleannode{def:discreteSystem-globallyUniformlyUltimatelyBounded}
 
 \section{Implications}
 
 \inputleannode{lem:discreteSystem-stable-isFixedPt}
 
+\inputleannode{lem:discreteSystem-unstableOn-of-escape}
 \inputleannode{lem:discreteSystem-unstable-of-escape}
 
+\inputleannode{lem:discreteSystem-uniformlyStable-stableOn}
 \inputleannode{lem:discreteSystem-uniformlyStable-stable}
 
+\inputleannode{lem:discreteSystem-globallyAsymptoticallyStable-localOn}
 \inputleannode{lem:discreteSystem-globallyAsymptoticallyStable-local}
 
+\inputleannode{lem:discreteSystem-uniformlyAsymptoticallyStable-localOn}
 \inputleannode{lem:discreteSystem-uniformlyAsymptoticallyStable-local}
 
+\inputleannode{lem:discreteSystem-globallyUniformlyAsymptoticallyStable-globalOn}
 \inputleannode{lem:discreteSystem-globallyUniformlyAsymptoticallyStable-global}
 
+\inputleannode{lem:discreteSystem-locallyExponentiallyStable-uniformlyStableOn}
 \inputleannode{lem:discreteSystem-locallyExponentiallyStable-uniformlyStable}
 
+\inputleannode{lem:discreteSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStableOn}
 \inputleannode{lem:discreteSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStable}
 
+\inputleannode{lem:discreteSystem-globallyExponentiallyStable-localOn}
 \inputleannode{lem:discreteSystem-globallyExponentiallyStable-local}
 
+\inputleannode{lem:discreteSystem-globallyExponentiallyStable-globallyUniformlyAsymptoticallyStableOn}
 \inputleannode{lem:discreteSystem-globallyExponentiallyStable-globallyUniformlyAsymptoticallyStable}
 
 \section{Lyapunov's direct method}
@@ -1458,13 +1540,23 @@ continuity of $f$ for a reason of their own: a trajectory can jump over a sphere
 the first-exit argument of continuous time is replaced by keeping one step from a small ball
 inside the region where $V$ is controlled.
 
+\inputleannode{thm:discreteSystem-uniformlyStableOn-of-lyapunov}
+
 \inputleannode{thm:discreteSystem-uniformlyStable-of-lyapunov}
+
+\inputleannode{thm:discreteSystem-locallyAsymptoticallyStableOn-of-lyapunov}
 
 \inputleannode{thm:discreteSystem-locallyAsymptoticallyStable-of-lyapunov}
 
+\inputleannode{thm:discreteSystem-globallyAsymptoticallyStableOn-of-lyapunov}
+
 \inputleannode{thm:discreteSystem-globallyAsymptoticallyStable-of-lyapunov}
 
+\inputleannode{thm:discreteSystem-locallyExponentiallyStableOn-of-lyapunov}
+
 \inputleannode{thm:discreteSystem-locallyExponentiallyStable-of-lyapunov}
+
+\inputleannode{thm:discreteSystem-globallyExponentiallyStableOn-of-lyapunov}
 
 \inputleannode{thm:discreteSystem-globallyExponentiallyStable-of-lyapunov}
 

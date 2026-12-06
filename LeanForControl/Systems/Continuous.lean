@@ -942,8 +942,24 @@ def IsForwardCompleteOn (s : ContinuousSystem E U Y) (u : ℝ → U) (t₀ : ℝ
 def IsForwardComplete (s : ContinuousSystem E U Y) (u : ℝ → U) : Prop :=
   ∀ t₀ : ℝ, s.IsForwardCompleteOn u t₀ Set.univ
 
+/-- Solutions are *unique* forward in time in the set `D`: two solution segments on `[t₀, t₁]`
+that stay in `D` and agree at `t₀` agree on the whole segment.
+
+This is the uniqueness that a vector field locally Lipschitz on an open set `D` gives.
+`HasUniqueSolutions` is the case `D = univ`. -/
+@[blueprint "def:continuousSystem-hasUniqueSolutionsOn"
+  (title := "Uniqueness of solutions on a region")
+  (statement := /-- A continuous-time system has \emph{unique solutions} in a set $D$ under the
+    input $u$ when any two trajectories on a segment $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) that stay in $D$ and agree at $t_0$ agree on
+    all of $[t_0, t_1]$. -/)]
+def HasUniqueSolutionsOn (s : ContinuousSystem E U Y) (u : ℝ → U) (D : Set E) : Prop :=
+  ∀ (t₀ t₁ : ℝ) (x y : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) →
+    s.IsTrajectoryOn u y (Set.Icc t₀ t₁) → Set.MapsTo x (Set.Icc t₀ t₁) D →
+    Set.MapsTo y (Set.Icc t₀ t₁) D → x t₀ = y t₀ → Set.EqOn x y (Set.Icc t₀ t₁)
+
 /-- Solutions are *unique* forward in time: two solution segments on `[t₀, t₁]` that agree at
-`t₀` agree on the whole segment.
+`t₀` agree on the whole segment.  This is `HasUniqueSolutionsOn` with `D = univ`.
 
 Kept apart from the stability notions, which quantify over every solution and so need no
 uniqueness: theorems that use it assume it.  Uniqueness is among all trajectories, classical or
@@ -951,23 +967,23 @@ not: for a continuous field, a classical solution is then unique among all traje
 @[blueprint "def:continuousSystem-hasUniqueSolutions"
   (title := "Uniqueness of solutions")
   (statement := /-- A continuous-time system has \emph{unique solutions} under the input $u$
-    when any two trajectories on a segment $[t_0, t_1]$
-    (\cref{def:continuousSystem-isTrajectoryOn}) that agree at $t_0$ agree on all of
-    $[t_0, t_1]$. -/)]
-def HasUniqueSolutions (s : ContinuousSystem E U Y) (u : ℝ → U) : Prop :=
-  ∀ (t₀ t₁ : ℝ) (x y : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) →
-    s.IsTrajectoryOn u y (Set.Icc t₀ t₁) → x t₀ = y t₀ → Set.EqOn x y (Set.Icc t₀ t₁)
+    when it has unique solutions on all of $E$
+    (\cref{def:continuousSystem-hasUniqueSolutionsOn}). -/)]
+abbrev HasUniqueSolutions (s : ContinuousSystem E U Y) (u : ℝ → U) : Prop :=
+  s.HasUniqueSolutionsOn u Set.univ
 
-/-- **Grönwall separation of trajectories.**  If `x ↦ F(t, x, u(t))` is `K`-Lipschitz for every
-`t ∈ (t₀, t₁)`, two trajectories on `[t₀, t₁]` separate at most exponentially:
-`‖x(t) - y(t)‖ ≤ ‖x(t₀) - y(t₀)‖ e^{K(t - t₀)}`.  No regularity in time is assumed.
+/-- **Grönwall separation of trajectories.**  If `x ↦ F(t, x, u(t))` is `K`-Lipschitz on a set
+`S` for every `t ∈ (t₀, t₁)`, two trajectories on `[t₀, t₁]` that stay in `S` separate at most
+exponentially: `‖x(t) - y(t)‖ ≤ ‖x(t₀) - y(t₀)‖ e^{K(t - t₀)}`.  No regularity in time is
+assumed; `S = univ` is the globally Lipschitz case.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), continuous dependence on initial conditions, in
 the unperturbed case. -/
 @[blueprint "thm:continuousSystem-isTrajectoryOn-dist-le-mul-exp"
   (title := "Grönwall separation of trajectories")
-  (statement := /-- If $x \mapsto F(t, x, u(t))$ is $K$-Lipschitz for every $t \in (t_0, t_1)$
-    and $x, y$ are trajectories on $[t_0, t_1]$ (\cref{def:continuousSystem-isTrajectoryOn}), then
+  (statement := /-- If $x \mapsto F(t, x, u(t))$ is $K$-Lipschitz on a set $S$ for every
+    $t \in (t_0, t_1)$ and $x, y$ are trajectories on $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) that stay in $S$, then
     \[
       \|x(t) - y(t)\| \le \|x(t_0) - y(t_0)\|\,e^{K(t - t_0)} \qquad \forall\, t \in [t_0, t_1].
     \]
@@ -975,18 +991,67 @@ the unperturbed case. -/
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), continuous dependence on initial
     conditions, in the unperturbed case. -/)
   (proof := /-- Both are integral solutions on $[t_0, t]$
-    (\cref{thm:continuousSystem-isTrajectoryOn-Icc-iff-isIntegralSolution}), and the Lipschitz
-    bound is the hypothesis of \cref{thm:isIntegralSolution-norm-sub-le-mul-exp}. -/)]
-theorem IsTrajectoryOn.dist_le_mul_exp {K : NNReal} {t₀ t₁ : ℝ}
+    (\cref{thm:continuousSystem-isTrajectoryOn-Icc-iff-isIntegralSolution}), and since both stay
+    in $S$, the Lipschitz bound is the hypothesis of
+    \cref{thm:isIntegralSolution-norm-sub-le-mul-exp}. -/)]
+theorem IsTrajectoryOn.dist_le_mul_exp {K : NNReal} {t₀ t₁ : ℝ} {S : Set E}
     (hx : s.IsTrajectoryOn u x (Icc t₀ t₁)) (hy : s.IsTrajectoryOn u y (Icc t₀ t₁))
-    (hL : ∀ t ∈ Ioo t₀ t₁, LipschitzWith K (s.vectorField u t)) :
+    (hL : ∀ t ∈ Ioo t₀ t₁, LipschitzOnWith K (s.vectorField u t) S)
+    (hxS : MapsTo x (Icc t₀ t₁) S) (hyS : MapsTo y (Icc t₀ t₁) S) :
     ∀ t ∈ Icc t₀ t₁, dist (x t) (y t) ≤ dist (x t₀) (y t₀) * Real.exp (K * (t - t₀)) := by
   intro t ht
   have hle := ht.1.trans ht.2
   simpa only [dist_eq_norm] using IsIntegralSolution.norm_sub_le_mul_exp K.coe_nonneg hle
     ((isTrajectoryOn_Icc_iff_isIntegralSolution hle).1 hx)
     ((isTrajectoryOn_Icc_iff_isIntegralSolution hle).1 hy)
-    (fun r hr => (hL r hr).norm_sub_le _ _) t ht
+    (fun r hr => (hL r hr).norm_sub_le (hxS (Ioo_subset_Icc_self hr))
+      (hyS (Ioo_subset_Icc_self hr))) t ht
+
+/-- **Locally Lipschitz systems have unique solutions on a region.**  If every point of `D` has a
+neighbourhood within `D` on which `x ↦ F(t, x, u(t))` is Lipschitz, with a constant uniform in
+`t`, solutions are unique in `D`.  `D` need not be open.
+
+For a time-invariant field `f`, the hypothesis is exactly `LocallyLipschitzOn D f`.  The constant
+is uniform in `t` because no regularity in time is assumed: a constant varying with `t` need not
+be integrable along a trajectory, as Grönwall's inequality requires. -/
+@[blueprint "thm:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn"
+  (title := "Locally Lipschitz systems have unique solutions on a region")
+  (statement := /-- If every $p \in D$ has a neighbourhood $V$ within $D$ and a constant $K$ such
+    that $x \mapsto F(t, x, u(t))$ is $K$-Lipschitz on $V$ for every $t$, the system has unique
+    solutions in $D$ under $u$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}). -/)
+  (proof := /-- Let $x, y$ be trajectories on $[t_0, t_1]$ that stay in $D$ and agree at $t_0$.
+    The set of times in $[t_0, t_1]$ at which they agree contains $t_0$ and is closed, since
+    trajectories are continuous.  Let $\tau < t_1$ be such a time, $p = x(\tau) = y(\tau)$, and
+    $K$, $V$ as in the hypothesis.  Both trajectories are continuous and stay in $D$, so on some
+    $[\tau, \tau + \varepsilon]$ both lie in $V$, where Gr\"onwall separation
+    (\cref{thm:continuousSystem-isTrajectoryOn-dist-le-mul-exp}) with $S = V$ gives $x = y$.  So
+    the set contains a right neighbourhood of each of its points below $t_1$, and is all of
+    $[t_0, t_1]$. -/)]
+theorem hasUniqueSolutionsOn_of_locallyLipschitzOn {D : Set E}
+    (hL : ∀ x ∈ D, ∃ K : NNReal, ∃ V ∈ 𝓝[D] x, ∀ t, LipschitzOnWith K (s.vectorField u t) V) :
+    s.HasUniqueSolutionsOn u D := by
+  intro t₀ t₁ x y hx hy hxD hyD h₀
+  have hxc := hx.continuousOn ordConnected_Icc
+  have hyc := hy.continuousOn ordConnected_Icc
+  refine IsClosed.Icc_subset_of_forall_mem_nhdsWithin (s := {t | x t = y t}) ?_ h₀ ?_
+  · rw [inter_comm]
+    exact (hxc.prodMk hyc).preimage_isClosed_of_isClosed isClosed_Icc isClosed_diagonal
+  rintro τ ⟨hτ : x τ = y τ, hτI⟩
+  obtain ⟨K, V, hV, hKV⟩ := hL (x τ) (hxD (Ico_subset_Icc_self hτI))
+  have hI : Icc t₀ t₁ ∈ 𝓝[≥] τ := Icc_mem_nhdsGE_of_mem hτI
+  -- a trajectory through `x τ` at `τ` stays in `V` for a while
+  have hstay : ∀ z : ℝ → E, ContinuousOn z (Icc t₀ t₁) → MapsTo z (Icc t₀ t₁) D →
+      z τ = x τ → z ⁻¹' V ∈ 𝓝[≥] τ := fun z hzc hzD hz =>
+    tendsto_nhdsWithin_iff.2 ⟨by
+      rw [← hz]; exact (hzc τ (Ico_subset_Icc_self hτI)).mono_of_mem_nhdsWithin hI,
+      Filter.mem_of_superset hI hzD⟩ hV
+  obtain ⟨b, hτb, hb⟩ := mem_nhdsGE_iff_exists_Icc_subset.1
+    (Filter.inter_mem hI (Filter.inter_mem (hstay x hxc hxD rfl) (hstay y hyc hyD hτ.symm)))
+  have hsub : Icc τ b ⊆ Icc t₀ t₁ := fun r hr => (hb hr).1
+  refine Filter.mem_of_superset (Ioo_mem_nhdsGT hτb) fun r hr => dist_le_zero.mp ?_
+  simpa [hτ] using IsTrajectoryOn.dist_le_mul_exp (hx.mono hsub) (hy.mono hsub)
+    (fun t _ => hKV t) (fun r hr => (hb hr).2.1) (fun r hr => (hb hr).2.2) r
+    (Ioo_subset_Icc_self hr)
 
 /-- **Lipschitz right-hand sides have unique solutions.**  If `x ↦ F(t, x, u(t))` is
 `K`-Lipschitz for every `t`, solutions are unique forward in time.  No regularity in time is
@@ -995,12 +1060,13 @@ assumed. -/
   (title := "Lipschitz systems have unique solutions")
   (statement := /-- If $x \mapsto F(t, x, u(t))$ is $K$-Lipschitz for every $t$, the system has
     unique solutions under $u$ (\cref{def:continuousSystem-hasUniqueSolutions}). -/)
-  (proof := /-- Two trajectories agreeing at $t_0$ are at distance at most
-    $0 \cdot e^{K(t - t_0)}$ (\cref{thm:continuousSystem-isTrajectoryOn-dist-le-mul-exp}). -/)]
+  (proof := /-- The case $D = E$ of
+    \cref{thm:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn}, with $V = E$ for
+    every point. -/)]
 theorem hasUniqueSolutions_of_lipschitz {K : NNReal}
-    (hL : ∀ t, LipschitzWith K (s.vectorField u t)) : s.HasUniqueSolutions u := by
-  intro t₀ t₁ x y hx hy h₀ t ht
-  exact dist_le_zero.mp (by simpa [h₀] using hx.dist_le_mul_exp hy (fun t _ => hL t) t ht)
+    (hL : ∀ t, LipschitzWith K (s.vectorField u t)) : s.HasUniqueSolutions u :=
+  hasUniqueSolutionsOn_of_locallyLipschitzOn fun _ _ =>
+    ⟨K, univ, Filter.univ_mem, fun t => (hL t).lipschitzOnWith⟩
 
 /-- **Globally Lipschitz systems are forward complete.**  If `(t, x) ↦ F(t, x, u(t))` is
 continuous and `K`-Lipschitz in `x` uniformly in `t`, every trajectory segment extends to
@@ -1026,7 +1092,7 @@ theorem isForwardComplete_of_lipschitz {K : NNReal}
   have hy' : s.IsTrajectoryOn u y (Ici t₀) :=
     (isTrajectoryOn_iff_isIntegralCurveOn_of_continuous hF ordConnected_Ici).2 hy
   exact ⟨y, hy', hasUniqueSolutions_of_lipschitz hL t₀ t₁ y x (hy'.mono Icc_subset_Ici_self) hx
-    hy₀⟩
+    (mapsTo_univ _ _) (mapsTo_univ _ _) hy₀⟩
 
 /-- **Exponential bounds on the distance of a trajectory to a point**: if
 `‖F(t, x(t), u(t))‖ ≤ L ‖x(t) - x_c‖` at almost every time of a trajectory on `[t₀, t₁]`, then
@@ -1189,7 +1255,7 @@ lemma eq_stateTransitionMap (hu : s.HasUniqueSolutions u) {t₀ t₁ : ℝ} {x :
   have hmem : t ∈ s.existenceInterval u t₀ (x t₀) := ⟨ht.1, x, rfl, hx_t⟩
   rw [stateTransitionMap, dite_eq_left hmem]
   obtain ⟨hy₀, hy⟩ := hmem.2.choose_spec
-  exact (hu t₀ t _ x hy hx_t hy₀ ⟨ht.1, le_rfl⟩).symm
+  exact (hu t₀ t _ x hy hx_t (mapsTo_univ _ _) (mapsTo_univ _ _) hy₀ ⟨ht.1, le_rfl⟩).symm
 
 /-- **The state transition map is a trajectory**: with unique solutions,
 `t ↦ φ(t; t₀, x₀)` is a trajectory on the existence interval. -/
@@ -1326,7 +1392,7 @@ theorem dist_stateTransitionMap_le (hfc : s.IsForwardComplete u) {L : NNReal}
   simpa using IsTrajectoryOn.dist_le_mul_exp
     ((isTrajectoryOn_stateTransitionMap_Ici hfc hu t₀ x₀).mono Set.Icc_subset_Ici_self)
     ((isTrajectoryOn_stateTransitionMap_Ici hfc hu t₀ y₀).mono Set.Icc_subset_Ici_self)
-    (fun t _ => hL t) t ⟨ht, le_rfl⟩
+    (fun t _ => (hL t).lipschitzOnWith) (mapsTo_univ _ _) (mapsTo_univ _ _) t ⟨ht, le_rfl⟩
 
 /-- **Solutions depend Lipschitz-continuously on the initial time and state**: for a field
 `L`-Lipschitz in the state and bounded by `B`, the solutions from `(t₀, x₀)` and `(t₀', x₀')`,
@@ -1386,7 +1452,8 @@ theorem norm_stateTransitionMap_sub_le (hfc : s.IsForwardComplete u) {L : NNReal
         ‖φ z z'.1 - z'.2‖ * Real.exp (L * σ) := by
       have h := IsTrajectoryOn.dist_le_mul_exp
         ((hφ z).mono (Set.Icc_subset_Ici_iff (by linarith) |>.2 h))
-        ((hφ z').mono Set.Icc_subset_Ici_self) (fun t _ => hL t) (z'.1 + σ) ⟨by linarith, le_rfl⟩
+        ((hφ z').mono Set.Icc_subset_Ici_self) (fun t _ => (hL t).lipschitzOnWith)
+        (mapsTo_univ _ _) (mapsTo_univ _ _) (z'.1 + σ) ⟨by linarith, le_rfl⟩
       rwa [dist_eq_norm, dist_eq_norm, hφ0 z', add_sub_cancel_left] at h
     calc ‖φ z (z.1 + σ) - φ z' (z'.1 + σ)‖
         ≤ ‖φ z (z.1 + σ) - φ z (z'.1 + σ)‖ + ‖φ z (z'.1 + σ) - φ z' (z'.1 + σ)‖ :=

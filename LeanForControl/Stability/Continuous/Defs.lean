@@ -30,6 +30,11 @@ read with `t₀ = 0` is a theorem about time-invariant systems.
 For time-invariant systems uniform and non-uniform notions coincide; for time-varying ones they
 differ (`ẋ = -x / (1 + t)` is globally asymptotically but not uniformly asymptotically stable).
 
+Each notion `X` has a version `XOn` relative to a set `C` of allowed initial states: it adds the
+hypothesis `x t₀ ∈ C` wherever trajectories are quantified, and asks forward completeness only
+from the states of `C`.  `X` is the abbreviation `XOn univ`, and each implication between the
+notions is also stated for the `…On` versions, with the same `C`.
+
 ## Which trajectories are quantified over
 
 Trajectories are Carathéodory solutions (`ContinuousSystem.IsTrajectoryOn`): the state equation
@@ -71,16 +76,18 @@ variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
 
 /-! ## Stability and instability -/
 
-/-- The equilibrium `x_eq` is **stable**: for every `ε > 0` and initial time `t₀ ≥ 0` there is
-`δ > 0` such that every trajectory starting within `δ` of `x_eq` at `t₀` stays within `ε` of it.
+/-- The equilibrium `x_eq` is **stable relative to** a set `C` of initial states: for every
+`ε > 0` and initial time `t₀ ≥ 0` there is `δ > 0` such that every trajectory starting in `C`
+within `δ` of `x_eq` at `t₀` stays within `ε` of it.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*stable*). -/
-@[blueprint "def:continuousSystem-stable"
-  (title := "Stability")
-  (statement := /-- The equilibrium $x_{\mathrm{eq}}$ of an autonomous continuous-time system
-    $\dot x = f(t, x)$ is \emph{stable} when for every $\varepsilon > 0$ and $t_0 \ge 0$ there is
+@[blueprint "def:continuousSystem-stableOn"
+  (title := "Stability relative to a set")
+  (statement := /-- Let $C \subseteq E$ be a set of initial states.  The equilibrium
+    $x_{\mathrm{eq}}$ of an autonomous continuous-time system $\dot x = f(t, x)$ is \emph{stable
+    relative to $C$} when for every $\varepsilon > 0$ and $t_0 \ge 0$ there is
     $\delta = \delta(\varepsilon, t_0) > 0$ such that every trajectory on a segment $[t_0, t_1]$
-    with $\|x(t_0) - x_{\mathrm{eq}}\| < \delta$ satisfies
+    with $x(t_0) \in C$ and $\|x(t_0) - x_{\mathrm{eq}}\| < \delta$ satisfies
     $\|x(t) - x_{\mathrm{eq}}\| < \varepsilon$ for all $t \in [t_0, t_1]$.
 
     Here and in all stability notions, trajectories are Carath\'eodory solutions
@@ -92,163 +99,266 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*stable
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions
     (\emph{stable}). -/)]
-def Stable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+def StableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) : Prop :=
   ∀ ε > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∃ δ > 0, ∀ (t₁ : ℝ) (x : ℝ → E),
-    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < δ →
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_eq‖ < δ →
       ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < ε
 
-/-- The equilibrium `x_eq` is **unstable** when it is not stable.
+/-- The equilibrium `x_eq` is **stable**: stable relative to all of `E`. -/
+@[blueprint "def:continuousSystem-stable"
+  (title := "Stability")
+  (statement := /-- The equilibrium $x_{\mathrm{eq}}$ is \emph{stable} when it is stable
+    relative to all of $E$ (\cref{def:continuousSystem-stableOn}). -/)]
+abbrev Stable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.StableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **unstable relative to** `C` when it is not stable relative to `C`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*unstable*). -/
-@[blueprint "def:continuousSystem-unstable"
-  (title := "Instability")
-  (statement := /-- The equilibrium is \emph{unstable} when it is not stable
-    (\cref{def:continuousSystem-stable}).
+@[blueprint "def:continuousSystem-unstableOn"
+  (title := "Instability relative to a set")
+  (statement := /-- The equilibrium is \emph{unstable relative to} a set $C \subseteq E$ of
+    initial states when it is not stable relative to $C$ (\cref{def:continuousSystem-stableOn}).
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions. -/)]
-def Unstable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
-  ¬ s.Stable x_eq
+def UnstableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) : Prop :=
+  ¬ s.StableOn C x_eq
 
-/-- The equilibrium `x_eq` is **uniformly stable**: `δ` in `Stable` can be chosen independently
-of the initial time.
+/-- The equilibrium `x_eq` is **unstable**: unstable relative to all of `E`, that is, not
+stable. -/
+@[blueprint "def:continuousSystem-unstable"
+  (title := "Instability")
+  (statement := /-- The equilibrium is \emph{unstable} when it is unstable relative to all of
+    $E$ (\cref{def:continuousSystem-unstableOn}). -/)]
+abbrev Unstable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.UnstableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **uniformly stable relative to** `C`: `δ` in `StableOn` can be
+chosen independently of the initial time, for initial states in `C`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*uniformly stable*). -/
-@[blueprint "def:continuousSystem-uniformlyStable"
-  (title := "Uniform stability")
-  (statement := /-- The equilibrium is \emph{uniformly stable} when $\delta$ in
-    \cref{def:continuousSystem-stable} can be chosen independently of $t_0$:
-    $\delta = \delta(\varepsilon)$.
+@[blueprint "def:continuousSystem-uniformlyStableOn"
+  (title := "Uniform stability relative to a set")
+  (statement := /-- The equilibrium is \emph{uniformly stable relative to} a set $C \subseteq E$
+    of initial states when $\delta$ in \cref{def:continuousSystem-stableOn} can be chosen
+    independently of $t_0$: $\delta = \delta(\varepsilon)$, for every trajectory with
+    $x(t_0) \in C$.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions
     (\emph{uniformly stable}). -/)]
-def UniformlyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+def UniformlyStableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) : Prop :=
   ∀ ε > 0, ∃ δ > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < δ →
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_eq‖ < δ →
       ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < ε
 
-/-- The equilibrium `x_eq` is **globally uniformly stable**: uniformly stable, with a choice of
-`δ(ε)` that grows without bound.
+/-- The equilibrium `x_eq` is **uniformly stable**: uniformly stable relative to all of `E`. -/
+@[blueprint "def:continuousSystem-uniformlyStable"
+  (title := "Uniform stability")
+  (statement := /-- The equilibrium is \emph{uniformly stable} when it is uniformly stable
+    relative to all of $E$ (\cref{def:continuousSystem-uniformlyStableOn}). -/)]
+abbrev UniformlyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.UniformlyStableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **globally uniformly stable relative to** `C`: uniformly stable
+relative to `C`, with a choice of `δ(ε)` that grows without bound, for initial states in `C`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*globally uniformly
 asymptotically stable*, its stability half). -/
-@[blueprint "def:continuousSystem-globallyUniformlyStable"
-  (title := "Global uniform stability")
-  (statement := /-- The equilibrium is \emph{globally uniformly stable} when it is uniformly
-    stable (\cref{def:continuousSystem-uniformlyStable}) with a choice of $\delta(\varepsilon)$
+@[blueprint "def:continuousSystem-globallyUniformlyStableOn"
+  (title := "Global uniform stability relative to a set")
+  (statement := /-- The equilibrium is \emph{globally uniformly stable relative to} a set
+    $C \subseteq E$ of initial states when it is uniformly stable relative to $C$
+    (\cref{def:continuousSystem-uniformlyStableOn}) with a choice of $\delta(\varepsilon)$
     satisfying $\delta(\varepsilon) \to \infty$ as $\varepsilon \to \infty$.  In particular every
-    trajectory is bounded, so none escapes in finite time.
+    trajectory starting in $C$ is bounded, so none escapes in finite time.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions. -/)]
-def GloballyUniformlyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+def GloballyUniformlyStableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) : Prop :=
   ∃ δ : ℝ → ℝ, (∀ ε > 0, 0 < δ ε) ∧ Tendsto δ atTop atTop ∧
     ∀ ε > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < δ ε →
+      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_eq‖ < δ ε →
         ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < ε
+
+/-- The equilibrium `x_eq` is **globally uniformly stable**: globally uniformly stable relative
+to all of `E`. -/
+@[blueprint "def:continuousSystem-globallyUniformlyStable"
+  (title := "Global uniform stability")
+  (statement := /-- The equilibrium is \emph{globally uniformly stable} when it is globally
+    uniformly stable relative to all of $E$
+    (\cref{def:continuousSystem-globallyUniformlyStableOn}). -/)]
+abbrev GloballyUniformlyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.GloballyUniformlyStableOn univ x_eq
 
 /-! ## Asymptotic stability -/
 
-/-- The equilibrium `x_eq` is **locally asymptotically stable**: stable, and for every initial
-time `t₀ ≥ 0` there is `c > 0` such that solutions starting within `c` of `x_eq` exist for all
-forward time and converge to it.  This is Khalil's *asymptotically stable*.
+/-- The equilibrium `x_eq` is **locally asymptotically stable relative to** `C`: stable relative
+to `C`, and for every initial time `t₀ ≥ 0` there is `c > 0` such that solutions starting in `C`
+within `c` of `x_eq` exist for all forward time and converge to it.  At `C = univ` this is
+Khalil's *asymptotically stable*.
 
 Forward completeness is part of the definition: without it, a solution that escapes in finite
 time has no ray to converge on and would not be tested.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*asymptotically
 stable*). -/
-@[blueprint "def:continuousSystem-locallyAsymptoticallyStable"
-  (title := "Local asymptotic stability")
-  (statement := /-- The equilibrium is \emph{locally asymptotically stable} when it is stable
-    (\cref{def:continuousSystem-stable}) and for every $t_0 \ge 0$ there is $c = c(t_0) > 0$ such
-    that the system is forward complete from the ball of radius $c$ about $x_{\mathrm{eq}}$ at
-    $t_0$ (\cref{def:continuousSystem-isForwardCompleteOn}) and every trajectory on
-    $[t_0, \infty)$ starting in that ball satisfies $x(t) \to x_{\mathrm{eq}}$.  Forward
+@[blueprint "def:continuousSystem-locallyAsymptoticallyStableOn"
+  (title := "Local asymptotic stability relative to a set")
+  (statement := /-- The equilibrium is \emph{locally asymptotically stable relative to} a set
+    $C \subseteq E$ of initial states when it is stable relative to $C$
+    (\cref{def:continuousSystem-stableOn}) and for every $t_0 \ge 0$ there is $c = c(t_0) > 0$
+    such that the system is forward complete from the points of $C$ in the ball of radius $c$
+    about $x_{\mathrm{eq}}$ at $t_0$ (\cref{def:continuousSystem-isForwardCompleteOn}) and every
+    trajectory on $[t_0, \infty)$ starting there satisfies $x(t) \to x_{\mathrm{eq}}$.  Forward
     completeness keeps solutions that escape in finite time from being silently excluded.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions
     (\emph{asymptotically stable}). -/)]
-def LocallyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
-  s.Stable x_eq ∧ ∀ t₀ : ℝ, 0 ≤ t₀ → ∃ c > 0,
-    s.IsForwardCompleteOn (fun _ => ()) t₀ (Metric.ball x_eq c) ∧
-    ∀ x : ℝ → E, s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → ‖x t₀ - x_eq‖ < c →
+def LocallyAsymptoticallyStableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) :
+    Prop :=
+  s.StableOn C x_eq ∧ ∀ t₀ : ℝ, 0 ≤ t₀ → ∃ c > 0,
+    s.IsForwardCompleteOn (fun _ => ()) t₀ (Metric.ball x_eq c ∩ C) ∧
+    ∀ x : ℝ → E, s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → x t₀ ∈ C → ‖x t₀ - x_eq‖ < c →
       Tendsto x atTop (𝓝 x_eq)
 
-/-- The equilibrium `x_eq` is **globally asymptotically stable**: stable, and every solution
-exists for all forward time and converges to it.
+/-- The equilibrium `x_eq` is **locally asymptotically stable**: locally asymptotically stable
+relative to all of `E`.  This is Khalil's *asymptotically stable*. -/
+@[blueprint "def:continuousSystem-locallyAsymptoticallyStable"
+  (title := "Local asymptotic stability")
+  (statement := /-- The equilibrium is \emph{locally asymptotically stable} when it is locally
+    asymptotically stable relative to all of $E$
+    (\cref{def:continuousSystem-locallyAsymptoticallyStableOn}). -/)]
+abbrev LocallyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.LocallyAsymptoticallyStableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **globally asymptotically stable relative to** `C`: stable
+relative to `C`, and every solution starting in `C` exists for all forward time and converges
+to it.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), the section on autonomous systems
 (*globally asymptotically stable*), in the time-varying setting of the stability definitions. -/
-@[blueprint "def:continuousSystem-globallyAsymptoticallyStable"
-  (title := "Global asymptotic stability")
-  (statement := /-- The equilibrium is \emph{globally asymptotically stable} when it is stable
-    (\cref{def:continuousSystem-stable}), the system is forward complete from every state at
-    every $t_0 \ge 0$ (\cref{def:continuousSystem-isForwardCompleteOn}), and every trajectory on
-    $[t_0, \infty)$ satisfies $x(t) \to x_{\mathrm{eq}}$.
+@[blueprint "def:continuousSystem-globallyAsymptoticallyStableOn"
+  (title := "Global asymptotic stability relative to a set")
+  (statement := /-- The equilibrium is \emph{globally asymptotically stable relative to} a set
+    $C \subseteq E$ of initial states when it is stable relative to $C$
+    (\cref{def:continuousSystem-stableOn}), the system is forward complete from every state of
+    $C$ at every $t_0 \ge 0$ (\cref{def:continuousSystem-isForwardCompleteOn}), and every
+    trajectory on $[t_0, \infty)$ with $x(t_0) \in C$ satisfies $x(t) \to x_{\mathrm{eq}}$.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the section on autonomous
     systems. -/)]
-def GloballyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
-  s.Stable x_eq ∧ ∀ t₀ : ℝ, 0 ≤ t₀ → s.IsForwardCompleteOn (fun _ => ()) t₀ univ ∧
-    ∀ x : ℝ → E, s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → Tendsto x atTop (𝓝 x_eq)
+def GloballyAsymptoticallyStableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) :
+    Prop :=
+  s.StableOn C x_eq ∧ ∀ t₀ : ℝ, 0 ≤ t₀ → s.IsForwardCompleteOn (fun _ => ()) t₀ C ∧
+    ∀ x : ℝ → E, s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → x t₀ ∈ C →
+      Tendsto x atTop (𝓝 x_eq)
 
-/-- Trajectories starting within `c` of `x_eq` are within any `η > 0` of it after a time `T(η)`
-that depends neither on the initial time nor on the trajectory.  The convergence half of the
-uniform asymptotic notions. -/
+/-- The equilibrium `x_eq` is **globally asymptotically stable**: globally asymptotically stable
+relative to all of `E`. -/
+@[blueprint "def:continuousSystem-globallyAsymptoticallyStable"
+  (title := "Global asymptotic stability")
+  (statement := /-- The equilibrium is \emph{globally asymptotically stable} when it is globally
+    asymptotically stable relative to all of $E$
+    (\cref{def:continuousSystem-globallyAsymptoticallyStableOn}). -/)]
+abbrev GloballyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.GloballyAsymptoticallyStableOn univ x_eq
+
+/-- Trajectories starting in `C` within `c` of `x_eq` are within any `η > 0` of it after a time
+`T(η)` that depends neither on the initial time nor on the trajectory.  The convergence half of
+the uniform asymptotic notions relative to `C`. -/
+@[blueprint "def:continuousSystem-hasUniformConvergenceTimeOn"
+  (title := "Uniform convergence time relative to a set")
+  (statement := /-- Trajectories starting in a set $C \subseteq E$ within $c$ of
+    $x_{\mathrm{eq}}$ have a \emph{uniform convergence time}: for every $\eta > 0$ there is
+    $T = T(\eta) > 0$ such that every trajectory on a segment $[t_0, t_1]$, $t_0 \ge 0$, with
+    $x(t_0) \in C$ and $\|x(t_0) - x_{\mathrm{eq}}\| < c$ satisfies
+    $\|x(t) - x_{\mathrm{eq}}\| < \eta$ for $t \in [t_0 + T, t_1]$. -/)]
+def HasUniformConvergenceTimeOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) (c : ℝ) :
+    Prop :=
+  ∀ η > 0, ∃ T > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_eq‖ < c →
+      ∀ t ∈ Icc (t₀ + T) t₁, ‖x t - x_eq‖ < η
+
+/-- Trajectories starting within `c` of `x_eq` have a **uniform convergence time**: relative to
+all of `E`. -/
 @[blueprint "def:continuousSystem-hasUniformConvergenceTime"
   (title := "Uniform convergence time")
   (statement := /-- Trajectories starting within $c$ of $x_{\mathrm{eq}}$ have a \emph{uniform
-    convergence time}: for every $\eta > 0$ there is $T = T(\eta) > 0$ such that every
-    trajectory on a segment $[t_0, t_1]$, $t_0 \ge 0$, with $\|x(t_0) - x_{\mathrm{eq}}\| < c$
-    satisfies $\|x(t) - x_{\mathrm{eq}}\| < \eta$ for $t \in [t_0 + T, t_1]$. -/)]
-def HasUniformConvergenceTime (s : ContinuousSystem E Unit Y) (x_eq : E) (c : ℝ) : Prop :=
-  ∀ η > 0, ∃ T > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < c →
-      ∀ t ∈ Icc (t₀ + T) t₁, ‖x t - x_eq‖ < η
+    convergence time} when they have one relative to all of $E$
+    (\cref{def:continuousSystem-hasUniformConvergenceTimeOn}). -/)]
+abbrev HasUniformConvergenceTime (s : ContinuousSystem E Unit Y) (x_eq : E) (c : ℝ) : Prop :=
+  s.HasUniformConvergenceTimeOn univ x_eq c
 
-/-- The equilibrium `x_eq` is **uniformly asymptotically stable**: uniformly stable, with a
-uniform convergence time from some ball around it.
+/-- The equilibrium `x_eq` is **uniformly asymptotically stable relative to** `C`: uniformly
+stable relative to `C`, with a uniform convergence time from some ball around it, for initial
+states in `C`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*uniformly asymptotically
 stable*). -/
-@[blueprint "def:continuousSystem-uniformlyAsymptoticallyStable"
-  (title := "Uniform asymptotic stability")
-  (statement := /-- The equilibrium is \emph{uniformly asymptotically stable} when it is
-    uniformly stable (\cref{def:continuousSystem-uniformlyStable}) and there is $c > 0$ from
-    which convergence has a uniform convergence time
-    (\cref{def:continuousSystem-hasUniformConvergenceTime}).
+@[blueprint "def:continuousSystem-uniformlyAsymptoticallyStableOn"
+  (title := "Uniform asymptotic stability relative to a set")
+  (statement := /-- The equilibrium is \emph{uniformly asymptotically stable relative to} a set
+    $C \subseteq E$ of initial states when it is uniformly stable relative to $C$
+    (\cref{def:continuousSystem-uniformlyStableOn}) and there is $c > 0$ from which convergence
+    of trajectories starting in $C$ has a uniform convergence time
+    (\cref{def:continuousSystem-hasUniformConvergenceTimeOn}).
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions
     (\emph{uniformly asymptotically stable}). -/)]
-def UniformlyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
-  s.UniformlyStable x_eq ∧ ∃ c > 0, s.HasUniformConvergenceTime x_eq c
+def UniformlyAsymptoticallyStableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) :
+    Prop :=
+  s.UniformlyStableOn C x_eq ∧ ∃ c > 0, s.HasUniformConvergenceTimeOn C x_eq c
 
-/-- The equilibrium `x_eq` is **globally uniformly asymptotically stable**: globally uniformly
-stable, with a uniform convergence time from every ball around it.
+/-- The equilibrium `x_eq` is **uniformly asymptotically stable**: uniformly asymptotically
+stable relative to all of `E`. -/
+@[blueprint "def:continuousSystem-uniformlyAsymptoticallyStable"
+  (title := "Uniform asymptotic stability")
+  (statement := /-- The equilibrium is \emph{uniformly asymptotically stable} when it is
+    uniformly asymptotically stable relative to all of $E$
+    (\cref{def:continuousSystem-uniformlyAsymptoticallyStableOn}). -/)]
+abbrev UniformlyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.UniformlyAsymptoticallyStableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **globally uniformly asymptotically stable relative to** `C`:
+globally uniformly stable relative to `C`, with a uniform convergence time from every ball
+around it, for initial states in `C`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*globally uniformly
 asymptotically stable*). -/
+@[blueprint "def:continuousSystem-globallyUniformlyAsymptoticallyStableOn"
+  (title := "Global uniform asymptotic stability relative to a set")
+  (statement := /-- The equilibrium is \emph{globally uniformly asymptotically stable relative
+    to} a set $C \subseteq E$ of initial states when it is globally uniformly stable relative to
+    $C$ (\cref{def:continuousSystem-globallyUniformlyStableOn}) and for every $c > 0$ the
+    trajectories starting in $C$ within $c$ of $x_{\mathrm{eq}}$ have a uniform convergence time
+    (\cref{def:continuousSystem-hasUniformConvergenceTimeOn}).
+
+    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions. -/)]
+def GloballyUniformlyAsymptoticallyStableOn (s : ContinuousSystem E Unit Y) (C : Set E)
+    (x_eq : E) : Prop :=
+  s.GloballyUniformlyStableOn C x_eq ∧ ∀ c > 0, s.HasUniformConvergenceTimeOn C x_eq c
+
+/-- The equilibrium `x_eq` is **globally uniformly asymptotically stable**: globally uniformly
+asymptotically stable relative to all of `E`. -/
 @[blueprint "def:continuousSystem-globallyUniformlyAsymptoticallyStable"
   (title := "Global uniform asymptotic stability")
   (statement := /-- The equilibrium is \emph{globally uniformly asymptotically stable} when it is
-    globally uniformly stable (\cref{def:continuousSystem-globallyUniformlyStable}) and every
-    $c > 0$ admits a uniform convergence time
-    (\cref{def:continuousSystem-hasUniformConvergenceTime}).
-
-    Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), stability definitions. -/)]
-def GloballyUniformlyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
-  s.GloballyUniformlyStable x_eq ∧ ∀ c > 0, s.HasUniformConvergenceTime x_eq c
+    globally uniformly asymptotically stable relative to all of $E$
+    (\cref{def:continuousSystem-globallyUniformlyAsymptoticallyStableOn}). -/)]
+abbrev GloballyUniformlyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.GloballyUniformlyAsymptoticallyStableOn univ x_eq
 
 /-! ## Exponential stability -/
 
-/-- The equilibrium `x_eq` is **locally exponentially stable**: there are `c, k, γ > 0` such that
-every trajectory starting within `c` of `x_eq` satisfies
+/-- The equilibrium `x_eq` is **locally exponentially stable relative to** `C`: there are
+`c, k, γ > 0` such that every trajectory starting in `C` within `c` of `x_eq` satisfies
 `‖x(t) - x_eq‖ ≤ k ‖x(t₀) - x_eq‖ e^{-γ (t - t₀)}`.  The constants do not depend on `t₀`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), definition of exponential stability. -/
-@[blueprint "def:continuousSystem-locallyExponentiallyStable"
-  (title := "Local exponential stability")
-  (statement := /-- The equilibrium is \emph{locally exponentially stable} when there are
-    $c, k, \gamma > 0$ such that every trajectory on a segment $[t_0, t_1]$, $t_0 \ge 0$, with
+@[blueprint "def:continuousSystem-locallyExponentiallyStableOn"
+  (title := "Local exponential stability relative to a set")
+  (statement := /-- The equilibrium is \emph{locally exponentially stable relative to} a set
+    $C \subseteq E$ of initial states when there are $c, k, \gamma > 0$ such that every
+    trajectory on a segment $[t_0, t_1]$, $t_0 \ge 0$, with $x(t_0) \in C$ and
     $\|x(t_0) - x_{\mathrm{eq}}\| < c$ satisfies
     \[
       \|x(t) - x_{\mathrm{eq}}\| \le k\,\|x(t_0) - x_{\mathrm{eq}}\|\,e^{-\gamma (t - t_0)}
@@ -258,124 +368,212 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), definition of exponential stab
     reference.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), definition of exponential stability. -/)]
-def LocallyExponentiallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+def LocallyExponentiallyStableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) : Prop :=
   ∃ c > 0, ∃ k > 0, ∃ γ > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < c →
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_eq‖ < c →
       ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀))
 
-/-- The equilibrium `x_eq` is **globally exponentially stable**: the exponential estimate holds
-for every initial state.
+/-- The equilibrium `x_eq` is **locally exponentially stable**: locally exponentially stable
+relative to all of `E`. -/
+@[blueprint "def:continuousSystem-locallyExponentiallyStable"
+  (title := "Local exponential stability")
+  (statement := /-- The equilibrium is \emph{locally exponentially stable} when it is locally
+    exponentially stable relative to all of $E$
+    (\cref{def:continuousSystem-locallyExponentiallyStableOn}). -/)]
+abbrev LocallyExponentiallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.LocallyExponentiallyStableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **globally exponentially stable relative to** `C`: the exponential
+estimate holds for every initial state in `C`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), definition of exponential stability. -/
-@[blueprint "def:continuousSystem-globallyExponentiallyStable"
-  (title := "Global exponential stability")
-  (statement := /-- The equilibrium is \emph{globally exponentially stable} when the estimate of
-    \cref{def:continuousSystem-locallyExponentiallyStable} holds for every initial state, with no
-    radius $c$.
+@[blueprint "def:continuousSystem-globallyExponentiallyStableOn"
+  (title := "Global exponential stability relative to a set")
+  (statement := /-- The equilibrium is \emph{globally exponentially stable relative to} a set
+    $C \subseteq E$ of initial states when the estimate of
+    \cref{def:continuousSystem-locallyExponentiallyStableOn} holds for every trajectory with
+    $x(t_0) \in C$, with no radius $c$.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), definition of exponential stability. -/)]
-def GloballyExponentiallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+def GloballyExponentiallyStableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) :
+    Prop :=
   ∃ k > 0, ∃ γ > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) →
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C →
       ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀))
+
+/-- The equilibrium `x_eq` is **globally exponentially stable**: globally exponentially stable
+relative to all of `E`. -/
+@[blueprint "def:continuousSystem-globallyExponentiallyStable"
+  (title := "Global exponential stability")
+  (statement := /-- The equilibrium is \emph{globally exponentially stable} when it is globally
+    exponentially stable relative to all of $E$
+    (\cref{def:continuousSystem-globallyExponentiallyStableOn}). -/)]
+abbrev GloballyExponentiallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
+  s.GloballyExponentiallyStableOn univ x_eq
 
 /-! ## Boundedness -/
 
-/-- Trajectories are **uniformly bounded** around `x_c`: there is `c > 0` such that for every
-`a < c` a bound `β(a)` holds for all trajectories starting within `a` of `x_c`.  A property of the
-system rather than of an equilibrium: `x_c` need not be one.
+/-- Trajectories starting in `C` are **uniformly bounded** around `x_c`: there is `c > 0` such
+that for every `a < c` a bound `β(a)` holds for all trajectories starting in `C` within `a` of
+`x_c`.  A property of the system rather than of an equilibrium: `x_c` need not be one.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), boundedness definitions (*uniformly bounded*). -/
-@[blueprint "def:continuousSystem-uniformlyBounded"
-  (title := "Uniform boundedness")
-  (statement := /-- Trajectories are \emph{uniformly bounded} around $x_c$ when there is $c > 0$
-    such that for every $0 < a < c$ there is $\beta = \beta(a) > 0$ with
+@[blueprint "def:continuousSystem-uniformlyBoundedOn"
+  (title := "Uniform boundedness relative to a set")
+  (statement := /-- Trajectories starting in a set $C \subseteq E$ are \emph{uniformly bounded}
+    around $x_c$ when there is $c > 0$ such that for every $0 < a < c$ there is
+    $\beta = \beta(a) > 0$ with
     \[
       \|x(t_0) - x_c\| \le a \;\Rightarrow\;
       \|x(t) - x_c\| \le \beta \qquad \forall\, t \in [t_0, t_1]
     \]
-    for every trajectory on a segment $[t_0, t_1]$, $t_0 \ge 0$.  The point $x_c$ need not be an
-    equilibrium.  The bound applies to every segment a solution exists on, so finite escape
-    violates it.
+    for every trajectory on a segment $[t_0, t_1]$, $t_0 \ge 0$, with $x(t_0) \in C$.  The point
+    $x_c$ need not be an equilibrium.  The bound applies to every segment a solution exists on,
+    so finite escape violates it.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), boundedness definitions. -/)]
-def UniformlyBounded (s : ContinuousSystem E Unit Y) (x_c : E) : Prop :=
+def UniformlyBoundedOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_c : E) : Prop :=
   ∃ c > 0, ∀ a, 0 < a → a < c → ∃ β > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_c‖ ≤ a →
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_c‖ ≤ a →
       ∀ t ∈ Icc t₀ t₁, ‖x t - x_c‖ ≤ β
 
-/-- Trajectories are **globally uniformly bounded** around `x_c`: `UniformlyBounded` for every
-initial radius `a`.
+/-- Trajectories are **uniformly bounded** around `x_c`: relative to all of `E`. -/
+@[blueprint "def:continuousSystem-uniformlyBounded"
+  (title := "Uniform boundedness")
+  (statement := /-- Trajectories are \emph{uniformly bounded} around $x_c$ when the trajectories
+    starting in all of $E$ are (\cref{def:continuousSystem-uniformlyBoundedOn}). -/)]
+abbrev UniformlyBounded (s : ContinuousSystem E Unit Y) (x_c : E) : Prop :=
+  s.UniformlyBoundedOn univ x_c
+
+/-- Trajectories starting in `C` are **globally uniformly bounded** around `x_c`:
+`UniformlyBoundedOn` for every initial radius `a`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), boundedness definitions (*globally uniformly
 bounded*). -/
-@[blueprint "def:continuousSystem-globallyUniformlyBounded"
-  (title := "Global uniform boundedness")
-  (statement := /-- Trajectories are \emph{globally uniformly bounded} around $x_c$ when the bound
-    of \cref{def:continuousSystem-uniformlyBounded} holds for every $a > 0$, with no radius $c$.
+@[blueprint "def:continuousSystem-globallyUniformlyBoundedOn"
+  (title := "Global uniform boundedness relative to a set")
+  (statement := /-- Trajectories starting in a set $C \subseteq E$ are \emph{globally uniformly
+    bounded} around $x_c$ when the bound of \cref{def:continuousSystem-uniformlyBoundedOn} holds
+    for every $a > 0$, with no radius $c$.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), boundedness definitions. -/)]
-def GloballyUniformlyBounded (s : ContinuousSystem E Unit Y) (x_c : E) : Prop :=
+def GloballyUniformlyBoundedOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_c : E) : Prop :=
   ∀ a > 0, ∃ β > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_c‖ ≤ a →
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_c‖ ≤ a →
       ∀ t ∈ Icc t₀ t₁, ‖x t - x_c‖ ≤ β
 
-/-- Trajectories are **uniformly ultimately bounded** with ultimate bound `b` around `x_c`: there
-is `c > 0` such that the system is forward complete from the ball of radius `c` about `x_c`, and
-for every `a < c` a time `T(a, b)` brings every trajectory starting within `a` of `x_c` to within
-`b` of it.
+/-- Trajectories are **globally uniformly bounded** around `x_c`: relative to all of `E`. -/
+@[blueprint "def:continuousSystem-globallyUniformlyBounded"
+  (title := "Global uniform boundedness")
+  (statement := /-- Trajectories are \emph{globally uniformly bounded} around $x_c$ when the
+    trajectories starting in all of $E$ are
+    (\cref{def:continuousSystem-globallyUniformlyBoundedOn}). -/)]
+abbrev GloballyUniformlyBounded (s : ContinuousSystem E Unit Y) (x_c : E) : Prop :=
+  s.GloballyUniformlyBoundedOn univ x_c
+
+/-- Trajectories starting in `C` are **uniformly ultimately bounded** with ultimate bound `b`
+around `x_c`: there is `c > 0` such that the system is forward complete from the points of `C`
+in the ball of radius `c` about `x_c`, and for every `a < c` a time `T(a, b)` brings every
+trajectory starting in `C` within `a` of `x_c` to within `b` of it.
 
 Forward completeness is part of the definition: the bound only constrains times after `t₀ + T`,
 so a solution escaping before then would otherwise pass untested.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), boundedness definitions (*uniformly ultimately
 bounded*). -/
-@[blueprint "def:continuousSystem-uniformlyUltimatelyBounded"
-  (title := "Uniform ultimate boundedness")
-  (statement := /-- Trajectories are \emph{uniformly ultimately bounded} with ultimate bound $b$
-    around $x_c$ when there is $c > 0$ such that for every $t_0 \ge 0$ the system is forward
-    complete from the ball of radius $c$ about $x_c$
-    (\cref{def:continuousSystem-isForwardCompleteOn}), and for every $0 < a < c$ there is
-    $T = T(a, b) \ge 0$ with
+@[blueprint "def:continuousSystem-uniformlyUltimatelyBoundedOn"
+  (title := "Uniform ultimate boundedness relative to a set")
+  (statement := /-- Trajectories starting in a set $C \subseteq E$ are \emph{uniformly ultimately
+    bounded} with ultimate bound $b$ around $x_c$ when there is $c > 0$ such that for every
+    $t_0 \ge 0$ the system is forward complete from the points of $C$ in the ball of radius $c$
+    about $x_c$ (\cref{def:continuousSystem-isForwardCompleteOn}), and for every $0 < a < c$
+    there is $T = T(a, b) \ge 0$ with
     \[
       \|x(t_0) - x_c\| \le a \;\Rightarrow\; \|x(t) - x_c\| \le b \qquad \forall\, t \ge t_0 + T
     \]
-    for every trajectory on $[t_0, \infty)$.  The point $x_c$ need not be an equilibrium.
-    Khalil leaves forward completeness implicit; without it, a solution escaping before
-    $t_0 + T$ would never be tested.
+    for every trajectory on $[t_0, \infty)$ with $x(t_0) \in C$.  The point $x_c$ need not be an
+    equilibrium.  Khalil leaves forward completeness implicit; without it, a solution escaping
+    before $t_0 + T$ would never be tested.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), boundedness definitions. -/)]
-def UniformlyUltimatelyBounded (s : ContinuousSystem E Unit Y) (x_c : E) (b : ℝ) : Prop :=
-  ∃ c > 0, (∀ t₀ : ℝ, 0 ≤ t₀ → s.IsForwardCompleteOn (fun _ => ()) t₀ (Metric.ball x_c c)) ∧
+def UniformlyUltimatelyBoundedOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_c : E) (b : ℝ) :
+    Prop :=
+  ∃ c > 0,
+    (∀ t₀ : ℝ, 0 ≤ t₀ → s.IsForwardCompleteOn (fun _ => ()) t₀ (Metric.ball x_c c ∩ C)) ∧
     ∀ a, 0 < a → a < c → ∃ T ≥ 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ x : ℝ → E,
-      s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → ‖x t₀ - x_c‖ ≤ a →
+      s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → x t₀ ∈ C → ‖x t₀ - x_c‖ ≤ a →
         ∀ t ≥ t₀ + T, ‖x t - x_c‖ ≤ b
 
-/-- Trajectories are **globally uniformly ultimately bounded** with ultimate bound `b` around
-`x_c`: the system is forward complete, and `UniformlyUltimatelyBounded` holds for every initial
-radius `a`.
+/-- Trajectories are **uniformly ultimately bounded** with ultimate bound `b` around `x_c`:
+relative to all of `E`. -/
+@[blueprint "def:continuousSystem-uniformlyUltimatelyBounded"
+  (title := "Uniform ultimate boundedness")
+  (statement := /-- Trajectories are \emph{uniformly ultimately bounded} with ultimate bound $b$
+    around $x_c$ when the trajectories starting in all of $E$ are
+    (\cref{def:continuousSystem-uniformlyUltimatelyBoundedOn}). -/)]
+abbrev UniformlyUltimatelyBounded (s : ContinuousSystem E Unit Y) (x_c : E) (b : ℝ) : Prop :=
+  s.UniformlyUltimatelyBoundedOn univ x_c b
+
+/-- Trajectories starting in `C` are **globally uniformly ultimately bounded** with ultimate
+bound `b` around `x_c`: the system is forward complete from `C`, and
+`UniformlyUltimatelyBoundedOn` holds for every initial radius `a`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), boundedness definitions (*globally uniformly
 ultimately bounded*). -/
-@[blueprint "def:continuousSystem-globallyUniformlyUltimatelyBounded"
-  (title := "Global uniform ultimate boundedness")
-  (statement := /-- Trajectories are \emph{globally uniformly ultimately bounded} with ultimate
-    bound $b$ around $x_c$ when the system is forward complete from every state at every
-    $t_0 \ge 0$ (\cref{def:continuousSystem-isForwardCompleteOn}) and the ultimate bound of
-    \cref{def:continuousSystem-uniformlyUltimatelyBounded} holds for every $a > 0$, with no
+@[blueprint "def:continuousSystem-globallyUniformlyUltimatelyBoundedOn"
+  (title := "Global uniform ultimate boundedness relative to a set")
+  (statement := /-- Trajectories starting in a set $C \subseteq E$ are \emph{globally uniformly
+    ultimately bounded} with ultimate bound $b$ around $x_c$ when the system is forward complete
+    from every state of $C$ at every $t_0 \ge 0$
+    (\cref{def:continuousSystem-isForwardCompleteOn}) and the ultimate bound of
+    \cref{def:continuousSystem-uniformlyUltimatelyBoundedOn} holds for every $a > 0$, with no
     radius $c$.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), boundedness definitions. -/)]
-def GloballyUniformlyUltimatelyBounded (s : ContinuousSystem E Unit Y) (x_c : E) (b : ℝ) :
-    Prop :=
-  (∀ t₀ : ℝ, 0 ≤ t₀ → s.IsForwardCompleteOn (fun _ => ()) t₀ univ) ∧
+def GloballyUniformlyUltimatelyBoundedOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_c : E)
+    (b : ℝ) : Prop :=
+  (∀ t₀ : ℝ, 0 ≤ t₀ → s.IsForwardCompleteOn (fun _ => ()) t₀ C) ∧
     ∀ a > 0, ∃ T ≥ 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ x : ℝ → E,
-      s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → ‖x t₀ - x_c‖ ≤ a →
+      s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → x t₀ ∈ C → ‖x t₀ - x_c‖ ≤ a →
         ∀ t ≥ t₀ + T, ‖x t - x_c‖ ≤ b
+
+/-- Trajectories are **globally uniformly ultimately bounded** with ultimate bound `b` around
+`x_c`: relative to all of `E`. -/
+@[blueprint "def:continuousSystem-globallyUniformlyUltimatelyBounded"
+  (title := "Global uniform ultimate boundedness")
+  (statement := /-- Trajectories are \emph{globally uniformly ultimately bounded} with ultimate
+    bound $b$ around $x_c$ when the trajectories starting in all of $E$ are
+    (\cref{def:continuousSystem-globallyUniformlyUltimatelyBoundedOn}). -/)]
+abbrev GloballyUniformlyUltimatelyBounded (s : ContinuousSystem E Unit Y) (x_c : E) (b : ℝ) :
+    Prop :=
+  s.GloballyUniformlyUltimatelyBoundedOn univ x_c b
 
 /-! ## Implications between the notions -/
 
 variable {s : ContinuousSystem E Unit Y} {x_eq : E}
+
+/-- **Instability relative to `C` from a fixed escape radius.**  If for every `δ > 0` some
+trajectory on a segment `[0, T]` starts in `C` within `δ` of `x_eq` and reaches distance `ε`, then
+`x_eq` is unstable relative to `C`: stability relative to `C` at `t₀ = 0` with tolerance `ε` is
+violated. -/
+@[blueprint "lem:continuousSystem-unstableOn-of-escape"
+  (title := "Instability relative to a set from a fixed escape radius")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C \subseteq E$ and fix $\varepsilon > 0$.  If for every $\delta > 0$
+    some trajectory on a segment $[0, T]$ starts in $C$ within $\delta$ of $x_{\mathrm{eq}}$ and
+    reaches distance at least $\varepsilon$ from it, then $x_{\mathrm{eq}}$ is unstable relative
+    to $C$ (\cref{def:continuousSystem-unstableOn}). -/)
+  (proof := /-- Stability relative to $C$ at $t_0 = 0$ with tolerance $\varepsilon$ gives a
+    $\delta$; the trajectory for that $\delta$ contradicts it. -/)]
+lemma unstableOn_of_escape {C : Set E} {ε : ℝ} (hε : 0 < ε)
+    (hescape : ∀ δ > 0, ∃ (T : ℝ) (x : ℝ → E) (t : ℝ),
+      s.IsTrajectoryOn (fun _ => ()) x (Icc 0 T) ∧ x 0 ∈ C ∧ ‖x 0 - x_eq‖ < δ ∧
+        t ∈ Icc 0 T ∧ ε ≤ ‖x t - x_eq‖) :
+    s.UnstableOn C x_eq := by
+  intro h
+  obtain ⟨δ, hδ, h_bound⟩ := h ε hε 0 le_rfl
+  obtain ⟨T, x, t, hx, hxC, hx₀, ht, h_far⟩ := hescape δ hδ
+  exact h_far.not_gt (h_bound T x hx hxC hx₀ t ht)
 
 /-- **Instability from a fixed escape radius.**  If for every `δ > 0` some trajectory on a segment
 `[0, T]` starts within `δ` of `x_eq` and reaches distance `ε`, then `x_eq` is unstable: stability
@@ -388,17 +586,26 @@ produce their witnesses. -/
     $[0, T]$ starts within $\delta$ of $x_{\mathrm{eq}}$ and reaches distance at least
     $\varepsilon$ from it, then $x_{\mathrm{eq}}$ is unstable
     (\cref{def:continuousSystem-unstable}). -/)
-  (proof := /-- Stability at $t_0 = 0$ with tolerance $\varepsilon$ gives a $\delta$; the
-    trajectory for that $\delta$ contradicts it. -/)]
+  (proof := /-- The case $C = E$ of \cref{lem:continuousSystem-unstableOn-of-escape}. -/)]
 lemma unstable_of_escape {ε : ℝ} (hε : 0 < ε)
     (hescape : ∀ δ > 0, ∃ (T : ℝ) (x : ℝ → E) (t : ℝ),
       s.IsTrajectoryOn (fun _ => ()) x (Icc 0 T) ∧ ‖x 0 - x_eq‖ < δ ∧
         t ∈ Icc 0 T ∧ ε ≤ ‖x t - x_eq‖) :
-    s.Unstable x_eq := by
-  intro h
-  obtain ⟨δ, hδ, h_bound⟩ := h ε hε 0 le_rfl
-  obtain ⟨T, x, t, hx, hx₀, ht, h_far⟩ := hescape δ hδ
-  exact h_far.not_gt (h_bound T x hx hx₀ t ht)
+    s.Unstable x_eq :=
+  unstableOn_of_escape hε fun δ hδ => (hescape δ hδ).imp fun _ ⟨x, t, hx, h⟩ =>
+    ⟨x, t, hx, trivial, h⟩
+
+/-- Uniform stability relative to `C` implies stability relative to `C`. -/
+@[blueprint "lem:continuousSystem-uniformlyStable-stableOn"
+  (title := "Uniform stability implies stability, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium that is uniformly stable relative to a set $C \subseteq E$
+    (\cref{def:continuousSystem-uniformlyStableOn}) is stable relative to $C$
+    (\cref{def:continuousSystem-stableOn}). -/)]
+lemma UniformlyStableOn.stableOn {C : Set E} (h : s.UniformlyStableOn C x_eq) : s.StableOn C x_eq :=
+  fun ε hε t₀ ht₀ => by
+    obtain ⟨δ, hδ, h_bound⟩ := h ε hε
+    exact ⟨δ, hδ, h_bound t₀ ht₀⟩
 
 /-- Uniform stability implies stability. -/
 @[blueprint "lem:continuousSystem-uniformlyStable-stable"
@@ -406,20 +613,46 @@ lemma unstable_of_escape {ε : ℝ} (hε : 0 < ε)
   (latexEnv := "lemma")
   (statement := /-- A uniformly stable equilibrium (\cref{def:continuousSystem-uniformlyStable})
     is stable (\cref{def:continuousSystem-stable}). -/)]
-lemma UniformlyStable.stable (h : s.UniformlyStable x_eq) : s.Stable x_eq := fun ε hε t₀ ht₀ => by
-  obtain ⟨δ, hδ, h_bound⟩ := h ε hε
-  exact ⟨δ, hδ, h_bound t₀ ht₀⟩
+lemma UniformlyStable.stable (h : s.UniformlyStable x_eq) : s.Stable x_eq :=
+  UniformlyStableOn.stableOn h
+
+/-- Global uniform stability relative to `C` implies uniform stability relative to `C`. -/
+lemma GloballyUniformlyStableOn.uniformlyStableOn {C : Set E}
+    (h : s.GloballyUniformlyStableOn C x_eq) :
+    s.UniformlyStableOn C x_eq := fun ε hε => by
+  obtain ⟨δ, hδ_pos, -, h_bound⟩ := h
+  exact ⟨δ ε, hδ_pos ε hε, h_bound ε hε⟩
 
 /-- Global uniform stability implies uniform stability. -/
 lemma GloballyUniformlyStable.uniformlyStable (h : s.GloballyUniformlyStable x_eq) :
-    s.UniformlyStable x_eq := fun ε hε => by
-  obtain ⟨δ, hδ_pos, -, h_bound⟩ := h
-  exact ⟨δ ε, hδ_pos ε hε, h_bound ε hε⟩
+    s.UniformlyStable x_eq :=
+  GloballyUniformlyStableOn.uniformlyStableOn h
+
+/-- Local asymptotic stability relative to `C` implies stability relative to `C`. -/
+lemma LocallyAsymptoticallyStableOn.stableOn {C : Set E}
+    (h : s.LocallyAsymptoticallyStableOn C x_eq) :
+    s.StableOn C x_eq :=
+  h.1
 
 /-- Local asymptotic stability implies stability. -/
 lemma LocallyAsymptoticallyStable.stable (h : s.LocallyAsymptoticallyStable x_eq) :
     s.Stable x_eq :=
-  h.1
+  LocallyAsymptoticallyStableOn.stableOn h
+
+/-- Global asymptotic stability relative to `C` implies local asymptotic stability relative to
+`C`. -/
+@[blueprint "lem:continuousSystem-globallyAsymptoticallyStable-localOn"
+  (title := "Global asymptotic stability implies local asymptotic stability, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium that is globally asymptotically stable relative to a set
+    $C \subseteq E$ (\cref{def:continuousSystem-globallyAsymptoticallyStableOn}) is locally
+    asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-locallyAsymptoticallyStableOn}). -/)]
+lemma GloballyAsymptoticallyStableOn.locallyAsymptoticallyStableOn {C : Set E}
+    (h : s.GloballyAsymptoticallyStableOn C x_eq) : s.LocallyAsymptoticallyStableOn C x_eq :=
+  ⟨h.1, fun t₀ ht₀ => ⟨1, one_pos,
+    fun t₁ x ht hx hx₀ => (h.2 t₀ ht₀).1 t₁ x ht hx hx₀.2,
+    fun x hx hxC _ => (h.2 t₀ ht₀).2 x hx hxC⟩⟩
 
 /-- Global asymptotic stability implies local asymptotic stability. -/
 @[blueprint "lem:continuousSystem-globallyAsymptoticallyStable-local"
@@ -430,15 +663,15 @@ lemma LocallyAsymptoticallyStable.stable (h : s.LocallyAsymptoticallyStable x_eq
     (\cref{def:continuousSystem-locallyAsymptoticallyStable}). -/)]
 lemma GloballyAsymptoticallyStable.locallyAsymptoticallyStable
     (h : s.GloballyAsymptoticallyStable x_eq) : s.LocallyAsymptoticallyStable x_eq :=
-  ⟨h.1, fun t₀ ht₀ => ⟨1, one_pos,
-    fun t₁ x ht hx _ => (h.2 t₀ ht₀).1 t₁ x ht hx (mem_univ _),
-    fun x hx _ => (h.2 t₀ ht₀).2 x hx⟩⟩
+  GloballyAsymptoticallyStableOn.locallyAsymptoticallyStableOn h
 
-/-- A uniform convergence time gives convergence of every trajectory on a ray: past `t₀ + T(η)`
-the trajectory stays within `η`, on every segment and so on the ray. -/
-lemma HasUniformConvergenceTime.tendsto {c : ℝ} (h : s.HasUniformConvergenceTime x_eq c)
+/-- A uniform convergence time relative to `C` gives convergence of every trajectory on a ray
+starting in `C`: past `t₀ + T(η)` the trajectory stays within `η`, on every segment and so on the
+ray. -/
+lemma HasUniformConvergenceTimeOn.tendsto {C : Set E}
+    {c : ℝ} (h : s.HasUniformConvergenceTimeOn C x_eq c)
     {t₀ : ℝ} (ht₀ : 0 ≤ t₀) {x : ℝ → E} (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici t₀))
-    (hx₀ : ‖x t₀ - x_eq‖ < c) : Tendsto x atTop (𝓝 x_eq) := by
+    (hxC : x t₀ ∈ C) (hx₀ : ‖x t₀ - x_eq‖ < c) : Tendsto x atTop (𝓝 x_eq) := by
   rw [tendsto_iff_norm_sub_tendsto_zero, Metric.tendsto_atTop]
   intro η hη
   obtain ⟨T, -, hT⟩ := h η hη
@@ -446,8 +679,36 @@ lemma HasUniformConvergenceTime.tendsto {c : ℝ} (h : s.HasUniformConvergenceTi
   -- restrict the ray trajectory to the segment `[t₀, t]`
   have h_seg : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t) :=
     hx.mono Icc_subset_Ici_self
-  have h_near := hT t₀ ht₀ t x h_seg hx₀ t ⟨ht, le_rfl⟩
+  have h_near := hT t₀ ht₀ t x h_seg hxC hx₀ t ⟨ht, le_rfl⟩
   rwa [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
+
+/-- A uniform convergence time gives convergence of every trajectory on a ray: past `t₀ + T(η)`
+the trajectory stays within `η`, on every segment and so on the ray. -/
+lemma HasUniformConvergenceTime.tendsto {c : ℝ} (h : s.HasUniformConvergenceTime x_eq c)
+    {t₀ : ℝ} (ht₀ : 0 ≤ t₀) {x : ℝ → E} (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici t₀))
+    (hx₀ : ‖x t₀ - x_eq‖ < c) : Tendsto x atTop (𝓝 x_eq) :=
+  HasUniformConvergenceTimeOn.tendsto h ht₀ hx trivial hx₀
+
+/-- Uniform asymptotic stability relative to `C` implies local asymptotic stability relative to
+`C`, for a forward-complete system. -/
+@[blueprint "lem:continuousSystem-uniformlyAsymptoticallyStable-localOn"
+  (title := "Uniform asymptotic stability implies local asymptotic stability, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium of a forward-complete system
+    (\cref{def:continuousSystem-isForwardComplete}) that is uniformly asymptotically stable
+    relative to a set $C \subseteq E$
+    (\cref{def:continuousSystem-uniformlyAsymptoticallyStableOn}) is locally asymptotically
+    stable relative to $C$ (\cref{def:continuousSystem-locallyAsymptoticallyStableOn}). -/)
+  (proof := /-- Uniform stability relative to $C$ gives stability relative to $C$; a uniform
+    convergence time gives convergence of every trajectory on a ray starting in $C$, with the
+    same radius $c$ for every $t_0$. -/)]
+lemma UniformlyAsymptoticallyStableOn.locallyAsymptoticallyStableOn {C : Set E}
+    (h : s.UniformlyAsymptoticallyStableOn C x_eq) (hfc : s.IsForwardComplete (fun _ => ())) :
+    s.LocallyAsymptoticallyStableOn C x_eq := by
+  obtain ⟨h_us, c, hc, h_time⟩ := h
+  exact ⟨h_us.stableOn, fun t₀ ht₀ => ⟨c, hc,
+    fun t₁ x ht hx _ => hfc t₀ t₁ x ht hx (mem_univ _),
+    fun x hx hxC hx₀ => h_time.tendsto ht₀ hx hxC hx₀⟩⟩
 
 /-- Uniform asymptotic stability implies local asymptotic stability, for a forward-complete
 system.  Completeness is a genuine hypothesis: uniform asymptotic stability bounds every solution
@@ -460,19 +721,44 @@ segment but does not say that segments extend to `[t₀, ∞)`. -/
     (\cref{def:continuousSystem-isForwardComplete}) is locally asymptotically stable
     (\cref{def:continuousSystem-locallyAsymptoticallyStable}).  Forward completeness is needed:
     bounds on solution segments do not by themselves make the segments extend. -/)
-  (proof := /-- Uniform stability gives stability; a uniform convergence time gives convergence
-    of every trajectory on a ray, with the same radius $c$ for every $t_0$. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{lem:continuousSystem-uniformlyAsymptoticallyStable-localOn}. -/)]
 lemma UniformlyAsymptoticallyStable.locallyAsymptoticallyStable
     (h : s.UniformlyAsymptoticallyStable x_eq) (hfc : s.IsForwardComplete (fun _ => ())) :
-    s.LocallyAsymptoticallyStable x_eq := by
-  obtain ⟨h_us, c, hc, h_time⟩ := h
-  exact ⟨h_us.stable, fun t₀ ht₀ => ⟨c, hc, fun t₁ x ht hx _ => hfc t₀ t₁ x ht hx (mem_univ _),
-    fun x hx hx₀ => h_time.tendsto ht₀ hx hx₀⟩⟩
+    s.LocallyAsymptoticallyStable x_eq :=
+  UniformlyAsymptoticallyStableOn.locallyAsymptoticallyStableOn h hfc
+
+/-- Global uniform asymptotic stability relative to `C` implies uniform asymptotic stability
+relative to `C`. -/
+lemma GloballyUniformlyAsymptoticallyStableOn.uniformlyAsymptoticallyStableOn {C : Set E}
+    (h : s.GloballyUniformlyAsymptoticallyStableOn C x_eq) :
+    s.UniformlyAsymptoticallyStableOn C x_eq :=
+  ⟨h.1.uniformlyStableOn, 1, one_pos, h.2 1 one_pos⟩
 
 /-- Global uniform asymptotic stability implies uniform asymptotic stability. -/
 lemma GloballyUniformlyAsymptoticallyStable.uniformlyAsymptoticallyStable
     (h : s.GloballyUniformlyAsymptoticallyStable x_eq) : s.UniformlyAsymptoticallyStable x_eq :=
-  ⟨h.1.uniformlyStable, 1, one_pos, h.2 1 one_pos⟩
+  GloballyUniformlyAsymptoticallyStableOn.uniformlyAsymptoticallyStableOn h
+
+/-- Global uniform asymptotic stability relative to `C` implies global asymptotic stability
+relative to `C`, for a forward-complete system. -/
+@[blueprint "lem:continuousSystem-globallyUniformlyAsymptoticallyStable-globalOn"
+  (title := "Global uniform asymptotic stability implies global, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium of a forward-complete system
+    (\cref{def:continuousSystem-isForwardComplete}) that is globally uniformly asymptotically
+    stable relative to a set $C \subseteq E$
+    (\cref{def:continuousSystem-globallyUniformlyAsymptoticallyStableOn}) is globally
+    asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-globallyAsymptoticallyStableOn}). -/)
+  (proof := /-- Every trajectory starts in some ball, and every ball has a uniform convergence
+    time for trajectories starting in $C$. -/)]
+lemma GloballyUniformlyAsymptoticallyStableOn.globallyAsymptoticallyStableOn {C : Set E}
+    (h : s.GloballyUniformlyAsymptoticallyStableOn C x_eq)
+    (hfc : s.IsForwardComplete (fun _ => ())) : s.GloballyAsymptoticallyStableOn C x_eq :=
+  ⟨h.1.uniformlyStableOn.stableOn, fun t₀ ht₀ =>
+    ⟨fun t₁ x ht hx _ => hfc t₀ t₁ x ht hx (mem_univ _), fun x hx hxC =>
+      (h.2 (‖x t₀ - x_eq‖ + 1) (by positivity)).tendsto ht₀ hx hxC (lt_add_one _)⟩⟩
 
 /-- Global uniform asymptotic stability implies global asymptotic stability, for a
 forward-complete system. -/
@@ -483,13 +769,12 @@ forward-complete system. -/
     (\cref{def:continuousSystem-globallyUniformlyAsymptoticallyStable}) is globally
     asymptotically stable (\cref{def:continuousSystem-globallyAsymptoticallyStable}), given
     forward completeness (\cref{def:continuousSystem-isForwardComplete}). -/)
-  (proof := /-- Every trajectory starts in some ball, and every ball has a uniform convergence
-    time. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{lem:continuousSystem-globallyUniformlyAsymptoticallyStable-globalOn}. -/)]
 lemma GloballyUniformlyAsymptoticallyStable.globallyAsymptoticallyStable
     (h : s.GloballyUniformlyAsymptoticallyStable x_eq) (hfc : s.IsForwardComplete (fun _ => ())) :
     s.GloballyAsymptoticallyStable x_eq :=
-  ⟨h.1.uniformlyStable.stable, fun t₀ ht₀ => ⟨hfc t₀, fun x hx =>
-    (h.2 (‖x t₀ - x_eq‖ + 1) (by positivity)).tendsto ht₀ hx (lt_add_one _)⟩⟩
+  GloballyUniformlyAsymptoticallyStableOn.globallyAsymptoticallyStableOn h hfc
 
 /-- An exponential estimate with constant `k` bounds every trajectory by `k` times its initial
 distance, since `e^{-γ (t - t₀)} ≤ 1` for `t ≥ t₀`. -/
@@ -501,6 +786,32 @@ private lemma exp_bound_le {k γ t₀ t r : ℝ} (hk : 0 < k) (hγ : 0 < γ) (ht
         mul_le_mul_of_nonneg_left h_exp (by positivity)
     _ = k * r := mul_one _
 
+/-- Local exponential stability relative to `C` implies uniform stability relative to `C`: take
+`δ = min c (ε / k)`. -/
+@[blueprint "lem:continuousSystem-locallyExponentiallyStable-uniformlyStableOn"
+  (title := "Exponential stability implies uniform stability, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium that is locally exponentially stable relative to a set
+    $C \subseteq E$ (\cref{def:continuousSystem-locallyExponentiallyStableOn}) is uniformly
+    stable relative to $C$ (\cref{def:continuousSystem-uniformlyStableOn}). -/)
+  (proof := /-- The estimate bounds the distance by $k$ times the initial distance, so
+    $\delta = \min(c, \varepsilon / k)$ works for every $t_0$. -/)]
+lemma LocallyExponentiallyStableOn.uniformlyStableOn {C : Set E}
+    (h : s.LocallyExponentiallyStableOn C x_eq) :
+    s.UniformlyStableOn C x_eq := by
+  obtain ⟨c, hc, k, hk, γ, hγ, h_est⟩ := h
+  intro ε hε
+  refine ⟨min c (ε / k), lt_min hc (div_pos hε hk), fun t₀ ht₀ t₁ x hx hxC hx₀ t ht => ?_⟩
+  -- the estimate bounds the distance by `k ‖x t₀ - x_eq‖ < k (ε / k) = ε`
+  have hx₀_c : ‖x t₀ - x_eq‖ < c := hx₀.trans_le (min_le_left _ _)
+  have hx₀_ε : k * ‖x t₀ - x_eq‖ < ε := by
+    have := hx₀.trans_le (min_le_right _ _)
+    rwa [lt_div_iff₀' hk] at this
+  calc ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) :=
+        h_est t₀ ht₀ t₁ x hx hxC hx₀_c t ht
+    _ ≤ k * ‖x t₀ - x_eq‖ := exp_bound_le hk hγ ht.1 (norm_nonneg _)
+    _ < ε := hx₀_ε
+
 /-- Local exponential stability implies uniform stability: take `δ = min c (ε / k)`. -/
 @[blueprint "lem:continuousSystem-locallyExponentiallyStable-uniformlyStable"
   (title := "Exponential stability implies uniform stability")
@@ -508,31 +819,21 @@ private lemma exp_bound_le {k γ t₀ t r : ℝ} (hk : 0 < k) (hγ : 0 < γ) (ht
   (statement := /-- A locally exponentially stable equilibrium
     (\cref{def:continuousSystem-locallyExponentiallyStable}) is uniformly stable
     (\cref{def:continuousSystem-uniformlyStable}). -/)
-  (proof := /-- The estimate bounds the distance by $k$ times the initial distance, so
-    $\delta = \min(c, \varepsilon / k)$ works for every $t_0$. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{lem:continuousSystem-locallyExponentiallyStable-uniformlyStableOn}. -/)]
 lemma LocallyExponentiallyStable.uniformlyStable (h : s.LocallyExponentiallyStable x_eq) :
-    s.UniformlyStable x_eq := by
-  obtain ⟨c, hc, k, hk, γ, hγ, h_est⟩ := h
-  intro ε hε
-  refine ⟨min c (ε / k), lt_min hc (div_pos hε hk), fun t₀ ht₀ t₁ x hx hx₀ t ht => ?_⟩
-  -- the estimate bounds the distance by `k ‖x t₀ - x_eq‖ < k (ε / k) = ε`
-  have hx₀_c : ‖x t₀ - x_eq‖ < c := hx₀.trans_le (min_le_left _ _)
-  have hx₀_ε : k * ‖x t₀ - x_eq‖ < ε := by
-    have := hx₀.trans_le (min_le_right _ _)
-    rwa [lt_div_iff₀' hk] at this
-  calc ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) :=
-        h_est t₀ ht₀ t₁ x hx hx₀_c t ht
-    _ ≤ k * ‖x t₀ - x_eq‖ := exp_bound_le hk hγ ht.1 (norm_nonneg _)
-    _ < ε := hx₀_ε
+    s.UniformlyStable x_eq :=
+  LocallyExponentiallyStableOn.uniformlyStableOn h
 
-/-- An exponential estimate from the ball of radius `c` gives a uniform convergence time from
-that ball: after time `T` the distance is below `k c e^{-γ T}`, which is below any `η > 0` for `T`
-large. -/
-private lemma hasUniformConvergenceTime_of_exp_estimate {c k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
+/-- An exponential estimate from the points of `C` in the ball of radius `c` gives a uniform
+convergence time relative to `C` from that ball: after time `T` the distance is below
+`k c e^{-γ T}`, which is below any `η > 0` for `T` large. -/
+private lemma hasUniformConvergenceTimeOn_of_exp_estimate {C : Set E}
+    {c k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
     (h_est : ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
-      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < c →
+      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C → ‖x t₀ - x_eq‖ < c →
         ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀))) :
-    s.HasUniformConvergenceTime x_eq c := by
+    s.HasUniformConvergenceTimeOn C x_eq c := by
   intro η hη
   -- a time `T > 0` with `k c e^{-γ T} < η`
   have h_decay : Tendsto (fun T : ℝ => k * c * Real.exp (-γ * T)) atTop (𝓝 0) := by
@@ -541,17 +842,46 @@ private lemma hasUniformConvergenceTime_of_exp_estimate {c k γ : ℝ} (hk : 0 <
     simpa [Function.comp_def, neg_mul] using this
   obtain ⟨T, hT, hT_pos⟩ := ((h_decay.eventually (gt_mem_nhds hη)).and
     (eventually_gt_atTop 0)).exists
-  refine ⟨T, hT_pos, fun t₀ ht₀ t₁ x hx hx₀ t ht => ?_⟩
+  refine ⟨T, hT_pos, fun t₀ ht₀ t₁ x hx hxC hx₀ t ht => ?_⟩
   have ht_seg : t ∈ Icc t₀ t₁ := ⟨by linarith [ht.1], ht.2⟩
   -- past `t₀ + T` the estimate is below `k c e^{-γ T} < η`
   have h_exp_mono : Real.exp (-γ * (t - t₀)) ≤ Real.exp (-γ * T) :=
     Real.exp_le_exp.mpr (by nlinarith [ht.1])
   calc ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) :=
-        h_est t₀ ht₀ t₁ x hx hx₀ t ht_seg
+        h_est t₀ ht₀ t₁ x hx hxC hx₀ t ht_seg
     _ ≤ k * c * Real.exp (-γ * T) :=
         mul_le_mul (mul_le_mul_of_nonneg_left hx₀.le hk.le) h_exp_mono (Real.exp_pos _).le
           (mul_nonneg hk.le ((norm_nonneg _).trans hx₀.le))
     _ < η := hT
+
+/-- An exponential estimate from the ball of radius `c` gives a uniform convergence time from
+that ball: after time `T` the distance is below `k c e^{-γ T}`, which is below any `η > 0` for `T`
+large. -/
+private lemma hasUniformConvergenceTime_of_exp_estimate {c k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
+    (h_est : ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
+      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < c →
+        ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀))) :
+    s.HasUniformConvergenceTime x_eq c :=
+  hasUniformConvergenceTimeOn_of_exp_estimate hk hγ fun t₀ ht₀ t₁ x hx _ => h_est t₀ ht₀ t₁ x hx
+
+/-- Local exponential stability relative to `C` implies uniform asymptotic stability relative to
+`C`: the exponential estimate gives a uniform convergence time from the same ball. -/
+@[blueprint "lem:continuousSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStableOn"
+  (title := "Exponential stability implies uniform asymptotic stability, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium that is locally exponentially stable relative to a set
+    $C \subseteq E$ (\cref{def:continuousSystem-locallyExponentiallyStableOn}) is uniformly
+    asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-uniformlyAsymptoticallyStableOn}). -/)
+  (proof := /-- Uniform stability relative to $C$ is
+    \cref{lem:continuousSystem-locallyExponentiallyStable-uniformlyStableOn}.  From the ball of
+    radius $c$ the distance after time $T$ is below $k c\, e^{-\gamma T}$, which is below any
+    $\eta > 0$ for $T$ large, independently of $t_0$. -/)]
+lemma LocallyExponentiallyStableOn.uniformlyAsymptoticallyStableOn {C : Set E}
+    (h : s.LocallyExponentiallyStableOn C x_eq) : s.UniformlyAsymptoticallyStableOn C x_eq := by
+  obtain ⟨c, hc, k, hk, γ, hγ, h_est⟩ := h
+  exact ⟨LocallyExponentiallyStableOn.uniformlyStableOn ⟨c, hc, k, hk, γ, hγ, h_est⟩, c, hc,
+    hasUniformConvergenceTimeOn_of_exp_estimate hk hγ h_est⟩
 
 /-- Local exponential stability implies uniform asymptotic stability: the exponential estimate
 gives a uniform convergence time from the same ball. -/
@@ -561,22 +891,39 @@ gives a uniform convergence time from the same ball. -/
   (statement := /-- A locally exponentially stable equilibrium
     (\cref{def:continuousSystem-locallyExponentiallyStable}) is uniformly asymptotically stable
     (\cref{def:continuousSystem-uniformlyAsymptoticallyStable}). -/)
-  (proof := /-- Uniform stability is
-    \cref{lem:continuousSystem-locallyExponentiallyStable-uniformlyStable}.  From the ball of
-    radius $c$ the distance after time $T$ is below $k c\, e^{-\gamma T}$, which is below any
-    $\eta > 0$ for $T$ large, independently of $t_0$. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{lem:continuousSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStableOn}. -/)]
 lemma LocallyExponentiallyStable.uniformlyAsymptoticallyStable
-    (h : s.LocallyExponentiallyStable x_eq) : s.UniformlyAsymptoticallyStable x_eq := by
-  obtain ⟨c, hc, k, hk, γ, hγ, h_est⟩ := h
-  exact ⟨LocallyExponentiallyStable.uniformlyStable ⟨c, hc, k, hk, γ, hγ, h_est⟩, c, hc,
-    hasUniformConvergenceTime_of_exp_estimate hk hγ h_est⟩
+    (h : s.LocallyExponentiallyStable x_eq) : s.UniformlyAsymptoticallyStable x_eq :=
+  LocallyExponentiallyStableOn.uniformlyAsymptoticallyStableOn h
+
+/-- Local exponential stability relative to `C` implies local asymptotic stability relative to
+`C`, for a forward-complete system. -/
+lemma LocallyExponentiallyStableOn.locallyAsymptoticallyStableOn {C : Set E}
+    (h : s.LocallyExponentiallyStableOn C x_eq) (hfc : s.IsForwardComplete (fun _ => ())) :
+    s.LocallyAsymptoticallyStableOn C x_eq :=
+  h.uniformlyAsymptoticallyStableOn.locallyAsymptoticallyStableOn hfc
 
 /-- Local exponential stability implies local asymptotic stability, for a forward-complete
 system. -/
 lemma LocallyExponentiallyStable.locallyAsymptoticallyStable
     (h : s.LocallyExponentiallyStable x_eq) (hfc : s.IsForwardComplete (fun _ => ())) :
     s.LocallyAsymptoticallyStable x_eq :=
-  h.uniformlyAsymptoticallyStable.locallyAsymptoticallyStable hfc
+  LocallyExponentiallyStableOn.locallyAsymptoticallyStableOn h hfc
+
+/-- Global exponential stability relative to `C` implies local exponential stability relative to
+`C`, with any radius. -/
+@[blueprint "lem:continuousSystem-globallyExponentiallyStable-localOn"
+  (title := "Global exponential stability implies local exponential stability, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium that is globally exponentially stable relative to a set
+    $C \subseteq E$ (\cref{def:continuousSystem-globallyExponentiallyStableOn}) is locally
+    exponentially stable relative to $C$
+    (\cref{def:continuousSystem-locallyExponentiallyStableOn}). -/)]
+lemma GloballyExponentiallyStableOn.locallyExponentiallyStableOn {C : Set E}
+    (h : s.GloballyExponentiallyStableOn C x_eq) : s.LocallyExponentiallyStableOn C x_eq := by
+  obtain ⟨k, hk, γ, hγ, h_est⟩ := h
+  exact ⟨1, one_pos, k, hk, γ, hγ, fun t₀ ht₀ t₁ x hx hxC _ => h_est t₀ ht₀ t₁ x hx hxC⟩
 
 /-- Global exponential stability implies local exponential stability, with any radius. -/
 @[blueprint "lem:continuousSystem-globallyExponentiallyStable-local"
@@ -586,9 +933,40 @@ lemma LocallyExponentiallyStable.locallyAsymptoticallyStable
     (\cref{def:continuousSystem-globallyExponentiallyStable}) is locally exponentially stable
     (\cref{def:continuousSystem-locallyExponentiallyStable}). -/)]
 lemma GloballyExponentiallyStable.locallyExponentiallyStable
-    (h : s.GloballyExponentiallyStable x_eq) : s.LocallyExponentiallyStable x_eq := by
+    (h : s.GloballyExponentiallyStable x_eq) : s.LocallyExponentiallyStable x_eq :=
+  GloballyExponentiallyStableOn.locallyExponentiallyStableOn h
+
+/-- Global exponential stability relative to `C` implies global uniform asymptotic stability
+relative to `C`: `δ(ε) = ε / k` grows without bound, and every ball has a uniform convergence
+time. -/
+@[blueprint
+  "lem:continuousSystem-globallyExponentiallyStable-globallyUniformlyAsymptoticallyStableOn"
+  (title := "Global exponential stability implies global uniform, relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- An equilibrium that is globally exponentially stable relative to a set
+    $C \subseteq E$ (\cref{def:continuousSystem-globallyExponentiallyStableOn}) is globally
+    uniformly asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-globallyUniformlyAsymptoticallyStableOn}). -/)
+  (proof := /-- The estimate bounds the distance by $k$ times the initial distance, so
+    $\delta(\varepsilon) = \varepsilon / k$ witnesses global uniform stability relative to $C$.
+    For each radius $c$ the estimate is locally exponential from that ball, which gives a uniform
+    convergence time by
+    \cref{lem:continuousSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStableOn}. -/)]
+lemma GloballyExponentiallyStableOn.globallyUniformlyAsymptoticallyStableOn {C : Set E}
+    (h : s.GloballyExponentiallyStableOn C x_eq) :
+    s.GloballyUniformlyAsymptoticallyStableOn C x_eq := by
   obtain ⟨k, hk, γ, hγ, h_est⟩ := h
-  exact ⟨1, one_pos, k, hk, γ, hγ, fun t₀ ht₀ t₁ x hx _ => h_est t₀ ht₀ t₁ x hx⟩
+  refine ⟨⟨fun ε => ε / k, fun ε hε => div_pos hε hk, tendsto_id.atTop_div_const hk,
+    fun ε hε t₀ ht₀ t₁ x hx hxC hx₀ t ht => ?_⟩, fun c hc => ?_⟩
+  · -- global uniform stability with `δ(ε) = ε / k`
+    have hx₀_ε : k * ‖x t₀ - x_eq‖ < ε := by rwa [lt_div_iff₀' hk] at hx₀
+    calc ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) :=
+          h_est t₀ ht₀ t₁ x hx hxC t ht
+      _ ≤ k * ‖x t₀ - x_eq‖ := exp_bound_le hk hγ ht.1 (norm_nonneg _)
+      _ < ε := hx₀_ε
+  · -- from every ball the estimate gives a uniform convergence time
+    exact hasUniformConvergenceTimeOn_of_exp_estimate hk hγ fun t₀ ht₀ t₁ x hx hxC _ =>
+      h_est t₀ ht₀ t₁ x hx hxC
 
 /-- Global exponential stability implies global uniform asymptotic stability: `δ(ε) = ε / k`
 grows without bound, and every ball has a uniform convergence time. -/
@@ -598,25 +976,12 @@ grows without bound, and every ball has a uniform convergence time. -/
   (statement := /-- A globally exponentially stable equilibrium
     (\cref{def:continuousSystem-globallyExponentiallyStable}) is globally uniformly asymptotically
     stable (\cref{def:continuousSystem-globallyUniformlyAsymptoticallyStable}). -/)
-  (proof := /-- The estimate bounds the distance by $k$ times the initial distance, so
-    $\delta(\varepsilon) = \varepsilon / k$ witnesses global uniform stability.  For each radius
-    $c$ the estimate is locally exponential from that ball, which gives a uniform convergence
-    time by \cref{lem:continuousSystem-locallyExponentiallyStable-uniformlyAsymptoticallyStable}.
+  (proof := /-- The case $C = E$ of
+    \cref{lem:continuousSystem-globallyExponentiallyStable-globallyUniformlyAsymptoticallyStableOn}.
     -/)]
 lemma GloballyExponentiallyStable.globallyUniformlyAsymptoticallyStable
-    (h : s.GloballyExponentiallyStable x_eq) : s.GloballyUniformlyAsymptoticallyStable x_eq := by
-  obtain ⟨k, hk, γ, hγ, h_est⟩ := h
-  refine ⟨⟨fun ε => ε / k, fun ε hε => div_pos hε hk, tendsto_id.atTop_div_const hk,
-    fun ε hε t₀ ht₀ t₁ x hx hx₀ t ht => ?_⟩, fun c hc => ?_⟩
-  · -- global uniform stability with `δ(ε) = ε / k`
-    have hx₀_ε : k * ‖x t₀ - x_eq‖ < ε := by rwa [lt_div_iff₀' hk] at hx₀
-    calc ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) :=
-          h_est t₀ ht₀ t₁ x hx t ht
-      _ ≤ k * ‖x t₀ - x_eq‖ := exp_bound_le hk hγ ht.1 (norm_nonneg _)
-      _ < ε := hx₀_ε
-  · -- from every ball the estimate gives a uniform convergence time
-    exact hasUniformConvergenceTime_of_exp_estimate hk hγ fun t₀ ht₀ t₁ x hx _ =>
-      h_est t₀ ht₀ t₁ x hx
+    (h : s.GloballyExponentiallyStable x_eq) : s.GloballyUniformlyAsymptoticallyStable x_eq :=
+  GloballyExponentiallyStableOn.globallyUniformlyAsymptoticallyStableOn h
 
 /-- **Exponential stability pulls back along a semiconjugacy.**  Let a linear map `e : E → E'`
 carry the field of `s`, centred at `x_eq`, into the field of `s'`, centred at `x_eq'`:
@@ -644,7 +1009,7 @@ lemma LocallyExponentiallyStable.of_semiconj {E' Y' : Type*} [NormedAddCommGroup
     (h : s'.LocallyExponentiallyStable x_eq') : s.LocallyExponentiallyStable x_eq := by
   obtain ⟨c, hc, k, hk, γ, hγ, h_est⟩ := h
   refine ⟨c / b, div_pos hc hb, a * b * k, by positivity, γ, hγ,
-    fun t₀ ht₀ t₁ x hx hx₀ t ht => ?_⟩
+    fun t₀ ht₀ t₁ x hx _ hx₀ t ht => ?_⟩
   -- The image `y = x_eq' + e(x - x_eq)` is a trajectory of `s'`.
   set y : ℝ → E' := fun τ => (x_eq' - e x_eq) + e (x τ)
   have hy : s'.IsTrajectoryOn (fun _ => ()) y (Icc t₀ t₁) := hx.semiconj e _ fun t z => by
@@ -659,7 +1024,7 @@ lemma LocallyExponentiallyStable.of_semiconj {E' Y' : Type*} [NormedAddCommGroup
   calc ‖x t - x_eq‖
       ≤ a * ‖y t - x_eq'‖ := by rw [hy_sub]; exact h_lo _
     _ ≤ a * (k * ‖y t₀ - x_eq'‖ * Real.exp (-γ * (t - t₀))) :=
-        mul_le_mul_of_nonneg_left (h_est t₀ ht₀ t₁ y hy hy₀ t ht) ha.le
+        mul_le_mul_of_nonneg_left (h_est t₀ ht₀ t₁ y hy trivial hy₀ t ht) ha.le
     _ ≤ a * (k * (b * ‖x t₀ - x_eq‖) * Real.exp (-γ * (t - t₀))) := by
         rw [hy_sub]
         gcongr

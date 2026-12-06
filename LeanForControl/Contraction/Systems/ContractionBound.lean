@@ -184,6 +184,6 @@ space, with any rate, has unique solutions. -/
     whole space. -/)]
 theorem IsInfinitesimallyContractingOn.hasUniqueSolutions
     (h : s.IsInfinitesimallyContractingOn u univ c) : s.HasUniqueSolutions u :=
-  fun _ _ _ _ hx hy h₀ => h.eqOn hx hy (fun _ _ => mem_univ _) (fun _ _ => mem_univ _) h₀
+  fun _ _ _ _ hx hy hxD hyD h₀ => h.eqOn hx hy hxD hyD h₀
 
 end ContinuousSystem

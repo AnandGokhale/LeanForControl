@@ -926,9 +926,9 @@ theorem exists_quadraticLyapunov_of_exponentialEstimate {s : ContinuousSystem E 
   obtain ⟨V, hV_diff, hV_lip, c₁, hc₁, c₂, hc₂, c₄, hc₄, hV⟩ :=
     exists_quadraticLyapunov_of_estimateOn (s := sχ) hfχ hfχ_lip hfχ_eq isOpen_ball hk hγ
       fun t ht x hx τ hτ => h_exp' t ht x hx _ (stateTransitionMap_self t x) (hφχ (t, x)) τ hτ
-  refine ⟨V, ⟨ball_mem_nhds x_eq hr₀, fun t _ x _ => hV_diff t x, hV_lip.locallyLipschitzOn,
-    two_pos, c₁, hc₁, c₂, hc₂, 1 / 2, by norm_num, fun t ht x hx => ?_⟩, c₄, hc₄,
-    fun t ht x hx => (hV t ht x hx).2.2.2⟩
+  refine ⟨V, ⟨mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x_eq hr₀), fun t _ x _ => hV_diff t x,
+    hV_lip.locallyLipschitzOn, two_pos, c₁, hc₁, c₂, hc₂, 1 / 2, by norm_num,
+    fun t ht x hx => ?_⟩, c₄, hc₄, fun t ht x hx => (hV t ht x hx).2.2.2⟩
   obtain ⟨h_lower, h_upper, h_lie, -⟩ := hV t ht x hx
   rw [Real.rpow_two]
   refine ⟨h_lower, h_upper, ?_⟩
@@ -999,8 +999,8 @@ theorem exists_quadraticLyapunov_of_globallyExponentiallyStable
   obtain ⟨V, hV_diff, hV_lip, c₁, hc₁, c₂, hc₂, c₄, hc₄, hV⟩ :=
     exists_quadraticLyapunov_of_estimateOn hf hf_lip h_eq isOpen_univ hk hγ
       fun t ht x _ τ hτ => by
-        have h := h_exp t ht τ (flow s (t, x)) ((hφ (t, x)).mono Icc_subset_Ici_self) τ
-          ⟨hτ, le_rfl⟩
+        have h := h_exp t ht τ (flow s (t, x)) ((hφ (t, x)).mono Icc_subset_Ici_self) trivial
+          τ ⟨hτ, le_rfl⟩
         rwa [show flow s (t, x) t = x from stateTransitionMap_self t x] at h
   refine ⟨V, ⟨univ_mem, fun t _ x _ => hV_diff t x, hV_lip.locallyLipschitzOn, two_pos, c₁, hc₁,
     c₂, hc₂, 1 / 2, by norm_num, fun t ht x hx => ?_⟩, c₄, hc₄,
@@ -1861,7 +1861,7 @@ theorem exists_lyapunov_of_KLBounded {s : ContinuousSystem E Unit Y} {x_eq : E}
     change fderiv ℝ (Function.uncurry V) (t, x) (1, s.F t x ()) ≤ _
     rw [← h_agree t x (mem_closedBall_iff_norm.mpr (h_small x hx).le)]
     exact (hV t ht x hx).2.2
-  exact ⟨V, ⟨⟨⟨ball_mem_nhds x_eq hr₀, hV_diff, hV_lip, hV_zero,
+  exact ⟨V, ⟨⟨⟨mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x_eq hr₀), hV_diff, hV_lip, hV_zero,
     ⟨W₁, hW₁, fun t ht x hx => (hV t ht x hx).1⟩,
     fun t ht x hx => (h_lie t ht x hx).trans (neg_nonpos.2 (hW₃.nonneg hx))⟩,
     ⟨W₂, hW₂, fun t ht x hx => (hV t ht x hx).2.1⟩⟩, ⟨W₃, hW₃, h_lie⟩⟩, b₄, α₄, h_grad⟩

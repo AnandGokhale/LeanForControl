@@ -29,7 +29,7 @@ upper bound `V(t, x) ≤ W₂(x)` — *decrescence* — is what makes it uniform
 
 A time-invariant `V(x)` is the special case `V(t, x) = V(x)`.  Positive definite, it is its own
 lower and upper bound, so it is a uniform certificate as soon as it decreases along the system
-(`IsUniformLyapunovFunction.of_timeInvariant`).  No separate time-invariant definitions are
+(`IsUniformLyapunovFunctionOn.of_timeInvariant`).  No separate time-invariant definitions are
 needed.
 
 The certificates of LaSalle's invariance principle are not here: they rely on invariance of
@@ -37,7 +37,8 @@ The certificates of LaSalle's invariance principle are not here: they rely on in
 
 ## Conventions
 
-* Lyapunov certificates hold on a neighbourhood `D`; the Chetaev region has `x_eq` on its
+* Lyapunov certificates hold on a neighbourhood `D` of `x_eq` within a set `C` (`…On`; the
+  plain names are `C = univ`); the Chetaev region has `x_eq` on its
   boundary instead. Mathlib's `frontier D` denotes this topological boundary $\partial D$.
 * Conditions are imposed for `t ≥ 0`, the initial times of `Stability.Continuous.Defs`.
 * The derivative of `V` along the system, `∂V/∂t + ∂V/∂x · f`, is
@@ -60,33 +61,33 @@ variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ## Certificates -/
 
-/-- A **Lyapunov function** on the neighbourhood `D` of `x_eq`: locally Lipschitz and
+/-- A **Lyapunov function** on a neighbourhood `D` of `x_eq` within `C`: locally Lipschitz and
 differentiable on `D`, zero at `x_eq`, bounded below by a positive definite `W₁`, and
-nonincreasing along the system.  It certifies stability.
+nonincreasing along the system.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform stability theorem, with the
 lower bound only. -/
-@[blueprint "def:continuousSystem-isLyapunovFunction"
-  (title := "Lyapunov function")
-  (statement := /-- A function $V : \mathbb{R} \times E \to \mathbb{R}$ is a
-    \emph{Lyapunov function} on a neighbourhood $D$ of $x_{\mathrm{eq}}$ when, for all $t \ge 0$
+@[blueprint "def:continuousSystem-isLyapunovFunctionOn"
+  (title := "Lyapunov function, relative to a set")
+  (statement := /-- Let $C \subseteq E$.  A function $V : \mathbb{R} \times E \to \mathbb{R}$ is
+    a \emph{Lyapunov function} on a neighbourhood $D$ of $x_{\mathrm{eq}}$ within $C$ (that is,
+    $D \supseteq U \cap C$ for a neighbourhood $U$ of $x_{\mathrm{eq}}$) when, for all $t \ge 0$
     and $x \in D$, $V$ is differentiable at $(t, x)$, $V$ is locally Lipschitz on
     $[0, \infty) \times D$, and
     \[
       V(t, x_{\mathrm{eq}}) = 0, \qquad W_1(x) \le V(t, x), \qquad \dot V(t, x) \le 0,
     \]
     for some $W_1$ positive definite on $D$ (\cref{def:isPositiveDefiniteOn}), with $\dot V$ the
-    derivative along the system (\cref{def:continuousSystem-lieDerivative}).  It certifies
-    stability (\cref{def:continuousSystem-stable}).  Local Lipschitz continuity makes $V$
-    absolutely continuous along the (Carath\'eodory) trajectories
+    derivative along the system (\cref{def:continuousSystem-lieDerivative}).  Local Lipschitz
+    continuity makes $V$ absolutely continuous along the (Carath\'eodory) trajectories
     (\cref{lem:continuousSystem-isLyapunovFunction-absolutelyContinuousOnInterval-comp}); every
     $C^1$ function qualifies (\cref{lem:locallyLipschitzOn-of-contDiffAt}).
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the uniform stability theorem. -/)]
-structure IsLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ) (x_eq : E)
-    (D : Set E) : Prop where
-  /-- The region is a neighbourhood of the equilibrium. -/
-  nhds : D ∈ 𝓝 x_eq
+structure IsLyapunovFunctionOn (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ) (x_eq : E)
+    (C D : Set E) : Prop where
+  /-- The region is a neighbourhood of the equilibrium within `C`. -/
+  nhds : D ∈ 𝓝[C] x_eq
   /-- `V` is differentiable in `(t, x)` at every `t ≥ 0` and `x ∈ D`. -/
   differentiableAt : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, DifferentiableAt ℝ (Function.uncurry V) (t, x)
   /-- `V` is locally Lipschitz in `(t, x)` on `t ≥ 0`, `x ∈ D`, so that it is absolutely
@@ -100,73 +101,107 @@ structure IsLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → 
   /-- `V` does not increase along the system. -/
   lie_nonpos : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, s.lieDerivative V t x () ≤ 0
 
-/-- A **uniform Lyapunov function**: a Lyapunov function that is also bounded above by a positive
-definite `W₂` (decrescent).  It certifies uniform stability.
+/-- A **Lyapunov function** on a neighbourhood `D` of `x_eq`: a Lyapunov function within
+`C = univ`.  It certifies stability. -/
+@[blueprint "def:continuousSystem-isLyapunovFunction"
+  (title := "Lyapunov function")
+  (statement := /-- A \emph{Lyapunov function} on a neighbourhood $D$ of $x_{\mathrm{eq}}$ is the
+    certificate with $C = E$ (\cref{def:continuousSystem-isLyapunovFunctionOn}).  It certifies
+    stability (\cref{def:continuousSystem-stable}). -/)]
+abbrev IsLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ) (x_eq : E)
+    (D : Set E) : Prop :=
+  s.IsLyapunovFunctionOn V x_eq univ D
+
+/-- A **uniform Lyapunov function** on a neighbourhood `D` of `x_eq` within `C`: a Lyapunov
+function that is also bounded above by a positive definite `W₂` (decrescent).
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform stability theorem. -/
-@[blueprint "def:continuousSystem-isUniformLyapunovFunction"
-  (title := "Uniform Lyapunov function")
-  (statement := /-- A Lyapunov function (\cref{def:continuousSystem-isLyapunovFunction}) that is
-    also \emph{decrescent}: $V(t, x) \le W_2(x)$ for all $t \ge 0$, $x \in D$, for some $W_2$
-    positive definite on $D$.  The upper bound is what makes the conclusion uniform: it
-    certifies uniform stability (\cref{def:continuousSystem-uniformlyStable}).
+@[blueprint "def:continuousSystem-isUniformLyapunovFunctionOn"
+  (title := "Uniform Lyapunov function, relative to a set")
+  (statement := /-- A Lyapunov function on a neighbourhood $D$ of $x_{\mathrm{eq}}$ within $C$
+    (\cref{def:continuousSystem-isLyapunovFunctionOn}) that is also \emph{decrescent}:
+    $V(t, x) \le W_2(x)$ for all $t \ge 0$, $x \in D$, for some $W_2$ positive definite on $D$.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the uniform stability theorem. -/)]
-structure IsUniformLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ) (x_eq : E)
-    (D : Set E) : Prop extends s.IsLyapunovFunction V x_eq D where
+structure IsUniformLyapunovFunctionOn (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ) (x_eq : E)
+    (C D : Set E) : Prop extends s.IsLyapunovFunctionOn V x_eq C D where
   /-- `V` is bounded above by a positive definite function. -/
   upper : ∃ W₂ : E → ℝ, IsPositiveDefiniteOn W₂ x_eq D ∧
     ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, V t x ≤ W₂ x
 
-/-- A **strict uniform Lyapunov function**: a uniform Lyapunov function that decreases along the
-system at least as fast as a positive definite `W₃`.  It certifies uniform asymptotic stability.
+/-- A **uniform Lyapunov function** on a neighbourhood `D` of `x_eq`: a uniform Lyapunov
+function within `C = univ`.  The upper bound is what makes the conclusion uniform: it certifies
+uniform stability. -/
+@[blueprint "def:continuousSystem-isUniformLyapunovFunction"
+  (title := "Uniform Lyapunov function")
+  (statement := /-- A \emph{uniform Lyapunov function} on a neighbourhood $D$ of
+    $x_{\mathrm{eq}}$ is the certificate with $C = E$
+    (\cref{def:continuousSystem-isUniformLyapunovFunctionOn}).  The upper bound is what makes the
+    conclusion uniform: it certifies uniform stability
+    (\cref{def:continuousSystem-uniformlyStable}). -/)]
+abbrev IsUniformLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ) (x_eq : E)
+    (D : Set E) : Prop :=
+  s.IsUniformLyapunovFunctionOn V x_eq univ D
+
+/-- A **strict uniform Lyapunov function** on a neighbourhood `D` of `x_eq` within `C`: a
+uniform Lyapunov function that decreases along the system at least as fast as a positive
+definite `W₃`.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform asymptotic stability
 theorem. -/
-@[blueprint "def:continuousSystem-isStrictUniformLyapunovFunction"
-  (title := "Strict uniform Lyapunov function")
-  (statement := /-- A uniform Lyapunov function
-    (\cref{def:continuousSystem-isUniformLyapunovFunction}) with
+@[blueprint "def:continuousSystem-isStrictUniformLyapunovFunctionOn"
+  (title := "Strict uniform Lyapunov function, relative to a set")
+  (statement := /-- A uniform Lyapunov function on a neighbourhood $D$ of $x_{\mathrm{eq}}$
+    within $C$ (\cref{def:continuousSystem-isUniformLyapunovFunctionOn}) with
     $\dot V(t, x) \le -W_3(x)$ for all $t \ge 0$, $x \in D$, for some $W_3$ positive definite on
-    $D$.  It certifies uniform asymptotic stability
-    (\cref{def:continuousSystem-uniformlyAsymptoticallyStable}).
+    $D$.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the uniform asymptotic
     stability theorem. -/)]
-structure IsStrictUniformLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ)
-    (x_eq : E) (D : Set E) : Prop extends s.IsUniformLyapunovFunction V x_eq D where
+structure IsStrictUniformLyapunovFunctionOn (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ)
+    (x_eq : E) (C D : Set E) : Prop extends s.IsUniformLyapunovFunctionOn V x_eq C D where
   /-- `V` decreases at least as fast as a positive definite function. -/
   strict : ∃ W₃ : E → ℝ, IsPositiveDefiniteOn W₃ x_eq D ∧
     ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, s.lieDerivative V t x () ≤ -W₃ x
 
-/-- An **exponential Lyapunov function** with exponent `a > 0`: locally Lipschitz and
-differentiable, sandwiched between multiples of `‖x - x_eq‖ᵃ`, and decreasing along the system
-at least as fast as a multiple of it.  It certifies local exponential stability.
+/-- A **strict uniform Lyapunov function** on a neighbourhood `D` of `x_eq`: a strict uniform
+Lyapunov function within `C = univ`.  It certifies uniform asymptotic stability. -/
+@[blueprint "def:continuousSystem-isStrictUniformLyapunovFunction"
+  (title := "Strict uniform Lyapunov function")
+  (statement := /-- A \emph{strict uniform Lyapunov function} on a neighbourhood $D$ of
+    $x_{\mathrm{eq}}$ is the certificate with $C = E$
+    (\cref{def:continuousSystem-isStrictUniformLyapunovFunctionOn}).  It certifies uniform
+    asymptotic stability (\cref{def:continuousSystem-uniformlyAsymptoticallyStable}). -/)]
+abbrev IsStrictUniformLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ)
+    (x_eq : E) (D : Set E) : Prop :=
+  s.IsStrictUniformLyapunovFunctionOn V x_eq univ D
+
+/-- An **exponential Lyapunov function** with exponent `a > 0` on a neighbourhood `D` of `x_eq`
+within `C`: locally Lipschitz and differentiable, sandwiched between multiples of
+`‖x - x_eq‖ᵃ`, and decreasing along the system at least as fast as a multiple of it.
 
 The exponent is a parameter rather than an existential: concrete Lyapunov functions come with a
 known one (`a = 2` for quadratic forms and for the converse Lyapunov theorem), and results that
 combine `V` with other estimates need it.
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), the exponential stability theorem. -/
-@[blueprint "def:continuousSystem-isExponentialLyapunovFunction"
-  (title := "Exponential Lyapunov function")
-  (statement := /-- A function $V : \mathbb{R} \times E \to \mathbb{R}$ is an
-    \emph{exponential Lyapunov function} with exponent $a > 0$ on a neighbourhood $D$ of
-    $x_{\mathrm{eq}}$ when there are $k_1, k_2, k_3 > 0$ with, for all $t \ge 0$ and $x \in D$,
-    $V$ differentiable at $(t, x)$, $V$ locally Lipschitz on $[0, \infty) \times D$ (every $C^1$
-    function qualifies, \cref{lem:locallyLipschitzOn-of-contDiffAt}), and
+@[blueprint "def:continuousSystem-isExponentialLyapunovFunctionOn"
+  (title := "Exponential Lyapunov function, relative to a set")
+  (statement := /-- Let $C \subseteq E$.  A function $V : \mathbb{R} \times E \to \mathbb{R}$ is
+    an \emph{exponential Lyapunov function} with exponent $a > 0$ on a neighbourhood $D$ of
+    $x_{\mathrm{eq}}$ within $C$ when there are $k_1, k_2, k_3 > 0$ with, for all $t \ge 0$ and
+    $x \in D$, $V$ differentiable at $(t, x)$, $V$ locally Lipschitz on $[0, \infty) \times D$
+    (every $C^1$ function qualifies, \cref{lem:locallyLipschitzOn-of-contDiffAt}), and
     \[
       k_1 \|x - x_{\mathrm{eq}}\|^{a} \le V(t, x) \le k_2 \|x - x_{\mathrm{eq}}\|^{a},
       \qquad \dot V(t, x) \le -k_3 \|x - x_{\mathrm{eq}}\|^{a}.
     \]
-    It certifies local exponential stability
-    (\cref{def:continuousSystem-locallyExponentiallyStable}).
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the exponential stability theorem. -/)]
-structure IsExponentialLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ)
-    (x_eq : E) (D : Set E) (a : ℝ) : Prop where
-  /-- The region is a neighbourhood of the equilibrium. -/
-  nhds : D ∈ 𝓝 x_eq
+structure IsExponentialLyapunovFunctionOn (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ)
+    (x_eq : E) (C D : Set E) (a : ℝ) : Prop where
+  /-- The region is a neighbourhood of the equilibrium within `C`. -/
+  nhds : D ∈ 𝓝[C] x_eq
   /-- `V` is differentiable in `(t, x)` at every `t ≥ 0` and `x ∈ D`. -/
   differentiableAt : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, DifferentiableAt ℝ (Function.uncurry V) (t, x)
   /-- `V` is locally Lipschitz in `(t, x)` on `t ≥ 0`, `x ∈ D`, so that it is absolutely
@@ -179,19 +214,32 @@ structure IsExponentialLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ
     k₁ * ‖x - x_eq‖ ^ a ≤ V t x ∧ V t x ≤ k₂ * ‖x - x_eq‖ ^ a ∧
       s.lieDerivative V t x () ≤ -(k₃ * ‖x - x_eq‖ ^ a)
 
+/-- An **exponential Lyapunov function** with exponent `a` on a neighbourhood `D` of `x_eq`: an
+exponential Lyapunov function within `C = univ`.  It certifies local exponential stability. -/
+@[blueprint "def:continuousSystem-isExponentialLyapunovFunction"
+  (title := "Exponential Lyapunov function")
+  (statement := /-- An \emph{exponential Lyapunov function} with exponent $a$ on a neighbourhood
+    $D$ of $x_{\mathrm{eq}}$ is the certificate with $C = E$
+    (\cref{def:continuousSystem-isExponentialLyapunovFunctionOn}).  It certifies local
+    exponential stability (\cref{def:continuousSystem-locallyExponentiallyStable}). -/)]
+abbrev IsExponentialLyapunovFunction (s : ContinuousSystem E Unit Y) (V : ℝ → E → ℝ)
+    (x_eq : E) (D : Set E) (a : ℝ) : Prop :=
+  s.IsExponentialLyapunovFunctionOn V x_eq univ D a
+
 /-! ## Restriction to a smaller region -/
 
-/-- An exponential Lyapunov function on `D` is one on every smaller neighbourhood of `x_eq`. -/
+/-- An exponential Lyapunov function on `D` within `C` is one on every smaller neighbourhood of
+`x_eq` within `C`. -/
 @[blueprint "lem:continuousSystem-isExponentialLyapunovFunction-mono"
   (title := "Restricting an exponential Lyapunov function")
   (latexEnv := "lemma")
-  (statement := /-- If $V$ is an exponential Lyapunov function with exponent $a$ on $D$
-    (\cref{def:continuousSystem-isExponentialLyapunovFunction}) and $D' \subseteq D$ is a
-    neighbourhood of $x_{\mathrm{eq}}$, then $V$ is one on $D'$. -/)]
-protected theorem IsExponentialLyapunovFunction.mono {s : ContinuousSystem E Unit Y}
-    {V : ℝ → E → ℝ} {x_eq : E} {D D' : Set E} {a : ℝ}
-    (hV : s.IsExponentialLyapunovFunction V x_eq D a) (hD' : D' ∈ 𝓝 x_eq) (h : D' ⊆ D) :
-    s.IsExponentialLyapunovFunction V x_eq D' a where
+  (statement := /-- If $V$ is an exponential Lyapunov function with exponent $a$ on $D$ within
+    $C$ (\cref{def:continuousSystem-isExponentialLyapunovFunctionOn}) and $D' \subseteq D$ is a
+    neighbourhood of $x_{\mathrm{eq}}$ within $C$, then $V$ is one on $D'$ within $C$. -/)]
+protected theorem IsExponentialLyapunovFunctionOn.mono {s : ContinuousSystem E Unit Y}
+    {V : ℝ → E → ℝ} {x_eq : E} {C D D' : Set E} {a : ℝ}
+    (hV : s.IsExponentialLyapunovFunctionOn V x_eq C D a) (hD' : D' ∈ 𝓝[C] x_eq) (h : D' ⊆ D) :
+    s.IsExponentialLyapunovFunctionOn V x_eq C D' a where
   nhds := hD'
   differentiableAt := fun t ht x hx => hV.differentiableAt t ht x (h hx)
   locallyLipschitzOn := hV.locallyLipschitzOn.mono (prod_mono subset_rfl h)
@@ -208,22 +256,22 @@ stays in the region `D`. -/
 
 section AlongTrajectory
 
-variable [CompleteSpace E] {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ} {x_eq : E} {D : Set E}
-  {t₀ t₁ : ℝ} {x : ℝ → E}
+variable [CompleteSpace E] {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ} {x_eq : E}
+  {C D : Set E} {t₀ t₁ : ℝ} {x : ℝ → E}
 
 /-- A Lyapunov function is absolutely continuous along a trajectory that stays in its region. -/
 @[blueprint "lem:continuousSystem-isLyapunovFunction-absolutelyContinuousOnInterval-comp"
   (title := "Lyapunov functions are absolutely continuous along trajectories")
   (latexEnv := "lemma")
-  (statement := /-- Let $V$ be a Lyapunov function on $D$
-    (\cref{def:continuousSystem-isLyapunovFunction}) and $x$ a trajectory on $[t_0, t_1]$
+  (statement := /-- Let $V$ be a Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isLyapunovFunctionOn}) and $x$ a trajectory on $[t_0, t_1]$
     (\cref{def:continuousSystem-isTrajectoryOn}), $0 \le t_0 \le t_1$, with $x(\tau) \in D$ for
     $\tau \in [t_0, t_1]$.  Then $t \mapsto V(t, x(t))$ is absolutely continuous on
     $[t_0, t_1]$. -/)
   (proof := /-- $V$ is locally Lipschitz on $[0, \infty) \times D$, which contains the graph of
     $x$; apply \cref{lem:continuousSystem-isTrajectoryOn-absolutelyContinuousOnInterval-comp}. -/)]
-theorem IsLyapunovFunction.absolutelyContinuousOnInterval_comp
-    (hV : s.IsLyapunovFunction V x_eq D) (ht₀ : 0 ≤ t₀)
+theorem IsLyapunovFunctionOn.absolutelyContinuousOnInterval_comp
+    (hV : s.IsLyapunovFunctionOn V x_eq C D) (ht₀ : 0 ≤ t₀)
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁)) (ht : t₀ ≤ t₁)
     (h_in : ∀ τ ∈ Icc t₀ t₁, x τ ∈ D) :
     AbsolutelyContinuousOnInterval (fun t => V t (x t)) t₀ t₁ :=
@@ -235,17 +283,17 @@ almost every time, its derivative along the system. -/
 @[blueprint "lem:continuousSystem-isLyapunovFunction-ae-deriv-comp-eq-lieDerivative"
   (title := "Derivative of a Lyapunov function along a trajectory")
   (latexEnv := "lemma")
-  (statement := /-- Let $V$ be a Lyapunov function on $D$
-    (\cref{def:continuousSystem-isLyapunovFunction}) and $x$ a trajectory on $[t_0, t_1]$
+  (statement := /-- Let $V$ be a Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isLyapunovFunctionOn}) and $x$ a trajectory on $[t_0, t_1]$
     (\cref{def:continuousSystem-isTrajectoryOn}), $t_0 \ge 0$, with $x(\tau) \in D$ for
     $\tau \in [t_0, t_1]$.  Then for almost every $t \in (t_0, t_1)$ the derivative of
     $\tau \mapsto V(\tau, x(\tau))$ at $t$ is $\dot V(t, x(t))$
     (\cref{def:continuousSystem-lieDerivative}). -/)
   (proof := /-- $V$ is differentiable at every $(t, x(t))$; apply
     \cref{lem:continuousSystem-isTrajectoryOn-ae-deriv-eq-lieDerivative}. -/)]
-theorem IsLyapunovFunction.ae_deriv_comp_eq_lieDerivative (hV : s.IsLyapunovFunction V x_eq D)
-    (ht₀ : 0 ≤ t₀) (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁))
-    (h_in : ∀ τ ∈ Icc t₀ t₁, x τ ∈ D) :
+theorem IsLyapunovFunctionOn.ae_deriv_comp_eq_lieDerivative
+    (hV : s.IsLyapunovFunctionOn V x_eq C D) (ht₀ : 0 ≤ t₀)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁)) (h_in : ∀ τ ∈ Icc t₀ t₁, x τ ∈ D) :
     ∀ᵐ t, t ∈ Ioo t₀ t₁ → deriv (fun τ => V τ (x τ)) t = s.lieDerivative V t (x t) () :=
   hx.ae_deriv_eq_lieDerivative <| .of_forall fun τ hτ =>
     hV.differentiableAt τ (ht₀.trans hτ.1.le) _ (h_in τ (Ioo_subset_Icc_self hτ))
@@ -254,14 +302,15 @@ theorem IsLyapunovFunction.ae_deriv_comp_eq_lieDerivative (hV : s.IsLyapunovFunc
 @[blueprint "lem:continuousSystem-isLyapunovFunction-antitoneOn-comp"
   (title := "Lyapunov functions do not increase along trajectories")
   (latexEnv := "lemma")
-  (statement := /-- Let $V$ be a Lyapunov function on $D$
-    (\cref{def:continuousSystem-isLyapunovFunction}) and $x$ a trajectory on $[t_0, t_1]$
+  (statement := /-- Let $V$ be a Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isLyapunovFunctionOn}) and $x$ a trajectory on $[t_0, t_1]$
     (\cref{def:continuousSystem-isTrajectoryOn}), $t_0 \ge 0$, with $x(\tau) \in D$ for
     $\tau \in [t_0, t_1]$.  Then $t \mapsto V(t, x(t))$ is nonincreasing on $[t_0, t_1]$. -/)
   (proof := /-- $\dot V \le 0$ along $x$; apply
     \cref{lem:continuousSystem-isTrajectoryOn-antitoneOn-of-lieDerivative-nonpos}. -/)]
-theorem IsLyapunovFunction.antitoneOn_comp (hV : s.IsLyapunovFunction V x_eq D) (ht₀ : 0 ≤ t₀)
-    (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁)) (h_in : ∀ τ ∈ Icc t₀ t₁, x τ ∈ D) :
+theorem IsLyapunovFunctionOn.antitoneOn_comp (hV : s.IsLyapunovFunctionOn V x_eq C D)
+    (ht₀ : 0 ≤ t₀) (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁))
+    (h_in : ∀ τ ∈ Icc t₀ t₁, x τ ∈ D) :
     AntitoneOn (fun t => V t (x t)) (Icc t₀ t₁) :=
   hx.antitoneOn_of_lieDerivative_nonpos hV.locallyLipschitzOn
     (fun τ hτ => ⟨ht₀.trans hτ.1, h_in τ hτ⟩)
@@ -276,8 +325,8 @@ bounds. -/
 @[blueprint "lem:continuousSystem-isExponentialLyapunovFunction-exists-comp-le-mul-exp"
   (title := "Exponential Lyapunov functions decay exponentially along trajectories")
   (latexEnv := "lemma")
-  (statement := /-- Let $V$ be an exponential Lyapunov function on $D$
-    (\cref{def:continuousSystem-isExponentialLyapunovFunction}).  There is $c > 0$ such that
+  (statement := /-- Let $V$ be an exponential Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isExponentialLyapunovFunctionOn}).  There is $c > 0$ such that
     every trajectory $x$ on a segment $[t_0, t_1]$
     (\cref{def:continuousSystem-isTrajectoryOn}), $t_0 \ge 0$, with $x(\tau) \in D$ for
     $\tau \in [t_0, t_1]$ satisfies
@@ -287,8 +336,8 @@ bounds. -/
   (proof := /-- With $c = k_3/k_2$, the bounds give $\dot V \le -k_3\|x - x_{\mathrm{eq}}\|^a
     \le -c V$; apply \cref{lem:continuousSystem-isTrajectoryOn-le-mul-exp-of-lieDerivative-le}.
     -/)]
-theorem IsExponentialLyapunovFunction.exists_comp_le_mul_exp {a : ℝ}
-    (hV : s.IsExponentialLyapunovFunction V x_eq D a) :
+theorem IsExponentialLyapunovFunctionOn.exists_comp_le_mul_exp {a : ℝ}
+    (hV : s.IsExponentialLyapunovFunctionOn V x_eq C D a) :
     ∃ c > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
       s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → (∀ τ ∈ Icc t₀ t₁, x τ ∈ D) →
         ∀ t ∈ Icc t₀ t₁, V t (x t) ≤ V t₀ (x t₀) * Real.exp (-c * (t - t₀)) := by
@@ -311,24 +360,27 @@ end AlongTrajectory
 /-! ## Time-invariant Lyapunov functions -/
 
 /-- **A time-invariant Lyapunov function is a uniform one.**  If `V(x)` is locally Lipschitz and
-differentiable on `D`, positive definite on `D`, and does not increase along the system, then
-`V(t, x) = V(x)` is a uniform Lyapunov function: `V` is its own lower and upper bound. -/
+differentiable on a neighbourhood `D` of `x_eq` within `C`, positive definite on `D`, and does not
+increase along the system, then `V(t, x) = V(x)` is a uniform Lyapunov function on `D` within
+`C`: `V` is its own lower and upper bound. -/
 @[blueprint "lem:continuousSystem-isUniformLyapunovFunction-of-timeInvariant"
   (title := "Time-invariant Lyapunov functions are uniform")
   (latexEnv := "lemma")
   (statement := /-- Let $V : E \to \mathbb{R}$ be positive definite on a neighbourhood $D$ of
-    $x_{\mathrm{eq}}$ (\cref{def:isPositiveDefiniteOn}), locally Lipschitz on $D$ and
+    $x_{\mathrm{eq}}$ within $C$ (\cref{def:isPositiveDefiniteOn}), locally Lipschitz on $D$ and
     differentiable at its points (every $C^1$ function qualifies,
     \cref{lem:continuousSystem-isUniformLyapunovFunction-of-timeInvariant-of-contDiffAt}), with
     $\nabla V(x) \cdot f(t, x) \le 0$ for all $t \ge 0$, $x \in D$.  Then $(t, x) \mapsto V(x)$
-    is a uniform Lyapunov function (\cref{def:continuousSystem-isUniformLyapunovFunction}). -/)
+    is a uniform Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isUniformLyapunovFunctionOn}). -/)
   (proof := /-- Take $W_1 = W_2 = V$.  The derivative along the system of a function of $x$ alone
     is its directional derivative along the vector field. -/)]
-theorem IsUniformLyapunovFunction.of_timeInvariant {s : ContinuousSystem E Unit Y} {V : E → ℝ}
-    {x_eq : E} {D : Set E} (hD : D ∈ 𝓝 x_eq) (hV_diff : ∀ x ∈ D, DifferentiableAt ℝ V x)
-    (hV_lip : LocallyLipschitzOn D V) (hV_pos : IsPositiveDefiniteOn V x_eq D)
+theorem IsUniformLyapunovFunctionOn.of_timeInvariant {s : ContinuousSystem E Unit Y}
+    {V : E → ℝ} {x_eq : E} {C D : Set E} (hD : D ∈ 𝓝[C] x_eq)
+    (hV_diff : ∀ x ∈ D, DifferentiableAt ℝ V x) (hV_lip : LocallyLipschitzOn D V)
+    (hV_pos : IsPositiveDefiniteOn V x_eq D)
     (hV_dec : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, fderiv ℝ V x (s.F t x ()) ≤ 0) :
-    s.IsUniformLyapunovFunction (fun _ => V) x_eq D where
+    s.IsUniformLyapunovFunctionOn (fun _ => V) x_eq C D where
   nhds := hD
   differentiableAt := fun _ _ x hx => (hV_diff x hx).comp _ differentiableAt_snd
   locallyLipschitzOn := hV_lip.comp_snd.mono fun _ hp => hp.2
@@ -339,97 +391,100 @@ theorem IsUniformLyapunovFunction.of_timeInvariant {s : ContinuousSystem E Unit 
   upper := ⟨V, hV_pos, fun _ _ _ _ => le_rfl⟩
 
 /-- **A `C¹` time-invariant Lyapunov function is a uniform one**:
-`IsUniformLyapunovFunction.of_timeInvariant` for `V` continuously differentiable at the points of
-`D`, where it is then locally Lipschitz. -/
+`IsUniformLyapunovFunctionOn.of_timeInvariant` for `V` continuously differentiable at the points
+of `D`, where it is then locally Lipschitz. -/
 @[blueprint "lem:continuousSystem-isUniformLyapunovFunction-of-timeInvariant-of-contDiffAt"
   (title := "Continuously differentiable time-invariant Lyapunov functions are uniform")
   (latexEnv := "lemma")
   (statement := /-- Let $V : E \to \mathbb{R}$ be positive definite on a neighbourhood $D$ of
-    $x_{\mathrm{eq}}$ and $C^1$ at every point of $D$, with
+    $x_{\mathrm{eq}}$ within $C$ and $C^1$ at every point of $D$, with
     $\nabla V(x) \cdot f(t, x) \le 0$ for all $t \ge 0$, $x \in D$.  Then $(t, x) \mapsto V(x)$
-    is a uniform Lyapunov function (\cref{def:continuousSystem-isUniformLyapunovFunction}). -/)
+    is a uniform Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isUniformLyapunovFunctionOn}). -/)
   (proof := /-- \cref{lem:continuousSystem-isUniformLyapunovFunction-of-timeInvariant}; $V$ is
     locally Lipschitz on $D$ (\cref{lem:locallyLipschitzOn-of-contDiffAt}). -/)]
-theorem IsUniformLyapunovFunction.of_timeInvariant_of_contDiffAt {s : ContinuousSystem E Unit Y}
-    {V : E → ℝ} {x_eq : E} {D : Set E} (hD : D ∈ 𝓝 x_eq) (hV_c1 : ∀ x ∈ D, ContDiffAt ℝ 1 V x)
-    (hV_pos : IsPositiveDefiniteOn V x_eq D)
+theorem IsUniformLyapunovFunctionOn.of_timeInvariant_of_contDiffAt
+    {s : ContinuousSystem E Unit Y} {V : E → ℝ} {x_eq : E} {C D : Set E} (hD : D ∈ 𝓝[C] x_eq)
+    (hV_c1 : ∀ x ∈ D, ContDiffAt ℝ 1 V x) (hV_pos : IsPositiveDefiniteOn V x_eq D)
     (hV_dec : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, fderiv ℝ V x (s.F t x ()) ≤ 0) :
-    s.IsUniformLyapunovFunction (fun _ => V) x_eq D :=
+    s.IsUniformLyapunovFunctionOn (fun _ => V) x_eq C D :=
   of_timeInvariant hD (fun x hx => (hV_c1 x hx).differentiableAt one_ne_zero)
     (locallyLipschitzOn_of_contDiffAt hV_c1) hV_pos hV_dec
 
 /-- **A strictly decreasing time-invariant Lyapunov function is a strict uniform one.**  If in
 addition `∇V · f ≤ -W₃` for a positive definite `W₃`, then `V(t, x) = V(x)` is a strict uniform
-Lyapunov function. -/
+Lyapunov function on `D` within `C`. -/
 @[blueprint "lem:continuousSystem-isStrictUniformLyapunovFunction-of-timeInvariant"
   (title := "Strict time-invariant Lyapunov functions are strict uniform")
   (latexEnv := "lemma")
   (statement := /-- Let $V : E \to \mathbb{R}$ be positive definite on a neighbourhood $D$ of
-    $x_{\mathrm{eq}}$, locally Lipschitz on $D$ and differentiable at its points, with
+    $x_{\mathrm{eq}}$ within $C$, locally Lipschitz on $D$ and differentiable at its points, with
     $\nabla V(x) \cdot f(t, x) \le -W_3(x)$ for all
     $t \ge 0$, $x \in D$, for some $W_3$ positive definite on $D$.  Then $(t, x) \mapsto V(x)$ is
-    a strict uniform Lyapunov function
-    (\cref{def:continuousSystem-isStrictUniformLyapunovFunction}). -/)
+    a strict uniform Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isStrictUniformLyapunovFunctionOn}). -/)
   (proof := /-- As for \cref{lem:continuousSystem-isUniformLyapunovFunction-of-timeInvariant};
     $-W_3 \le 0$ gives the non-strict decrease. -/)]
-theorem IsStrictUniformLyapunovFunction.of_timeInvariant {s : ContinuousSystem E Unit Y}
-    {V : E → ℝ} {x_eq : E} {D : Set E} (hD : D ∈ 𝓝 x_eq)
+theorem IsStrictUniformLyapunovFunctionOn.of_timeInvariant {s : ContinuousSystem E Unit Y}
+    {V : E → ℝ} {x_eq : E} {C D : Set E} (hD : D ∈ 𝓝[C] x_eq)
     (hV_diff : ∀ x ∈ D, DifferentiableAt ℝ V x) (hV_lip : LocallyLipschitzOn D V)
     (hV_pos : IsPositiveDefiniteOn V x_eq D) {W₃ : E → ℝ} (hW₃ : IsPositiveDefiniteOn W₃ x_eq D)
     (hV_dec : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, fderiv ℝ V x (s.F t x ()) ≤ -W₃ x) :
-    s.IsStrictUniformLyapunovFunction (fun _ => V) x_eq D where
-  toIsUniformLyapunovFunction :=
-    IsUniformLyapunovFunction.of_timeInvariant hD hV_diff hV_lip hV_pos fun t ht x hx => by
+    s.IsStrictUniformLyapunovFunctionOn (fun _ => V) x_eq C D where
+  toIsUniformLyapunovFunctionOn :=
+    IsUniformLyapunovFunctionOn.of_timeInvariant hD hV_diff hV_lip hV_pos fun t ht x hx => by
       linarith [hV_dec t ht x hx, hW₃.nonneg hx]
   strict := ⟨W₃, hW₃, fun t ht x hx =>
     (lieDerivative_const (v := fun t x => s.F t x ()) (hV_diff x hx)).trans_le (hV_dec t ht x hx)⟩
 
 /-- **A strictly decreasing `C¹` time-invariant Lyapunov function is a strict uniform one**:
-`IsStrictUniformLyapunovFunction.of_timeInvariant` for `V` continuously differentiable at the
+`IsStrictUniformLyapunovFunctionOn.of_timeInvariant` for `V` continuously differentiable at the
 points of `D`, where it is then locally Lipschitz. -/
 @[blueprint "lem:continuousSystem-isStrictUniformLyapunovFunction-of-timeInvariant-of-contDiffAt"
   (title := "Continuously differentiable strict time-invariant Lyapunov functions")
   (latexEnv := "lemma")
   (statement := /-- Let $V : E \to \mathbb{R}$ be positive definite on a neighbourhood $D$ of
-    $x_{\mathrm{eq}}$ and $C^1$ at every point of $D$, with
+    $x_{\mathrm{eq}}$ within $C$ and $C^1$ at every point of $D$, with
     $\nabla V(x) \cdot f(t, x) \le -W_3(x)$ for all $t \ge 0$, $x \in D$, for some $W_3$ positive
-    definite on $D$.  Then $(t, x) \mapsto V(x)$ is a strict uniform Lyapunov function
-    (\cref{def:continuousSystem-isStrictUniformLyapunovFunction}). -/)
+    definite on $D$.  Then $(t, x) \mapsto V(x)$ is a strict uniform Lyapunov function on $D$
+    within $C$ (\cref{def:continuousSystem-isStrictUniformLyapunovFunctionOn}). -/)
   (proof := /-- \cref{lem:continuousSystem-isStrictUniformLyapunovFunction-of-timeInvariant}; $V$
     is locally Lipschitz on $D$ (\cref{lem:locallyLipschitzOn-of-contDiffAt}). -/)]
-theorem IsStrictUniformLyapunovFunction.of_timeInvariant_of_contDiffAt
-    {s : ContinuousSystem E Unit Y} {V : E → ℝ} {x_eq : E} {D : Set E} (hD : D ∈ 𝓝 x_eq)
+theorem IsStrictUniformLyapunovFunctionOn.of_timeInvariant_of_contDiffAt
+    {s : ContinuousSystem E Unit Y} {V : E → ℝ} {x_eq : E} {C D : Set E} (hD : D ∈ 𝓝[C] x_eq)
     (hV_c1 : ∀ x ∈ D, ContDiffAt ℝ 1 V x) (hV_pos : IsPositiveDefiniteOn V x_eq D) {W₃ : E → ℝ}
     (hW₃ : IsPositiveDefiniteOn W₃ x_eq D)
     (hV_dec : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D, fderiv ℝ V x (s.F t x ()) ≤ -W₃ x) :
-    s.IsStrictUniformLyapunovFunction (fun _ => V) x_eq D :=
+    s.IsStrictUniformLyapunovFunctionOn (fun _ => V) x_eq C D :=
   of_timeInvariant hD (fun x hx => (hV_c1 x hx).differentiableAt one_ne_zero)
     (locallyLipschitzOn_of_contDiffAt hV_c1) hV_pos hW₃ hV_dec
 
 /-- **For a time-invariant system, strict decrease is enough.**  If the state equation is a
 continuous time-invariant field `f` with `f(x_eq) = 0`, and `V(x)` is `C¹`, positive definite on
-`D`, with `∇V · f < 0` off `x_eq`, then `V(t, x) = V(x)` is a strict uniform Lyapunov function:
-the rate `W₃ = -∇V · f` is itself positive definite.  For a time-varying field this fails, since
-`∇V(x) · f(t, x)` may tend to `0` as `t → ∞`. -/
+a neighbourhood `D` of `x_eq` within `C`, with `∇V · f < 0` off `x_eq`, then `V(t, x) = V(x)` is
+a strict uniform Lyapunov function on `D` within `C`: the rate `W₃ = -∇V · f` is itself positive
+definite.  For a time-varying field this fails, since `∇V(x) · f(t, x)` may tend to `0` as
+`t → ∞`. -/
 @[blueprint "lem:continuousSystem-isStrictUniformLyapunovFunction-of-timeInvariant-of-neg"
   (title := "Strict decrease suffices for a time-invariant system")
   (latexEnv := "lemma")
   (statement := /-- Let the state equation be $\dot x = f(x)$ with $f$ continuous and
     $f(x_{\mathrm{eq}}) = 0$, and let $V : E \to \mathbb{R}$ be $C^1$ and positive definite on a
-    neighbourhood $D$ of $x_{\mathrm{eq}}$ with $\nabla V(x) \cdot f(x) < 0$ for
+    neighbourhood $D$ of $x_{\mathrm{eq}}$ within $C$ with $\nabla V(x) \cdot f(x) < 0$ for
     $x \in D \setminus \{x_{\mathrm{eq}}\}$.  Then $(t, x) \mapsto V(x)$ is a strict uniform
-    Lyapunov function (\cref{def:continuousSystem-isStrictUniformLyapunovFunction}). -/)
+    Lyapunov function on $D$ within $C$
+    (\cref{def:continuousSystem-isStrictUniformLyapunovFunctionOn}). -/)
   (proof := /-- Take $W_3 = -\nabla V \cdot f$: continuous since $V$ is $C^1$ and $f$ is
     continuous, zero at $x_{\mathrm{eq}}$ since $f(x_{\mathrm{eq}}) = 0$, and positive elsewhere
     on $D$.  Apply
     \cref{lem:continuousSystem-isStrictUniformLyapunovFunction-of-timeInvariant-of-contDiffAt}.
     -/)]
-theorem IsStrictUniformLyapunovFunction.of_timeInvariant_of_neg {s : ContinuousSystem E Unit Y}
-    {f : E → E} (hF : ∀ t x, s.F t x () = f x) (hf : Continuous f) {V : E → ℝ} {x_eq : E}
-    {D : Set E} (hD : D ∈ 𝓝 x_eq) (hV_c1 : ContDiff ℝ 1 V)
-    (hV_pos : IsPositiveDefiniteOn V x_eq D) (hf_eq : f x_eq = 0)
+theorem IsStrictUniformLyapunovFunctionOn.of_timeInvariant_of_neg
+    {s : ContinuousSystem E Unit Y} {f : E → E} (hF : ∀ t x, s.F t x () = f x)
+    (hf : Continuous f) {V : E → ℝ} {x_eq : E} {C D : Set E} (hD : D ∈ 𝓝[C] x_eq)
+    (hV_c1 : ContDiff ℝ 1 V) (hV_pos : IsPositiveDefiniteOn V x_eq D) (hf_eq : f x_eq = 0)
     (hV_neg : ∀ x ∈ D, x ≠ x_eq → fderiv ℝ V x (f x) < 0) :
-    s.IsStrictUniformLyapunovFunction (fun _ => V) x_eq D :=
+    s.IsStrictUniformLyapunovFunctionOn (fun _ => V) x_eq C D :=
   of_timeInvariant_of_contDiffAt hD (fun _ _ => hV_c1.contDiffAt) hV_pos
     (W₃ := fun x => -fderiv ℝ V x (f x))
     ⟨((hV_c1.continuous_fderiv one_ne_zero).clm_apply hf).neg.continuousOn, by simp [hf_eq],
@@ -437,30 +492,31 @@ theorem IsStrictUniformLyapunovFunction.of_timeInvariant_of_neg {s : ContinuousS
     fun t _ x _ => by rw [hF, neg_neg]
 
 /-- **A time-invariant exponential Lyapunov function.**  If `V(x)` is locally Lipschitz and
-differentiable on `D`, sandwiched between multiples of `‖x - x_eq‖ᵃ`, with `∇V · f` at most a
-negative multiple of it, then `V(t, x) = V(x)` is an exponential Lyapunov function. -/
+differentiable on a neighbourhood `D` of `x_eq` within `C`, sandwiched between multiples of
+`‖x - x_eq‖ᵃ`, with `∇V · f` at most a negative multiple of it, then `V(t, x) = V(x)` is an
+exponential Lyapunov function on `D` within `C`. -/
 @[blueprint "lem:continuousSystem-isExponentialLyapunovFunction-of-timeInvariant"
   (title := "Time-invariant exponential Lyapunov functions")
   (latexEnv := "lemma")
   (statement := /-- Let $V : E \to \mathbb{R}$ be locally Lipschitz on a neighbourhood $D$ of
-    $x_{\mathrm{eq}}$ and differentiable at its points, $a > 0$ and $k_1, k_2, k_3 > 0$ with, for
-    all $t \ge 0$ and $x \in D$,
+    $x_{\mathrm{eq}}$ within $C$ and differentiable at its points, $a > 0$ and
+    $k_1, k_2, k_3 > 0$ with, for all $t \ge 0$ and $x \in D$,
     \[
       k_1 \|x - x_{\mathrm{eq}}\|^{a} \le V(x) \le k_2 \|x - x_{\mathrm{eq}}\|^{a},
       \qquad \nabla V(x) \cdot f(t, x) \le -k_3 \|x - x_{\mathrm{eq}}\|^{a}.
     \]
     Then $(t, x) \mapsto V(x)$ is an exponential Lyapunov function with exponent $a$ on $D$
-    (\cref{def:continuousSystem-isExponentialLyapunovFunction}). -/)
+    within $C$ (\cref{def:continuousSystem-isExponentialLyapunovFunctionOn}). -/)
   (proof := /-- $(t, x) \mapsto V(x)$ is locally Lipschitz (\cref{lem:locallyLipschitzOn-comp-snd})
     and its derivative along the system is $\nabla V \cdot f$ (\cref{lem:lieDerivative-const}).
     -/)]
-theorem IsExponentialLyapunovFunction.of_timeInvariant {s : ContinuousSystem E Unit Y}
-    {V : E → ℝ} {x_eq : E} {D : Set E} {a : ℝ} (hD : D ∈ 𝓝 x_eq)
+theorem IsExponentialLyapunovFunctionOn.of_timeInvariant {s : ContinuousSystem E Unit Y}
+    {V : E → ℝ} {x_eq : E} {C D : Set E} {a : ℝ} (hD : D ∈ 𝓝[C] x_eq)
     (hV_diff : ∀ x ∈ D, DifferentiableAt ℝ V x) (hV_lip : LocallyLipschitzOn D V) (ha : 0 < a)
     (h_bounds : ∃ k₁ > 0, ∃ k₂ > 0, ∃ k₃ > 0, ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D,
       k₁ * ‖x - x_eq‖ ^ a ≤ V x ∧ V x ≤ k₂ * ‖x - x_eq‖ ^ a ∧
         fderiv ℝ V x (s.F t x ()) ≤ -(k₃ * ‖x - x_eq‖ ^ a)) :
-    s.IsExponentialLyapunovFunction (fun _ => V) x_eq D a where
+    s.IsExponentialLyapunovFunctionOn (fun _ => V) x_eq C D a where
   nhds := hD
   differentiableAt := fun _ _ x hx => (hV_diff x hx).comp _ differentiableAt_snd
   locallyLipschitzOn := hV_lip.comp_snd.mono fun _ hp => hp.2
@@ -473,8 +529,8 @@ theorem IsExponentialLyapunovFunction.of_timeInvariant {s : ContinuousSystem E U
           (hb t ht x hx).2.2⟩⟩
 
 /-- **A `C¹` time-invariant exponential Lyapunov function**:
-`IsExponentialLyapunovFunction.of_timeInvariant` for `V` continuously differentiable at the points
-of `D`, where it is then locally Lipschitz. -/
+`IsExponentialLyapunovFunctionOn.of_timeInvariant` for `V` continuously differentiable at the
+points of `D`, where it is then locally Lipschitz. -/
 @[blueprint "lem:continuousSystem-isExponentialLyapunovFunction-of-timeInvariant-of-contDiffAt"
   (title := "Continuously differentiable time-invariant exponential Lyapunov functions")
   (latexEnv := "lemma")
@@ -484,13 +540,13 @@ of `D`, where it is then locally Lipschitz. -/
     its points. -/)
   (proof := /-- $V$ is locally Lipschitz on $D$ (\cref{lem:locallyLipschitzOn-of-contDiffAt}).
     -/)]
-theorem IsExponentialLyapunovFunction.of_timeInvariant_of_contDiffAt
-    {s : ContinuousSystem E Unit Y} {V : E → ℝ} {x_eq : E} {D : Set E} {a : ℝ} (hD : D ∈ 𝓝 x_eq)
-    (hV_c1 : ∀ x ∈ D, ContDiffAt ℝ 1 V x) (ha : 0 < a)
+theorem IsExponentialLyapunovFunctionOn.of_timeInvariant_of_contDiffAt
+    {s : ContinuousSystem E Unit Y} {V : E → ℝ} {x_eq : E} {C D : Set E} {a : ℝ}
+    (hD : D ∈ 𝓝[C] x_eq) (hV_c1 : ∀ x ∈ D, ContDiffAt ℝ 1 V x) (ha : 0 < a)
     (h_bounds : ∃ k₁ > 0, ∃ k₂ > 0, ∃ k₃ > 0, ∀ t : ℝ, 0 ≤ t → ∀ x ∈ D,
       k₁ * ‖x - x_eq‖ ^ a ≤ V x ∧ V x ≤ k₂ * ‖x - x_eq‖ ^ a ∧
         fderiv ℝ V x (s.F t x ()) ≤ -(k₃ * ‖x - x_eq‖ ^ a)) :
-    s.IsExponentialLyapunovFunction (fun _ => V) x_eq D a :=
+    s.IsExponentialLyapunovFunctionOn (fun _ => V) x_eq C D a :=
   of_timeInvariant hD (fun x hx => (hV_c1 x hx).differentiableAt one_ne_zero)
     (locallyLipschitzOn_of_contDiffAt hV_c1) ha h_bounds
 

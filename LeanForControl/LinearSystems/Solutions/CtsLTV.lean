@@ -179,7 +179,7 @@ that agree at its start are both the homogeneous response from that state. -/
   (proof := /-- Both trajectories are the homogeneous response from their common initial state
     (\cref{thm:eq-homogeneousResponse-of-isTrajectoryOn}). -/)]
 theorem hasUniqueSolutions_zero (s : ContinuousLTV E U Y) (hA : Continuous s.A) :
-    s.toContinuousSystem.HasUniqueSolutions 0 := fun _ _ x y hx hy h₀ _ ht => by
+    s.toContinuousSystem.HasUniqueSolutions 0 := fun _ _ x y hx hy _ _ h₀ _ ht => by
   rw [eq_homogeneousResponse_of_isTrajectoryOn s hA hx ht,
     eq_homogeneousResponse_of_isTrajectoryOn s hA hy ht, h₀]
 

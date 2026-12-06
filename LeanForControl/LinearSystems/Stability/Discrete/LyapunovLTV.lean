@@ -103,10 +103,10 @@ theorem stable_iff_boundedStateTransition (s : DiscreteLTV X U Y ℝ) :
   constructor
   · intro hS t₀
     obtain ⟨δ, hδ, hstab⟩ := hS 1 one_pos t₀
-    exact ⟨2 / δ, by positivity, bound_of_margin s hδ hstab⟩
+    exact ⟨2 / δ, by positivity, bound_of_margin s hδ fun φ hφ => hstab φ hφ trivial⟩
   · intro hbd ε hε t₀
     obtain ⟨C, hC0, hC⟩ := hbd t₀
-    exact ⟨ε / (C + 1), div_pos hε (by linarith), margin_of_bound s hC0 hC⟩
+    exact ⟨ε / (C + 1), div_pos hε (by linarith), fun φ hφ _ => margin_of_bound s hC0 hC φ hφ⟩
 
 /-- **Hespanha, Definition 8.2(1).**  The system `x(t+1) = A(t) x(t)` is (marginally) stable —
 every homogeneous response is bounded — exactly when the origin is stable.
@@ -166,9 +166,11 @@ theorem uniformlyStable_iff_uniformlyBoundedStateTransition (s : DiscreteLTV X U
   constructor
   · intro hS
     obtain ⟨δ, hδ, hstab⟩ := hS 1 one_pos
-    exact ⟨2 / δ, by positivity, fun t₀ => bound_of_margin s hδ (hstab t₀)⟩
+    exact ⟨2 / δ, by positivity,
+      fun t₀ => bound_of_margin s hδ fun φ hφ => hstab t₀ φ hφ trivial⟩
   · rintro ⟨C, hC0, hC⟩ ε hε
-    exact ⟨ε / (C + 1), div_pos hε (by linarith), fun t₀ => margin_of_bound s hC0 (hC t₀)⟩
+    exact ⟨ε / (C + 1), div_pos hε (by linarith),
+      fun t₀ φ hφ _ => margin_of_bound s hC0 (hC t₀) φ hφ⟩
 
 /-! ## Definition 8.2(2): asymptotic stability -/
 
@@ -208,7 +210,7 @@ theorem locallyAsymptoticallyStable_iff_decayingHomogeneousResponse (s : Discret
     have hr0 : 0 < r := div_pos hc (by positivity)
     have hnorm : ‖r • x₀‖ = c / 2 := by
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos hr0, hr]; field_simp
-    have hlim := hconv _ (isTrajectoryOn_discHomogeneousResponse s t₀ (r • x₀)) (by
+    have hlim := hconv _ (isTrajectoryOn_discHomogeneousResponse s t₀ (r • x₀)) trivial (by
       simpa [discHomogeneousResponse_self, hnorm] using (by linarith : c / 2 < c))
     have h2 := hlim.const_smul r⁻¹
     rw [smul_zero] at h2
@@ -216,7 +218,7 @@ theorem locallyAsymptoticallyStable_iff_decayingHomogeneousResponse (s : Discret
     simp [discHomogeneousResponse, Matrix.mulVec_smul, smul_smul, inv_mul_cancel₀ hr0.ne']
   · rintro ⟨hbd, hconv⟩
     refine ⟨(stable_iff_boundedHomogeneousResponse s).2 hbd,
-      fun t₀ => ⟨1, one_pos, fun φ hφ _ => ?_⟩⟩
+      fun t₀ => ⟨1, one_pos, fun φ hφ _ _ => ?_⟩⟩
     refine (hconv t₀ (φ t₀)).congr' ?_
     filter_upwards [eventually_ge_atTop t₀] with t ht
     exact (eq_discHomogeneousResponse_of_isTrajectoryOn s hφ ht).symm
@@ -246,12 +248,12 @@ theorem globallyExponentiallyStable_iff_decayingStateTransition (s : DiscreteLTV
   constructor
   · rintro ⟨c, hc, ρ, hρ0, hρ1, hbd⟩
     refine ⟨c, hc, ρ, hρ0, hρ1, fun t₀ t ht x => ?_⟩
-    have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ x) t ht
+    have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ x) trivial t ht
     simp only [discHomogeneousResponse, discStateTransitionMatrix_self, Matrix.one_mulVec,
       sub_zero] at h
     exact h.trans_eq (by ring)
   · rintro ⟨c, hc, ρ, hρ0, hρ1, hbd⟩
-    refine ⟨c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ t ht => ?_⟩
+    refine ⟨c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ _ t ht => ?_⟩
     rw [sub_zero, sub_zero, eq_discHomogeneousResponse_of_isTrajectoryOn s hφ ht]
     exact (hbd t₀ t ht (φ t₀)).trans_eq (by ring)
 
@@ -282,7 +284,7 @@ theorem locallyExponentiallyStable_iff_decayingStateTransition (s : DiscreteLTV 
           c * ρ ^ (t - t₀) * ‖y‖ := by
       intro y hy
       rw [mem_ball_zero_iff] at hy
-      have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ y)
+      have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ y) trivial
         (by simpa [discHomogeneousResponse_self] using hy) t ht
       simp only [discHomogeneousResponse, discStateTransitionMatrix_self, Matrix.one_mulVec,
         sub_zero] at h
@@ -290,7 +292,7 @@ theorem locallyExponentiallyStable_iff_decayingStateTransition (s : DiscreteLTV 
     simpa using ContinuousLinearMap.le_of_opNorm_le _
       (ContinuousLinearMap.opNorm_le_of_ball hr (mul_nonneg hc.le (pow_nonneg hρ0 _)) hball) x
   · rintro ⟨c, hc, ρ, hρ0, hρ1, hbd⟩
-    refine ⟨1, one_pos, c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ _ t ht => ?_⟩
+    refine ⟨1, one_pos, c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ _ _ t ht => ?_⟩
     rw [sub_zero, sub_zero, eq_discHomogeneousResponse_of_isTrajectoryOn s hφ ht]
     exact (hbd t₀ t ht (φ t₀)).trans_eq (by ring)
 
@@ -331,7 +333,8 @@ theorem unstable_iff_unboundedHomogeneousResponse (s : DiscreteLTV X U Y ℝ) :
     s.toDiscreteSystem.zeroInput.Unstable (0 : X → ℝ) ↔
       ∃ (t₀ : ℕ) (x₀ : X → ℝ), ∀ C : ℝ, ∃ t ≥ t₀,
         C < ‖discHomogeneousResponse s.A t₀ x₀ t‖ := by
-  rw [DiscreteSystem.Unstable, stable_iff_boundedHomogeneousResponse s]
+  rw [DiscreteSystem.Unstable, DiscreteSystem.UnstableOn, ← DiscreteSystem.Stable,
+    stable_iff_boundedHomogeneousResponse s]
   push Not
   rfl
 
