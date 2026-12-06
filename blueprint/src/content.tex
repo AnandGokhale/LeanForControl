@@ -473,6 +473,63 @@ interpolation), and the nearest-point projection reduces a compact convex set to
 
 \inputleannode{thm:brouwer}
 
+\subsection{Hilbert's projective metric}
+
+Hilbert's projective distance between positive vectors depends only on the rays through them, and
+positive diagonal scaling and entrywise inversion preserve it; on the open simplex it is a
+complete metric.  A matrix with positive entries contracts it by Birkhoff's coefficient
+$\kappa(A) = \tanh(\operatorname{diam}_{H}(A) / 4) < 1$.
+
+\inputleannode{ctds:eq:Hilbert-metric-definition}
+
+\inputleannode{lem:hilbertDist-eq-iSup-sub-iInf}
+
+\inputleannode{lem:hilbertDist-comm}
+
+\inputleannode{lem:abs-log-sub-log-le-hilbertDist}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:open-simplex}
+
+\inputleannode{ctds:thm:Birkhoff:i:metric}
+
+\inputleannode{lem:openSimplex-dist-eq}
+
+\inputleannode{ctds:thm:Birkhoff:i}
+
+\inputleannode{ctds:eq:Hilbert-metric-scale-invariance}
+
+\inputleannode{ctds:eq:Hilbert-metric-diagonal-isometry}
+
+\inputleannode{ctds:eq:Hilbert-metric-reciprocal-isometry}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:division-isometry}
+
+\inputleannode{lem:real-tanh-strictMono}
+
+\inputleannode{ctds:eq:Birkhoff-weight-change}
+
+\inputleannode{ctds:eq:Birkhoff-log-means}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:cross-ratio}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:projective-diameter}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:contraction-coefficient}
+
+\inputleannode{lem:le-maxCrossRatio}
+
+\inputleannode{lem:one-le-maxCrossRatio}
+
+\inputleannode{ctds:thm:Birkhoff:ii}
+
+\inputleannode{ctds:thm:Birkhoff:ii:columns}
+
+\inputleannode{ctds:thm:Birkhoff:ii:transpose}
+
+\inputleannode{ctds:thm:Birkhoff:ii:bound}
+
+\inputleannode{ctds:thm:Birkhoff:iii}
+
 \section{Matrix algebra}
 
 \subsection{Spectrum}
@@ -497,6 +554,12 @@ is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
 \inputleannode{def:isPosDefSymmetrizable}
 
 \inputleannode{def:lambdaMax}
+
+\inputleannode{ctds:sec:spectral:spectral-radius}
+
+\inputleannode{ctds:sec:spectral:spectral-abscissa}
+
+\inputleannode{lem:ofReal-realSpectralRadius}
 
 \subsection{Complexification}
 
@@ -533,6 +596,56 @@ turns an eigenvalue condition on $A$ into a statement about the growth of $e^{At
 
 \inputleannode{lem:spectralRadius-exp-complexify-lt-one}
 
+\subsection{Jordan normal form}
+
+Jordan blocks and the Jordan normal form of a complex matrix, existence and uniqueness of its
+blocks; the real Jordan form of a real matrix; semisimple eigenvalues, which are exactly those
+whose Jordan blocks are one by one. The two growth classifications say when $e^{tA}$ and the
+powers $A^k$ stay bounded. They are consumed by the existence of optimal norms and by the
+weighted Euclidean constructions of the norms chapter.
+
+\inputleannode{def:jordanBlock}
+
+\inputleannode{def:jordanMatrix}
+
+\inputleannode{lem:pow-jordanBlock-apply}
+
+\inputleannode{lem:exp-jordanBlock}
+
+\inputleannode{def:isSemisimpleEigenvalue}
+
+\inputleannode{lem:isSemisimpleEigenvalue-iff-maxGenEigenspace}
+
+\inputleannode{thm:jordan-form}
+
+\inputleannode{thm:jordan-form-unique}
+
+\inputleannode{lem:mem-spectrum-of-eq-jordanMatrix}
+
+\inputleannode{thm:isSemisimpleEigenvalue-iff-of-eq-jordanMatrix}
+
+\inputleannode{def:realJordanBlock}
+
+\inputleannode{def:realJordanMatrix}
+
+\inputleannode{thm:real-jordan-form}
+
+\inputleannode{lem:mem-spectrum-of-eq-realJordanMatrix}
+
+\inputleannode{lem:size-le-one-of-eq-realJordanMatrix}
+
+\inputleannode{thm:exists-bound-exp-smul-iff}
+
+\inputleannode{thm:exists-bound-pow-iff}
+
+\subsection{Triangularization}
+
+Schur's theorem: a complex matrix is unitarily similar to an upper triangular one, whose
+diagonal lists the eigenvalues. It supplies the triangularizing weights of the
+$\varepsilon$-optimal norm construction.
+
+\inputleannode{thm:schur-triangularization}
+
 \subsection{Quadratic forms}
 
 \inputleannode{def:quadraticForm}
@@ -548,6 +661,81 @@ turns an eigenvalue condition on $A$ into a statement about the growth of $e^{At
 \inputleannode{def:isMetzler}
 
 \inputleannode{def:metzlerMajorant}
+
+\subsection{Perron--Frobenius theory}
+
+For a matrix with positive entries, the power iteration is a contraction of the open simplex in
+Hilbert's metric; its fixed point is the positive eigenvector of Perron's theorem.  Perron's
+theorem for positive matrices gives the Perron--Frobenius theorem for nonnegative matrices
+(irreducible and primitive ones included) by a limit and by positive powers, and the version for
+Metzler matrices by a shift.  A Metzler matrix is Hurwitz if and only if it has a positive vector
+mapped to a negative one, on either side, or a diagonal Lyapunov matrix.
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:power-map}
+
+\inputleannode{lem:mulVec-pos}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:i:pos}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:i:sum}
+
+\inputleannode{lem:openSimplex-nonempty-index}
+
+\inputleannode{def:openSimplex-powerIteration}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:i}
+
+\inputleannode{lem:isFixedPt-powerIteration}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:ii}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:left-eigenvector}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:dominance}
+
+\inputleannode{ctds:thm:Perron:ii}
+
+\inputleannode{ctds:thm:Perron:ii:left}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:simple}
+
+\inputleannode{ctds:thm:Perron:i}
+
+\inputleannode{ctds:thm:pf:i}
+
+\inputleannode{ctds:thm:pf:ii}
+
+\inputleannode{ctds:thm:pf:ii:left}
+
+\inputleannode{ctds:thm:pf:iii:pos}
+
+\inputleannode{ctds:thm:pf:iii:simple}
+
+\inputleannode{ctds:thm:pf:iv}
+
+\inputleannode{ctds:thm:pf:iv:left}
+
+\inputleannode{ctds:thm:pf:v}
+
+\inputleannode{ctds:thm:pf:Metzler:i}
+
+\inputleannode{ctds:thm:pf:Metzler:ii}
+
+\inputleannode{ctds:thm:pf:Metzler:ii:left}
+
+\inputleannode{ctds:thm:pf:Metzler:iii:dominant}
+
+\inputleannode{ctds:thm:pf:Metzler:iii:simple}
+
+\inputleannode{ctds:thm:pf:Metzler:iv}
+
+\inputleannode{ctds:thm:pf:Metzler:iv:left}
+
+\inputleannode{ctds:thm:Hurwitz-Metzler:iv}
+
+\inputleannode{ctds:thm:Hurwitz-Metzler:v}
+
+\inputleannode{ctds:thm:Hurwitz-Metzler:vi}
 
 \section{Gronwall--Bellman inequality}
 
@@ -2429,6 +2617,11 @@ With Lumer's property, each basic property of the log norm reduces to a property
 \inputleannode{lem:opNorm-symm-le-of-logNorm-neg}
 \inputleannode{thm:logNorm-le-sup-of-mem-convexHull}
 \inputleannode{lem:logNorm-conj}
+\inputleannode{lem:oneSidedLipschitz-conj}
+
+On a Banach space, the log norm is also the growth rate of the operator exponential at time zero.
+
+\inputleannode{thm:hasDerivWithinAt-norm-exp-smul}
 
 On an inner product space the pairing is the inner product, so a log-norm bound is a quadratic-form
 inequality.
@@ -2447,9 +2640,59 @@ A weight also carries a regular pairing to the weighted norm.
 
 \inputleannode{def:regularPairing-weighted}
 
+\subsection{Norms as data}
+
+A norm on a vector space is a value, and the space carrying it is a normed space like any other.
+Each concept below is defined once, for every norm, and relations between weights are equalities
+of norms.
+
+\inputleannode{def:vectorNorm}
+\inputleannode{def:vectorNorm-induced}
+\inputleannode{def:vectorNorm-comp}
+\inputleannode{def:withVectorNorm}
+\inputleannode{def:withVectorNorm-continuousLinearEquiv}
+\inputleannode{def:vectorNorm-lpNorm}
+\inputleannode{def:vectorNorm-weighted}
+\inputleannode{def:vectorNorm-toContinuousLinearMap}
+\inputleannode{def:vectorNorm-opNorm}
+\inputleannode{def:vectorNorm-logNorm}
+\inputleannode{def:vectorNorm-oneSidedLipschitz}
+\inputleannode{def:vectorNorm-weightedEuclidean}
+\inputleannode{def:vectorNorm-weightedL1}
+\inputleannode{def:vectorNorm-weightedLinfty}
+
+Spaces carrying related norms are isometric, and a regular pairing passes along an isometry.
+
+\inputleannode{def:withVectorNorm-compLinearIsometryEquiv}
+\inputleannode{def:withVectorNorm-inducedLinearIsometryEquiv}
+\inputleannode{def:withVectorNorm-lpNormLinearIsometryEquiv}
+\inputleannode{def:regularPairing-comap}
+
+\inputleannode{lem:vectorNorm-comp-comp}
+\inputleannode{lem:vectorNorm-comp-refl}
+\inputleannode{lem:vectorNorm-weighted-one}
+\inputleannode{lem:vectorNorm-weighted-weighted}
+\inputleannode{thm:vectorNorm-weightedEuclidean-eq-weighted-sqrt}
+\inputleannode{thm:vectorNorm-weighted-lpNorm-two-eq-weightedEuclidean}
+\inputleannode{lem:vectorNorm-weightedEuclidean-one}
+\inputleannode{thm:vectorNorm-opNorm-comp}
+\inputleannode{thm:vectorNorm-opNorm-weighted}
+\inputleannode{thm:vectorNorm-logNorm-comp}
+\inputleannode{thm:vectorNorm-logNorm-weighted}
+\inputleannode{thm:vectorNorm-oneSidedLipschitz-comp}
+\inputleannode{thm:vectorNorm-oneSidedLipschitz-weighted}
+\inputleannode{thm:vectorNorm-logNorm-lpNorm-top}
+\inputleannode{def:withVectorNorm-innerProductSpace}
+
 \subsection{Log norms of matrices}
 
 \inputleannode{thm:logNormLpWeight-eq}
+\inputleannode{lem:logNormLp-eq-logNorm-lpNorm}
+\inputleannode{lem:logNormLpWeight-eq-logNorm-weighted}
+\inputleannode{lem:logNormL2PosDef-eq-logNorm-weightedEuclidean}
+\inputleannode{lem:oneSidedLipschitzLp-eq-oneSidedLipschitz-lpNorm}
+\inputleannode{lem:oneSidedLipschitzLpWeight-eq-oneSidedLipschitz-weighted}
+\inputleannode{lem:oneSidedLipschitzL2PosDef-eq-oneSidedLipschitz-weightedEuclidean}
 \inputleannode{thm:logNorm-linfty}
 \inputleannode{thm:logNorm-l1}
 \inputleannode{thm:logNorm-l1-diagonal}
