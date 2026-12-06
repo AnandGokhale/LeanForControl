@@ -43,6 +43,10 @@ real number are characterized by the difference quotients themselves.
 
 \inputleannode{def:diniDerivRight}
 
+\inputleannode{ctds:def:Dini-derivatives}
+
+\inputleannode{lem:diniDerivLeft-eq-diniDerivRight}
+
 \subsubsection{Relationship to the classical derivative}
 
 \inputleannode{lem:hasDerivWithinAt-tendsto-slope-zero-right}
@@ -65,6 +69,16 @@ real number are characterized by the difference quotients themselves.
 \inputleannode{thm:le-mul-exp-of-diniDerivRight-le}
 
 \inputleannode{lem:diniDerivRight-le-of-add-integral-le}
+
+\subsubsection{Monotonicity and finite maxima}
+
+\inputleannode{ctds:lemma:Dini-properties:i}
+
+\inputleannode{ctds:lemma:Dini-properties:ii}
+
+\inputleannode{ctds:lemma:Dini-properties:iii}
+
+\inputleannode{ctds:lemma:Dini-properties:iv}
 
 \subsection{Interval integrals}
 
@@ -296,12 +310,38 @@ trapped in a compact set converges to its $\omega$-limit set.
 
 \inputleannode{lem:tendsto-nhdsSet-of-omegaLimitSet-subset}
 
+A curve approaches a set when its distance to the set tends to zero.  A continuous curve
+approaching finitely many disjoint compact sets approaches one of them.
+
+\inputleannode{ctds:sec:KS-invariance-principle:approach-components}
+
+\inputleannode{ctds:sec:KS-invariance-principle:approach-points}
+
 \subsection{Sublevel sets}
 
 For a continuous radially unbounded function the sublevel sets are compact: the hypothesis of
 the global Lyapunov theorem.
 
 \inputleannode{lem:isCompact-sublevel-set}
+
+\inputleannode{ctds:sec:sets+functions:proper}
+
+\inputleannode{lem:hasCompactSublevelsOn-of-isClosed-subset}
+
+\inputleannode{ctds:lemma:proper+radially-unbounded}
+
+\subsection{Tangent cones}
+
+Mathlib's tangent cone is the cone of directions $z$ with
+$\liminf_{h \to 0^{+}} \mathrm{dist}(x + h z, S)/h = 0$.  The tangent cones of orthants and boxes
+are products of half-lines, one sign condition for each active face.  Nagumo's theorem on
+invariant sets consumes them.
+
+\inputleannode{lem:posTangentConeAt-eq-liminf-infDist}
+
+\inputleannode{lem:posTangentConeAt-Icc-pi}
+
+\inputleannode{lem:posTangentConeAt-Ici-pi}
 
 \subsection{Spectral radius}
 
@@ -535,6 +575,11 @@ along the solution these are the classical ones
 \inputleannode{thm:exists-isIntegralSolution-Icc-of-lipschitz}
 
 \inputleannode{thm:exists-isIntegralCurveOn-Ici}
+
+Peano's theorem gives existence, without uniqueness, for a merely continuous field.  It is stated
+without proof for now.
+
+\inputleannode{thm:peano}
 
 On a symmetric interval short enough that $\ell \delta < 1$, the Picard operator is a
 contraction of the continuous functions with the max-norm, and its fixed point is the unique
@@ -801,6 +846,22 @@ taken. Theorems that need either property assume it.
 
 \inputleannode{thm:continuousSystem-isTrajectoryOn-norm-exp-bounds}
 
+For a time-invariant field locally Lipschitz on an open set, solutions exist for a time uniform
+over compact sets and, for a time uniform over compact sets, stay in the open set; solutions
+confined to a compact set exist for all forward time, and solutions
+depend continuously on the initial state.  Forward completeness and invariance may be checked
+from the initial time $0$.
+
+\inputleannode{thm:continuousSystem-exists-pos-mem-existenceInterval-of-isCompact}
+
+\inputleannode{thm:continuousSystem-exists-time-mapsTo-of-isCompact}
+
+\inputleannode{thm:continuousSystem-isForwardCompleteOn-of-mapsTo-isCompact}
+
+\inputleannode{thm:continuousSystem-tendstoUniformlyOn-of-tendsto-initial}
+
+\inputleannode{lem:continuousSystem-isForwardCompleteOn-of-isForwardCompleteOn-zero}
+
 \subsection{The state transition map}
 
 The state transition map $\varphi(t; t_0, x_0)$ is the solution from $x_0$ at time $t_0$,
@@ -835,11 +896,60 @@ linear system is its linear case.
 
 \inputleannode{thm:continuousSystem-norm-stateTransitionMap-sub-le}
 
+\subsection{The upper Dini derivative along the flow}
+
+For a continuous function that need not be differentiable, the rate of change along the flow is
+an upper Dini derivative.  Along a trajectory it is the upper Dini derivative of $V \circ x$, and
+for a differentiable function it is the Lie derivative.
+
+\inputleannode{ctds:sec:lyap-stab-criteria:dini-along}
+
+\inputleannode{ctds:sec:lyap-stab-criteria:dini-along-trajectory}
+
+\inputleannode{ctds:sec:lyap-stab-criteria:dini-along-lie}
+
+\inputleannode{lem:continuousSystem-isTrajectoryOn-antitoneOn-of-diniDerivAlong-nonpos}
+
+\inputleannode{lem:continuousSystem-exists-lt-of-diniDerivAlong-neg}
+
 \subsection{Invariance, constant inputs and cascades}
 
 A set is forward invariant when trajectories that start in it stay in it.
 
 \inputleannode{def:continuousSystem-isForwardInvariant}
+
+Equilibria in invariant sets: a continuous vector field that leaves a nonempty compact convex
+set invariant vanishes in it.
+
+\inputleannode{ctds:thm:Halpern-Bergman}
+
+A closed set is forward invariant exactly when the vector field is subtangential to it; for
+orthants and boxes this is one sign condition for each active face.
+
+\inputleannode{ctds:thm:Nagumo}
+
+\inputleannode{ctds:eq:Nagumo-condition-positive}
+
+\inputleannode{ctds:eq:Nagumo-condition-hypercube}
+
+A system on $\mathbb{R}^n$ is monotone when its flow preserves the entrywise order.  On a
+rectangular set this is the Kamke--M\"uller condition on the vector field; for a monotone field,
+invariance of orthants and boxes is a sign condition at their corners, and the solution from the
+origin of a positive monotone system is nondecreasing and bounds the others from below.
+
+\inputleannode{ctds:def:monotone:ii}
+
+\inputleannode{ctds:thm:Kamke}
+
+\inputleannode{ctds:lemma:mon+pos:i}
+
+\inputleannode{ctds:lemma:mon+pos:ii}
+
+\inputleannode{ctds:lemma:mon+pos:iv}
+
+\inputleannode{ctds:lemma:mon+pos:v}
+
+\inputleannode{ctds:lemma:mon+pos:vi}
 
 \inputleannode{def:continuousSystem-constInput}
 
@@ -1098,6 +1208,8 @@ $[t_0, \infty)$.
 \inputleannode{def:continuousSystem-globallyAsymptoticallyStableOn}
 \inputleannode{def:continuousSystem-globallyAsymptoticallyStable}
 
+\inputleannode{def:continuousSystem-regionOfAttraction}
+
 \inputleannode{def:continuousSystem-hasUniformConvergenceTimeOn}
 \inputleannode{def:continuousSystem-hasUniformConvergenceTime}
 
@@ -1158,6 +1270,9 @@ trajectories stay, or end up and stay, within a prescribed distance of it.
 \inputleannode{lem:continuousSystem-globallyExponentiallyStable-globallyUniformlyAsymptoticallyStable}
 
 \inputleannode{lem:continuousSystem-locallyExponentiallyStable-of-semiconj}
+
+For a time-invariant system forward complete from $C$ at time $0$, each notion may be read at the
+initial time $0$, on solutions defined for all $t \ge 0$.
 
 \section{Comparison-function characterizations}
 
@@ -1291,6 +1406,37 @@ solution is assumed to exist for all time.
 
 \inputleannode{thm:continuousSystem-isExponentialLyapunovFunction-globallyExponentiallyStable}
 
+For a time-invariant system the decrease need not come at a rate: it is enough that $V$ does not
+increase along solutions and drops strictly from every state other than the equilibrium.
+Continuous dependence on the initial state turns this into convergence.  The upper Dini
+derivative along the flow tests both conditions for a continuous $V$; for a continuously
+differentiable $V$ it is the Lie derivative, so the classical criteria follow, relative to an
+invariant set and on the whole space.
+
+\inputleannode{thm:continuousSystem-locallyAsymptoticallyStableOn-of-antitone-of-exists-lt}
+
+\inputleannode{thm:continuousSystem-globallyAsymptoticallyStableOn-of-antitone-of-exists-lt}
+
+\inputleannode{ctds:cor:Lyapunov-Dini:stable}
+
+\inputleannode{ctds:cor:Lyapunov-Dini:las}
+
+\inputleannode{ctds:cor:Lyapunov-Dini:gas}
+
+\inputleannode{ctds:cor:Lyapunov-invariant-set:stable}
+
+\inputleannode{ctds:cor:Lyapunov-invariant-set:las}
+
+\inputleannode{ctds:cor:Lyapunov-invariant-set:gas}
+
+\inputleannode{ctds:thm:Lyapunov:stable}
+
+\inputleannode{ctds:thm:Lyapunov:las}
+
+\inputleannode{ctds:thm:Lyapunov:gas}
+
+\inputleannode{ctds:eq:Lyapunov-direct-exponential}
+
 \section{Converse Lyapunov theorems}
 
 Exponential stability has a quadratic Lyapunov function, built by integrating the squared distance
@@ -1384,6 +1530,32 @@ which $\nabla V \cdot f = 0$.
 \inputleannode{thm:continuousSystem-globallyAsymptoticallyStableOn-of-lasalle}
 
 \inputleannode{thm:continuousSystem-globallyAsymptoticallyStable-of-lasalle}
+
+On an open state space, a bounded trajectory from a closed forward invariant set exists for all
+forward time, and approaches the forward invariant subsets of the set where $\nabla V \cdot f$
+vanishes, on one level set of $V$.
+
+\inputleannode{thm:continuousSystem-tendsto-nhdsSet-of-lasalle}
+
+\inputleannode{ctds:thm:invariance-principle}
+
+\inputleannode{ctds:sec:KS-invariance-principle:bounded-invariant}
+
+For the negative gradient flow $\dot x = -\nabla V(x)$, the Lie derivative of $V$ is
+$-\|\nabla V\|^2 \le 0$, so the sublevel sets of $V$ are invariant and the invariance principle
+applies.
+
+\inputleannode{ctds:sec:KS-invariance-principle:gradient-sublevel}
+
+\inputleannode{ctds:thm:neg-grad-flow:i}
+
+\inputleannode{ctds:thm:neg-grad-flow:ii}
+
+\inputleannode{ctds:thm:neg-grad-flow:ii:hessian}
+
+\inputleannode{ctds:thm:neg-grad-flow:iii}
+
+\inputleannode{ctds:sec:KS-invariance-principle:isolated-critical-points}
 
 \section{Instability}
 
