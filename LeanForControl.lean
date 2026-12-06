@@ -19,6 +19,7 @@ import LeanForControl.Analysis.OrderTopology
 import LeanForControl.Analysis.PositiveDefinite
 import LeanForControl.Analysis.SpectralRadius
 import LeanForControl.Analysis.SublevelSet
+import LeanForControl.Analysis.TangentCone
 import LeanForControl.Comparison.ClassK
 import LeanForControl.Comparison.ClassKInfty
 import LeanForControl.Comparison.ClassKL
@@ -40,6 +41,7 @@ import LeanForControl.Contraction.Systems.Defs
 import LeanForControl.Contraction.Systems.Lp
 import LeanForControl.Examples.FixedPoint
 import LeanForControl.Examples.HilbertMetric
+import LeanForControl.Examples.NonlinearSystems
 import LeanForControl.Examples.Thompson
 import LeanForControl.LinearSystems.Continuous
 import LeanForControl.LinearSystems.Controllability.Controllability

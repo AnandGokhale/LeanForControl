@@ -9,6 +9,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Calculus.Gradient.Basic
 import Architect
 
 /-!
@@ -17,7 +18,8 @@ import Architect
 Bounds on the linearization error `f x - f x₀ - Df(x₀)(x - x₀)` beyond Mathlib's pointwise
 little-o (`HasFDerivAt.isLittleO`): uniform over a compact set for a `C¹` map, and quadratic for a
 Lipschitz derivative.  Also the partial derivative of a function of `(t, x)` in `x`, and the
-derivative of a map read in other coordinates (`HasFDerivAt.conj`).
+derivative of a map read in other coordinates (`HasFDerivAt.conj`), and the smoothness of the
+gradient (`ContDiff.gradient`).
 -/
 
 open Filter Asymptotics Set
@@ -225,5 +227,22 @@ theorem norm_fderiv_inner_apply_self_le {E : Type*} [NormedAddCommGroup E]
         add_le_add (mul_le_mul_of_nonneg_left (M.le_opNorm z) (norm_nonneg _))
           (mul_le_mul_of_nonneg_left (M.le_opNorm x) (norm_nonneg _))
     _ = 2 * ‖M‖ * ‖x‖ * ‖z‖ := by ring
+
+/-- **The gradient of a `Cⁿ` function is `Cᵐ`** for `m + 1 ≤ n`: `∇V` is `DV` followed by the
+inverse of the Riesz isomorphism `H ≃ H*`. -/
+@[blueprint "lem:contDiff-gradient"
+  (title := "Smoothness of the gradient")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V : H \to \mathbb{R}$ be $C^n$ on a real Hilbert space, and
+    $m + 1 \le n$.  Then the gradient $\nabla V : H \to H$ is $C^m$. -/)
+  (proof := /-- $\nabla V(x)$ is the vector that the Riesz isomorphism $H \to H^*$ maps to
+    $DV(x)$.  So $\nabla V$ is $DV$, which is $C^m$, followed by the inverse of the Riesz
+    isomorphism, a continuous linear map. -/)]
+theorem ContDiff.gradient {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] {V : H → ℝ} {m n : WithTop ℕ∞}
+    (hV : ContDiff ℝ n V)
+    (hmn : m + 1 ≤ n) :
+    ContDiff ℝ m (gradient V) :=
+  (InnerProductSpace.toDual ℝ H).symm.toContinuousLinearEquiv.contDiff.comp (hV.fderiv_right hmn)
 
 end InnerProduct

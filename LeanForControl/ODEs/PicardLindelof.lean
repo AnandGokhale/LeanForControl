@@ -412,6 +412,38 @@ theorem exists_isIntegralCurveOn_Ici
     have := eqOn_of_isIntegralCurveOn_Icc hf_lip hβn (hα n) (hβ0.trans (hα0 n).symm) htn
     rw [this, ← hΦeq n t htn]
 
+/-! ## Peano's existence theorem -/
+
+/-- **Peano's existence theorem.**  A vector field `f(t, x)` continuous on an open set
+`W ⊆ ℝ × E` of a finite-dimensional space has, through every `(t₀, x₀) ∈ W`, a solution on some
+`[t₀, t₀ + T]` with `T > 0`.  Shrinking `T`, it stays in `W`, by continuity.  Solutions need not
+be unique.
+
+Stated without proof for now: a foundation `sorry`.
+
+Reference: Hale, *Ordinary Differential Equations* (1969), Theorem I.1.1. -/
+@[blueprint "thm:peano"
+  (title := "Peano's existence theorem")
+  (statement := /-- Let $E$ be finite-dimensional, $W \subseteq \mathbb{R} \times E$ open, and
+    $f : \mathbb{R} \times E \to E$ continuous on $W$.  For every $(t_0, x_0) \in W$ there are
+    $T > 0$ and $\alpha$ with $\alpha(t_0) = x_0$ and $\dot\alpha(t) = f(t, \alpha(t))$ on
+    $[t_0, t_0 + T]$.
+
+    Reference: Hale, \emph{Ordinary Differential Equations} (1969), Theorem~I.1.1. -/)
+  (proof := /-- Not yet formalized: a foundation result stated without proof.  The standard
+    proof: pick a cylinder $[t_0, t_0 + a] \times \bar B(x_0, b) \subseteq W$ and a bound $M$ for
+    $|f|$ on it, and set $T = \min(a, b/M)$.  The Euler polygons stay in the cylinder and are
+    $M$-Lipschitz, so by the Arzel\`a--Ascoli theorem a subsequence converges uniformly.  By
+    uniform continuity of $f$ on the cylinder the limit satisfies the integral equation; its
+    integrand is continuous, so the limit is a solution. -/)]
+theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E)}
+    (hW : IsOpen W)
+    (hf : ContinuousOn (Function.uncurry f) W)
+    {t₀ : ℝ} {x₀ : E}
+    (h₀ : (t₀, x₀) ∈ W) :
+    ∃ T > 0, ∃ α : ℝ → E, α t₀ = x₀ ∧ IsIntegralCurveOn α f (Icc t₀ (t₀ + T)) := by
+  sorry
+
 /-! ## The Picard operator as a contraction -/
 
 /-- The Picard operator `P φ (t) = x₀ + ∫_{t₀}^t F(τ, φ τ) dτ` (Mathlib's `ODE.picard`) maps

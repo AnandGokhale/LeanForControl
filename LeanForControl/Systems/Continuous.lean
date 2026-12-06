@@ -1,6 +1,11 @@
 import LeanForControl.Analysis.AbsolutelyContinuous
+import LeanForControl.Analysis.Brouwer
+import LeanForControl.Analysis.DiniDeriv
 import LeanForControl.Analysis.LieDerivative
 import LeanForControl.Analysis.IntegralCurves
+import LeanForControl.Analysis.Jacobian
+import LeanForControl.Analysis.TangentCone
+import LeanForControl.MatrixAlgebra.Metzler
 import LeanForControl.ODEs.PicardLindelof
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
@@ -506,6 +511,28 @@ lemma IsTrajectoryOn.comp_add (hs : ∀ t t', s.F t = s.F t') (h : s.IsTrajector
   rw [h_fun, intervalIntegral.integral_comp_add_right (fun τ => s.vectorField u τ (x τ))]
   refine ⟨?_, h_eq⟩
   simpa using h_int.comp_add_right d
+
+/-- **Time shift of a trajectory onto an interval.**  If `F(t, ·, ·)` is the same for every `t`
+and `x` is a trajectory under `u` on `I`, then `t ↦ x(t + d)` is a trajectory under
+`t ↦ u(t + d)` on every `J` that `t ↦ t + d` maps into `I`.  This is `IsTrajectoryOn.comp_add`
+restricted to `J`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-comp-add-of-mapsTo"
+  (title := "Time shift of a trajectory onto an interval")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, \cdot, \cdot)$ is the same for every $t$, $x$ is a trajectory under
+    $u$ on $I$ (\cref{def:continuousSystem-isTrajectoryOn}), and $t + d \in I$ for every
+    $t \in J$, then $t \mapsto x(t + d)$ is a trajectory under $t \mapsto u(t + d)$ on $J$. -/)
+  (proof := /-- It is a trajectory on $I - d$ (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}),
+    and $J \subseteq I - d$. -/)]
+lemma IsTrajectoryOn.comp_add_of_mapsTo
+    (hs : ∀ t t', s.F t = s.F t')
+    (h : s.IsTrajectoryOn u x I)
+    (d : ℝ)
+    (hJ : MapsTo (· + d) J I) :
+    s.IsTrajectoryOn (fun t => u (t + d)) (fun t => x (t + d)) J :=
+  (h.comp_add hs d).mono fun t ht => by
+    rw [mem_neg_vadd_set_iff, vadd_eq_add, add_comm]
+    exact hJ ht
 
 /-- **Change of coordinates.**  An affine map `x ↦ c + e x`, with `e` linear and continuous, that
 carries the field of `s` under `u` to the field of `s'` under `u'` carries the trajectories of `s`
@@ -1053,6 +1080,35 @@ theorem hasUniqueSolutionsOn_of_locallyLipschitzOn {D : Set E}
     (fun t _ => hKV t) (fun r hr => (hb hr).2.1) (fun r hr => (hb hr).2.2) r
     (Ioo_subset_Icc_self hr)
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] in
+/-- A time-invariant field: if `F(t, x, u(t)) = f(x)` for all `t` and `x`, the field at every
+time is `f`. -/
+private lemma vectorField_eq_of_timeInvariant {f : E → E} (hF : ∀ t x, s.F t x (u t) = f x)
+    (t : ℝ) : s.vectorField u t = f :=
+  funext (hF t)
+
+/-- **Time-invariant locally Lipschitz systems have unique solutions on a region.**  If the
+field under `u` is a fixed `f`, `F(t, x, u(t)) = f(x)`, and `f` is locally Lipschitz on `D`,
+solutions are unique in `D`.  `D` need not be open. -/
+@[blueprint "lem:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn-timeInvariant"
+  (title := "Time-invariant locally Lipschitz systems have unique solutions on a region")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, x, u(t)) = f(x)$ for all $t$ and $x$, and $f$ is locally Lipschitz
+    on $D$, the system has unique solutions in $D$ under $u$
+    (\cref{def:continuousSystem-hasUniqueSolutionsOn}). -/)
+  (proof := /-- The field does not depend on $t$, so the Lipschitz constant of $f$ near a point is
+    uniform in $t$: this is
+    \cref{thm:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn}. -/)]
+theorem hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant
+    {f : E → E}
+    {D : Set E}
+    (hF : ∀ t x, s.F t x (u t) = f x)
+    (hf : LocallyLipschitzOn D f) :
+    s.HasUniqueSolutionsOn u D :=
+  hasUniqueSolutionsOn_of_locallyLipschitzOn fun y hy => by
+    obtain ⟨K, V, hV, hKV⟩ := hf hy
+    exact ⟨K, V, hV, fun t => by rwa [vectorField_eq_of_timeInvariant hF t]⟩
+
 /-- **Lipschitz right-hand sides have unique solutions.**  If `x ↦ F(t, x, u(t))` is
 `K`-Lipschitz for every `t`, solutions are unique forward in time.  No regularity in time is
 assumed. -/
@@ -1499,7 +1555,1584 @@ def IsForwardInvariant (s : ContinuousSystem E U Y) (u : ℝ → U) (S : Set E) 
   ∀ (t₀ t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) → x t₀ ∈ S →
     ∀ t ∈ Set.Icc t₀ t₁, x t ∈ S
 
+/-- `S` is **forward invariant relative to** `D` under the input `u`: every trajectory segment
+that starts in `S` and stays in `D` stays in `S`.  This is forward invariance for the system with
+state space `D`, whose solutions exist only while they remain in `D`; trajectories that leave `D`
+are not constrained.
+
+At `D = univ` it is `IsForwardInvariant`, and forward invariance implies it for every `D`
+(`IsForwardInvariant.isForwardInvariantWithin`).  For a closed `S` inside an open `D` the two
+agree (`IsForwardInvariantWithin.isForwardInvariant`). -/
+@[blueprint "def:continuousSystem-isForwardInvariantWithin"
+  (title := "Forward invariant set relative to a set")
+  (statement := /-- A set $S \subseteq E$ is \emph{forward invariant relative to} $D \subseteq E$
+    for $s$ under the input $u$ when every trajectory on a segment $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) that starts in $S$ and takes its values in $D$
+    stays in $S$:
+    \[
+      x(t_0) \in S,\ x([t_0, t_1]) \subseteq D \;\Rightarrow\; x(t) \in S \quad
+      \forall\, t \in [t_0, t_1].
+    \]
+    For $D = E$ this is forward invariance (\cref{def:continuousSystem-isForwardInvariant}). -/)]
+def IsForwardInvariantWithin (s : ContinuousSystem E U Y) (u : ℝ → U) (D S : Set E) : Prop :=
+  ∀ (t₀ t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) → x t₀ ∈ S →
+    (∀ t ∈ Set.Icc t₀ t₁, x t ∈ D) → ∀ t ∈ Set.Icc t₀ t₁, x t ∈ S
+
+/-- A forward invariant set is forward invariant relative to every set `D`. -/
+@[blueprint "lem:continuousSystem-isForwardInvariant-isForwardInvariantWithin"
+  (title := "Forward invariance implies forward invariance relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- A forward invariant set $S$ (\cref{def:continuousSystem-isForwardInvariant})
+    is forward invariant relative to every $D \subseteq E$
+    (\cref{def:continuousSystem-isForwardInvariantWithin}). -/)
+  (proof := /-- The extra hypothesis $x([t_0, t_1]) \subseteq D$ is not used. -/)]
+theorem IsForwardInvariant.isForwardInvariantWithin {S D : Set E}
+    (h : s.IsForwardInvariant u S) :
+    s.IsForwardInvariantWithin u D S :=
+  fun t₀ t₁ x hx hx₀ _ => h t₀ t₁ x hx hx₀
+
+/-- **A closed set inside an open state space.**  If `S ⊆ D` is closed, `D` is open, and `S` is
+forward invariant relative to `D`, then `S` is forward invariant: a trajectory from `S` cannot
+leave `D` without first leaving `S`. -/
+@[blueprint "lem:continuousSystem-isForwardInvariantWithin-isForwardInvariant"
+  (title := "Invariance relative to an open set, for a closed subset")
+  (latexEnv := "lemma")
+  (statement := /-- Let $D \subseteq E$ be open and $S \subseteq D$ closed.  If $S$ is forward
+    invariant relative to $D$ (\cref{def:continuousSystem-isForwardInvariantWithin}), then $S$
+    is forward invariant (\cref{def:continuousSystem-isForwardInvariant}). -/)
+  (proof := /-- Let $x$ be a trajectory on $[t_0, t_1]$ with $x(t_0) \in S$.  The set of
+    times in $[t_0, t_1]$ at which $x$ is in $S$ contains $t_0$ and is closed, since $x$ is
+    continuous and $S$ is closed.  Let $\tau < t_1$ be such a time.  Then
+    $x(\tau) \in S \subseteq D$ and $D$ is open, so $x$ stays in $D$ on $[\tau, \tau']$ for
+    some $\tau' \in (\tau, t_1]$, and invariance relative to $D$ on that segment puts it in $S$
+    there.  So the set contains a right neighbourhood of each of its points below $t_1$, and is
+    all of $[t_0, t_1]$. -/)]
+theorem IsForwardInvariantWithin.isForwardInvariant {S D : Set E}
+    (hD : IsOpen D)
+    (hS : IsClosed S)
+    (hSD : S ⊆ D)
+    (h : s.IsForwardInvariantWithin u D S) :
+    s.IsForwardInvariant u S := by
+  intro t₀ t₁ x hx hx₀
+  have hcont := hx.continuousOn ordConnected_Icc
+  -- the set of times in `[t₀, t₁]` at which `x` is in `S` contains `t₀`, is closed, and
+  -- contains a right neighbourhood of each of its points below `t₁`
+  refine IsClosed.Icc_subset_of_forall_mem_nhdsWithin (s := x ⁻¹' S) ?_ hx₀ fun τ hτ => ?_
+  · simpa [inter_comm] using hcont.preimage_isClosed_of_isClosed isClosed_Icc hS
+  -- `x` stays in the open set `D` on some `[τ, τ']`, so in `S` there by invariance relative to `D`
+  have hxD : x ⁻¹' D ∈ 𝓝[≥] τ := by
+    rw [← nhdsWithin_Icc_eq_nhdsGE hτ.2.2]
+    exact nhdsWithin_mono _ (Icc_subset_Icc_left hτ.2.1)
+      ((hcont τ (Ico_subset_Icc_self hτ.2)).preimage_mem_nhdsWithin (hD.mem_nhds (hSD hτ.1)))
+  obtain ⟨τ', hτ', hτ'D⟩ := mem_nhdsGE_iff_exists_Icc_subset.1 hxD
+  have hτS := h τ (min τ' t₁) x
+    (hx.mono (Icc_subset_Icc hτ.2.1 (min_le_right _ _))) hτ.1
+    (fun r hr => hτ'D ⟨hr.1, hr.2.trans (min_le_left _ _)⟩)
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hτ' hτ.2.2)] with r hr
+  exact hτS r ⟨hr.1.le, hr.2.le⟩
+
 end Trajectory
+
+/-! ### Time-invariant systems: existence, continuation, the flow
+
+A time-invariant system without input, `ẋ = f(x)`, is a `ContinuousSystem E Unit Y` with
+`s.F t x () = f x`.  For `f` locally Lipschitz on an open set `D`, solutions exist for a time that
+is uniform over a compact `K ⊆ D`, a solution confined to a compact subset of `D` exists for all
+forward time, and solutions depend continuously on their initial state.  The flow is the state
+transition map from initial time `0`, written `φ[s]_t x`. -/
+
+section TimeInvariant
+
+open Set Filter Topology
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {s : ContinuousSystem E Unit Y} {f : E → E}
+
+/-- The **flow** of a system without input, `φ[s]_t x = φ(t; 0, x)`: the value at time `t ≥ 0`
+of the trajectory from `x` at time `0` (`stateTransitionMap`).  Meant for time-invariant systems
+with unique solutions. -/
+scoped notation:max "φ[" s "]_" t:max x:max =>
+  ContinuousSystem.stateTransitionMap s (fun _ => ()) t 0 x
+
+/-- **Uniform existence time on compact sets.**  Let `f` be locally Lipschitz on an open set `D`
+and `K ⊆ D` compact.  There is one `T > 0` such that from every `x₀ ∈ K` a trajectory exists on
+`[0, T]`.
+
+Local existence is the case `K = {x₀}`.  Other initial times follow by a time shift
+(`IsTrajectoryOn.comp_add`). -/
+@[blueprint "thm:continuousSystem-exists-pos-mem-existenceInterval-of-isCompact"
+  (title := "Uniform existence time on compact sets")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$, and let
+    $K \subseteq D$ be compact.  There is $T > 0$ such that from every $x_0 \in K$ a trajectory
+    (\cref{def:continuousSystem-isTrajectoryOn}) exists on $[0, T]$.  For $K = \{x_0\}$ this
+    is local existence. -/)
+  (proof := /-- Every point of $K$ has a ball in $D$ on which $f$ is Lipschitz.  Finitely many
+    of these balls cover $K$; with a Lebesgue number $\delta$ of that finite cover and the largest
+    of their Lipschitz constants, $f$ is $L$-Lipschitz on the closed ball
+    $\bar B(x_0, r) \subseteq D$, $r = \delta/2$, for every $x_0 \in K$.  Since $\|f\|$ is bounded
+    on $K$, it is bounded on these balls by some $M > 0$.  Let $T = r/(2M)$.  The
+    Picard--Lindel\"of theorem on $\bar B(x_0, r)$ gives a classical solution $x$ on $[0, T]$.  It
+    stays in $\bar B(x_0, r)$: $\|x(t) - x_0\| \le 2Mt$, because at a time where equality holds
+    $x(t)$ lies in the ball, where $\|\dot x\| = \|f(x)\| < 2M$.  So $f$ is continuous along $x$,
+    and the classical solution is a trajectory
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}). -/)]
+theorem exists_existenceTime_of_isCompact
+    (hF : ∀ t x, s.F t x () = f x)
+    {D K : Set E}
+    (hD : IsOpen D)
+    (hf : LocallyLipschitzOn D f)
+    (hK : IsCompact K)
+    (hKD : K ⊆ D) :
+    ∃ T > 0, ∀ x₀ ∈ K, ∃ x : ℝ → E, s.IsTrajectoryOn (fun _ => ()) x (Icc 0 T) ∧ x 0 = x₀ := by
+  -- One radius `r` and one constant `L`: `f` is `L`-Lipschitz on `B̄(x₀, r) ⊆ D` for `x₀ ∈ K`.
+  obtain ⟨r, hr, L, hrD, hL⟩ : ∃ r : NNReal, 0 < r ∧ ∃ L : NNReal,
+      (∀ x₀ ∈ K, Metric.closedBall x₀ r ⊆ D) ∧
+      ∀ x₀ ∈ K, LipschitzOnWith L f (Metric.closedBall x₀ r) := by
+    -- every point of `K` has a ball in `D` on which `f` is Lipschitz
+    have hloc : ∀ x ∈ K, ∃ L : NNReal, ∃ ε > 0,
+        Metric.ball x ε ⊆ D ∧ LipschitzOnWith L f (Metric.ball x ε) := fun x hx => by
+      obtain ⟨L, V, hV, hLV⟩ := hf (hKD hx)
+      rw [hD.nhdsWithin_eq (hKD hx)] at hV
+      obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 (inter_mem hV (hD.mem_nhds (hKD hx)))
+      exact ⟨L, ε, hε, hεV.trans inter_subset_right, hLV.mono (hεV.trans inter_subset_left)⟩
+    choose L ε hε hεD hLε using hloc
+    -- finitely many of these balls cover `K`; a Lebesgue number `δ` of that finite cover and the
+    -- largest of its Lipschitz constants are uniform
+    obtain ⟨S, hS⟩ := hK.elim_finite_subcover (fun i : K => Metric.ball (i : E) (ε i i.2))
+      (fun _ => Metric.isOpen_ball) fun x hx =>
+        mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (hε x hx)⟩
+    obtain ⟨δ, hδ, hδS⟩ := lebesgue_number_lemma_of_metric hK
+      (c := fun i : S => Metric.ball ((i : K) : E) (ε i i.1.2)) (fun _ => Metric.isOpen_ball)
+      (by simpa [iUnion_subtype] using hS)
+    have hsub : ∀ x₀ ∈ K, ∃ i ∈ S, Metric.closedBall x₀ (δ / 2) ⊆ Metric.ball (i : E) (ε i i.2) :=
+      fun x₀ hx₀ => by
+        obtain ⟨i, hi⟩ := hδS x₀ hx₀
+        exact ⟨i, i.2, (Metric.closedBall_subset_ball (half_lt_self hδ)).trans hi⟩
+    refine ⟨⟨δ / 2, by positivity⟩, NNReal.coe_pos.1 (half_pos hδ), S.sup fun i => L i i.2,
+      fun x₀ hx₀ => ?_, fun x₀ hx₀ => ?_⟩ <;> obtain ⟨i, hiS, hi⟩ := hsub x₀ hx₀
+    · exact hi.trans (hεD _ _)
+    · exact ((hLε _ _).mono hi).weaken (Finset.le_sup (f := fun i : K => L i i.2) hiS)
+  -- `‖f‖` is bounded on `K`, hence by some `M > 0` on every ball `B̄(x₀, r)`.
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hf.continuousOn.mono hKD)
+  set M : NNReal := C.toNNReal + L * r + 1 with hM
+  have hMpos : (0 : ℝ) < M := by rw [hM]; positivity
+  have hfM : ∀ x₀ ∈ K, ∀ y ∈ Metric.closedBall x₀ r, ‖f y‖ < M := fun x₀ hx₀ y hy => by
+    calc ‖f y‖ ≤ ‖f y - f x₀‖ + ‖f x₀‖ := norm_le_norm_sub_add _ _
+      _ ≤ L * ‖y - x₀‖ + max C 0 := by
+          gcongr
+          · exact (hL x₀ hx₀).norm_sub_le hy (Metric.mem_closedBall_self r.2)
+          · exact (hC x₀ hx₀).trans (le_max_left _ _)
+      _ ≤ L * r + max C 0 := by gcongr; rwa [← dist_eq_norm]
+      _ < M := by rw [hM]; push_cast [Real.coe_toNNReal']; linarith
+  -- `T = r / (2M)`: the time a solution moving at speed below `M` needs to leave `B̄(x₀, r)`
+  -- is at least twice that.
+  set T : ℝ := r / (2 * M) with hT
+  have hTpos : 0 < T := by positivity
+  have hMT : 2 * M * T = r := by rw [hT]; field_simp
+  refine ⟨T, hTpos, fun x₀ hx₀ => ?_⟩
+  -- Picard--Lindelöf on `B̄(x₀, r)` over `[0, T]`.
+  obtain ⟨α, hα0, hα⟩ := (IsPicardLindelof.of_time_independent (f := f)
+    (tmin := 0) (tmax := T) (t₀ := ⟨0, left_mem_Icc.2 hTpos.le⟩) (x₀ := x₀) (r := 0)
+    (fun y hy => (hfM x₀ hx₀ y hy).le) (hL x₀ hx₀) (by
+      simp only [sub_zero, NNReal.coe_zero, max_eq_left hTpos.le]
+      nlinarith)).exists_eq_forall_mem_Icc_hasDerivWithinAt₀
+  have hcurve : IsIntegralCurveOn α (fun _ => f) (Icc 0 T) := hα
+  -- The solution stays in `B̄(x₀, r)`: `‖α t - x₀‖ ≤ 2Mt`, because at a time where equality holds
+  -- `α t` is in the ball, where its speed `‖f (α t)‖` is below `M < 2M`.
+  have hball : MapsTo α (Icc 0 T) (Metric.closedBall x₀ r) := fun t ht => by
+    have hfence := image_norm_le_of_norm_deriv_right_lt_deriv_boundary
+      (f := fun t => α t - x₀) (B := fun t => 2 * M * t) (B' := fun _ => 2 * M)
+      (hcurve.continuousOn.sub continuousOn_const)
+      (fun t ht => (hasDerivWithinAt_Ici_of_isIntegralCurveOn hcurve t ht).sub_const x₀)
+      (by simp [hα0]) (fun t => by simpa using (hasDerivAt_id t).const_mul (2 * (M : ℝ)))
+      (fun t ht heq => by
+        refine (hfM x₀ hx₀ _ ?_).trans (by linarith)
+        rw [Metric.mem_closedBall, dist_eq_norm, heq, ← hMT]
+        exact mul_le_mul_of_nonneg_left ht.2.le (by positivity))
+    rw [Metric.mem_closedBall, dist_eq_norm, ← hMT]
+    exact (hfence ht).trans (mul_le_mul_of_nonneg_left ht.2 (by positivity))
+  refine ⟨α, ?_, hα0⟩
+  -- A classical solution along which `f` is continuous is a trajectory.
+  have hv : s.vectorField (fun _ => ()) = fun _ => f := funext (vectorField_eq_of_timeInvariant hF)
+  rw [isTrajectoryOn_iff_isIntegralCurveOn ordConnected_Icc, hv]
+  · exact hcurve
+  · rw [hv]
+    exact hf.continuousOn.comp hcurve.continuousOn fun t ht => hrD x₀ hx₀ (hball ht)
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- The first hitting time of a closed set: a curve, continuous on `[a, b]`, that meets a closed
+set `C` there meets it at a first time `τ`, before which it is outside `C`. -/
+private lemma exists_first_hitting_time {a b : ℝ} {x : ℝ → E} (hx : ContinuousOn x (Icc a b))
+    {C : Set E} (hC : IsClosed C) (h : ∃ t ∈ Icc a b, x t ∈ C) :
+    ∃ τ ∈ Icc a b, x τ ∈ C ∧ ∀ σ ∈ Ico a τ, x σ ∉ C := by
+  set A := {σ ∈ Icc a b | x σ ∈ C}
+  have hA : BddBelow A := ⟨a, fun σ hσ => hσ.1.1⟩
+  have hτA : sInf A ∈ A :=
+    (hx.preimage_isClosed_of_isClosed isClosed_Icc hC).csInf_mem h hA
+  exact ⟨sInf A, hτA.1, hτA.2, fun σ hσ hσC =>
+    not_le.2 hσ.2 (csInf_le hA ⟨⟨hσ.1, hσ.2.le.trans hτA.1.2⟩, hσC⟩)⟩
+
+/-- **Trajectories from a compact set stay in `D` for a uniform time.**  Let `f` be continuous on
+an open set `D` and `K ⊆ D` compact.  There is one `T > 0` such that every trajectory from
+`x₀ ∈ K` on `[0, t]` with `t ≤ T` stays in `D`. -/
+@[blueprint "thm:continuousSystem-exists-time-mapsTo-of-isCompact"
+  (title := "Trajectories from a compact set stay in $D$ for a uniform time")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ continuous on an open set $D$, and let
+    $K \subseteq D$ be compact.  There is $T > 0$ such that every trajectory
+    (\cref{def:continuousSystem-isTrajectoryOn}) on $[0, t]$ with $t \le T$ and
+    $x(0) \in K$ stays in $D$. -/)
+  (proof := /-- By continuity $\|f\| < M$ on $K$ for some $M > 0$.  The points of $D$ where
+    $\|f\| < M$ form an open set containing $K$, so it contains the $r$-thickening of $K$ for some
+    $r > 0$.  Take $T = r/(2M)$.  Let $x$ be a trajectory on $[0, t]$, $t \le T$, with
+    $x(0) = x_0 \in K$, and suppose that it reaches distance $r$ from $x_0$; let $\tau$ be the
+    first such time.  Before $\tau$ the trajectory lies in the ball $B(x_0, r)$, where
+    $\|f\| \le M$, so
+    $r \le \|x(\tau) - x_0\| = \|\int_0^\tau f(x(\sigma))\, d\sigma\| \le M\tau \le r/2$,
+    a contradiction.  So $x$ stays in $B(x_0, r) \subseteq D$. -/)]
+theorem exists_time_mapsTo_of_isCompact
+    (hF : ∀ t x, s.F t x () = f x)
+    {D K : Set E}
+    (hD : IsOpen D)
+    (hf : ContinuousOn f D)
+    (hK : IsCompact K)
+    (hKD : K ⊆ D) :
+    ∃ T > 0, ∀ t ≤ T, ∀ x : ℝ → E,
+      s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t) → x 0 ∈ K → MapsTo x (Icc 0 t) D := by
+  -- `‖f‖ < M` on `K`; the points of `D` where `‖f‖ < M` form an open set containing `K`, so the
+  -- `r`-thickening of `K` lies in `D` and `‖f‖ < M` on it, for some `r > 0`.
+  obtain ⟨M, hMpos, hfM⟩ : ∃ M > 0, ∀ y ∈ K, ‖f y‖ < M := by
+    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hf.mono hKD)
+    exact ⟨max C 0 + 1, by positivity, fun y hy => by linarith [hC y hy, le_max_left C 0]⟩
+  obtain ⟨r, hr, hrW⟩ := hK.exists_thickening_subset_open
+    (hf.isOpen_inter_preimage hD (Metric.isOpen_ball (x := (0 : E)) (ε := M)))
+    fun y hy => ⟨hKD hy, mem_ball_zero_iff.2 (hfM y hy)⟩
+  have hball : ∀ x₀ ∈ K, ∀ y ∈ Metric.ball x₀ r, y ∈ D ∧ ‖f y‖ ≤ M := fun x₀ hx₀ y hy => by
+    obtain ⟨hyD, hyM⟩ := hrW (Metric.ball_subset_thickening hx₀ r hy)
+    exact ⟨hyD, (mem_ball_zero_iff.1 hyM).le⟩
+  -- `T = r / (2M)`: moving at speed at most `M`, a trajectory needs time `r / M > T` to reach
+  -- distance `r` from its initial state.
+  refine ⟨r / (2 * M), by positivity, fun t ht x hx hx₀ => ?_⟩
+  -- The trajectory never reaches distance `r` from `x₀ = x 0`: take the first time `τ` it does.
+  suffices h : ∀ τ ∈ Icc 0 t, ‖x τ - x 0‖ < r from
+    fun τ hτ => (hball _ hx₀ _ (by rw [Metric.mem_ball, dist_eq_norm]; exact h τ hτ)).1
+  by_contra! hreach
+  obtain ⟨τ, hτ, hτr, hfirst⟩ := exists_first_hitting_time (hx.continuousOn ordConnected_Icc)
+    (isClosed_le continuous_const (continuous_id.sub continuous_const).norm) hreach
+  -- before `τ` the trajectory is in the ball `B(x₀, r)`, where `‖f‖ ≤ M`
+  have hbefore : ∀ σ ∈ Ico 0 τ, ‖f (x σ)‖ ≤ M := fun σ hσ =>
+    (hball _ hx₀ _ (by rw [Metric.mem_ball, dist_eq_norm]; exact not_le.1 (hfirst σ hσ))).2
+  -- so `r ≤ ‖x τ - x₀‖ = ‖∫₀^τ f (x σ) dσ‖ ≤ M τ ≤ M T = r / 2`, impossible
+  have hint := (hx 0 τ hτ.1 (Icc_subset_Icc le_rfl hτ.2)).2
+  simp only [vectorField_apply, hF] at hint
+  have : r ≤ r / 2 := calc
+    r ≤ ‖x τ - x 0‖ := hτr
+    _ ≤ M * |τ - 0| := by
+      rw [hint]
+      refine intervalIntegral.norm_integral_le_of_norm_le_const_ae ?_
+      filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume τ] with σ hστ hσ
+      rw [uIoc_of_le hτ.1] at hσ
+      exact hbefore σ ⟨hσ.1.le, lt_of_le_of_ne hσ.2 hστ⟩
+    _ ≤ M * (r / (2 * M)) := by
+      rw [sub_zero, abs_of_nonneg hτ.1]
+      gcongr
+      exact hτ.2.trans ht
+    _ = r / 2 := by field_simp
+  linarith
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] in
+/-- A time-invariant system: if `F(t, x, ()) = f(x)` for all `t` and `x`, then `F(t, ·, ·)` is
+the same at every time. -/
+private lemma F_eq_of_timeInvariant (hF : ∀ t x, s.F t x () = f x) (t t' : ℝ) :
+    s.F t = s.F t' :=
+  funext₂ fun _ _ => by rw [hF, hF]
+
+/-- **Continuation in a compact set.**  Let `f` be locally Lipschitz on an open set `D` and
+`K ⊆ D` compact.  If every trajectory segment from `S ⊆ K` at `t₀` that stays in `D` stays in
+`K`, the system is forward complete from `S` at `t₀`: solutions confined to a compact subset of
+`D` do not escape in finite time. -/
+@[blueprint "thm:continuousSystem-isForwardCompleteOn-of-mapsTo-isCompact"
+  (title := "Continuation in a compact set")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$, let
+    $K \subseteq D$ be compact and $S \subseteq K$.  Suppose that every trajectory on a segment
+    $[t_0, t_1]$ (\cref{def:continuousSystem-isTrajectoryOn}) with $x(t_0) \in S$ that stays in
+    $D$ stays in $K$.  Then the system is forward complete from $S$ at $t_0$
+    (\cref{def:continuousSystem-isForwardCompleteOn}). -/)
+  (proof := /-- A trajectory from $S$ cannot leave $D$: at a first exit time it would be a limit
+    of points of $K$, which is closed and contained in $D$.  So every segment from $S$ stays in
+    $K$.  Let $T$ be the uniform existence time on $K$
+    (\cref{thm:continuousSystem-exists-pos-mem-existenceInterval-of-isCompact}).  A trajectory
+    from $x(t_0)$ on $[t_0, t_0 + nT]$ ends in $K$; appending a trajectory on
+    $[t_0 + nT, t_0 + (n + 1)T]$ from its endpoint
+    (\cref{lem:continuousSystem-isTrajectoryOn-glue-Icc}) gives one on $[t_0, t_0 + (n + 1)T]$.
+    By induction, from $x(t_0)$ a trajectory exists on $[t_0, t]$ for every $t$.  These
+    trajectories stay in $K \subseteq D$, where solutions are unique
+    (\cref{lem:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn-timeInvariant}),
+    so any two of them agree where both are defined, and each agrees with the given segment.
+    Together they form one trajectory on $[t_0, \infty)$
+    (\cref{lem:continuousSystem-isTrajectoryOn-Ici-iff}) that extends the segment. -/)]
+theorem isForwardCompleteOn_of_mapsTo_isCompact
+    (hF : ∀ t x, s.F t x () = f x)
+    {D K S : Set E}
+    (hD : IsOpen D)
+    (hf : LocallyLipschitzOn D f)
+    (hK : IsCompact K)
+    (hKD : K ⊆ D)
+    (hSK : S ⊆ K)
+    {t₀ : ℝ}
+    (hbound : ∀ (t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ S →
+      MapsTo x (Icc t₀ t₁) D → MapsTo x (Icc t₀ t₁) K) :
+    s.IsForwardCompleteOn (fun _ => ()) t₀ S := by
+  -- A trajectory segment from `S` cannot leave `D`, so it stays in `K`.
+  have hstay : ∀ (t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) →
+      x t₀ ∈ S → MapsTo x (Icc t₀ t₁) K := by
+    intro t₁ x hx hx₀
+    refine hbound t₁ x hx hx₀ fun t ht => ?_
+    by_contra hxt
+    -- the first time `τ ∈ [t₀, t]` at which the trajectory is outside `D`
+    obtain ⟨τ, hτ, hτD, hfirst⟩ := exists_first_hitting_time
+      ((hx.continuousOn ordConnected_Icc).mono (Icc_subset_Icc_right ht.2)) hD.isClosed_compl
+      ⟨t, ⟨ht.1, le_rfl⟩, hxt⟩
+    have hτt₁ : τ ≤ t₁ := hτ.2.trans ht.2
+    -- before `τ` the trajectory is in `D`, hence in `K`
+    have hbefore : MapsTo x (Ico t₀ τ) K := fun σ hσ =>
+      hbound σ x (hx.mono (Icc_subset_Icc_right (hσ.2.le.trans hτt₁))) hx₀
+        (fun ρ hρ => not_not.1 (hfirst ρ ⟨hρ.1, hρ.2.trans_lt hσ.2⟩)) (right_mem_Icc.2 hσ.1)
+    -- so `x τ ∈ K ⊆ D` by continuity, `K` being closed: a contradiction
+    have hτ₀ : t₀ ≠ τ := fun h => hτD (h ▸ hKD (hSK hx₀))
+    refine hτD (hKD (hK.isClosed.closure_eq ▸ hbefore.closure_of_continuousOn ?_ ?_))
+    · rw [closure_Ico hτ₀]
+      exact (hx.continuousOn ordConnected_Icc).mono (Icc_subset_Icc_right hτt₁)
+    · rw [closure_Ico hτ₀]
+      exact right_mem_Icc.2 hτ.1
+  -- Solutions are unique in `D`.
+  have huniq : s.HasUniqueSolutionsOn (fun _ => ()) D :=
+    hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant hF hf
+  -- `T`: the uniform existence time on `K`.
+  obtain ⟨T, hT, hex⟩ := exists_existenceTime_of_isCompact hF hD hf hK hKD
+  intro t₁ x ht₁ hx hx₀
+  -- From `x t₀` a trajectory exists on `[t₀, t₀ + n T]` for every `n`, extending by `T`
+  -- at each step.
+  have hstep : ∀ n : ℕ, ∃ y : ℝ → E,
+      s.IsTrajectoryOn (fun _ => ()) y (Icc t₀ (t₀ + n * T)) ∧ y t₀ = x t₀ := by
+    intro n
+    induction n with
+    | zero => exact ⟨x, hx.mono (by simp [ht₁]), rfl⟩
+    | succ n ih =>
+      obtain ⟨y, hy, hy₀⟩ := ih
+      set c := t₀ + n * T
+      -- the segment ends in `K`; append a trajectory `z` on `[0, T]` from its endpoint
+      have hc : t₀ ≤ c := le_add_of_nonneg_right (by positivity)
+      obtain ⟨z, hz, hz₀⟩ := hex (y c) (hstay c y hy (hy₀ ▸ hx₀) (right_mem_Icc.2 hc))
+      have hzc : s.IsTrajectoryOn (fun _ => ()) (fun t => z (t + -c)) (Icc c (c + T)) :=
+        hz.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) (-c) fun t ht =>
+          ⟨by linarith [ht.1], by linarith [ht.2]⟩
+      refine ⟨fun t => if t ≤ c then y t else z (t + -c), ?_, by simp [hc, hy₀]⟩
+      rw [show t₀ + (n + 1 : ℕ) * T = c + T by push_cast; ring]
+      refine (hy.congr fun t ht => ?_).glue_Icc (hzc.congr fun t ht => ?_)
+      · simp [ht.2]
+      · rcases ht.1.eq_or_lt with rfl | hct
+        · simp [hz₀]
+        · simp [not_le.2 hct]
+  -- hence on `[t₀, c]` for every `c`
+  have hext : ∀ c : ℝ, ∃ y : ℝ → E, s.IsTrajectoryOn (fun _ => ()) y (Icc t₀ c) ∧
+      y t₀ = x t₀ := fun c => by
+    obtain ⟨n, hn⟩ := exists_nat_ge ((c - t₀) / T)
+    obtain ⟨y, hy, hy₀⟩ := hstep n
+    refine ⟨y, hy.mono (Icc_subset_Icc_right ?_), hy₀⟩
+    rw [div_le_iff₀ hT] at hn
+    linarith
+  choose y hy hy₀ using hext
+  -- These trajectories stay in `K ⊆ D`, so by uniqueness they agree with each other and with `x`.
+  have hagree : ∀ (c : ℝ) (w : ℝ → E), s.IsTrajectoryOn (fun _ => ()) w (Icc t₀ c) →
+      w t₀ = x t₀ → EqOn (y c) w (Icc t₀ c) := fun c w hw hw₀ =>
+    huniq t₀ c (y c) w (hy c) hw ((hstay c _ (hy c) (by rwa [hy₀ c])).mono_right hKD)
+      ((hstay c w hw (by rwa [hw₀])).mono_right hKD) ((hy₀ c).trans hw₀.symm)
+  -- So `t ↦ y t t` is a trajectory on `[t₀, ∞)`, and it extends `x`.
+  refine ⟨fun t => y t t, isTrajectoryOn_Ici_iff.2 fun c => (hy c).congr fun σ hσ => ?_,
+    fun σ hσ => hagree σ x (hx.mono (Icc_subset_Icc_right hσ.2)) rfl (right_mem_Icc.2 hσ.1)⟩
+  exact (hagree σ (y c) ((hy c).mono (Icc_subset_Icc_right hσ.2)) (hy₀ c)
+    (right_mem_Icc.2 hσ.1)).symm
+
+/-- **Continuous dependence on the initial state, for trajectories in a compact set.**  Let `f`
+be locally Lipschitz on a compact set `Ω`.  If trajectories `x k` and `y` on `[t₀, t₁]` stay in
+`Ω` and `x k t₀ → y t₀`, then `x k → y` uniformly on `[t₀, t₁]`.  Existence and confinement of
+the `x k` are hypotheses, not conclusions. -/
+@[blueprint "thm:continuousSystem-tendstoUniformlyOn-of-tendsto-initial"
+  (title := "Continuous dependence on the initial state in a compact set")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on a compact set $\Omega$.
+    Let $x_k$ and $y$ be trajectories on $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) that stay in $\Omega$, with
+    $x_k(t_0) \to y(t_0)$.  Then $x_k \to y$ uniformly on $[t_0, t_1]$. -/)
+  (proof := /-- A locally Lipschitz function is Lipschitz on a compact set, with some constant
+    $L$.  Gr\"onwall separation on $\Omega$
+    (\cref{thm:continuousSystem-isTrajectoryOn-dist-le-mul-exp}) gives
+    $\|x_k(t) - y(t)\| \le \|x_k(t_0) - y(t_0)\|\,e^{L(t_1 - t_0)}$ on $[t_0, t_1]$, and the right
+    side tends to $0$. -/)]
+theorem tendstoUniformlyOn_of_tendsto_initial
+    (hF : ∀ t x, s.F t x () = f x)
+    {Ω : Set E}
+    (hΩ : IsCompact Ω)
+    (hf : LocallyLipschitzOn Ω f)
+    {t₀ t₁ : ℝ}
+    {x : ℕ → ℝ → E}
+    {y : ℝ → E}
+    (hx : ∀ k, s.IsTrajectoryOn (fun _ => ()) (x k) (Icc t₀ t₁))
+    (hxΩ : ∀ k, MapsTo (x k) (Icc t₀ t₁) Ω)
+    (hy : s.IsTrajectoryOn (fun _ => ()) y (Icc t₀ t₁))
+    (hyΩ : MapsTo y (Icc t₀ t₁) Ω)
+    (h₀ : Tendsto (fun k => x k t₀) atTop (𝓝 (y t₀))) :
+    TendstoUniformlyOn x y atTop (Icc t₀ t₁) := by
+  -- `f` is `L`-Lipschitz on the compact set `Ω`
+  obtain ⟨L, hL⟩ := hf.exists_lipschitzOnWith_of_compact hΩ
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  -- the initial gap times the Grönwall factor `e^{L (t₁ - t₀)}` eventually drops below `ε`
+  have hgap : Tendsto (fun k => dist (x k t₀) (y t₀) * Real.exp (L * (t₁ - t₀))) atTop
+      (𝓝 (0 * Real.exp (L * (t₁ - t₀)))) :=
+    (tendsto_iff_dist_tendsto_zero.1 h₀).mul_const _
+  rw [zero_mul] at hgap
+  filter_upwards [hgap.eventually (gt_mem_nhds hε)] with k hk t ht
+  -- Grönwall separation on `Ω`
+  calc dist (y t) (x k t) = dist (x k t) (y t) := dist_comm _ _
+    _ ≤ dist (x k t₀) (y t₀) * Real.exp (L * (t - t₀)) :=
+      IsTrajectoryOn.dist_le_mul_exp (hx k) hy
+        (fun τ _ => by rwa [vectorField_eq_of_timeInvariant hF τ])
+        (hxΩ k) hyΩ t ht
+    _ ≤ dist (x k t₀) (y t₀) * Real.exp (L * (t₁ - t₀)) := by
+      gcongr
+      exact ht.2
+    _ < ε := hk
+
+/-- **Forward completeness at time `0` is enough** for a time-invariant system: it gives forward
+completeness from the same set at every initial time. -/
+@[blueprint "lem:continuousSystem-isForwardCompleteOn-of-isForwardCompleteOn-zero"
+  (title := "Forward completeness at the initial time zero")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\dot x = f(x)$.  If the system is forward complete from $S$ at time $0$
+    (\cref{def:continuousSystem-isForwardCompleteOn}), it is forward complete from $S$ at every
+    initial time $t_0$. -/)
+  (proof := /-- Shift a segment on $[t_0, t_1]$ by $t_0$
+    (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}), extend the shifted segment to
+    $[0, \infty)$, and shift back. -/)]
+lemma IsForwardCompleteOn.of_zero
+    (hF : ∀ t x, s.F t x () = f x)
+    {S : Set E}
+    (h : s.IsForwardCompleteOn (fun _ => ()) 0 S)
+    (t₀ : ℝ) :
+    s.IsForwardCompleteOn (fun _ => ()) t₀ S := by
+  intro t₁ x ht₁ hx hx₀
+  -- the segment shifted by `t₀` starts at time `0`
+  have hz : s.IsTrajectoryOn (fun _ => ()) (fun t => x (t + t₀)) (Icc 0 (t₁ - t₀)) :=
+    hx.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) t₀ fun t ht =>
+      ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  -- extend it to `[0, ∞)`
+  obtain ⟨y, hy, hyz⟩ := h (t₁ - t₀) _ (by linarith) hz (by simpa using hx₀)
+  -- and shift the extension back
+  refine ⟨fun t => y (t + -t₀), ?_, fun t ht => ?_⟩
+  · exact hy.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) (-t₀) fun t ht =>
+      mem_Ici.2 (by linarith [mem_Ici.1 ht])
+  · simpa using hyz (show t + -t₀ ∈ Icc 0 (t₁ - t₀) from ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+
+end TimeInvariant
+
+/-! ### The upper Dini derivative along the flow
+
+For a continuous `V` that need not be differentiable, the rate of change of `V` along the
+solutions of `ẋ = f(x)` is the upper right Dini derivative of `h ↦ V(φ[s]_h x)` at `0`.  Along a
+trajectory it is the upper Dini derivative of `t ↦ V(x(t))`, and for `V` differentiable at `x` it
+is the Lie derivative `DV(x) f(x)`. -/
+
+section DiniAlong
+
+open Set Filter Topology
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {s : ContinuousSystem E Unit Y} {f : E → E}
+
+/-- The **upper Dini derivative of `V` along the flow** of a system without input,
+`D⁺[s] V x = limsup_{h → 0⁺} (V(φ[s]_h x) − V(x)) / h`, in the extended reals.  Meant for
+time-invariant systems with unique solutions near `x`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 2.5. -/
+@[blueprint "ctds:sec:lyap-stab-criteria:dini-along"
+  (title := "Upper Dini derivative along a vector field")
+  (statement := /-- For $V : E \to \mathbb{R}$ and a system without input with flow
+    $\varphi_t$ (\cref{def:continuousSystem-stateTransitionMap}, from initial time $0$), the
+    \emph{upper Dini derivative of $V$ along $F$} at $x$ is
+    \[
+      D^{+}_{F} V(x) \;=\; \limsup_{h \to 0^{+}} \frac{V(\varphi_h(x)) - V(x)}{h}
+        \in [-\infty, +\infty],
+    \]
+    the upper right Dini derivative (\cref{def:diniDerivRight}) of $h \mapsto V(\varphi_h(x))$
+    at $0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~2.5. -/)]
+noncomputable def diniDerivAlong (s : ContinuousSystem E Unit Y) (V : E → ℝ) (x : E) : EReal :=
+  D⁺ (fun h => V (φ[s]_h x)) 0
+
+/-- Notation `D⁺[s] V` for the upper Dini derivative of `V` along the flow of `s`. -/
+scoped notation:max "D⁺[" s "]" => ContinuousSystem.diniDerivAlong s
+
+/-- A trajectory is the flow when solutions are unique in `D` and the trajectories from its
+initial state stay in `D`: `x(h) = φ[s]_h (x(0))`. -/
+private lemma eq_flow_of_mapsTo {D : Set E} (hu : s.HasUniqueSolutionsOn (fun _ => ()) D)
+    {x : ℝ → E} {h : ℝ} (hh : 0 ≤ h) (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 h))
+    (hD : ∀ y : ℝ → E, s.IsTrajectoryOn (fun _ => ()) y (Icc 0 h) → y 0 = x 0 →
+      MapsTo y (Icc 0 h) D) :
+    x h = φ[s]_h (x 0) := by
+  have hmem : h ∈ s.existenceInterval (fun _ => ()) 0 (x 0) := ⟨hh, x, rfl, hx⟩
+  obtain ⟨hw₀, hw⟩ := hmem.2.choose_spec
+  rw [stateTransitionMap, dite_eq_left hmem]
+  exact hu 0 h x _ hx hw (hD x hx rfl) (hD _ hw hw₀) hw₀.symm ⟨hh, le_rfl⟩
+
+/-- **The Dini derivative along a trajectory**: for `f` locally Lipschitz on an open set `D`, the
+upper Dini derivative of `t ↦ V(x(t))` along a trajectory is `D⁺[s] V` at the current state,
+at every time before the end of the segment at which the state lies in `D`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 2.5. -/
+@[blueprint "ctds:sec:lyap-stab-criteria:dini-along-trajectory"
+  (title := "The Dini derivative along a trajectory")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$, let $x$
+    be a trajectory on $[a, b]$ (\cref{def:continuousSystem-isTrajectoryOn}), and let
+    $t \in [a, b)$ with $x(t) \in D$.  Then
+    \[
+      D^{+} (V \circ x)(t) = D^{+}_{F} V(x(t))
+    \]
+    (\cref{def:diniDerivRight}, \cref{ctds:sec:lyap-stab-criteria:dini-along}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~2.5. -/)
+  (proof := /-- Both sides are $\limsup$s over $h \to 0^{+}$, so it suffices that
+    $x(t + h) = \varphi_h(x(t))$ for all small $h > 0$.  The map $h \mapsto x(t + h)$ is a
+    trajectory from $x(t)$ at time $0$ on $[0, b - t]$
+    (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}), so $h$ is in the existence interval
+    of $x(t)$ and $\varphi_h(x(t))$ is the value at $h$ of some trajectory from $x(t)$.  There is
+    $T > 0$ such that every trajectory from $x(t)$ on $[0, h]$ with $h \le T$ stays in $D$
+    (\cref{thm:continuousSystem-exists-time-mapsTo-of-isCompact}), where solutions are unique
+    (\cref{lem:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn-timeInvariant});
+    so for $0 < h < \min(T, b - t)$ the two trajectories agree at $h$. -/)]
+theorem IsTrajectoryOn.diniDerivRight_eq_diniDerivAlong
+    (hF : ∀ t x, s.F t x () = f x)
+    {D : Set E}
+    (hD : IsOpen D)
+    (hf : LocallyLipschitzOn D f)
+    {V : E → ℝ}
+    {x : ℝ → E}
+    {a b t : ℝ}
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc a b))
+    (ht : t ∈ Ico a b)
+    (hxt : x t ∈ D) :
+    D⁺ (fun τ => V (x τ)) t = D⁺[s] V (x t) := by
+  -- solutions are unique in `D`
+  have hu : s.HasUniqueSolutionsOn (fun _ => ()) D :=
+    hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant hF hf
+  -- trajectories from `x t` stay in `D` up to some time `T`
+  obtain ⟨T, hT, hTD⟩ := exists_time_mapsTo_of_isCompact hF hD hf.continuousOn
+    isCompact_singleton (singleton_subset_iff.2 hxt)
+  -- `h ↦ x (h + t)` is a trajectory from `x t` at time `0`
+  have hz : s.IsTrajectoryOn (fun _ => ()) (fun h => x (h + t)) (Icc 0 (b - t)) :=
+    hx.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) t fun h hh =>
+      ⟨by linarith [hh.1, ht.1], by linarith [hh.2]⟩
+  -- for small `h > 0` it is the flow from `x t`
+  have hflow : ∀ h ∈ Ioo 0 (min T (b - t)), x (t + h) = φ[s]_h (x t) := by
+    intro h hh
+    have hzh := hz.mono (Icc_subset_Icc_right (hh.2.le.trans (min_le_right _ _)))
+    simpa [add_comm] using eq_flow_of_mapsTo hu hh.1.le hzh fun w hw hw₀ =>
+      hTD h (hh.2.le.trans (min_le_left _ _)) w hw (by simp [hw₀])
+  rw [diniDerivAlong, diniDerivRight, diniDerivRight]
+  refine limsup_congr ?_
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hT (sub_pos.2 ht.2))] with h hh
+  rw [zero_add, stateTransitionMap_self, hflow h hh]
+
+/-- **The Dini derivative of a differentiable function is its Lie derivative**: for `f` locally
+Lipschitz on an open set `D` and `V` differentiable at `x ∈ D`,
+`D⁺[s] V x = DV(x) f(x)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 2.5. -/
+@[blueprint "ctds:sec:lyap-stab-criteria:dini-along-lie"
+  (title := "The Dini derivative of a differentiable function along a vector field")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$, and let
+    $V$ be differentiable at $x \in D$.  Then $D^{+}_{F} V(x) = DV(x)\, f(x)$
+    (\cref{ctds:sec:lyap-stab-criteria:dini-along}), the Lie derivative of $V$ along $f$ at $x$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~2.5. -/)
+  (proof := /-- A trajectory $z$ from $x$ exists on some $[0, T]$
+    (\cref{thm:continuousSystem-exists-pos-mem-existenceInterval-of-isCompact}) and, for $T$
+    small, stays in $D$ (\cref{thm:continuousSystem-exists-time-mapsTo-of-isCompact}).  So
+    $D^{+}_{F} V(x) = D^{+}(V \circ z)(0)$
+    (\cref{ctds:sec:lyap-stab-criteria:dini-along-trajectory}).  Since $f$ is continuous on $D$,
+    $z$ is a classical solution (\cref{lem:continuousSystem-isTrajectoryOn-isIntegralCurveOn})
+    with right derivative $f(x)$ at $0$.  By the chain rule $V \circ z$ has right derivative
+    $DV(x)\, f(x)$ at $0$, and the upper Dini derivative of a right-differentiable function is
+    its right derivative (\cref{lem:diniDerivRight-of-hasDerivWithinAt}). -/)]
+theorem diniDerivAlong_eq_fderiv
+    (hF : ∀ t x, s.F t x () = f x)
+    {D : Set E}
+    (hD : IsOpen D)
+    (hf : LocallyLipschitzOn D f)
+    {V : E → ℝ}
+    {x : E}
+    (hx : x ∈ D)
+    (hV : DifferentiableAt ℝ V x) :
+    D⁺[s] V x = ((fderiv ℝ V x (f x) : ℝ) : EReal) := by
+  -- a trajectory `z` from `x` on some `[0, T]` that stays in `D`
+  obtain ⟨T₁, hT₁, hex⟩ := exists_existenceTime_of_isCompact hF hD hf isCompact_singleton
+    (singleton_subset_iff.2 hx)
+  obtain ⟨T₂, hT₂, hTD⟩ := exists_time_mapsTo_of_isCompact hF hD hf.continuousOn
+    isCompact_singleton (singleton_subset_iff.2 hx)
+  obtain ⟨z, hz, rfl⟩ := hex x rfl
+  have hzT := hz.mono (Icc_subset_Icc_right (min_le_left T₁ T₂))
+  have h0 : (0 : ℝ) ∈ Ico 0 (min T₁ T₂) := ⟨le_rfl, lt_min hT₁ hT₂⟩
+  rw [← hzT.diniDerivRight_eq_diniDerivAlong hF hD hf h0 hx]
+  -- `f` is continuous along `z`, so `z` has right derivative `f (z 0)` at `0`
+  have hcurve := hzT.isIntegralCurveOn ordConnected_Icc <| by
+    simp only [vectorField, hF]
+    exact hf.continuousOn.comp (hzT.continuousOn ordConnected_Icc)
+      (hTD _ (min_le_right T₁ T₂) z hzT rfl)
+  have hz' := hasDerivWithinAt_Ici_of_isIntegralCurveOn hcurve 0 h0
+  rw [vectorField, hF] at hz'
+  exact diniDerivRight_of_hasDerivWithinAt (hV.hasFDerivAt.comp_hasDerivWithinAt 0 hz')
+
+/-- **Nonpositive Dini derivative along the flow**: for `f` locally Lipschitz on an open set `D`
+and `V` continuous on `S ⊆ D` with `D⁺[s] V ≤ 0` on `S`, `V` does not increase along trajectory
+segments in `S`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-antitoneOn-of-diniDerivAlong-nonpos"
+  (title := "Nonpositive Dini derivative along the flow")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$, let
+    $S \subseteq D$, and let $V$ be continuous on $S$ with $D^{+}_{F} V \le 0$ on $S$
+    (\cref{ctds:sec:lyap-stab-criteria:dini-along}).  Then $t \mapsto V(x(t))$ is nonincreasing
+    on $[a, b]$ for every trajectory $x$ on $[a, b]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with values in $S$. -/)
+  (proof := /-- $t \mapsto V(x(t))$ is continuous on $[a, b]$, and its upper Dini derivative at
+    each $t \in [a, b)$ is $D^{+}_{F} V(x(t)) \le 0$
+    (\cref{ctds:sec:lyap-stab-criteria:dini-along-trajectory}).  On each
+    $[t_1, t_2] \subseteq [a, b]$, Gr\"onwall's inequality in Dini form with $K = 0$
+    (\cref{thm:le-mul-exp-of-diniDerivRight-le}) gives $V(x(t_2)) \le V(x(t_1))$. -/)]
+theorem IsTrajectoryOn.antitoneOn_of_diniDerivAlong_nonpos
+    (hF : ∀ t x, s.F t x () = f x)
+    {D S : Set E}
+    (hD : IsOpen D)
+    (hf : LocallyLipschitzOn D f)
+    (hSD : S ⊆ D)
+    {V : E → ℝ}
+    (hV : ContinuousOn V S)
+    (hV_dec : ∀ y ∈ S, D⁺[s] V y ≤ 0)
+    {x : ℝ → E}
+    {a b : ℝ}
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc a b))
+    (hxS : MapsTo x (Icc a b) S) :
+    AntitoneOn (fun t => V (x t)) (Icc a b) := by
+  -- `t ↦ V (x t)` is continuous on `[a, b]`
+  have hVx : ContinuousOn (fun t => V (x t)) (Icc a b) :=
+    hV.comp (hx.continuousOn ordConnected_Icc) hxS
+  -- its upper Dini derivative on `[a, b)` is `D⁺[s] V (x t) ≤ 0`
+  have hdini : ∀ t ∈ Ico a b, D⁺ (fun τ => V (x τ)) t ≤ 0 := fun t ht => by
+    rw [hx.diniDerivRight_eq_diniDerivAlong hF hD hf ht (hSD (hxS (Ico_subset_Icc_self ht)))]
+    exact hV_dec _ (hxS (Ico_subset_Icc_self ht))
+  -- Grönwall in Dini form with `K = 0` on each `[t₁, t₂] ⊆ [a, b]`
+  intro t₁ ht₁ t₂ ht₂ h12
+  simpa using le_mul_exp_of_diniDerivRight_le (K := 0)
+    (hVx.mono (Icc_subset_Icc ht₁.1 ht₂.2))
+    (fun t ht => by simpa using hdini t ⟨ht₁.1.trans ht.1, ht.2.trans_le ht₂.2⟩)
+    t₂ ⟨h12, le_rfl⟩
+
+/-- **Negative Dini derivative along the flow gives strict decrease**: for `f` locally Lipschitz
+on an open set `D`, if `D⁺[s] V y < 0` at `y ∈ D`, there is `h > 0` such that every trajectory
+from `y` on `[0, h]` ends with `V(x(h)) < V(y)`. -/
+@[blueprint "lem:continuousSystem-exists-lt-of-diniDerivAlong-neg"
+  (title := "Negative Dini derivative along the flow gives strict decrease")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$, and let
+    $y \in D$ with $D^{+}_{F} V(y) < 0$ (\cref{ctds:sec:lyap-stab-criteria:dini-along}).  There
+    is $h > 0$ such that $V(x(h)) < V(y)$ for every trajectory $x$ on $[0, h]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with $x(0) = y$. -/)
+  (proof := /-- Since the $\limsup$ is negative, $V(\varphi_h(y)) < V(y)$ for all small $h > 0$.
+    For small $h$, every trajectory from $y$ on $[0, h]$ stays in $D$
+    (\cref{thm:continuousSystem-exists-time-mapsTo-of-isCompact}), where solutions
+    are unique
+    (\cref{lem:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn-timeInvariant}),
+    so $x(h) = \varphi_h(y)$. -/)]
+theorem exists_lt_of_diniDerivAlong_neg
+    (hF : ∀ t x, s.F t x () = f x)
+    {D : Set E}
+    (hD : IsOpen D)
+    (hf : LocallyLipschitzOn D f)
+    {V : E → ℝ}
+    {y : E}
+    (hy : y ∈ D)
+    (hV : D⁺[s] V y < 0) :
+    ∃ h > 0, ∀ x : ℝ → E, s.IsTrajectoryOn (fun _ => ()) x (Icc 0 h) → x 0 = y →
+      V (x h) < V y := by
+  -- the limsup is negative, so `V (φ[s]_h y) < V y` for `h ∈ (0, ε)`
+  obtain ⟨ε, hε, hεV⟩ : ∃ ε > 0, ∀ h ∈ Ioo 0 ε, V (φ[s]_h y) < V y := by
+    obtain ⟨ε, hε, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (eventually_lt_of_limsup_lt hV)
+    refine ⟨ε, hε, fun h hh => ?_⟩
+    have hq : (V (φ[s]_h y) - V y) / h < 0 := by
+      simpa [stateTransitionMap_self] using EReal.coe_lt_coe_iff.1 (hsub hh)
+    linarith [(div_lt_iff₀ hh.1).1 hq]
+  -- trajectories from `y` stay in `D` up to some time `T`, where solutions are unique
+  obtain ⟨T, hT, hTD⟩ := exists_time_mapsTo_of_isCompact hF hD hf.continuousOn
+    isCompact_singleton (singleton_subset_iff.2 hy)
+  have hu : s.HasUniqueSolutionsOn (fun _ => ()) D :=
+    hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant hF hf
+  have hh : min ε T / 2 ∈ Ioo 0 (min ε T) := ⟨by positivity, half_lt_self (by positivity)⟩
+  refine ⟨min ε T / 2, hh.1, fun x hx hx0 => ?_⟩
+  -- so a trajectory from `y` on `[0, h]` ends at `φ[s]_h y`
+  rw [eq_flow_of_mapsTo hu hh.1.le hx fun w hw hw₀ =>
+    hTD _ (hh.2.le.trans (min_le_right _ _)) w hw (by simp [hw₀, hx0]), hx0]
+  exact hεV _ ⟨hh.1, hh.2.trans_le (min_le_left _ _)⟩
+
+end DiniAlong
+
+/-! ### Nagumo's theorem: invariance of closed sets
+
+A closed set is forward invariant exactly when the vector field is subtangential to it: at every
+boundary point it lies in the tangent cone (`posTangentConeAt`).  For orthants and boxes of
+`n → ℝ` the tangent cone is a product of half-lines, so subtangentiality is one sign condition per
+active face. -/
+
+section Nagumo
+
+open Set
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Nagumo's Theorem.**  For a locally Lipschitz `f` on a finite-dimensional space and a closed
+set `S`, `S` is forward invariant for `ẋ = f(x)` if and only if `f` is subtangential to `S`:
+`f x` lies in the tangent cone to `S` at every boundary point `x`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 2.6. -/
+@[blueprint "ctds:thm:Nagumo"
+  (title := "Nagumo's Theorem")
+  (statement := /-- Let $E$ be finite-dimensional, $f : E \to E$ locally Lipschitz (as a
+    continuously differentiable map is), and $S \subseteq E$ closed.  Then $S$ is forward
+    invariant for $\dot x = f(x)$ (\cref{def:continuousSystem-isForwardInvariant}) if and only if
+    $f$ is \emph{subtangential} to $S$:
+    \[
+      f(x) \in \mathcal{C}_S(x) \qquad \text{for all } x \in \partial S,
+    \]
+    with $\mathcal{C}_S(x)$ the tangent (contingent) cone: the limits of $c_k d_k$ with
+    $c_k \ge 0$, $d_k \to 0$ and $x + d_k \in S$; for $x \in S$, equivalently the $z$ with
+    $\liminf_{h \to 0^{+}} \mathrm{dist}(x + h z, S)/h = 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~2.6. -/)
+  (proof := /-- ($\Rightarrow$) Let $x \in \partial S$; then $x \in S$, as $S$ is closed.  A
+    trajectory $\xi$ from $x$ exists on some $[0, T]$
+    (\cref{thm:continuousSystem-exists-pos-mem-existenceInterval-of-isCompact}), stays in $S$,
+    and has right derivative $f(x)$ at $0$.  With $d_h = \xi(h) - x \to 0$ and $c_h = 1/h$ we
+    have $x + d_h = \xi(h) \in S$ and $c_h d_h \to f(x)$ as $h \to 0^{+}$, so
+    $f(x) \in \mathcal{C}_S(x)$.  ($\Leftarrow$) First, $f(p) \in \mathcal{C}_S(p)$ for every
+    $p \in S$: at an interior point the cone is all of $E$
+    (\cref{lem:forall-mem-frontier-posTangentConeAt-iff}).  Hence, for $p \in S$,
+    $\liminf_{h \to 0^{+}} \mathrm{dist}(p + h f(p), S)/h = 0$
+    (\cref{lem:posTangentConeAt-eq-liminf-infDist}): for every $\varepsilon > 0$ there are
+    arbitrarily small $h > 0$ with $\mathrm{dist}(p + h f(p), S) \le \varepsilon h$.  Now let
+    $\xi$ be a trajectory on $[t_0, t_1]$ with $\xi(t_0) \in S$, and
+    $d(t) = \mathrm{dist}(\xi(t), S)$, continuous.  Let $R$ bound
+    $\|\xi(t) - \xi(t_0)\|$ on $[t_0, t_1]$ and $L$ be a Lipschitz constant of $f$ on the closed
+    ball of radius $2R$ about $\xi(t_0)$.  At $t \in [t_0, t_1)$ take a nearest point
+    $p \in S$ to $\xi(t)$; as $d(t) \le \|\xi(t) - \xi(t_0)\|$, both $\xi(t)$ and $p$ lie in
+    that ball, so $\|f(\xi(t)) - f(p)\| \le L d(t)$.  Since
+    $\xi(t + h) = \xi(t) + h f(\xi(t)) + o(h)$,
+    \[
+      d(t + h) \le \mathrm{dist}(p + h f(p), S) + \|\xi(t + h) - p - h f(p)\|
+        \le \mathrm{dist}(p + h f(p), S) + d(t) + h L d(t) + o(h),
+    \]
+    and along the small $h$ above the first term is at most $\varepsilon h$.  Hence
+    $\liminf_{h \to 0^{+}} (d(t + h) - d(t))/h \le L d(t)$ everywhere, and Gr\"onwall's
+    inequality, which needs the difference quotient only along a sequence, gives
+    $d(t) \le d(t_0) e^{L(t - t_0)} = 0$: $\xi$ stays in the closed set $S$. -/)]
+theorem nagumo {s : ContinuousSystem E Unit Y} {f : E → E}
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : LocallyLipschitz f)
+    {S : Set E}
+    (hS : IsClosed S) :
+    s.IsForwardInvariant (fun _ => ()) S ↔ ∀ x ∈ frontier S, f x ∈ posTangentConeAt S x := by
+  open Filter Topology Metric in
+  constructor
+  · -- (⇒) the trajectory from a boundary point stays in `S`, and its velocity there is `f x`
+    intro hinv x hx
+    obtain ⟨T, hT, hex⟩ := exists_existenceTime_of_isCompact hF isOpen_univ
+      hf.locallyLipschitzOn isCompact_singleton (subset_univ _)
+    obtain ⟨ξ, hξ, hξ₀⟩ := hex x rfl
+    have hderiv : HasDerivWithinAt ξ (f x) (Ioi 0) 0 := by
+      have hcurve := hξ.isIntegralCurveOn ordConnected_Icc (by
+        simp only [vectorField_apply, hF]
+        exact hf.continuous.comp_continuousOn (hξ.continuousOn ordConnected_Icc))
+      simpa only [vectorField_apply, hF, hξ₀] using
+        (hcurve 0 (left_mem_Icc.2 hT.le)).mono_of_mem_nhdsWithin
+          (Icc_mem_nhdsGT_of_mem (left_mem_Ico.2 hT))
+    refine mem_tangentConeAt_of_seq (𝓝[>] 0) (fun h => h⁻¹.toNNReal) (fun h => ξ h - x) ?_ ?_ ?_
+    · simpa [hξ₀] using hderiv.continuousWithinAt.tendsto.sub_const x
+    · filter_upwards [Ioc_mem_nhdsGT hT] with h hh
+      simpa using hinv 0 T ξ hξ (hξ₀ ▸ hS.frontier_subset hx) h (Ioc_subset_Icc_self hh)
+    · refine (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 hderiv |>.congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+      simp [slope_def_module, NNReal.smul_def, hξ₀, (inv_pos.2 hh).le]
+  · -- (⇐) the distance from the trajectory to `S` obeys a Grönwall inequality with `d(t₀) = 0`
+    -- the cone condition holds at every point of `S`, not just on its boundary
+    rw [hS.forall_mem_frontier_posTangentConeAt_iff]
+    intro hcone t₀ t₁ ξ hξ hξ₀
+    -- the tangent cone as a distance estimate: `dist(p + h f(p), S) ≤ ε h` for arbitrarily small
+    -- `h > 0`, since `liminf_{h → 0⁺} dist(p + h f(p), S) / h = 0`
+    have happrox : ∀ p ∈ S, ∀ ε > 0, ∃ᶠ h in 𝓝[>] (0 : ℝ), infDist (p + h • f p) S ≤ ε * h := by
+      intro p hp ε hε
+      have hlim := hcone p hp
+      rw [posTangentConeAt_eq_liminf_infDist (subset_closure hp), mem_ofPred_eq] at hlim
+      -- for `h > 0` the quotient is at most `‖f p‖`, so the liminf is a genuine one
+      have hcobdd := isCoboundedUnder_ge_of_eventually_le (𝓝[>] (0 : ℝ))
+          (f := fun h => infDist (p + h • f p) S / h) (x := ‖f p‖) <| by
+        filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+        rw [div_le_iff₀ hh]
+        simpa [norm_smul, abs_of_pos hh, mul_comm] using
+          infDist_le_dist_of_mem (x := p + h • f p) hp
+      refine (frequently_lt_of_liminf_lt hcobdd (hlim.trans_lt hε)).mp ?_
+      filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h) hlt
+      exact ((div_lt_iff₀ hh).1 hlt).le
+    intro t ht
+    have hcont : ContinuousOn ξ (Icc t₀ t₁) := hξ.continuousOn ordConnected_Icc
+    -- a ball around `ξ(t₀)` holding the trajectory and its nearest points in `S`, on which `f` is
+    -- `L`-Lipschitz
+    obtain ⟨R, hR⟩ :=
+      (isCompact_Icc.image_of_continuousOn hcont).isBounded.subset_closedBall (ξ t₀)
+    obtain ⟨L, hL⟩ := (hf.locallyLipschitzOn (s := closedBall (ξ t₀) (2 * R))
+      ).exists_lipschitzOnWith_of_compact (isCompact_closedBall _ _)
+    -- the trajectory leaves `ξ(τ)` with velocity `f(ξ(τ))`
+    have hslope : ∀ τ ∈ Ico t₀ t₁, Tendsto (slope ξ τ) (𝓝[>] τ) (𝓝 (f (ξ τ))) := by
+      have hcurve := hξ.isIntegralCurveOn ordConnected_Icc (by
+        simp only [vectorField_apply, hF]
+        exact hf.continuous.comp_continuousOn hcont)
+      intro τ hτ
+      simpa only [vectorField_apply, hF] using (hasDerivWithinAt_iff_tendsto_slope'
+        (lt_irrefl τ)).1 ((hcurve τ (Ico_subset_Icc_self hτ)).mono_of_mem_nhdsWithin
+          (Icc_mem_nhdsGT_of_mem hτ))
+    -- the distance to `S` along the trajectory
+    set d := fun τ => infDist (ξ τ) S
+    have hgron := le_gronwallBound_of_liminf_deriv_right_le (f := d) (f' := fun τ => L * d τ)
+      (δ := 0) (K := L) (ε := 0) ((continuous_infDist_pt S).comp_continuousOn hcont) ?_
+      (infDist_zero_of_mem hξ₀).le (fun τ _ => by simp) t ht
+    · rw [gronwallBound_ε0_δ0] at hgron
+      exact (hS.mem_iff_infDist_zero ⟨_, hξ₀⟩).2 (le_antisymm hgron infDist_nonneg)
+    -- the difference quotient of `d` at `τ` is below `L d(τ)` along a sequence `h → 0⁺`
+    intro τ hτ r hr
+    obtain ⟨p, hpS, hp⟩ := hS.exists_infDist_eq_dist ⟨_, hξ₀⟩ (ξ τ)
+    have hdτ : d τ = dist (ξ τ) p := hp
+    have hξτ : dist (ξ τ) (ξ t₀) ≤ R := hR (mem_image_of_mem ξ (Ico_subset_Icc_self hτ))
+    have hlip : ‖f (ξ τ) - f p‖ ≤ L * d τ := by
+      have hpτ : dist (ξ τ) p ≤ dist (ξ τ) (ξ t₀) := hp ▸ infDist_le_dist_of_mem hξ₀
+      rw [← dist_eq_norm, hdτ]
+      refine hL.dist_le_mul _ ?_ _ ?_ <;> rw [mem_closedBall]
+      · linarith [dist_nonneg (x := ξ τ) (y := ξ t₀)]
+      · linarith [dist_triangle p (ξ τ) (ξ t₀), dist_comm p (ξ τ)]
+    set ε := (r - L * d τ) / 2 with hε_def
+    have hε : 0 < ε := by rw [hε_def]; linarith
+    have hshift : Tendsto (fun h => τ + h) (𝓝[>] 0) (𝓝[>] τ) := by
+      have := (map_add_left_nhdsGT (c := τ) (a := (0 : ℝ))).le
+      rwa [add_zero] at this
+    have hnear : ∀ᶠ h in 𝓝[>] (0 : ℝ), 0 < h ∧ ‖slope ξ τ (τ + h) - f (ξ τ)‖ < ε :=
+      eventually_mem_nhdsWithin.and (((hslope τ hτ).comp hshift).eventually (ball_mem_nhds _ hε)
+        |>.mono fun h hh => by rwa [← dist_eq_norm])
+    refine hshift.frequently (((happrox p hpS ε hε).and_eventually hnear).mono ?_)
+    rintro h ⟨happ, hpos, hsl⟩
+    rw [add_sub_cancel_left, inv_mul_lt_iff₀ hpos]
+    -- `ξ(τ + h) - (p + h f(p))` splits into the distance at `τ`, the slope error and the
+    -- Lipschitz error
+    have hsplit : ξ (τ + h) - (p + h • f p) =
+        (ξ τ - p) + h • (slope ξ τ (τ + h) - f (ξ τ)) + h • (f (ξ τ) - f p) := by
+      have hstep : h • slope ξ τ (τ + h) = ξ (τ + h) - ξ τ := by
+        simpa using sub_smul_slope ξ τ (τ + h)
+      rw [smul_sub, smul_sub, hstep]
+      abel
+    calc d (τ + h) - d τ
+        ≤ infDist (p + h • f p) S + dist (ξ (τ + h)) (p + h • f p) - d τ := by
+          gcongr
+          exact infDist_le_infDist_add_dist
+      _ ≤ ε * h + (d τ + h * ‖slope ξ τ (τ + h) - f (ξ τ)‖ + h * ‖f (ξ τ) - f p‖) - d τ := by
+          gcongr
+          rw [dist_eq_norm, hsplit, hdτ, dist_eq_norm]
+          refine norm_add₃_le.trans ?_
+          rw [norm_smul, norm_smul, Real.norm_of_nonneg hpos.le]
+      _ < ε * h + (d τ + h * ε + h * (L * d τ)) - d τ := by
+          linarith [mul_lt_mul_of_pos_left hsl hpos, mul_le_mul_of_nonneg_left hlip hpos.le]
+      _ = h * r := by rw [hε_def]; ring
+
+end Nagumo
+
+section Orthant
+
+open Set
+
+variable {n : Type*} [Fintype n]
+
+/-- **Invariance of an orthant**: `{x | a ≤ x}` is forward invariant for a locally Lipschitz
+`ẋ = f(x)` on `n → ℝ` if and only if `f x i ≥ 0` at every point of the orthant with
+`x i = a i`.  The nonnegative orthant is `a = 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (2.3). -/
+@[blueprint "ctds:eq:Nagumo-condition-positive"
+  (title := "Invariance of an orthant")
+  (statement := /-- Let $f : \mathbb{R}^n \to \mathbb{R}^n$ be locally Lipschitz and
+    $a \in \mathbb{R}^n$.  The orthant $\{x : a \le x\}$ is forward invariant for
+    $\dot x = f(x)$ (\cref{def:continuousSystem-isForwardInvariant}) if and only if
+    $f_i(x) \ge 0$ for all $x \ge a$ with $x_i = a_i$.  For $a = 0$ this is the nonnegative
+    orthant $\mathbb{R}^n_{\ge 0}$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(2.3). -/)
+  (proof := /-- By Nagumo's Theorem (\cref{ctds:thm:Nagumo}), invariance is the cone condition on
+    the boundary, equivalently at every point of the orthant
+    (\cref{lem:forall-mem-frontier-posTangentConeAt-iff}); there the tangent cone
+    (\cref{lem:posTangentConeAt-Ici-pi}) makes it the sign condition on the active
+    coordinates. -/)]
+theorem isForwardInvariant_Ici_iff {s : ContinuousSystem (n → ℝ) Unit Y} {f : (n → ℝ) → n → ℝ}
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : LocallyLipschitz f)
+    (a : n → ℝ) :
+    s.IsForwardInvariant (fun _ => ()) (Ici a) ↔ ∀ x ∈ Ici a, ∀ i, x i = a i → 0 ≤ f x i := by
+  -- Nagumo's Theorem: invariance is the cone condition `f x ∈ posTangentConeAt (Ici a) x` on
+  -- the boundary, equivalently on the whole orthant, where that cone is the sign condition on
+  -- the active coordinates.
+  rw [nagumo hF hf isClosed_Ici, isClosed_Ici.forall_mem_frontier_posTangentConeAt_iff]
+  exact forall₂_congr fun x hx => by rw [posTangentConeAt_Ici_pi hx]; rfl
+
+/-- **Invariance of a box**: `{x | a ≤ x ≤ b}` is forward invariant for a locally Lipschitz
+`ẋ = f(x)` on `n → ℝ` if and only if `f x i ≥ 0` where `x i = a i` and `f x i ≤ 0` where
+`x i = b i`, at every point of the box.  The unit hypercube is `a = 0`, `b = 1`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (2.4). -/
+@[blueprint "ctds:eq:Nagumo-condition-hypercube"
+  (title := "Invariance of a box")
+  (statement := /-- Let $f : \mathbb{R}^n \to \mathbb{R}^n$ be locally Lipschitz and
+    $a, b \in \mathbb{R}^n$.  The box $\prod_{i=1}^n [a_i, b_i]$ is forward invariant for
+    $\dot x = f(x)$ (\cref{def:continuousSystem-isForwardInvariant}) if and only if, for all $x$
+    in the box and all $i$, $f_i(x) \ge 0$ whenever $x_i = a_i$ and $f_i(x) \le 0$ whenever
+    $x_i = b_i$.  For $a = 0$, $b = 1$ this is the unit hypercube $[0, 1]^n$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(2.4). -/)
+  (proof := /-- By Nagumo's Theorem (\cref{ctds:thm:Nagumo}), invariance is the cone condition on
+    the boundary, equivalently at every point of the box
+    (\cref{lem:forall-mem-frontier-posTangentConeAt-iff}); there the tangent cone
+    (\cref{lem:posTangentConeAt-Icc-pi}) makes it the sign condition on the active faces. -/)]
+theorem isForwardInvariant_Icc_iff {s : ContinuousSystem (n → ℝ) Unit Y} {f : (n → ℝ) → n → ℝ}
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : LocallyLipschitz f)
+    (a b : n → ℝ) :
+    s.IsForwardInvariant (fun _ => ()) (Icc a b) ↔
+      ∀ x ∈ Icc a b, ∀ i, (x i = a i → 0 ≤ f x i) ∧ (x i = b i → f x i ≤ 0) := by
+  -- Nagumo's Theorem: invariance is the cone condition `f x ∈ posTangentConeAt (Icc a b) x` on
+  -- the boundary, equivalently on the whole box, where that cone is the sign condition on the
+  -- active faces.
+  rw [nagumo hF hf isClosed_Icc, isClosed_Icc.forall_mem_frontier_posTangentConeAt_iff]
+  exact forall₂_congr fun x hx => by rw [posTangentConeAt_Icc_pi hx]; rfl
+
+end Orthant
+
+/-! ### Monotone systems
+
+A time-invariant system on `n → ℝ` is *monotone* on a set `X` when its flow preserves the
+entrywise order: `∀ t ≥ 0, MonotoneOn (fun x => φ[s]_t x) X`.  On a rectangular set
+`X = univ.pi I`, a product of intervals with nonempty interiors, this is the Kamke–Müller
+condition on the vector field.  For a monotone field the invariance of orthants and boxes reduces
+to a sign condition at their corners, and the solution from `0` of a positive monotone system is
+nondecreasing and bounds all the others from below. -/
+
+section Monotone
+
+open Set Filter Topology
+
+variable {n : Type*} [Fintype n]
+  {s : ContinuousSystem (n → ℝ) Unit Y} {f : (n → ℝ) → n → ℝ}
+
+/-- A system without input on `n → ℝ` is **strongly monotone** on `X` when, for `x, y ∈ X` with
+`y < x`, its flow satisfies `StrongLT (φ[s]_t y) (φ[s]_t x)` for every `t > 0`: the strict order
+is entrywise (Mathlib's `StrongLT`), stronger than `<` on `n → ℝ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 2.20(ii). -/
+@[blueprint "ctds:def:monotone:ii"
+  (title := "Strongly monotone system")
+  (statement := /-- A system $\dot x = F(x)$ on $\mathbb{R}^n$ with flow $\varphi_t$
+    (\cref{def:continuousSystem-stateTransitionMap}, from initial time $0$) is \emph{strongly
+    monotone} on $X \subseteq \mathbb{R}^n$ if $y_0 \le x_0$ and $y_0 \ne x_0$ in $X$ imply
+    $\varphi_t(y_0)_i < \varphi_t(x_0)_i$ for all $i$ and all $t > 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~2.20(ii). -/)]
+def IsStronglyMonotoneOn (s : ContinuousSystem (n → ℝ) Unit Y) (X : Set (n → ℝ)) : Prop :=
+  ∀ t > 0, ∀ x ∈ X, ∀ y ∈ X, y < x → StrongLT (φ[s]_t y) (φ[s]_t x)
+
+/-- **The Kamke–Müller conditions.**  For a field with a Jacobian `J` at every point of an
+invariant rectangular set `X = univ.pi I`, continuous on `X`, and forward complete from `X`, the
+following are equivalent: the flow is monotone on `X`; the integral condition `f y i ≤ f x i` for
+`y ≤ x` in `X` with `y i = x i`; and the differential condition, `J x` is Metzler at every point
+of `X`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 2.21. -/
+@[blueprint "ctds:thm:Kamke"
+  (title := "Kamke--M\\\"uller conditions")
+  (statement := /-- Let $X = I_1 \times \dots \times I_n$ be rectangular (each $I_i$ an
+    interval with nonempty interior), and let $f : \mathbb{R}^n \to \mathbb{R}^n$ be
+    differentiable at every point of $X$ with Jacobian $J(x)$ (\cref{def:hasJacobianAt}), $J$
+    continuous on $X$.  Let $X$ be forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}), with $\dot x = f(x)$ forward complete from
+    $X$ at time $0$ (\cref{def:continuousSystem-isForwardCompleteOn}).  The following are
+    equivalent:
+    \begin{enumerate}
+      \item the system is monotone on $X$: its flow $\varphi_t$
+        (\cref{def:continuousSystem-stateTransitionMap}) is order preserving on $X$ for all
+        $t \ge 0$, that is, $y_0 \le x_0$ in $X$ implies $\varphi_t(y_0) \le \varphi_t(x_0)$;
+      \item (integral condition) $f_i(y) \le f_i(x)$ for all $x, y \in X$ and $i$ with
+        $y \le x$ and $y_i = x_i$;
+      \item (differential condition) the Jacobian $J(x)$ is Metzler (\cref{def:isMetzler})
+        for all $x \in X$.
+    \end{enumerate}
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~2.21. -/)
+  (proof := /-- Near each point of $X$, $\|J\|$ is bounded on a convex piece of $X$, where $f$
+    is therefore Lipschitz (mean value theorem); so solutions are unique in $X$
+    (\cref{lem:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn-timeInvariant}).
+    Hence, for $x_0 \in X$, $t \mapsto \varphi_t(x_0)$ is the solution on $[0, \infty)$ given
+    by forward completeness: it stays in $X$ and, $f$ being continuous on $X$, it is
+    differentiable with derivative $f(\varphi_t(x_0))$, from the right at $t = 0$.
+    (i)$\Rightarrow$(ii): for $y \le x$ with $y_i = x_i$,
+    $g(t) = (\varphi_t(x) - \varphi_t(y))_i \ge 0$ vanishes at $0$, so its right derivative
+    $f_i(x) - f_i(y)$ at $0$ is nonnegative.  (ii)$\Rightarrow$(iii): let $i \ne j$, $x \in X$,
+    and $c \ne x_j$ a point of $I_j$, which has nonempty interior.  The points
+    $x + r (c - x_j) e_j$, $r \in [0, 1]$, lie in $X$ and have $i$-th entry $x_i$.  If
+    $c > x_j$, (ii) gives $f_i(x) \le f_i(x + r (c - x_j) e_j)$, so the right derivative
+    $J_{ij}(x) (c - x_j)$ of the right-hand side at $r = 0$ is nonnegative; if $c < x_j$, the
+    inequality and the sign are reversed.  Either way $J_{ij}(x) \ge 0$.
+    (iii)$\Rightarrow$(ii): $X$ is convex, and along the segment from $y$ to $x$ the function
+    $g(r) = f_i(y + r(x - y))$ has derivative $\sum_{j} J_{ij}(y + r(x - y))\,(x_j - y_j)$, where
+    the term $j = i$ vanishes and the others are nonnegative.  So $g$ is nondecreasing on
+    $[0, 1]$ and $f_i(y) = g(0) \le g(1) = f_i(x)$.  (ii)$\Rightarrow$(i): let $y_0 \le x_0$ in
+    $X$, $t > 0$, $y(\tau) = \varphi_\tau(y_0)$, $x(\tau) = \varphi_\tau(x_0)$, and
+    $m(\tau) = \max(0, \max_i (y_i(\tau) - x_i(\tau)))$.  At an index $i$ with
+    $y_i - x_i = m$, put $w = \max(x, y)$ entrywise, in $X$ as $X$ is rectangular; then
+    $y \le w$, $y_i = w_i$, so (ii) gives $f_i(y) \le f_i(w)$, and
+    $f_i(w) - f_i(x) \le L \|w - x\|_\infty \le L\, m$ by the mean value theorem, with $L$ a
+    bound of $\|J\|$ on the compact subset of $X$ swept by the segments from $x(\tau)$ to
+    $w(\tau)$, $\tau \in [0, t]$.  By Danskin's Lemma (\cref{ctds:lemma:Dini-properties:iii}),
+    at every $\tau \in (0, t)$, where both solutions are differentiable, $D^{+} m \le L m$.
+    Grönwall's inequality in Dini form (\cref{thm:le-mul-exp-of-diniDerivRight-le}) on
+    $[\varepsilon, t]$ gives $m(t) \le m(\varepsilon)\, e^{L (t - \varepsilon)}$, which tends to
+    $m(0) = 0$ as $\varepsilon \to 0^{+}$.  So $m(t) = 0$, that is, $y(t) \le x(t)$. -/)]
+theorem kamke_muller [DecidableEq n]
+    (hF : ∀ t x, s.F t x () = f x)
+    {I : n → Set ℝ}
+    (hI : ∀ i, (I i).OrdConnected)
+    (hI_int : ∀ i, (interior (I i)).Nonempty)
+    {J : (n → ℝ) → Matrix n n ℝ}
+    (hJ : ∀ x ∈ univ.pi I, HasJacobianAt f (J x) x)
+    (hJc : ContinuousOn J (univ.pi I))
+    (hinv : s.IsForwardInvariant (fun _ => ()) (univ.pi I))
+    (hfc : s.IsForwardCompleteOn (fun _ => ()) 0 (univ.pi I)) :
+    List.TFAE
+      [∀ t ≥ 0, MonotoneOn (fun x => φ[s]_t x) (univ.pi I),
+        ∀ x ∈ univ.pi I, ∀ y ∈ univ.pi I, y ≤ x → ∀ i, y i = x i → f y i ≤ f x i,
+        ∀ x ∈ univ.pi I, (J x).IsMetzler] := by
+  -- `X = univ.pi I` is convex, as a product of intervals.
+  have hXc : Convex ℝ (univ.pi I) := convex_pi fun i _ => (hI i).convex
+  -- The derivative `x ↦ J x`, as a continuous linear map, is continuous on `X`.
+  have hJc' : ContinuousOn (fun x => (J x).toCLM) (univ.pi I) :=
+    ((LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ Matrix.toLin'.toLinearMap :
+      Matrix n n ℝ →ₗ[ℝ] (n → ℝ) →L[ℝ] n → ℝ).continuous_of_finiteDimensional).comp_continuousOn
+      hJc
+  -- Solutions are unique in `X`, where `f` is locally Lipschitz: near each point of `X`, `‖J‖`
+  -- is bounded on a convex piece of `X`.
+  have huniq : s.HasUniqueSolutionsOn (fun _ => ()) (univ.pi I) := by
+    refine hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant hF fun x hx => ?_
+    obtain ⟨δ, hδ, hball⟩ := Metric.continuousWithinAt_iff.1 (hJc' x hx) 1 one_pos
+    refine ⟨‖(J x).toCLM‖₊ + 1, univ.pi I ∩ Metric.ball x δ,
+      inter_mem_nhdsWithin _ (Metric.ball_mem_nhds x hδ), ?_⟩
+    refine (hXc.inter (convex_ball x δ)).lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+      (fun z hz => (hJ z hz.1).hasFDerivWithinAt) fun z hz => ?_
+    rw [← NNReal.coe_le_coe, NNReal.coe_add, coe_nnNorm, coe_nnNorm, NNReal.coe_one]
+    linarith [hball hz.1 hz.2, norm_le_norm_add_norm_sub' ((J z).toCLM) ((J x).toCLM),
+      dist_eq_norm ((J z).toCLM) ((J x).toCLM)]
+  -- The flow from a point of `X` stays in `X` and is a classical solution on `[0, ∞)`.
+  have hflow : ∀ x₀ ∈ univ.pi I, ∀ τ ≥ 0, φ[s]_τ x₀ ∈ univ.pi I ∧
+      HasDerivWithinAt (fun τ => φ[s]_τ x₀) (f (φ[s]_τ x₀)) (Ici 0) τ := by
+    intro x₀ hx₀
+    -- a solution `γ` from `x₀` on `[0, ∞)`, by forward completeness; it stays in `X`
+    obtain ⟨γ, hγ, hγx₀⟩ := hfc 0 (fun _ => x₀) le_rfl
+      (isTrajectoryOn_of_subsingleton (subsingleton_Icc_of_ge le_rfl)) hx₀
+    have hγ0 : γ 0 = x₀ := hγx₀ ⟨le_rfl, le_rfl⟩
+    have hγX : ∀ τ ≥ 0, γ τ ∈ univ.pi I := fun τ hτ =>
+      hinv 0 τ γ (hγ.mono Icc_subset_Ici_self) (hγ0 ▸ hx₀) τ ⟨hτ, le_rfl⟩
+    -- the flow follows `γ`, by uniqueness in `X`
+    have hφγ : EqOn (fun τ => φ[s]_τ x₀) γ (Ici 0) := fun τ (hτ : 0 ≤ τ) => by
+      rw [← hγ0]
+      exact (eq_flow_of_mapsTo huniq hτ (hγ.mono Icc_subset_Ici_self) fun w hw hw₀ =>
+        hinv 0 τ w hw (by rwa [hw₀, hγ0])).symm
+    -- `γ` is a classical solution, since `f` is continuous along it
+    have hγc : IsIntegralCurveOn γ (s.vectorField fun _ => ()) (Ici 0) :=
+      hγ.isIntegralCurveOn ordConnected_Ici fun τ hτ => by
+        simp only [vectorField_eq_of_timeInvariant hF]
+        exact (hJ _ (hγX τ hτ)).continuousAt.comp_continuousWithinAt
+          (hγ.continuousOn ordConnected_Ici τ hτ)
+    intro τ hτ
+    have hφτ : φ[s]_τ x₀ = γ τ := hφγ hτ
+    refine ⟨hφτ ▸ hγX τ hτ, ?_⟩
+    rw [hφτ, ← vectorField_eq_of_timeInvariant hF τ]
+    exact (hγc τ hτ).congr hφγ (hφγ hτ)
+  tfae_have 1 → 2 := by
+    -- `g(t) = (φ_t x - φ_t y)_i ≥ 0` vanishes at `0`, so its right derivative
+    -- `f_i(x) - f_i(y)` there is nonnegative.
+    intro hmono x hx y hy hyx i hi
+    have hder (z) (hz : z ∈ univ.pi I) :
+        HasDerivWithinAt (fun t => φ[s]_t z i) (f z i) (Ioi 0) 0 := by
+      simpa using (hasDerivWithinAt_pi.1 ((hflow z hz 0 le_rfl).2.mono Ioi_subset_Ici_self)) i
+    have h := (hasDerivWithinAt_const (0 : ℝ) (Ioi 0) (0 : ℝ)).le_of_le_of_eq
+      ((hder x hx).sub (hder y hy)) (by simp [hi])
+      (eventually_nhdsWithin_of_forall fun t ht =>
+        sub_nonneg.2 (hmono t (le_of_lt ht) hy hx hyx i))
+    linarith
+  tfae_have 2 → 3 := by
+    -- For `i ≠ j`, move `x` inside `X` along `e_j`, towards a point `c ≠ x_j` of `I j`: (ii)
+    -- compares `f_i` at the two ends, and the right derivative of `f_i` along the move is
+    -- `J_ij(x) (c - x_j)`.
+    intro h2 x hx i j hij
+    -- `I j` has nonempty interior, so it has a point `c ≠ x_j`
+    obtain ⟨c, hc, hcx⟩ : ∃ c ∈ I j, c ≠ x j := by
+      by_contra! h
+      obtain ⟨a, ha⟩ := hI_int j
+      simpa [interior_singleton] using interior_mono (show I j ⊆ {x j} from fun c hc => h c hc) ha
+    -- `x'` is `x` with its `j`-th entry replaced by `c`
+    set x' := Function.update x j c
+    have hstep : x' - x = Pi.single j (c - x j) := by
+      ext k
+      by_cases hk : k = j
+      · subst hk; simp [x']
+      · simp [x', hk]
+    -- `g(r) = f_i(x + r (x' - x))` has right derivative `J_ij(x) (c - x_j)` at `0`
+    have hg : HasDerivWithinAt (fun r : ℝ => f (x + r • (x' - x)) i) (J x i j * (c - x j))
+        (Ioi 0) 0 := by
+      have hline : HasDerivAt (fun r : ℝ => x + r • (x' - x)) (x' - x) 0 := by
+        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (x' - x)).const_add x
+      have := hasDerivAt_pi.1 ((hJ x hx).comp_hasDerivAt_of_eq 0 hline (by simp)) i
+      simpa [hstep, Matrix.mulVec_single, mul_comm] using this.hasDerivWithinAt
+    -- for `r ∈ [0, 1]` the point `x + r (x' - x)` lies in `X` and agrees with `x` at `i`
+    have hseg : ∀ r ∈ Icc (0 : ℝ) 1, x + r • (x' - x) ∈ univ.pi I := fun r hr =>
+      hXc.add_smul_sub_mem hx (update_mem_pi_iff.2 ⟨fun k _ => hx k trivial, fun _ => hc⟩) hr
+    have hsegi : ∀ r : ℝ, (x + r • (x' - x)) i = x i := fun r => by
+      simp [hstep, hij]
+    have hnear : ∀ᶠ r in 𝓝[>] (0 : ℝ), r ∈ Icc (0 : ℝ) 1 :=
+      Icc_mem_nhdsGT_of_mem ⟨le_rfl, zero_lt_one⟩
+    rcases lt_or_gt_of_ne hcx with hlt | hgt
+    · -- `c < x_j`: the moved point is below `x`, so `g ≤ g(0)` and `J_ij(x) (c - x_j) ≤ 0`
+      have h := hg.le_of_le_of_eq (hasDerivWithinAt_const (0 : ℝ) (Ioi 0) (f x i)) (by simp)
+        (hnear.mono fun r hr => h2 x hx _ (hseg r hr) (fun k => ?_) i (hsegi r))
+      · nlinarith
+      · by_cases hk : k = j
+        · subst hk; simp [hstep]; nlinarith [hr.1]
+        · simp [hstep, hk]
+    · -- `c > x_j`: the moved point is above `x`, so `g ≥ g(0)` and `J_ij(x) (c - x_j) ≥ 0`
+      have h := (hasDerivWithinAt_const (0 : ℝ) (Ioi 0) (f x i)).le_of_le_of_eq hg (by simp)
+        (hnear.mono fun r hr => h2 _ (hseg r hr) x hx (fun k => ?_) i (hsegi r).symm)
+      · nlinarith
+      · by_cases hk : k = j
+        · subst hk; simp [hstep]; nlinarith [hr.1]
+        · simp [hstep, hk]
+  tfae_have 3 → 2 := by
+    -- Along the segment from `y` to `x` (in `X`, which is convex), `g(r) = f_i(y + r (x - y))`
+    -- has derivative `∑_j J_ij (x_j - y_j) ≥ 0`: the term `j = i` vanishes and the others are
+    -- nonnegative, `J` being Metzler.  So `g` is nondecreasing and `g(0) ≤ g(1)`.
+    intro h3 x hx y hy hyx i hi
+    have hseg : ∀ r ∈ Icc (0 : ℝ) 1, y + r • (x - y) ∈ univ.pi I :=
+      fun r hr => hXc.add_smul_sub_mem hy hx hr
+    have hg : ∀ r ∈ Icc (0 : ℝ) 1, HasDerivAt (fun r : ℝ => f (y + r • (x - y)) i)
+        ((J (y + r • (x - y))).mulVec (x - y) i) r := fun r hr =>
+      hasDerivAt_pi.1 ((hJ _ (hseg r hr)).comp_hasDerivAt_of_eq r
+        (by simpa using ((hasDerivAt_id r).smul_const (x - y)).const_add y) rfl) i
+    have hmono := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc (0 : ℝ) 1)
+      (fun r hr => (hg r hr).continuousAt.continuousWithinAt)
+      (fun r hr => (hg r (interior_subset hr)).hasDerivWithinAt) fun r hr => by
+        simp only [Matrix.mulVec, dotProduct]
+        refine Finset.sum_nonneg fun j _ => ?_
+        by_cases hji : j = i
+        · subst hji; simp [hi]
+        · exact mul_nonneg (h3 _ (hseg r (interior_subset hr)) i j (Ne.symm hji))
+            (sub_nonneg.2 (hyx j))
+    simpa using hmono (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
+  tfae_have 2 → 1 := by
+    -- Let `y₀ ≤ x₀` in `X`, `x(τ) = φ_τ(x₀)` and `y(τ) = φ_τ(y₀)`; at `t = 0` there is nothing to
+    -- prove.
+    intro h2 t ht y₀ hy₀ x₀ hx₀ hyx
+    rcases ht.eq_or_lt with rfl | ht
+    · simpa using hyx
+    set x := fun τ => φ[s]_τ x₀
+    set y := fun τ => φ[s]_τ y₀
+    have hxX : ∀ τ ≥ 0, x τ ∈ univ.pi I := fun τ hτ => (hflow x₀ hx₀ τ hτ).1
+    have hyX : ∀ τ ≥ 0, y τ ∈ univ.pi I := fun τ hτ => (hflow y₀ hy₀ τ hτ).1
+    have hxc : ContinuousOn x (Ici 0) := fun τ hτ => (hflow x₀ hx₀ τ hτ).2.continuousWithinAt
+    have hyc : ContinuousOn y (Ici 0) := fun τ hτ => (hflow y₀ hy₀ τ hτ).2.continuousWithinAt
+    -- The comparison point `w(τ) = max(x(τ), y(τ))` is in `X`, since `X` is rectangular.
+    have hwX : ∀ τ ≥ 0, x τ ⊔ y τ ∈ univ.pi I := fun τ hτ k _ => by
+      change max (x τ k) (y τ k) ∈ I k
+      rcases max_choice (x τ k) (y τ k) with h | h <;> rw [h]
+      · exact hxX τ hτ k trivial
+      · exact hyX τ hτ k trivial
+    -- `L`: a bound of `‖J‖` on the compact set `K ⊆ X` swept by the segments from `x(τ)` to
+    -- `w(τ)`, `τ ∈ [0, t]`.
+    set K := (fun p : ℝ × ℝ => x p.1 + p.2 • (x p.1 ⊔ y p.1 - x p.1)) '' (Icc 0 t ×ˢ Icc 0 1)
+    have hKX : K ⊆ univ.pi I := by
+      rintro _ ⟨p, hp, rfl⟩
+      exact hXc.add_smul_sub_mem (hxX _ hp.1.1) (hwX _ hp.1.1) hp.2
+    have hK : IsCompact K := by
+      refine (isCompact_Icc.prod isCompact_Icc).image_of_continuousOn ?_
+      have hx' : ContinuousOn (fun p : ℝ × ℝ => x p.1) (Icc 0 t ×ˢ Icc 0 1) :=
+        hxc.comp continuousOn_fst fun p hp => hp.1.1
+      have hy' : ContinuousOn (fun p : ℝ × ℝ => y p.1) (Icc 0 t ×ˢ Icc 0 1) :=
+        hyc.comp continuousOn_fst fun p hp => hp.1.1
+      exact hx'.add (continuousOn_snd.smul ((hx'.sup hy').sub hx'))
+    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hJc'.mono hKX)
+    set L := max C 0
+    -- `m(τ) = max(0, maxᵢ (yᵢ(τ) - xᵢ(τ)))`, a maximum over `Option n`.
+    set g : Option n → ℝ → ℝ := fun o τ => o.elim 0 fun i => y τ i - x τ i
+    set m := fun τ => ⨆ o, g o τ
+    have hle_m : ∀ o τ, g o τ ≤ m τ := fun o τ =>
+      le_ciSup (f := fun o => g o τ) (Set.finite_range _).bddAbove o
+    have hm0 : ∀ τ, 0 ≤ m τ := fun τ => hle_m none τ
+    -- At an index `i` attaining the maximum, (ii) for `y ≤ w`, `yᵢ = wᵢ`, and the mean value
+    -- theorem on the segment from `x` to `w` give `fᵢ(y) - fᵢ(x) ≤ fᵢ(w) - fᵢ(x) ≤ L ‖w - x‖`,
+    -- and `‖w - x‖ ≤ m`.
+    have hcomp : ∀ τ ∈ Icc 0 t, ∀ i, y τ i - x τ i = m τ →
+        f (y τ) i - f (x τ) i ≤ L * m τ := by
+      intro τ hτ i hi
+      set w := x τ ⊔ y τ
+      have hseg : segment ℝ (x τ) w ⊆ K := by
+        rw [segment_eq_image']
+        rintro _ ⟨r, hr, rfl⟩
+        exact ⟨(τ, r), ⟨hτ, hr⟩, rfl⟩
+      calc f (y τ) i - f (x τ) i
+          ≤ f w i - f (x τ) i := sub_le_sub_right (h2 w (hwX τ hτ.1) (y τ) (hyX τ hτ.1)
+            le_sup_right i (max_eq_right (show x τ i ≤ y τ i by linarith [hm0 τ])).symm) _
+        _ ≤ ‖f w - f (x τ)‖ := (le_abs_self _).trans (norm_le_pi_norm (f w - f (x τ)) i)
+        _ ≤ L * ‖w - x τ‖ := (convex_segment (x τ) w).norm_image_sub_le_of_norm_hasFDerivWithin_le
+            (f' := fun z => (J z).toCLM) (fun z hz => (hJ z (hKX (hseg hz))).hasFDerivWithinAt)
+            (fun z hz => (hC z (hseg hz)).trans (le_max_left C 0)) (left_mem_segment ℝ _ _)
+            (right_mem_segment ℝ _ _)
+        _ ≤ L * m τ := by
+          refine mul_le_mul_of_nonneg_left ((pi_norm_le_iff_of_nonneg (hm0 τ)).2 fun k => ?_)
+            (le_max_right C 0)
+          rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (le_sup_left : x τ ≤ w) k)]
+          rcases le_total (x τ k) (y τ k) with h | h
+          · have hk : y τ k - x τ k ≤ m τ := hle_m (some k) τ
+            simpa [w, max_eq_right h] using hk
+          · simpa [w, max_eq_left h] using hm0 τ
+    -- Danskin's Lemma: `D⁺ m(τ) ≤ L m(τ)` for `τ ∈ (0, t)`, where both solutions are
+    -- differentiable.
+    have hD : ∀ τ ∈ Ioo 0 t, D⁺ m τ ≤ ((L * m τ : ℝ) : EReal) := by
+      intro τ hτ
+      rw [(diniDeriv_iSup_eq (f := g) (f' := fun o => o.elim 0 fun i => f (y τ) i - f (x τ) i)
+        fun o => ?_).1]
+      · refine iSup₂_le fun o ho => EReal.coe_le_coe_iff.2 ?_
+        cases o with
+        | none => exact mul_nonneg (le_max_right C 0) (hm0 τ)
+        | some i => exact hcomp τ (Ioo_subset_Icc_self hτ) i ho
+      · cases o with
+        | none => exact hasDerivAt_const τ 0
+        | some i =>
+          exact (hasDerivAt_pi.1 ((hflow y₀ hy₀ τ hτ.1.le).2.hasDerivAt (Ici_mem_nhds hτ.1)) i).sub
+            (hasDerivAt_pi.1 ((hflow x₀ hx₀ τ hτ.1.le).2.hasDerivAt (Ici_mem_nhds hτ.1)) i)
+    -- `m` is continuous and `m(0) = 0`, as `y₀ ≤ x₀`.
+    have hmc : ContinuousOn m (Ici 0) := by
+      simpa only [m, ← Finset.sup'_univ_eq_ciSup] using
+        ContinuousOn.finset_sup'_apply Finset.univ_nonempty fun o _ => by
+          cases o with
+          | none => exact continuousOn_const
+          | some i =>
+            exact ((continuous_apply i).comp_continuousOn hyc).sub
+              ((continuous_apply i).comp_continuousOn hxc)
+    have hm_zero : m 0 = 0 := le_antisymm (ciSup_le fun o => by
+        cases o with
+        | none => exact le_rfl
+        | some i => simpa [g, x, y] using hyx i) (hm0 0)
+    -- Grönwall's inequality on `[ε, t]`: `m(t) ≤ m(ε) e^{L (t - ε)}`, which tends to `m(0) = 0`
+    -- as `ε → 0⁺`.  So `m(t) ≤ 0`, that is, `y(t) ≤ x(t)`.
+    have hgron : ∀ ε ∈ Ioo 0 t, m t ≤ m ε * Real.exp (L * (t - ε)) := fun ε hε =>
+      le_mul_exp_of_diniDerivRight_le (hmc.mono fun r hr => hε.1.le.trans hr.1)
+        (fun τ hτ => hD τ ⟨hε.1.trans_le hτ.1, hτ.2⟩) t ⟨hε.2.le, le_rfl⟩
+    have hlim : Tendsto (fun ε => m ε * Real.exp (L * (t - ε))) (𝓝[>] 0) (𝓝 0) := by
+      simpa [hm_zero, Pi.mul_def] using (((hmc 0 (mem_Ici.2 le_rfl)).mono
+        Ioi_subset_Ici_self).mul (by fun_prop : Continuous fun ε : ℝ =>
+          Real.exp (L * (t - ε))).continuousWithinAt).tendsto
+    have hmt : m t ≤ 0 := ge_of_tendsto hlim
+      (Filter.mem_of_superset (Ioo_mem_nhdsGT ht) fun ε hε => hgron ε hε)
+    exact fun i => sub_nonpos.1 ((hle_m (some i) t).trans hmt)
+  tfae_finish
+
+/-- The integral Kamke–Müller condition for a `C¹`, forward complete, monotone field on `ℝⁿ`:
+`f y i ≤ f x i` whenever `y ≤ x` and `y i = x i`. -/
+private lemma kamke_muller_integral_of_monotone
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : ContDiff ℝ 1 f)
+    (hfc : s.IsForwardCompleteOn (fun _ => ()) 0 univ)
+    (hmono : ∀ t ≥ 0, Monotone (fun x => φ[s]_t x)) :
+    ∀ x y : n → ℝ, y ≤ x → ∀ i, y i = x i → f y i ≤ f x i := by
+  classical
+  -- the Kamke–Müller theorem on `X = ℝⁿ`, with the Jacobian `J x` of `f` at `x`
+  set J : (n → ℝ) → Matrix n n ℝ := fun x => LinearMap.toMatrix' (fderiv ℝ f x)
+  have hJ : ∀ x ∈ univ.pi fun _ => univ, HasJacobianAt f (J x) x := fun x _ => by
+    convert (hf.differentiable one_ne_zero x).hasFDerivAt
+    ext v : 1
+    simp [J, Matrix.toCLM]
+  have hJc : ContinuousOn J (univ.pi fun _ => univ) :=
+    (((LinearMap.toMatrix' : ((n → ℝ) →ₗ[ℝ] n → ℝ) ≃ₗ[ℝ] Matrix n n ℝ).toLinearMap ∘ₗ
+      ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional.comp
+        (hf.continuous_fderiv one_ne_zero)).continuousOn
+  have hiff := (kamke_muller hF (fun _ => ordConnected_univ) (fun _ => by simp) hJ hJc
+    (fun _ _ _ _ _ _ _ => by simp) (by simpa using hfc)).out 1 2
+  simpa using hiff.1 fun t ht => (hmono t ht).monotoneOn _
+
+/-- **Invariant orthants of a monotone system**: for a `C¹`, forward complete, monotone field on
+`n → ℝ`, the orthant `{x | a ≤ x}` is forward invariant if and only if `f a ≥ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.24(i). -/
+@[blueprint "ctds:lemma:mon+pos:i"
+  (title := "Invariant orthants of a monotone system")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f : \mathbb{R}^n \to \mathbb{R}^n$ be continuously differentiable,
+    $\dot x = f(x)$ forward complete (\cref{def:continuousSystem-isForwardCompleteOn}) and
+    monotone: its flow $\varphi_t$ (\cref{def:continuousSystem-stateTransitionMap}) is order
+    preserving for all $t \ge 0$.  Let $a \in \mathbb{R}^n$.  The
+    orthant $\{x : a \le x\}$ is forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}) if and only if $f(a) \ge 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.24(i). -/)
+  (proof := /-- The Kamke--M\"uller theorem (\cref{ctds:thm:Kamke}) on $X = \mathbb{R}^n$, with
+    the Jacobian of $f$, gives the integral condition: $f_i(y) \le f_i(x)$ whenever $y \le x$ and
+    $y_i = x_i$.  The orthant is invariant if and only if $f_i(x) \ge 0$ for all $x \ge a$ with
+    $x_i = a_i$ (\cref{ctds:eq:Nagumo-condition-positive}).  At the corner $x = a$ every coordinate
+    is active, which gives $f(a) \ge 0$.  Conversely, if $f(a) \ge 0$, the integral condition for
+    $a \le x$ gives $f_i(x) \ge f_i(a) \ge 0$. -/)]
+theorem isForwardInvariant_Ici_iff_of_monotone
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : ContDiff ℝ 1 f)
+    (hfc : s.IsForwardCompleteOn (fun _ => ()) 0 univ)
+    (hmono : ∀ t ≥ 0, Monotone (fun x => φ[s]_t x))
+    (a : n → ℝ) :
+    s.IsForwardInvariant (fun _ => ()) (Ici a) ↔ 0 ≤ f a := by
+  -- The orthant is invariant iff `f x i ≥ 0` on each face `x i = a i`.  At the corner `a` every
+  -- coordinate is active, which gives `f a ≥ 0`; conversely, on the `i`-th face
+  -- `f x i ≥ f a i ≥ 0` by the Kamke–Müller condition for `a ≤ x`.
+  rw [isForwardInvariant_Ici_iff hF hf.locallyLipschitz]
+  exact ⟨fun h i => h a (mem_Ici.2 le_rfl) i rfl,
+    fun h x hx i hi =>
+      (h i).trans (kamke_muller_integral_of_monotone hF hf hfc hmono x a hx i hi.symm)⟩
+
+/-- **Invariant boxes of a monotone system**: for a `C¹`, forward complete, monotone field on
+`n → ℝ` and `a < b` entrywise (`StrongLT a b`), the box `{x | a ≤ x ≤ b}` is forward
+invariant if and only if `f a ≥ 0` and `f b ≤ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.24(ii). -/
+@[blueprint "ctds:lemma:mon+pos:ii"
+  (title := "Invariant boxes of a monotone system")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f$ and $\dot x = f(x)$ be as in \cref{ctds:lemma:mon+pos:i}, and
+    $a, b \in \mathbb{R}^n$ with $a_i < b_i$ for all $i$.  The box $\{x : a \le x \le b\}$ is
+    forward invariant (\cref{def:continuousSystem-isForwardInvariant}) if and only if
+    $f(a) \ge 0$ and $f(b) \le 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.24(ii). -/)
+  (proof := /-- As \cref{ctds:lemma:mon+pos:i}, with \cref{ctds:eq:Nagumo-condition-hypercube}:
+    the corners $a$ and $b$ lie on all lower, respectively upper, faces, which gives $f(a) \ge 0$
+    and $f(b) \le 0$; conversely, the integral Kamke--M\"uller condition (\cref{ctds:thm:Kamke})
+    gives $f_i(x) \ge f_i(a)$ on the lower faces and $f_i(x) \le f_i(b)$ on the upper ones. -/)]
+theorem isForwardInvariant_Icc_iff_of_monotone
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : ContDiff ℝ 1 f)
+    (hfc : s.IsForwardCompleteOn (fun _ => ()) 0 univ)
+    (hmono : ∀ t ≥ 0, Monotone (fun x => φ[s]_t x))
+    {a b : n → ℝ}
+    (hab : StrongLT a b) :
+    s.IsForwardInvariant (fun _ => ()) (Icc a b) ↔ 0 ≤ f a ∧ f b ≤ 0 := by
+  have hkm := kamke_muller_integral_of_monotone hF hf hfc hmono
+  -- The box is invariant iff `f x i ≥ 0` on each lower face `x i = a i` and `f x i ≤ 0` on each
+  -- upper face `x i = b i`.  The corners `a` and `b` lie on all lower, respectively upper,
+  -- faces, which gives `f a ≥ 0` and `f b ≤ 0`; conversely, the Kamke–Müller condition gives
+  -- `f x i ≥ f a i` on the lower faces (`a ≤ x`) and `f x i ≤ f b i` on the upper ones (`x ≤ b`).
+  rw [isForwardInvariant_Icc_iff hF hf.locallyLipschitz]
+  refine ⟨fun h => ⟨fun i => (h a ⟨le_rfl, hab.le⟩ i).1 rfl,
+      fun i => (h b ⟨hab.le, le_rfl⟩ i).2 rfl⟩,
+    fun h x hx i => ⟨fun hi => (h.1 i).trans (hkm x a hx.1 i hi.symm),
+      fun hi => (hkm b x hx.2 i hi).trans (h.2 i)⟩⟩
+
+/-- **The zero solution of a positive monotone system is nondecreasing**: for a `C¹`, forward
+complete, monotone field on `n → ℝ` whose nonnegative orthant is forward invariant,
+`t ↦ φ[s]_t 0` is entrywise nondecreasing on `[0, ∞)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.24(iv). -/
+@[blueprint "ctds:lemma:mon+pos:iv"
+  (title := "The zero solution of a positive monotone system is nondecreasing")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f$ and $\dot x = f(x)$ be as in \cref{ctds:lemma:mon+pos:i}, and let
+    the system be positive: $\mathbb{R}^n_{\ge 0}$ is forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}).  Then the zero solution
+    $z(t) = \varphi_t(0)$ is entrywise nondecreasing on $[0, \infty)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.24(iv). -/)
+  (proof := /-- $f$ is locally Lipschitz, so solutions are unique
+    (\cref{lem:continuousSystem-hasUniqueSolutionsOn-of-locallyLipschitzOn-timeInvariant}), and
+    by forward completeness $z$ is a trajectory on $[0, \infty)$
+    (\cref{lem:continuousSystem-isTrajectoryOn-stateTransitionMap-Ici}).  The shifted
+    solution $\tau \mapsto z(\tau + s)$ (\cref{lem:continuousSystem-isTrajectoryOn-comp-add})
+    starts at $z(s)$, so it is given by the flow
+    (\cref{lem:continuousSystem-eq-stateTransitionMap}): $z(t + s) = \varphi_t(z(s))$.
+    Positivity gives $z(s) \ge 0$, so by monotonicity
+    $z(t + s) = \varphi_t(z(s)) \ge \varphi_t(0) = z(t)$. -/)]
+theorem monotoneOn_stateTransitionMap_zero
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : ContDiff ℝ 1 f)
+    (hfc : s.IsForwardCompleteOn (fun _ => ()) 0 univ)
+    (hmono : ∀ t ≥ 0, Monotone (fun x => φ[s]_t x))
+    (hpos : s.IsForwardInvariant (fun _ => ()) (Ici 0)) :
+    MonotoneOn (fun t => φ[s]_t 0) (Ici 0) := by
+  -- Solutions are unique, `f` being `C¹` and hence locally Lipschitz.
+  have hu : s.HasUniqueSolutions (fun _ => ()) :=
+    hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant hF
+      hf.locallyLipschitz.locallyLipschitzOn
+  -- `z(t) = φ_t(0)` is a trajectory on `[0, ∞)`.
+  have hz : s.IsTrajectoryOn (fun _ => ()) (fun t => φ[s]_t 0) (Ici 0) :=
+    isTrajectoryOn_stateTransitionMap_Ici (fun t₀ => hfc.of_zero hF t₀) hu 0 0
+  intro a ha b hb hab
+  -- The shifted solution `t ↦ z(t + (b - a))` is the solution from `z(b - a)`, so
+  -- `z(b) = φ_a(z(b - a))`.
+  have hshift : φ[s]_b 0 = φ[s]_a (φ[s]_(b - a) 0) := by
+    have h := eq_stateTransitionMap hu
+      (hz.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) (b - a) fun t ht =>
+        mem_Ici.2 (by linarith [ht.1, sub_nonneg.2 hab])) a ⟨ha, le_rfl⟩
+    simpa using h
+  -- `z(b - a) ≥ 0` by positivity, so `z(a) = φ_a(0) ≤ φ_a(z(b - a)) = z(b)` by monotonicity.
+  have hpos' : 0 ≤ φ[s]_(b - a) 0 :=
+    hpos 0 (b - a) _ (hz.mono Icc_subset_Ici_self) (by simp) (b - a) ⟨sub_nonneg.2 hab, le_rfl⟩
+  simpa only [hshift] using hmono a ha hpos'
+
+/-- **The zero solution of a positive monotone system converges or is unbounded**: under the
+hypotheses of `monotoneOn_stateTransitionMap_zero`, `t ↦ φ[s]_t 0` either converges to an
+equilibrium or is unbounded on `[0, ∞)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.24(v). -/
+@[blueprint "ctds:lemma:mon+pos:v"
+  (title := "The zero solution of a positive monotone system converges or is unbounded")
+  (latexEnv := "lemma")
+  (statement := /-- Under the hypotheses of \cref{ctds:lemma:mon+pos:iv}, the zero solution
+    $z(t) = \varphi_t(0)$ either converges to an equilibrium $x^{\star}$, $f(x^{\star}) = 0$, or
+    is unbounded on $[0, \infty)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.24(v). -/)
+  (proof := /-- If $z$ is bounded, each entry is nondecreasing (\cref{ctds:lemma:mon+pos:iv})
+    and bounded, so $z(t) \to x^{\star}$.  Fix $s \ge 0$.  The shifted solutions
+    $\tau \mapsto z(\tau + k)$, $k \in \mathbb{N}$
+    (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}), start at $z(k) \to x^{\star}$, and on
+    $[0, s]$ they and the solution from $x^{\star}$ stay in the compact set
+    $\overline{z([0, \infty))} \cup \{\varphi_\tau(x^{\star}) : \tau \in [0, s]\}$, where $f$ is
+    Lipschitz.  By continuous dependence on the initial state
+    (\cref{thm:continuousSystem-tendstoUniformlyOn-of-tendsto-initial}),
+    $\varphi_s(x^{\star}) = \lim_k z(s + k) = x^{\star}$.  So the solution from $x^{\star}$ is
+    constant, and its derivative $f(x^{\star})$ at $0$ vanishes. -/)]
+theorem tendsto_or_not_isBounded_stateTransitionMap_zero
+    (hF : ∀ t x, s.F t x () = f x)
+    (hf : ContDiff ℝ 1 f)
+    (hfc : s.IsForwardCompleteOn (fun _ => ()) 0 univ)
+    (hmono : ∀ t ≥ 0, Monotone (fun x => φ[s]_t x))
+    (hpos : s.IsForwardInvariant (fun _ => ()) (Ici 0)) :
+    (∃ xstar, f xstar = 0 ∧ Tendsto (fun t => φ[s]_t 0) atTop (𝓝 xstar)) ∨
+      ¬ Bornology.IsBounded ((fun t => φ[s]_t 0) '' Ici 0) := by
+  rw [or_iff_not_imp_right, not_not]
+  intro hbdd
+  set z := fun t => φ[s]_t 0
+  -- Solutions are unique, `f` being `C¹` and hence locally Lipschitz.
+  have hu : s.HasUniqueSolutions (fun _ => ()) :=
+    hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant hF
+      hf.locallyLipschitz.locallyLipschitzOn
+  have hfc' : s.IsForwardComplete (fun _ => ()) := fun t₀ => hfc.of_zero hF t₀
+  -- `z` is nondecreasing and bounded, so it converges to some `xstar`.
+  obtain ⟨xstar, hlim⟩ : ∃ xstar, Tendsto z atTop (𝓝 xstar) := by
+    have hmon := monotoneOn_stateTransitionMap_zero hF hf hfc hmono hpos
+    have hg : Monotone fun t => z (max 0 t) := fun a b hab =>
+      hmon (le_max_left 0 a) (le_max_left 0 b) (max_le_max le_rfl hab)
+    have hgb : BddAbove (range fun t => z (max 0 t)) :=
+      hbdd.bddAbove.mono (by rintro _ ⟨t, rfl⟩; exact ⟨max 0 t, le_max_left 0 t, rfl⟩)
+    refine ⟨_, (tendsto_atTop_ciSup hg hgb).congr' ?_⟩
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    rw [max_eq_right ht]
+  refine ⟨xstar, ?_, hlim⟩
+  set y := fun τ => φ[s]_τ xstar
+  have hy : s.IsTrajectoryOn (fun _ => ()) y (Ici 0) :=
+    isTrajectoryOn_stateTransitionMap_Ici hfc' hu 0 xstar
+  -- `xstar` is fixed by the flow: `φ_σ(z(k)) = z(σ + k)` tends both to `xstar` and, by
+  -- continuous dependence on the initial state, to `φ_σ(xstar)`.
+  have hfix : ∀ σ ≥ 0, y σ = xstar := by
+    intro σ hσ
+    -- the trajectories `τ ↦ z(τ + k)` and `y` on `[0, σ]` stay in the compact set
+    -- `closure (z '' [0, ∞)) ∪ y '' [0, σ]`
+    have h := tendstoUniformlyOn_of_tendsto_initial hF (t₀ := 0) (t₁ := σ)
+      (x := fun (k : ℕ) τ => z (τ + k))
+      (hbdd.isCompact_closure.union (isCompact_Icc.image_of_continuousOn
+        ((hy.continuousOn ordConnected_Ici).mono Icc_subset_Ici_self)))
+      hf.locallyLipschitz.locallyLipschitzOn
+      (fun k => (isTrajectoryOn_stateTransitionMap_Ici hfc' hu 0 0).comp_add_of_mapsTo
+        (F_eq_of_timeInvariant hF) k fun τ hτ =>
+          mem_Ici.2 (by linarith [hτ.1, k.cast_nonneg (α := ℝ)]))
+      (fun k τ hτ => Or.inl (subset_closure ⟨τ + k, mem_Ici.2 (by linarith [hτ.1]), rfl⟩))
+      (hy.mono Icc_subset_Ici_self) (fun τ hτ => Or.inr ⟨τ, hτ, rfl⟩)
+      (by simpa [y, Function.comp_def] using hlim.comp tendsto_natCast_atTop_atTop)
+    exact tendsto_nhds_unique (h.tendsto_at ⟨hσ, le_rfl⟩)
+      (hlim.comp (tendsto_atTop_add_const_left _ σ tendsto_natCast_atTop_atTop))
+  -- So the solution from `xstar` is constant, and its derivative `f(xstar)` at `0` vanishes.
+  have hder : HasDerivWithinAt y (f xstar) (Ici 0) 0 := by
+    simpa [vectorField_apply, hF] using isIntegralCurveOn_stateTransitionMap_Ici
+      (by simpa [Function.uncurry_def, vectorField_apply, hF, Function.comp_def] using
+        hf.continuous.comp continuous_snd) hfc' hu 0 xstar 0 self_mem_Ici
+  exact (uniqueDiffWithinAt_Ici 0).eq_deriv _ hder
+    ((hasDerivWithinAt_const 0 (Ici 0) xstar).congr hfix (hfix 0 le_rfl))
+
+/-- **The zero solution bounds the solutions of a positive monotone system from below**: if the
+flow is order preserving and the nonnegative orthant is forward invariant, then
+`0 ≤ φ[s]_t 0 ≤ φ[s]_t x₀` for every `x₀ ≥ 0` and `t ≥ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.24(vi). -/
+@[blueprint "ctds:lemma:mon+pos:vi"
+  (title := "The zero solution bounds the solutions of a positive monotone system")
+  (latexEnv := "lemma")
+  (statement := /-- Let the flow $\varphi_t$ of $\dot x = F(x)$ on $\mathbb{R}^n$
+    (\cref{def:continuousSystem-stateTransitionMap}) be order preserving for all $t \ge 0$, and
+    let the system be positive: $\mathbb{R}^n_{\ge 0}$ is forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}).  Then
+    $0 \le \varphi_t(0) \le \varphi_t(x_0)$ for all $x_0 \ge 0$ and $t \ge 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.24(vi). -/)
+  (proof := /-- $0 \le \varphi_t(0)$ by positivity, and $\varphi_t(0) \le \varphi_t(x_0)$ by
+    monotonicity, as $0 \le x_0$. -/)]
+theorem stateTransitionMap_zero_mem_Icc
+    (hmono : ∀ t ≥ 0, Monotone (fun x => φ[s]_t x))
+    (hpos : s.IsForwardInvariant (fun _ => ()) (Ici 0))
+    {x₀ : n → ℝ}
+    (hx₀ : 0 ≤ x₀)
+    {t : ℝ}
+    (ht : 0 ≤ t) :
+    φ[s]_t 0 ∈ Icc 0 (φ[s]_t x₀) := by
+  -- `0 ≤ φ_t(0)`: the trajectory chosen by `φ` stays in the orthant, and outside the existence
+  -- interval `φ_t(0) = 0`.
+  have hzero : 0 ≤ φ[s]_t 0 := by
+    rw [stateTransitionMap]
+    split_ifs with h
+    · obtain ⟨h0, hx⟩ := h.2.choose_spec
+      exact hpos 0 t _ hx (by rw [h0]; exact mem_Ici.2 le_rfl) t ⟨ht, le_rfl⟩
+    · exact le_rfl
+  exact ⟨hzero, hmono t ht hx₀⟩
+
+end Monotone
 
 /-! ### Holding the input constant -/
 
@@ -1652,3 +3285,89 @@ lemma cascade_isTrajectoryOn_iff [NormedAddCommGroup E] [NormedSpace ℝ E] [Com
 end Cascade
 
 end ContinuousSystem
+
+/-! ## Equilibria of vector fields -/
+
+open Set Filter Topology RealInnerProductSpace ConvexAnalysis in
+/-- **Halpern–Bergman Equilibrium Theorem.**  Let `f` be continuous on an open set `U` of a
+finite-dimensional inner product space, and `C ⊆ U` nonempty, compact, convex and forward
+invariant for `ẋ = f(x)`.  Then `f` has an equilibrium in `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 2.4. -/
+@[blueprint "ctds:thm:Halpern-Bergman"
+  (title := "Halpern--Bergman Equilibrium Theorem")
+  (statement := /-- Let $E$ be a finite-dimensional real inner product space, $U \subseteq E$
+    open, $f : E \to E$ continuous on $U$, and $C \subseteq U$ nonempty, compact, convex and
+    forward invariant for $\dot x = f(x)$ (\cref{def:continuousSystem-isForwardInvariant}).  Then
+    $f(x^\star) = 0$ for some $x^\star \in C$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~2.4. -/)
+  (proof := /-- The Euclidean projection $\mathrm{proj}_C$ onto $C$ is well defined and
+    nonexpansive, so $T(x) = \mathrm{proj}_C(x + f(x))$ is a continuous self-map of $C$; by
+    Brouwer's theorem (\cref{thm:brouwer}) it has a fixed point $x^\star \in C$, and the
+    variational characterization of the projection gives
+    $\langle f(x^\star), y - x^\star \rangle \le 0$ for all $y \in C$.  By Peano's theorem
+    (\cref{thm:peano}) there is a solution $x$ on some $[0, T]$ with $x(0) = x^\star$; it is a
+    trajectory (\cref{lem:continuousSystem-isTrajectoryOn-of-isIntegralCurveOn}), so it stays in
+    $C$ by invariance.  Taking $y = x(t)$ and dividing by $t > 0$,
+    $\langle f(x^\star), (x(t) - x^\star)/t \rangle \le 0$; letting $t \to 0^{+}$,
+    $\|f(x^\star)\|^2 \le 0$.  Peano is applied to the field $(t, x) \mapsto f(x)$ on
+    $\mathbb{R} \times U$, with $T$ shrunk so that the solution stays in the open set $U$; along
+    it $f \circ x$ is continuous, which gives the
+    integrability that makes it a trajectory. -/)]
+theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {s : ContinuousSystem E Unit Y} {f : E → E}
+    (hF : ∀ t x, s.F t x () = f x)
+    {U C : Set E}
+    (hU : IsOpen U)
+    (hf : ContinuousOn f U)
+    (hCU : C ⊆ U)
+    (hne : C.Nonempty)
+    (hconv : Convex ℝ C)
+    (hcpt : IsCompact C)
+    (hinv : s.IsForwardInvariant (fun _ => ()) C) :
+    ∃ xstar ∈ C, f xstar = 0 := by
+  -- `P` is the Euclidean projection onto `C`
+  set P := proj[C]
+  have hP (x p : E) :=
+    eq_prox_convexIndicator_iff (x := x) (p := p) hne hconv hcpt.isClosed one_pos
+  -- Brouwer: `x ↦ P (x + f x)` has a fixed point `xstar ∈ C`
+  obtain ⟨xstar, hxstar, hfix⟩ := brouwer (T := fun x => P (x + f x)) hne hconv hcpt
+    ((lipschitzWith_prox (isClosedConvexProper_convexIndicator hne hconv hcpt.isClosed)
+      one_pos).continuous.comp_continuousOn (continuousOn_id.add (hf.mono hCU)))
+    (fun x _ => ((hP _ _).1 rfl).1)
+  -- the variational inequality `⟪f xstar, y - xstar⟫ ≤ 0` on `C`
+  have hvar : ∀ y ∈ C, ⟪f xstar, y - xstar⟫ ≤ 0 := by
+    simpa using ((hP _ _).1 hfix.symm).2
+  -- Peano: a solution `α` of `ẋ = f(x)` on `[0, T]` with `α 0 = xstar`
+  obtain ⟨T, hT, α, hα0, hα⟩ := peano (f := fun _ => f) (isOpen_univ.prod hU)
+    (hf.comp continuousOn_snd fun _ hp => hp.2) (t₀ := 0) (x₀ := xstar) ⟨trivial, hCU hxstar⟩
+  rw [zero_add] at hα
+  -- shrink `T` to `τ` so that `α` stays in the open set `U` on `[0, τ]`
+  obtain ⟨τ, hτ, hτU⟩ : ∃ τ > 0, Icc 0 τ ⊆ Icc 0 T ∩ α ⁻¹' U := by
+    refine mem_nhdsGE_iff_exists_Icc_subset.1 ?_
+    rw [← nhdsWithin_Icc_eq_nhdsGE hT]
+    exact inter_mem self_mem_nhdsWithin ((hα.continuousOn 0 ⟨le_rfl, hT.le⟩)
+      |>.preimage_mem_nhdsWithin (hU.mem_nhds (hα0 ▸ hCU hxstar)))
+  -- `α` is a trajectory on `[0, τ]`, since `f ∘ α` is continuous there
+  have hv : s.vectorField (fun _ => ()) = fun _ => f :=
+    funext (ContinuousSystem.vectorField_eq_of_timeInvariant hF)
+  have htraj : s.IsTrajectoryOn (fun _ => ()) α (Icc 0 τ) := by
+    refine ContinuousSystem.isTrajectoryOn_of_isIntegralCurveOn
+      (hv ▸ hα.mono fun t ht => (hτU ht).1) fun a b hab habτ => ?_
+    rw [hv]
+    exact (hf.comp (hα.continuousOn.mono fun t ht => (hτU (habτ ht)).1)
+      fun t ht => (hτU (habτ ht)).2).intervalIntegrable_of_Icc hab
+  -- so it stays in `C` by invariance
+  have hC : ∀ t ∈ Icc 0 τ, α t ∈ C := hinv 0 τ α htraj (hα0 ▸ hxstar)
+  -- the slopes `⟪f xstar, (α t - xstar) / t⟫ ≤ 0` tend to `‖f xstar‖²` as `t → 0⁺`
+  have hslope : Tendsto (slope α 0) (𝓝[>] 0) (𝓝 (f xstar)) := by
+    refine (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 ?_
+    exact hα0 ▸ (hα 0 ⟨le_rfl, hT.le⟩).mono_of_mem_nhdsWithin
+      (mem_of_superset (Ioc_mem_nhdsGT hT) Ioc_subset_Icc_self)
+  refine ⟨xstar, hxstar, real_inner_self_nonpos.1 (le_of_tendsto
+    (tendsto_const_nhds.inner hslope) ?_)⟩
+  filter_upwards [Ioo_mem_nhdsGT hτ] with t ht
+  rw [slope_def_module, inner_smul_right, hα0]
+  exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 (sub_nonneg.2 ht.1.le))
+    (hvar _ (hC t ⟨ht.1.le, ht.2.le⟩))

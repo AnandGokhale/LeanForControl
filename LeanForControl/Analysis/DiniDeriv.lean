@@ -53,6 +53,52 @@ def diniDerivRight (f : ℝ → ℝ) (t : ℝ) : EReal :=
 /-- Notation `D⁺ f` for the upper right Dini derivative of `f`. -/
 notation "D⁺" => diniDerivRight
 
+/-- The **upper left Dini derivative** of `f` at `t`, in the extended reals:
+$$D^- f(t) \;=\; \limsup_{h \to 0^-} \frac{f(t+h) - f(t)}{h} \in [-\infty, +\infty].$$
+The left-sided mirror of `diniDerivRight`; together they are the Dini derivatives of `f`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 2.2. -/
+@[blueprint "ctds:def:Dini-derivatives"
+  (title := "Dini derivatives")
+  (statement := /-- The \emph{upper right Dini derivative} of $f : \mathbb{R} \to \mathbb{R}$
+    at $t$ is $D^{+} f(t)$ (\cref{def:diniDerivRight}), and its \emph{upper left Dini
+    derivative} at $t$ is
+    \[
+      D^{-} f(t) \;=\; \limsup_{h \to 0^{-}} \frac{f(t+h)-f(t)}{h} \in [-\infty, +\infty].
+    \]
+    Both are defined for every $f$ and $t$, as extended reals.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~2.2. -/)]
+def diniDerivLeft (f : ℝ → ℝ) (t : ℝ) : EReal :=
+  limsup (fun h => (((f (t + h) - f t) / h : ℝ) : EReal)) (𝓝[<] 0)
+
+/-- Notation `D⁻ f` for the upper left Dini derivative of `f`. -/
+notation "D⁻" => diniDerivLeft
+
+/-- **The upper left Dini derivative by reflection**: `D⁻ f(t) = D⁺ g(-t)` for
+`g(s) = -f(-s)`. -/
+@[blueprint "lem:diniDerivLeft-eq-diniDerivRight"
+  (title := "Upper left Dini derivative by reflection")
+  (latexEnv := "lemma")
+  (statement := /-- $D^{-} f(t) = D^{+} g(-t)$ (\cref{ctds:def:Dini-derivatives}) for
+    $g(s) = -f(-s)$. -/)
+  (proof := /-- For $h > 0$,
+    $\frac{g(-t + h) - g(-t)}{h} = \frac{f(t - h) - f(t)}{-h}$, the quotient of $f$ at $t$ with
+    increment $-h < 0$; the substitution $h \mapsto -h$ carries $h \to 0^{+}$ to
+    $h \to 0^{-}$. -/)]
+theorem diniDerivLeft_eq_diniDerivRight (f : ℝ → ℝ) (t : ℝ) :
+    D⁻ f t = D⁺ (fun s => -f (-s)) (-t) := by
+  -- `h ↦ -h` carries `𝓝[>] 0` to `𝓝[<] 0`.
+  rw [diniDerivLeft, ← neg_zero, ← Filter.neg_nhdsGT, ← Filter.map_neg, ← Filter.limsup_comp]
+  unfold diniDerivRight
+  congr 1
+  ext h
+  -- the quotient of `f` at `t` with increment `-h` is that of `g` at `-t` with increment `h`
+  simp only [Function.comp_apply]
+  congr 1
+  ring_nf
+
 /-! ### Relationship to the classical derivative -/
 
 /-- A right derivative at `x` is the limit of the forward difference quotients
@@ -236,5 +282,189 @@ theorem diniDerivRight_le_of_add_integral_le {f g : ℝ → ℝ} {r : ℝ} (hg :
   calc (f (r + h) - f r) / h ≤ -(∫ u in r..r + h, g u) / h := by gcongr; linarith
     _ = -((∫ u in r..r + h, g u) / h) := neg_div _ _
     _ ≤ -g r + ε := by linarith
+
+
+/-! ### Properties of the upper Dini derivatives -/
+
+/-- **Dini derivatives of a differentiable function**: both are its derivative.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.3(i). -/
+@[blueprint "ctds:lemma:Dini-properties:i"
+  (title := "Dini derivatives of a differentiable function")
+  (latexEnv := "lemma")
+  (statement := /-- If $f$ is differentiable at $t$ with derivative $f'$, then
+    $D^{+} f(t) = D^{-} f(t) = f'$ (\cref{ctds:def:Dini-derivatives}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.3(i). -/)
+  (proof := /-- The forward quotients tend to $f'$
+    (\cref{lem:hasDerivWithinAt-tendsto-slope-zero-right}), and so do the backward ones
+    (\cref{lem:hasDerivWithinAt-tendsto-slope-zero-left}); the $\limsup$ of a convergent function
+    is its limit.  The right half is \cref{lem:diniDerivRight-of-hasDerivWithinAt}. -/)]
+theorem HasDerivAt.diniDeriv_eq {f : ℝ → ℝ} {f' t : ℝ}
+    (hf : HasDerivAt f f' t) :
+    D⁺ f t = f' ∧ D⁻ f t = f' :=
+  ⟨diniDerivRight_of_hasDerivWithinAt hf.hasDerivWithinAt,
+    ((continuous_coe_real_ereal.tendsto f').comp
+      (by simpa [div_eq_inv_mul] using hf.hasDerivWithinAt.tendsto_slope_zero_left)).limsup_eq⟩
+
+/-- **A function with nonpositive Dini derivative is nonincreasing**: if `f` is continuous on
+`(a, b)` and either `D⁺ f ≤ 0` or `D⁻ f ≤ 0` at every point of `(a, b)`, then `f` is
+nonincreasing on `(a, b)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.3(ii). -/
+@[blueprint "ctds:lemma:Dini-properties:ii"
+  (title := "Nonpositive Dini derivative implies nonincreasing")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f$ be continuous on $(a, b)$.  If either $D^{+} f(t) \le 0$ for all
+    $t \in (a, b)$ or $D^{-} f(t) \le 0$ for all $t \in (a, b)$
+    (\cref{ctds:def:Dini-derivatives}), then $f$ is nonincreasing on $(a, b)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.3(ii). -/)
+  (proof := /-- Case $D^{+} f \le 0$: on each $[x, y] \subset (a, b)$, Grönwall's inequality in
+    Dini form with $K = 0$ (\cref{thm:le-mul-exp-of-diniDerivRight-le}) gives $f(y) \le f(x)$.
+    Case $D^{-} f \le 0$: $g(s) = -f(-s)$ is continuous on $(-b, -a)$ with
+    $D^{+} g(s) = D^{-} f(-s) \le 0$ (\cref{lem:diniDerivLeft-eq-diniDerivRight}), so $g$ is
+    nonincreasing by the first case, which says that $f$ is nonincreasing. -/)]
+theorem antitoneOn_of_diniDeriv_nonpos {f : ℝ → ℝ} {a b : ℝ}
+    (hf : ContinuousOn f (Ioo a b))
+    (hD : (∀ t ∈ Ioo a b, D⁺ f t ≤ 0) ∨ (∀ t ∈ Ioo a b, D⁻ f t ≤ 0)) :
+    AntitoneOn f (Ioo a b) := by
+  -- Case `D⁺ ≤ 0`, for any function and interval: Grönwall with `K = 0` on each `[x, y]`.
+  have h_right {g : ℝ → ℝ} {c d : ℝ} (hg : ContinuousOn g (Ioo c d))
+      (hD : ∀ t ∈ Ioo c d, D⁺ g t ≤ 0) : AntitoneOn g (Ioo c d) := by
+    intro x hx y hy hxy
+    simpa using le_mul_exp_of_diniDerivRight_le (K := 0) (hg.mono (Icc_subset_Ioo hx.1 hy.2))
+      (fun t ht => by simpa using hD t ⟨hx.1.trans_le ht.1, ht.2.trans hy.2⟩) y ⟨hxy, le_rfl⟩
+  rcases hD with hD | hD
+  · exact h_right hf hD
+  -- Case `D⁻ ≤ 0`: the reflection `g(s) = -f(-s)` has `D⁺ g ≤ 0` on `(-b, -a)`.
+  have hg : AntitoneOn (fun s => -f (-s)) (Ioo (-b) (-a)) :=
+    h_right ((hf.comp continuousOn_neg
+        fun s (hs : s ∈ Ioo (-b) (-a)) => ⟨lt_neg.1 hs.2, neg_lt.1 hs.1⟩).neg)
+      fun s hs => by
+        simpa [diniDerivLeft_eq_diniDerivRight] using hD (-s) ⟨lt_neg.1 hs.2, neg_lt.1 hs.1⟩
+  intro x hx y hy hxy
+  simpa using hg ⟨neg_lt_neg hy.2, neg_lt_neg hy.1⟩ ⟨neg_lt_neg hx.2, neg_lt_neg hx.1⟩
+    (neg_le_neg hxy)
+
+/-- **Danskin's Lemma**: the Dini derivatives of a finite maximum `f_max(t) = max_i f_i(t)` of
+functions differentiable at `t` are the largest and the smallest derivative among the active
+indices `I(t) = {i | f_i(t) = f_max(t)}`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.3(iii). -/
+@[blueprint "ctds:lemma:Dini-properties:iii"
+  (title := "Danskin's Lemma")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f_1, \dots, f_m$ be differentiable at $t$, with derivatives
+    $f_i'(t)$, and let $f_{\max}(s) = \max_i f_i(s)$ and
+    $I(t) = \{i : f_i(t) = f_{\max}(t)\}$.  Then (\cref{ctds:def:Dini-derivatives})
+    \[
+      D^{+} f_{\max}(t) = \max_{i \in I(t)} f_i'(t), \qquad
+      D^{-} f_{\max}(t) = \min_{i \in I(t)} f_i'(t).
+    \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.3(iii). -/)
+  (proof := /-- An inactive index satisfies $f_i < f_{\max}$ near $t$, by continuity, so near
+    $t$ the maximum is over $I(t)$ only:
+    $f_{\max}(t + h) - f_{\max}(t) = \max_{i \in I(t)} (f_i(t + h) - f_i(t))$.  Dividing by
+    $h > 0$, the forward quotient of $f_{\max}$ is the maximum over $I(t)$ of the forward
+    quotients of the $f_i$, which tends to $\max_{i \in I(t)} f_i'(t)$.  Dividing by $h < 0$
+    turns the maximum into a minimum, so the backward quotient tends to
+    $\min_{i \in I(t)} f_i'(t)$.  The $\limsup$ of a convergent function is its limit. -/)]
+theorem diniDeriv_iSup_eq {ι : Type*} [Finite ι] [Nonempty ι] {f : ι → ℝ → ℝ} {f' : ι → ℝ}
+    {t : ℝ}
+    (hf : ∀ i, HasDerivAt (f i) (f' i) t) :
+    D⁺ (fun s => ⨆ i, f i s) t = ⨆ i ∈ {i | f i t = ⨆ j, f j t}, ((f' i : ℝ) : EReal) ∧
+      D⁻ (fun s => ⨆ i, f i s) t = ⨅ i ∈ {i | f i t = ⨆ j, f j t}, ((f' i : ℝ) : EReal) := by
+  classical
+  cases nonempty_fintype ι
+  -- `I`: the indices active at `t`.
+  set I : Finset ι := Finset.univ.filter fun i => f i t = ⨆ j, f j t
+  obtain ⟨i₀, hi₀⟩ := exists_eq_ciSup_of_finite (f := fun i => f i t)
+  have hi₀I : i₀ ∈ I := by simpa [I] using hi₀
+  have hI : I.Nonempty := ⟨i₀, hi₀I⟩
+  -- Near `t` the maximum is over `I` only: an inactive `f j` stays below `f i₀`, by continuity.
+  have h_max : ∀ᶠ h in 𝓝 (0 : ℝ),
+      (⨆ j, f j (t + h)) - ⨆ j, f j t = I.sup' hI fun i => f i (t + h) - f i t := by
+    have h_cont (i : ι) : Tendsto (fun h => f i (t + h)) (𝓝 0) (𝓝 (f i t)) := by
+      simpa [Function.comp_def] using ((hf i).continuousAt.comp_of_eq (x := 0)
+        (continuous_const.add continuous_id).continuousAt (add_zero t)).tendsto
+    have h_below : ∀ᶠ h in 𝓝 (0 : ℝ), ∀ j ∉ I, f j (t + h) < f i₀ (t + h) := by
+      refine eventually_all.2 fun j => ?_
+      by_cases hj : j ∈ I
+      · exact Eventually.of_forall fun _ h => absurd hj h
+      have hlt : f j t < f i₀ t :=
+        (hi₀ ▸ le_ciSup (Set.finite_range _).bddAbove j).lt_of_ne (by simpa [I, hi₀] using hj)
+      filter_upwards [((h_cont j).sub (h_cont i₀)).eventually (gt_mem_nhds (sub_neg.2 hlt))]
+        with h hh _ using sub_neg.1 hh
+    filter_upwards [h_below] with h hh
+    have h_eq : (⨆ j, f j (t + h)) = I.sup' hI fun i => f i (t + h) :=
+      le_antisymm
+        (ciSup_le fun j => if hj : j ∈ I then Finset.le_sup' (fun i => f i (t + h)) hj
+          else (hh j hj).le.trans (Finset.le_sup' (fun i => f i (t + h)) hi₀I))
+        (Finset.sup'_le _ _ fun i _ =>
+          le_ciSup (f := fun j => f j (t + h)) (Set.finite_range _).bddAbove i)
+    rw [h_eq, Finset.apply_sup'_eq_sup'_comp hI (· - ⨆ j, f j t)
+      fun x y => (max_sub_sub_right x y _).symm]
+    exact Finset.sup'_congr hI rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]; rfl
+  constructor
+  · -- The forward quotients tend to `max_{i ∈ I} f_i'`.
+    have h_lim : Tendsto (fun h => ((⨆ j, f j (t + h)) - ⨆ j, f j t) / h) (𝓝[>] 0)
+        (𝓝 (I.sup' hI f')) := by
+      refine (Tendsto.finset_sup'_nhds_apply (f := fun i h => (f i (t + h) - f i t) / h) hI
+        fun i _ => by simpa only [smul_eq_mul, ← div_eq_inv_mul]
+          using (hf i).tendsto_slope_zero_right).congr' ?_
+      filter_upwards [nhdsWithin_le_nhds h_max, self_mem_nhdsWithin] with h hh (hpos : 0 < h)
+      rw [hh, Finset.sup'_div₀ hpos.le]
+    refine ((continuous_coe_real_ereal.tendsto _).comp h_lim).limsup_eq.trans ?_
+    rw [Finset.apply_sup'_eq_sup'_comp hI _ fun x y => EReal.coe_strictMono.monotone.map_max,
+      Finset.sup'_eq_sup, Finset.sup_eq_iSup]
+    simp [I]
+  · -- The backward quotients tend to `min_{i ∈ I} f_i'`.
+    have h_lim : Tendsto (fun h => ((⨆ j, f j (t + h)) - ⨆ j, f j t) / h) (𝓝[<] 0)
+        (𝓝 (I.inf' hI f')) := by
+      refine (Tendsto.finset_inf'_nhds_apply (f := fun i h => (f i (t + h) - f i t) / h) hI
+        fun i _ => by simpa only [smul_eq_mul, ← div_eq_inv_mul]
+          using (hf i).tendsto_slope_zero_left).congr' ?_
+      filter_upwards [nhdsWithin_le_nhds h_max, self_mem_nhdsWithin] with h hh (hneg : h < 0)
+      rw [hh]
+      -- Dividing by `h < 0` turns the maximum into a minimum.
+      obtain ⟨k, hk, hk_eq⟩ := I.exists_mem_eq_sup' hI fun i => f i (t + h) - f i t
+      exact le_antisymm (hk_eq ▸ Finset.inf'_le _ hk) (Finset.le_inf' _ _ fun i hi =>
+        div_le_div_of_nonpos_of_le hneg.le (Finset.le_sup' (fun i => f i (t + h) - f i t) hi))
+    refine ((continuous_coe_real_ereal.tendsto _).comp h_lim).limsup_eq.trans ?_
+    rw [Finset.apply_inf'_eq_inf'_comp hI _ fun x y => EReal.coe_strictMono.monotone.map_min,
+      Finset.inf'_eq_inf, Finset.inf_eq_iInf]
+    simp [I]
+
+/-- **A finite maximum with nonpositive Dini derivative is nonincreasing.**
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 2.3(iv). -/
+@[blueprint "ctds:lemma:Dini-properties:iv"
+  (title := "Nonincreasing finite maxima")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f_1, \dots, f_m$ be differentiable on $(a, b)$ and
+    $f_{\max}(t) = \max_i f_i(t)$.  If $D^{+} f_{\max}(t) \le 0$ for all $t \in (a, b)$
+    (\cref{ctds:def:Dini-derivatives}), then $f_{\max}$ is nonincreasing on $(a, b)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~2.3(iv). -/)
+  (proof := /-- $f_{\max}$ is continuous on $(a, b)$, as a finite maximum of continuous
+    functions; apply \cref{ctds:lemma:Dini-properties:ii}. -/)]
+theorem antitoneOn_iSup_of_diniDerivRight_nonpos {ι : Type*} [Finite ι] {f : ι → ℝ → ℝ}
+    {a b : ℝ}
+    (hf : ∀ i, DifferentiableOn ℝ (f i) (Ioo a b))
+    (hD : ∀ t ∈ Ioo a b, D⁺ (fun s => ⨆ i, f i s) t ≤ 0) :
+    AntitoneOn (fun s => ⨆ i, f i s) (Ioo a b) := by
+  refine antitoneOn_of_diniDeriv_nonpos ?_ (Or.inl hD)
+  -- A finite maximum of continuous functions is continuous.
+  cases nonempty_fintype ι
+  rcases isEmpty_or_nonempty ι with _ | _
+  · simpa using continuousOn_const
+  · simpa only [← Finset.sup'_univ_eq_ciSup] using
+      ContinuousOn.finset_sup'_apply Finset.univ_nonempty fun i _ => (hf i).continuousOn
 
 end

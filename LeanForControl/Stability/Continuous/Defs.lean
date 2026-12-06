@@ -262,6 +262,24 @@ relative to all of `E`. -/
 abbrev GloballyAsymptoticallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
   s.GloballyAsymptoticallyStableOn univ x_eq
 
+/-- The **region of attraction** of `x_eq` relative to `C`: the initial states `x₀ ∈ C` from
+which, at every initial time `t₀ ≥ 0`, the system is forward complete and every trajectory on
+`[t₀, ∞)` converges to `x_eq`.  It is defined for any `x_eq`; it is of interest when `x_eq` is
+locally asymptotically stable. -/
+@[blueprint "def:continuousSystem-regionOfAttraction"
+  (title := "Region of attraction")
+  (statement := /-- The \emph{region of attraction} of $x_{\mathrm{eq}}$ relative to a set
+    $C \subseteq E$ is the set of $x_0 \in C$ such that for every $t_0 \ge 0$ the system is
+    forward complete from $x_0$ at $t_0$ (\cref{def:continuousSystem-isForwardCompleteOn}) and
+    every trajectory on $[t_0, \infty)$ (\cref{def:continuousSystem-isTrajectoryOn}) with
+    $x(t_0) = x_0$ satisfies $x(t) \to x_{\mathrm{eq}}$. -/)]
+def regionOfAttraction (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) : Set E :=
+  {x₀ ∈ C |
+    ∀ t₀ : ℝ, 0 ≤ t₀ →
+      s.IsForwardCompleteOn (fun _ => ()) t₀ {x₀} ∧
+      ∀ x : ℝ → E, s.IsTrajectoryOn (fun _ => ()) x (Ici t₀) → x t₀ = x₀ →
+        Tendsto x atTop (𝓝 x_eq)}
+
 /-- Trajectories starting in `C` within `c` of `x_eq` are within any `η > 0` of it after a time
 `T(η)` that depends neither on the initial time nor on the trajectory.  The convergence half of
 the uniform asymptotic notions relative to `C`. -/
@@ -1030,5 +1048,10 @@ lemma LocallyExponentiallyStable.of_semiconj {E' Y' : Type*} [NormedAddCommGroup
         gcongr
         exact h_up _
     _ = a * b * k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) := by ring
+
+/-! ## Time-invariant systems: initial time zero
+
+For a time-invariant system `ẋ = f(x)` that is forward complete from `C` at time `0`, each notion
+may be read with initial time `0` and with solutions on `[0, ∞)`. -/
 
 end ContinuousSystem
