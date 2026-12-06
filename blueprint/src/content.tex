@@ -327,35 +327,6 @@ Lyapunov's indirect method.
 
 \inputleannode{def:hasJacobianAt}
 
-\subsection{Metric spaces}
-
-Metric spaces, convergence, completeness and isometries are Mathlib's.  This subsection adds two
-bounds on the Hausdorff distance, which make the successor map of a disturbed contraction a
-contraction on compact sets; and three metric spaces whose distance differs from the one their
-points already carry, with their completeness.
-
-\inputleannode{lem:lipschitzWith-hausdorffDist-image-le}
-
-\inputleannode{lem:hausdorffDist-add-le}
-
-\inputleannode{def:posRealLog}
-
-\inputleannode{lem:posRealLog-dist-eq}
-
-\inputleannode{def:arcSphere}
-
-\inputleannode{lem:arcSphere-dist-eq}
-
-\inputleannode{def:puncturedPlane}
-
-\inputleannode{lem:puncturedPlane-dist-eq}
-
-\inputleannode{ctds:ex:complete-metric-spaces:i}
-
-\inputleannode{ctds:ex:complete-metric-spaces:v}
-
-\inputleannode{ctds:ex:complete-metric-spaces:vi}
-
 \subsection{Lipschitz maps}
 
 The minimal Lipschitz constant and its link to Lipschitz constants; the fixed-point theorems
@@ -367,8 +338,6 @@ contractions; along locally Lipschitz curves a Lipschitz map bounds derivatives.
 \inputleannode{lem:lipschitzConstant-le-iff}
 
 \inputleannode{lem:lipschitzOnWith-lipschitzConstant}
-
-
 
 \inputleannode{def:strictlyContractingOn}
 
@@ -438,19 +407,6 @@ theorem of the chapter on ordinary differential equations is an application.
 
 \inputleannode{thm:brouwer}
 
-
-\inputleannode{ctds:ex:expansive-maps:ii}
-
-\inputleannode{ctds:ex:expansive-maps:ii:convergence}
-
-\inputleannode{ctds:ex:Newton-contraction:i}
-
-\inputleannode{ctds:ex:Newton-contraction:ii}
-
-\inputleannode{ctds:ex:Newton-contraction:ii:zero}
-
-\inputleannode{ctds:ex:Newton-contraction:iii}
-
 \inputleannode{ctds:thm:incremental-small-gain:i}
 
 \inputleannode{ctds:thm:incremental-small-gain:i:well-posed}
@@ -465,15 +421,9 @@ theorem of the chapter on ordinary differential equations is an application.
 
 \inputleannode{ctds:thm:incremental-small-gain:iii:outputs}
 
-\inputleannode{def:quasiContractingWith}
+\inputleannode{lem:lipschitzWith-hausdorffDist-image-le}
 
-\inputleannode{ctds:ex:Ciric-quasicontraction:i}
-
-\inputleannode{ctds:ex:Ciric-quasicontraction:ii:orbit}
-
-\inputleannode{ctds:ex:Ciric-quasicontraction:ii}
-
-\inputleannode{ctds:ex:Ciric-quasicontraction:iii}
+\inputleannode{lem:hausdorffDist-add-le}
 
 \inputleannode{def:successorSet}
 
@@ -491,6 +441,59 @@ theorem of the chapter on ordinary differential equations is an application.
 
 \inputleannode{ctds:ex:minimal-invariant-sets:iv}
 
+\subsection{Hilbert's projective metric}
+
+Hilbert's projective distance between positive vectors, its invariances, and the open simplex
+as a complete metric space.  Birkhoff's contraction theorem bounds the contraction of this
+distance by a matrix with positive entries; the Perron theorem and the Sinkhorn iteration are
+applications.
+
+\inputleannode{def:hilbertDist}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:scale-invariance}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:diagonal-isometry}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:reciprocal-isometry}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:quotient-isometry}
+
+\inputleannode{def:openSimplex}
+
+\inputleannode{lem:hilbertDist-self}
+
+\inputleannode{lem:hilbertDist-comm}
+
+\inputleannode{lem:hilbertDist-triangle}
+
+\inputleannode{lem:openSimplex-eq-of-hilbertDist-eq-zero}
+
+\inputleannode{lem:openSimplex-dist-eq}
+
+\inputleannode{ctds:thm:Birkhoff:i}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:weight-change}
+
+\inputleannode{def:logMeanExp}
+
+\inputleannode{ctds:ex:Hilbert-Birkhoff:log-means}
+
+\inputleannode{def:maxCrossRatio}
+
+\inputleannode{def:projectiveDiam}
+
+\inputleannode{def:birkhoffCoeff}
+
+\inputleannode{ctds:thm:Birkhoff:ii:diam}
+
+\inputleannode{ctds:thm:Birkhoff:ii:columns}
+
+\inputleannode{ctds:thm:Birkhoff:ii:transpose}
+
+\inputleannode{ctds:thm:Birkhoff:ii:bound}
+
+\inputleannode{ctds:thm:Birkhoff:iii}
+
 \subsection{The proximal operator}
 
 The Euclidean projection onto a nonempty closed convex set is the proximal operator of its
@@ -502,12 +505,6 @@ box, and elementary contracting and nonexpansive maps built from them.
 \inputleannode{lem:eq-prox-convexIndicator-iff}
 
 \inputleannode{def:saturation}
-
-\inputleannode{ctds:ex:elementary-maps:i}
-
-\inputleannode{ctds:ex:elementary-maps:i:nonexpansive}
-
-\inputleannode{ctds:ex:elementary-maps:i:contraction}
 
 \inputleannode{ctds:ex:elementary-maps:iii:lip}
 
@@ -550,6 +547,8 @@ is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
 
 \inputleannode{def:lambdaMax}
 
+\inputleannode{def:lambdaMin}
+
 \subsection{Complexification}
 
 Spectral arguments must happen over $\mathbb{C}$, because $\mathbb{R}$ is not algebraically
@@ -565,6 +564,63 @@ vectors, which is what lets a Lyapunov certificate be evaluated against an eigen
 \inputleannode{lem:posSemidef-tsum}
 
 \inputleannode{lem:matrix-posDef-complexify}
+
+\subsection{The Thompson metric}
+
+The Thompson distance on positive definite matrices, its order-interval description, its
+invariance under inversion and congruence and its contraction under translations; with it, the
+positive definite matrices form a complete metric space on which the linear-fractional Riccati
+map, and the Riccati map of the discrete algebraic Riccati equation, are contractions.
+
+\inputleannode{def:thompsonDist}
+
+\inputleannode{lem:thompsonDist-eq-sSup-abs-log}
+
+\inputleannode{lem:thompsonDist-self}
+
+\inputleannode{lem:thompsonDist-comm}
+
+\inputleannode{lem:thompsonDist-le-iff}
+
+\inputleannode{lem:thompsonDist-triangle}
+
+\inputleannode{lem:eq-of-thompsonDist-eq-zero}
+
+\inputleannode{lem:thompsonDist-inv}
+
+\inputleannode{lem:thompsonDist-congr}
+
+\inputleannode{lem:thompsonDist-add-le}
+
+\inputleannode{def:posDefThompson}
+
+\inputleannode{lem:posDefThompson-dist-eq}
+
+\inputleannode{ctds:ex:Thompson-PSD:i}
+
+\inputleannode{ctds:ex:Thompson-PSD:ii}
+
+\inputleannode{ctds:ex:Thompson-PSD:ii:maps-into}
+
+\inputleannode{ctds:ex:Thompson-PSD:ii:interval}
+
+\inputleannode{ctds:ex:Thompson-PSD:iii}
+
+\inputleannode{ctds:ex:Thompson-PSD:iii:convergence}
+
+\inputleannode{ctds:ex:Thompson-PSD:iii:a-priori}
+
+\inputleannode{ctds:ex:Thompson-PSD:iv}
+
+\inputleannode{ctds:ex:Thompson-PSD:iv:pos-def}
+
+\inputleannode{ctds:ex:Thompson-PSD:v:invariant}
+
+\inputleannode{ctds:ex:Thompson-PSD:v:contraction}
+
+\inputleannode{ctds:ex:Thompson-PSD:v:convergence}
+
+\inputleannode{ctds:ex:Thompson-PSD:v}
 
 \subsection{The matrix exponential}
 
@@ -600,6 +656,93 @@ turns an eigenvalue condition on $A$ into a statement about the growth of $e^{At
 \inputleannode{def:isMetzler}
 
 \inputleannode{def:metzlerMajorant}
+
+\subsection{Perron's theorem for positive matrices}
+
+For a matrix with positive entries, the power iteration is a contraction of the open simplex in
+Hilbert's projective distance.  Banach's theorem gives the positive eigenpair and the convergence
+of the power iteration; the positive left eigenvector then gives strict dominance and algebraic
+simplicity.
+
+\inputleannode{def:powerIteration}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:i:pos}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:i:sum}
+
+\inputleannode{def:openSimplex-powerIteration}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:i:contraction}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:ii}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iii:hilbertDist}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iii}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:left-eigenvector}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:dominant}
+
+\inputleannode{ctds:thm:Perron:ii:right}
+
+\inputleannode{ctds:thm:Perron:ii:left}
+
+\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:simple}
+
+\inputleannode{ctds:thm:Perron:i}
+
+\subsection{The Sinkhorn iteration}
+
+For a matrix with positive entries, each half-step of the Sinkhorn iteration is Lipschitz in
+Hilbert's projective distance with Birkhoff's coefficient, so the normalized sweep is a
+contraction of the open simplex.  Banach's theorem gives the unique solution of the
+matrix-scaling problem.  For the Gibbs kernels of entropic optimal transport, the contraction
+factor is explicit in the regularization parameter.
+
+\inputleannode{def:isMatrixScaling}
+
+\inputleannode{def:sinkhornHalfStep}
+
+\inputleannode{lem:sinkhornHalfStep-pos}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:i:half-step}
+
+\inputleannode{def:sinkhornSweep}
+
+\inputleannode{def:normalizedSinkhornSweep}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:i}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:i:contraction}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii:convergence}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii:scaling}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii:unique}
+
+\inputleannode{def:gibbsKernel}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iii:pos}
+
+\inputleannode{def:maxCrossDiff}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iii:nonneg}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iii}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:antitone}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:large}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:small}
+
+\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:degenerate}
 
 \chapter{Ordinary differential equations}
 
