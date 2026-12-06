@@ -23,7 +23,7 @@ Remaining work only; done results are removed. Status: ◐ partial · ✗ missin
 | Result | Status | Where / what is needed |
 |---|---|---|
 | `\|λ\| ≤ ρ(A) ≤ ‖A‖`, `1/‖A⁻¹‖ ≤ \|λ\|` | ✗ med–hard | real `λ` easy; complex `λ` needs the norm on `ℂⁿ` |
-| `-μ(-A) ≤ Re λ ≤ α(A) ≤ μ(A)` | ◐ med–hard | ℓ² weights: `α(A) ≤ μ_{2,P^½}(A)` follows from `isHurwitzWithRate_iff_exists_logNormL2PosDef_lt` once `α(A)` is defined; general norms need the norm on `ℂⁿ` |
+| `-μ(-A) ≤ Re λ ≤ α(A) ≤ μ(A)` | ◐ med–hard | ℓ² weights: `α(A) ≤ μ_{2,P^½}(A)` follows from `isHurwitzWithRate_iff_exists_logNorm_weightedEuclidean_lt` once `α(A)` is defined; general norms need the norm on `ℂⁿ` |
 | Monotonic norm, diagonal `A`: `‖A‖ = ρ(A)`, `μ(A) = α(A)` | ✗ med | monotonic norms |
 | Monotonicity of `ρ`, `‖·‖`, `α`, `μ` under `\|A\|`, `\|A\|_M` | ✗ hard | monotonic norms, Perron–Frobenius-type facts |
 
@@ -36,7 +36,7 @@ Remaining work only; done results are removed. Status: ◐ partial · ✗ missin
 | Feasibility at `b = α(A)` ⇔ semisimple | ✗ hard | Jordan form (parked: `MatrixAlgebra/plan.md`) |
 | Optimal diagonal weights for nonnegative / Metzler matrices | ✗ hard | Perron–Frobenius |
 | Majorant Hurwitz ⇒ diagonally stable ⇒ totally Hurwitz ⇒ Hurwitz | ✗ hard | |
-| `α(A)` as the infimum of weighted log norms | ◐ hard | ℓ² weights: the strict form is `isHurwitzWithRate_iff_exists_logNormL2PosDef_lt` (`LinearSystems/Stability/Continuous/HurwitzLogNorm.lean`); stating `α(A) = inf_P μ_{2,P^½}(A)` needs a definition of `α(A)`; diagonal ℓ¹/ℓ∞ weights need the three results above |
+| `α(A)` as the infimum of weighted log norms | ◐ hard | ℓ² weights: the strict form is `isHurwitzWithRate_iff_exists_logNorm_weightedEuclidean_lt` (`LinearSystems/Stability/Continuous/HurwitzLogNorm.lean`); stating `α(A) = inf_P μ_{2,P^½}(A)` needs a definition of `α(A)`; diagonal ℓ¹/ℓ∞ weights need the three results above |
 
 ## Regular pairings
 
@@ -60,7 +60,7 @@ matrix with `HasJacobianAt F (J x) x` (`Analysis/Jacobian.lean`).
 
 | Result | Status | Where / what is needed |
 |---|---|---|
-| Metzler Jacobian: `osL_{1,[η]} F ≤ b` ⟺ ordered increments, and the ℓ∞ form along `η` | ✗ easy | `oneSidedLipschitzLpWeight_eq_iSup` + diagonal log-norm formulas + `row_le_iff_ordered_increments` / `col_le_iff_increments_along` + `metzlerMajorant_eq_self` |
+| Metzler Jacobian: `osL_{1,[η]} F ≤ b` ⟺ ordered increments, and the ℓ∞ form along `η` | ✗ easy | `VectorNorm.oneSidedLipschitz_eq_iSup_logNorm` + diagonal log-norm formulas + `row_le_iff_ordered_increments` / `col_le_iff_increments_along` + `metzlerMajorant_eq_self` |
 | Affine maps: `x ↦ A x + d` is Lipschitz with `ℓ` iff `‖A‖ ≤ ℓ` | ✗ easy | Mathlib's operator-norm API; the `osL` half is `oneSidedLipschitz_affine` |
 | Lipschitz constant from the Jacobian: `Lip(F) = sup_C ‖DF‖` on open convex `C` | ✗ easy | Mathlib: `Convex.lipschitzOnWith_of_nnnorm_hasFDerivWithin_le`, `HasFDerivAt.le_of_lipschitzOn`; only a statement in our form |
 | Lipschitz inverse: `osL F on C < 0` ⇒ `F⁻¹` on `F '' C` is Lipschitz with `-1 / osL F` | ✗ easy | `neg_mul_norm_sub_le_of_oneSidedLipschitz_le`; injectivity is `injOn_of_oneSidedLipschitz_neg` |

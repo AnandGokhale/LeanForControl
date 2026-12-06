@@ -561,6 +561,10 @@ is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
 
 \inputleannode{lem:ofReal-realSpectralRadius}
 
+\inputleannode{lem:norm-le-realSpectralRadius}
+
+\inputleannode{lem:re-le-spectralAbscissa}
+
 \subsection{Complexification}
 
 Spectral arguments must happen over $\mathbb{C}$, because $\mathbb{R}$ is not algebraically
@@ -599,8 +603,9 @@ turns an eigenvalue condition on $A$ into a statement about the growth of $e^{At
 \subsection{Jordan normal form}
 
 Jordan blocks and the Jordan normal form of a complex matrix, existence and uniqueness of its
-blocks; the real Jordan form of a real matrix; semisimple eigenvalues, which are exactly those
-whose Jordan blocks are one by one. The two growth classifications say when $e^{tA}$ and the
+blocks, and the Jordan form of a nilpotent map over any field; the real Jordan form of a real
+matrix; semisimple eigenvalues, whose real Jordan blocks are the smallest ones. The two growth
+classifications say when $e^{tA}$ and the
 powers $A^k$ stay bounded. They are consumed by the existence of optimal norms and by the
 weighted Euclidean constructions of the norms chapter.
 
@@ -616,13 +621,13 @@ weighted Euclidean constructions of the norms chapter.
 
 \inputleannode{lem:isSemisimpleEigenvalue-iff-maxGenEigenspace}
 
+\inputleannode{lem:isSemisimpleEigenvalue-smul-add-smul-one-iff}
+
+\inputleannode{thm:nilpotent-chain-basis}
+
 \inputleannode{thm:jordan-form}
 
 \inputleannode{thm:jordan-form-unique}
-
-\inputleannode{lem:mem-spectrum-of-eq-jordanMatrix}
-
-\inputleannode{thm:isSemisimpleEigenvalue-iff-of-eq-jordanMatrix}
 
 \inputleannode{def:realJordanBlock}
 
@@ -640,8 +645,8 @@ weighted Euclidean constructions of the norms chapter.
 
 \subsection{Triangularization}
 
-Schur's theorem: a complex matrix is unitarily similar to an upper triangular one, whose
-diagonal lists the eigenvalues. It supplies the triangularizing weights of the
+Schur's theorem: a complex matrix is unitarily similar to an upper triangular one. It
+supplies the triangularizing weights of the
 $\varepsilon$-optimal norm construction.
 
 \inputleannode{thm:schur-triangularization}
@@ -716,6 +721,8 @@ mapped to a negative one, on either side, or a diagonal Lyapunov matrix.
 \inputleannode{ctds:thm:pf:iv:left}
 
 \inputleannode{ctds:thm:pf:v}
+
+\inputleannode{lem:realSpectralRadius-add-smul-one}
 
 \inputleannode{ctds:thm:pf:Metzler:i}
 
@@ -2363,12 +2370,12 @@ is written in, so it is recorded as a sixth equivalent.
 \subsection{Weighted Euclidean log norms}
 
 Read through the LMI form of the weighted Euclidean log norm
-(\cref{thm:logNormL2PosDef-le-iff-lmi}), a Lyapunov certificate is a norm in which $A$ is
+(\cref{thm:logNorm-weightedEuclidean-le-iff-lmi}), a Lyapunov certificate is a norm in which $A$ is
 contracting.
 
-\inputleannode{thm:isHurwitz-iff-exists-logNormL2PosDef-neg}
+\inputleannode{thm:isHurwitz-iff-exists-logNorm-weightedEuclidean-neg}
 
-\inputleannode{thm:isHurwitzWithRate-iff-exists-logNormL2PosDef-lt}
+\inputleannode{thm:isHurwitzWithRate-iff-exists-logNorm-weightedEuclidean-lt}
 
 \subsection{Quadratic forms along a linear vector field}
 
@@ -2628,23 +2635,12 @@ inequality.
 
 \inputleannode{thm:logNorm-le-iff-inner-le}
 
-\subsection{Weighted norms}
-
-A weighted norm is an ordinary norm, so every result above applies to it; the one new fact is how
-its operator and log norms relate to the unweighted ones.
-
-\inputleannode{def:weightedNorm}
-\inputleannode{thm:weightedNorm-logNorm-eq}
-
-A weight also carries a regular pairing to the weighted norm.
-
-\inputleannode{def:regularPairing-weighted}
-
 \subsection{Norms as data}
 
-A norm on a vector space is a value, and the space carrying it is a normed space like any other.
-Each concept below is defined once, for every norm, and relations between weights are equalities
-of norms.
+A norm on a vector space is a value, and the space carrying it is a normed space like any other,
+so every result above applies to it.  Each concept below is defined once, for every norm, and
+relations between weights are equalities of norms; the one new fact about a weighted norm is how
+its operator and log norms relate to the unweighted ones.
 
 \inputleannode{def:vectorNorm}
 \inputleannode{def:vectorNorm-induced}
@@ -2686,35 +2682,37 @@ Spaces carrying related norms are isometric, and a regular pairing passes along 
 
 \subsection{Log norms of matrices}
 
-\inputleannode{thm:logNormLpWeight-eq}
-\inputleannode{lem:logNormLp-eq-logNorm-lpNorm}
-\inputleannode{lem:logNormLpWeight-eq-logNorm-weighted}
-\inputleannode{lem:logNormL2PosDef-eq-logNorm-weightedEuclidean}
-\inputleannode{lem:oneSidedLipschitzLp-eq-oneSidedLipschitz-lpNorm}
-\inputleannode{lem:oneSidedLipschitzLpWeight-eq-oneSidedLipschitz-weighted}
-\inputleannode{lem:oneSidedLipschitzL2PosDef-eq-oneSidedLipschitz-weightedEuclidean}
 \inputleannode{thm:logNorm-linfty}
+\inputleannode{thm:l1-opNorm-eq-linfty-transpose}
 \inputleannode{thm:logNorm-l1}
 \inputleannode{thm:logNorm-l1-diagonal}
 \inputleannode{thm:logNorm-linfty-diagonal}
 \inputleannode{thm:logNorm-l1-diagonal-le-iff}
 \inputleannode{thm:logNorm-linfty-diagonal-le-iff}
+\inputleannode{thm:convex-setOf-logNorm-weightedL1-le}
+\inputleannode{thm:convex-setOf-logNorm-weightedLinfty-le}
 
-The $\ell_1$ and $\ell_\infty$ norms have regular pairings in closed form, and through them a
-weighted log-norm bound is an inequality for every vector.
+The diagonally weighted $\ell_1$ and $\ell_\infty$ norms have regular pairings in closed form, and
+through any regular pairing a log-norm bound in a weighted norm is an inequality for every vector.
 
+\inputleannode{def:regularPairing-weightedSign}
+\inputleannode{def:regularPairing-weightedMax}
 \inputleannode{def:regularPairing-sign}
 \inputleannode{def:regularPairing-max}
-\inputleannode{thm:logNormLpWeight-le-iff-pairing}
+\inputleannode{thm:vectorNorm-logNorm-weighted-le-iff-pairing}
 
 For the norm $\sqrt{x^\top P x}$ the log norm is a quadratic-form bound and an eigenvalue; the
 Euclidean norm is the case $P = I$.
 
-\inputleannode{thm:logNormL2PosDef-le-iff}
-\inputleannode{thm:logNormL2PosDef-eq-lambdaMax}
-\inputleannode{thm:logNormL2PosDef-le-iff-lmi}
+\inputleannode{thm:logNorm-weightedEuclidean-le-iff}
+\inputleannode{thm:logNorm-weightedEuclidean-isGreatest}
+\inputleannode{thm:logNorm-weightedEuclidean-eq-lambdaMax}
+\inputleannode{thm:logNorm-weightedEuclidean-le-iff-lmi}
+\inputleannode{thm:convex-setOf-logNorm-weightedEuclidean-le}
 \inputleannode{thm:logNorm-euclidean-le-iff}
+\inputleannode{thm:logNorm-euclidean-isGreatest}
 \inputleannode{thm:logNorm-euclidean-eq-lambdaMax}
+\inputleannode{thm:logNorm-euclidean-le-iff-lmi}
 
 \subsection{One-sided Lipschitz maps}
 
@@ -2736,9 +2734,9 @@ contractivity of a nonlinear system is checked in practice.
 
 For maps of $\mathbb{R}^n$ the Jacobian test combines with the matrix log norms above.
 
-\inputleannode{thm:oneSidedLipschitzLpWeight-eq-iSup}
-\inputleannode{thm:oneSidedLipschitzL2PosDef-le-iff}
-\inputleannode{thm:oneSidedLipschitzLpWeight-le-iff-pairing}
+\inputleannode{thm:vectorNorm-oneSidedLipschitz-eq-iSup-logNorm}
+\inputleannode{thm:oneSidedLipschitz-weightedEuclidean-le-iff}
+\inputleannode{thm:vectorNorm-oneSidedLipschitz-weighted-le-iff-pairing}
 \inputleannode{thm:row-test-iff-ordered-increments}
 
 \section{Contracting systems}
@@ -2755,6 +2753,5 @@ it, as a Lyapunov function is for stability.
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-of-affine}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-eqOn}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutions}
-\inputleannode{thm:continuousSystem-isContractingOn-of-logNormLpWeight}
-\inputleannode{thm:continuousSystem-isContractingOn-of-logNormL2PosDef}
+\inputleannode{thm:continuousSystem-isContractingOn-of-logNorm}
 \inputleannode{thm:continuousSystem-exists-isContractingOn-of-isHurwitz}
