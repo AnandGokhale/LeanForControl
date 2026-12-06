@@ -1,5 +1,8 @@
 import Mathlib.Analysis.ODE.PicardLindelof
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.Calculus.BumpFunction.SmoothApprox
+import Mathlib.Analysis.Complex.Tietze
+import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import LeanForControl.ODEs.ODE_properties
 import Architect
 
@@ -25,6 +28,8 @@ Lipschitz `f` on a ball gives a solution on some `[t₀, t₀ + δ]` only.
 * `norm_picard_sub_picard_le`, `picard_fixedPoint_iff`, `picard_lindelof` — on a symmetric
   interval of length `2δ` with `ℓ δ < 1`, the Picard operator is a contraction of the continuous
   functions with the max-norm, and its fixed point is the unique solution, which is `C¹`.
+* `peano` — Peano's existence theorem for a merely continuous field, from smooth approximations,
+  Picard–Lindelöf on a cylinder and the Arzelà–Ascoli theorem.
 -/
 
 open Set Filter Topology Metric
@@ -412,14 +417,264 @@ theorem exists_isIntegralCurveOn_Ici
     have := eqOn_of_isIntegralCurveOn_Icc hf_lip hβn (hα n) (hβ0.trans (hα0 n).symm) htn
     rw [this, ← hΦeq n t htn]
 
-/-! ## Peano's existence theorem -/
+/-! ## Peano's existence theorem
+
+The field is approximated uniformly on a compact cylinder by smooth fields; each has a solution by
+Picard–Lindelöf, all Lipschitz with one constant and staying in the cylinder; by Arzelà–Ascoli a
+subsequence converges uniformly, and the limit solves the original equation. -/
+
+open scoped ContDiff in
+/-- **Smooth approximation on a compact set.** A function continuous on a compact subset of a
+finite-dimensional space, with values in a finite-dimensional space, is uniformly approximated there
+by smooth functions. -/
+@[blueprint "lem:exists-contDiff-dist-lt"
+  (title := "Smooth approximation on a compact set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V$ and $F$ be finite-dimensional real normed spaces, $K \subseteq V$
+    compact, and $f : V \to F$ continuous on $K$.  For every $\varepsilon > 0$ there is a smooth
+    $g : V \to F$ with $\|g(x) - f(x)\| < \varepsilon$ for all $x \in K$. -/)
+  (proof := /-- Since $F$ is finite-dimensional, the Tietze extension theorem extends $f|_K$ to a
+    continuous $\tilde f : V \to F$.  On the compact $1$-thickening of $K$ it is uniformly
+    continuous, so there is $\delta \in (0, 1]$ with $\|\tilde f(y) - \tilde f(x)\| \le
+    \varepsilon/2$ whenever $x \in K$ and $\|y - x\| < \delta$.  Convolving $\tilde f$ with a
+    normalised smooth bump supported in the ball of radius $\delta$ gives a smooth $g$, and
+    $\|g(x) - \tilde f(x)\| \le \varepsilon/2 < \varepsilon$ for $x \in K$, because $g(x)$ is an
+    average of values $\tilde f(y)$ with $\|y - x\| < \delta$. -/)]
+theorem IsCompact.exists_contDiff_dist_lt {V F : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] {K : Set V} {f : V → F} {ε : ℝ}
+    (hK : IsCompact K)
+    (hf : ContinuousOn f K)
+    (hε : 0 < ε) :
+    ∃ g : V → F, ContDiff ℝ ∞ g ∧ ∀ x ∈ K, dist (g x) (f x) < ε := by
+  -- Tietze: `f|_K` extends to a continuous `fext : V → F`.
+  obtain ⟨fext, hfext⟩ :=
+    ContinuousMap.exists_restrict_eq hK.isClosed ⟨K.domRestrict f, hf.domRestrict⟩
+  -- `fext` is uniformly continuous on the compact `1`-thickening of `K`.
+  obtain ⟨δ, hδ, hfextδ⟩ := Metric.uniformContinuousOn_iff.mp
+    (hK.cthickening (r := 1).uniformContinuousOn_of_continuous fext.continuous.continuousOn)
+    (ε / 2) (half_pos hε)
+  -- Convolution with a bump of radius `min 1 δ`.
+  obtain ⟨g, hg, hgfext⟩ :=
+    fext.continuous.exists_contDiff_dist_le_of_forall_mem_ball_dist_le (lt_min one_pos hδ)
+  refine ⟨g, hg, fun x hx => ?_⟩
+  rw [← show fext x = f x from congr($hfext ⟨x, hx⟩)]
+  refine (hgfext x _ fun y hy => ?_).trans_lt (half_lt_self hε)
+  rw [mem_ball, lt_min_iff] at hy
+  exact (hfextδ y (mem_cthickening_of_dist_le y x 1 K hx hy.1.le) x
+    (self_subset_cthickening K hx) hy.2).le
+
+/-- **Arzelà–Ascoli for uniformly Lipschitz sequences.** A sequence of maps that are Lipschitz with
+one constant on a compact set, and map it into a compact set, has a subsequence converging
+uniformly on it. -/
+@[blueprint "lem:exists-subseq-tendstoUniformlyOn-of-lipschitzOnWith"
+  (title := "Arzel\\`a--Ascoli for uniformly Lipschitz sequences")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ and $Y$ be metric spaces, $K \subseteq X$ and $S \subseteq Y$
+    compact, and $(u_n)$ a sequence of maps $X \to Y$, each $L$-Lipschitz on $K$ and mapping $K$
+    into $S$.  Then some subsequence $(u_{n_k})$ converges uniformly on $K$. -/)
+  (proof := /-- Restricted to $K$, the $u_n$ are bounded continuous functions $K \to Y$ (as $K$ is
+    compact) with values in the compact $S$, and they are equicontinuous, having a common
+    Lipschitz constant.  By the Arzel\`a--Ascoli theorem their closure is compact for the uniform
+    metric, so a subsequence converges uniformly on $K$ to a continuous $w : K \to Y$.  Extend $w$
+    arbitrarily off $K$. -/)]
+theorem exists_subseq_tendstoUniformlyOn_of_lipschitzOnWith {X Y : Type*} [MetricSpace X]
+    [MetricSpace Y] {K : Set X} {S : Set Y} {u : ℕ → X → Y} {L : NNReal}
+    (hK : IsCompact K)
+    (hS : IsCompact S)
+    (hu : ∀ n, LipschitzOnWith L (u n) K)
+    (huS : ∀ n, MapsTo (u n) K S) :
+    ∃ v : X → Y, ∃ ns : ℕ → ℕ, StrictMono ns ∧
+      TendstoUniformlyOn (fun k => u (ns k)) v atTop K := by
+  classical
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  -- The `u n` restricted to `K`, as bounded continuous functions.
+  let g : ℕ → BoundedContinuousFunction K Y := fun n =>
+    BoundedContinuousFunction.mkOfCompact ⟨K.domRestrict (u n), (hu n).continuousOn.domRestrict⟩
+  -- Arzelà–Ascoli: their closure is compact, so a subsequence converges.
+  have hcpt : IsCompact (closure (range g)) := by
+    refine BoundedContinuousFunction.arzela_ascoli S hS _ ?_ ?_
+    · rintro f x ⟨n, rfl⟩
+      exact huS n x.2
+    · -- equicontinuous, with the common modulus of continuity `r ↦ L r`
+      refine Metric.equicontinuous_of_continuity_modulus (fun r => L * r)
+        ((continuous_const_mul (L : ℝ)).tendsto' 0 0 (mul_zero _)) _ ?_
+      rintro x y ⟨f, n, rfl⟩
+      exact (hu n).dist_le_mul x x.2 y y.2
+  obtain ⟨w, -, ns, hns, hw⟩ := hcpt.tendsto_subseq fun n => subset_closure (mem_range_self n)
+  -- Extend the limit `w` arbitrarily off `K`.
+  refine ⟨fun x => if hx : x ∈ K then w ⟨x, hx⟩ else u 0 x, ns, hns, ?_⟩
+  rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
+  convert BoundedContinuousFunction.tendsto_iff_tendstoUniformly.mp hw
+  · rfl
+  · ext x
+    simp [x.2]
+
+/-- **Uniform convergence of compositions.** If `F i → f` uniformly on a compact set `S`, with `f`
+continuous there, and `u i → v` uniformly on `I` with `u i` mapping `I` into `S`, then
+`F i ∘ u i → f ∘ v` uniformly on `I`. -/
+@[blueprint "lem:tendstoUniformlyOn-comp-tendstoUniformlyOn"
+  (title := "Uniform convergence of compositions")
+  (latexEnv := "lemma")
+  (statement := /-- Let $Y$ and $Z$ be metric spaces, $S \subseteq Y$ compact, $f : Y \to Z$
+    continuous on $S$, and $F_i \to f$ uniformly on $S$.  Let $u_i \to v$ uniformly on a set $I$,
+    with $u_i(I) \subseteq S$ for every $i$.  Then $F_i \circ u_i \to f \circ v$ uniformly on
+    $I$. -/)
+  (proof := /-- If the filter is trivial there is nothing to prove; otherwise $v(I) \subseteq S$,
+    since $S$ is closed and $v$ is a pointwise limit of the $u_i$.  By compactness $f$ is
+    uniformly continuous on $S$.  Split
+    \[
+      d\bigl(F_i(u_i(x)), f(v(x))\bigr) \le d\bigl(F_i(u_i(x)), f(u_i(x))\bigr)
+        + d\bigl(f(u_i(x)), f(v(x))\bigr).
+    \]
+    The first term is eventually small uniformly in $x \in I$ because $u_i(x) \in S$ and
+    $F_i \to f$ uniformly on $S$; the second because $u_i \to v$ uniformly and $f$ is uniformly
+    continuous on $S$. -/)]
+theorem TendstoUniformlyOn.comp_tendstoUniformlyOn {ι X Y Z : Type*} [MetricSpace Y]
+    [MetricSpace Z] {l : Filter ι} {F : ι → Y → Z} {f : Y → Z} {u : ι → X → Y} {v : X → Y}
+    {S : Set Y} {I : Set X}
+    (hF : TendstoUniformlyOn F f l S)
+    (hS : IsCompact S)
+    (hf : ContinuousOn f S)
+    (hu : TendstoUniformlyOn u v l I)
+    (huS : ∀ i, MapsTo (u i) I S) :
+    TendstoUniformlyOn (fun i x => F i (u i x)) (fun x => f (v x)) l I := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact fun _ _ => eventually_bot
+  -- `v` maps `I` into `S`: it is a pointwise limit of the `u i`, and `S` is closed.
+  have hvS : ∀ x ∈ I, v x ∈ S := fun x hx =>
+    hS.isClosed.mem_of_tendsto (hu.tendsto_at hx) (Eventually.of_forall fun i => huS i hx)
+  -- The second term: `f` is uniformly continuous on the compact `S`.
+  have hfu : TendstoUniformlyOn (fun i x => f (u i x)) (fun x => f (v x)) l I :=
+    (hS.uniformContinuousOn_of_continuous hf).comp_tendstoUniformlyOn_eventually
+      (Eventually.of_forall huS) hvS hu
+  rw [Metric.tendstoUniformlyOn_iff] at hF hfu ⊢
+  intro ε hε
+  filter_upwards [hF (ε / 2) (half_pos hε), hfu (ε / 2) (half_pos hε)] with i hFi hfui x hx
+  calc dist (f (v x)) (F i (u i x))
+      ≤ dist (f (v x)) (f (u i x)) + dist (f (u i x)) (F i (u i x)) := dist_triangle _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add (hfui x hx) (hFi _ (huS i hx))
+    _ = ε := add_halves ε
+
+/-- **Picard–Lindelöf on a cylinder.** A field continuous on `[t₀, t₀ + T] × B̄(x₀, b)`, Lipschitz
+in the state there and bounded by `L` with `L T ≤ b`, has an `L`-Lipschitz solution through
+`(t₀, x₀)` on `[t₀, t₀ + T]`, in integral form: a fixed point of the Picard operator there. -/
+@[blueprint "lem:exists-lipschitzWith-forall-mem-Icc-eq-picard"
+  (title := "Picard--Lindel\\\"of on a cylinder")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a Banach space and $f : \mathbb{R} \times E \to E$ continuous on
+    the cylinder $C = [t_0, t_0 + T] \times \bar B(x_0, b)$, $K$-Lipschitz in the state on
+    $\bar B(x_0, b)$ at each $t \in [t_0, t_0 + T]$, and bounded there by $L$, with $L T \le b$.
+    Then there is an $L$-Lipschitz $\alpha : \mathbb{R} \to E$ with
+    \[
+      \alpha(t) = x_0 + \int_{t_0}^{t} f(\tau, \alpha(\tau))\, d\tau
+      \qquad \forall\, t \in [t_0, t_0 + T].
+    \] -/)
+  (proof := /-- If $T < 0$ the interval is empty and the constant $x_0$ works.  Otherwise the
+    hypotheses are those of the Picard--Lindel\"of theorem with ball radius $b$, bound $L$ and
+    Lipschitz constant $K$.  Its proof finds the solution as a fixed point of the Picard operator
+    on the space of $L$-Lipschitz curves $[t_0, t_0 + T] \to E$ starting at $x_0$; these stay in
+    $\bar B(x_0, b)$ because $L T \le b$.  Extended to $\mathbb{R}$ by its endpoint values, the
+    fixed point is still $L$-Lipschitz and satisfies the integral equation on
+    $[t_0, t_0 + T]$. -/)]
+theorem exists_lipschitzWith_forall_mem_Icc_eq_picard
+    {f : ℝ → E → E} {K L : NNReal} {t₀ T b : ℝ} {x₀ : E}
+    (hf_cont : ContinuousOn (Function.uncurry f) (Icc t₀ (t₀ + T) ×ˢ closedBall x₀ b))
+    (hf_lip : ∀ t ∈ Icc t₀ (t₀ + T), LipschitzOnWith K (f t) (closedBall x₀ b))
+    (hf_le : ∀ t ∈ Icc t₀ (t₀ + T), ∀ x ∈ closedBall x₀ b, ‖f t x‖ ≤ L)
+    (hLT : L * T ≤ b) :
+    ∃ α : ℝ → E, (∀ t ∈ Icc t₀ (t₀ + T), α t = ODE.picard f t₀ x₀ α t) ∧ LipschitzWith L α := by
+  rcases lt_or_ge T 0 with hT | hT
+  · -- the interval is empty: the constant `x₀` works
+    refine ⟨fun _ => x₀, fun t ht => absurd (ht.1.trans ht.2) (by linarith), ?_⟩
+    exact LipschitzWith.const' x₀
+  -- the hypotheses of Mathlib's Picard–Lindelöf theorem, with ball radius `b` and initial radius 0
+  have hb : 0 ≤ b := (mul_nonneg L.2 hT).trans hLT
+  set t₀' : Icc t₀ (t₀ + T) := ⟨t₀, le_rfl, by linarith⟩
+  have hPL : IsPicardLindelof f t₀' x₀ (⟨b, hb⟩ : NNReal) 0 L K :=
+    { lipschitzOnWith := hf_lip
+      continuousOn := fun x hx => hf_cont.comp (continuous_id.prodMk continuous_const).continuousOn
+        fun t ht => ⟨ht, hx⟩
+      norm_le := hf_le
+      mul_max_le := by
+        simp only [t₀', add_sub_cancel_left, sub_self, max_eq_left hT, NNReal.coe_zero, sub_zero]
+        exact hLT }
+  -- its fixed point in the space of `L`-Lipschitz curves on `[t₀, t₀ + T]`, extended by its
+  -- endpoint values
+  obtain ⟨α, hα⟩ := ODE.FunSpace.exists_isFixedPt_next hPL (mem_closedBall_self le_rfl)
+  refine ⟨α.compProj, fun t ht => ?_, ?_⟩
+  · calc α.compProj t = ODE.FunSpace.next hPL _ α ⟨t, ht⟩ := by
+          rw [hα.eq, ODE.FunSpace.compProj_of_mem ht]
+      _ = ODE.picard f t₀ x₀ α.compProj t := rfl
+  · exact (α.lipschitzWith.comp (LipschitzWith.projIcc _)).weaken (mul_one _).le
+
+/-- **Uniform limits of approximate solutions.** If fields `g n` converge uniformly to a
+continuous `f` on `[t₀, t₁] × K`, `K` compact, and solutions `α n` of the integral equations of
+the `g n`, with values in `K`, converge uniformly to `φ`, then `φ` solves `ẋ = f(t, x)`,
+`φ(t₀) = x₀` on `[t₀, t₁]`. -/
+@[blueprint "lem:isIntegralCurveOn-of-tendstoUniformlyOn"
+  (title := "Uniform limits of approximate solutions")
+  (latexEnv := "lemma")
+  (statement := /-- Let $K \subseteq E$ be compact, $f$ continuous on $[t_0, t_1] \times K$, and
+    $g_n$ continuous there with $g_n \to f$ uniformly on $[t_0, t_1] \times K$.  Let $\alpha_n$ be
+    continuous on $[t_0, t_1]$, with values in $K$, satisfying
+    $\alpha_n(t) = x_0 + \int_{t_0}^{t} g_n(\tau, \alpha_n(\tau))\, d\tau$ for
+    $t \in [t_0, t_1]$, and $\alpha_n \to \varphi$ uniformly on $[t_0, t_1]$.  Then
+    $\varphi(t_0) = x_0$ and $\dot\varphi = f(t, \varphi)$ on $[t_0, t_1]$. -/)
+  (proof := /-- As a uniform limit, $\varphi$ is continuous on $[t_0, t_1]$, and it takes values
+    in $K$, which is closed.  By \cref{lem:tendstoUniformlyOn-comp-tendstoUniformlyOn}, applied to
+    the curves $t \mapsto (t, \alpha_n(t))$ in the compact set $[t_0, t_1] \times K$, the
+    integrands $g_n(t, \alpha_n(t))$ converge to $f(t, \varphi(t))$ uniformly on $[t_0, t_1]$,
+    so their integrals over $[t_0, t]$ converge.  Passing to the limit in the integral equation
+    gives $\varphi(t) = x_0 + \int_{t_0}^{t} f(\tau, \varphi(\tau))\, d\tau$ on $[t_0, t_1]$; at
+    $t = t_0$ this is $\varphi(t_0) = x_0$.  The integrand is continuous, so by the fundamental
+    theorem of calculus $\varphi$ has derivative $f(t, \varphi(t))$ within $[t_0, t_1]$. -/)]
+theorem isIntegralCurveOn_of_tendstoUniformlyOn
+    {f : ℝ → E → E} {g : ℕ → ℝ → E → E} {α : ℕ → ℝ → E} {φ : ℝ → E} {t₀ t₁ : ℝ} {x₀ : E}
+    {K : Set E}
+    (ht : t₀ ≤ t₁)
+    (hK : IsCompact K)
+    (hf : ContinuousOn (Function.uncurry f) (Icc t₀ t₁ ×ˢ K))
+    (hg_cont : ∀ n, ContinuousOn (Function.uncurry (g n)) (Icc t₀ t₁ ×ˢ K))
+    (hg : TendstoUniformlyOn (fun n => Function.uncurry (g n)) (Function.uncurry f) atTop
+      (Icc t₀ t₁ ×ˢ K))
+    (hα_cont : ∀ n, ContinuousOn (α n) (Icc t₀ t₁))
+    (hαK : ∀ n, MapsTo (α n) (Icc t₀ t₁) K)
+    (hα : ∀ n, ∀ t ∈ Icc t₀ t₁, α n t = ODE.picard (g n) t₀ x₀ (α n) t)
+    (hφ : TendstoUniformlyOn α φ atTop (Icc t₀ t₁)) :
+    φ t₀ = x₀ ∧ IsIntegralCurveOn φ f (Icc t₀ t₁) := by
+  set I := Icc t₀ t₁
+  have ht₀ : t₀ ∈ I := left_mem_Icc.mpr ht
+  -- `φ` is continuous on `[t₀, t₁]` and takes values in the closed set `K`
+  have hφ_cont : ContinuousOn φ I := hφ.continuousOn (Frequently.of_forall hα_cont)
+  have hφK : MapsTo φ I K := fun t ht =>
+    hK.isClosed.mem_of_tendsto (hφ.tendsto_at ht) (Eventually.of_forall fun n => hαK n ht)
+  -- the integrands `g n (t, α n t)` converge to `f (t, φ t)` uniformly on `[t₀, t₁]`
+  have hgα : TendstoUniformlyOn (fun n t => g n t (α n t)) (fun t => f t (φ t)) atTop I := by
+    refine hg.comp_tendstoUniformlyOn (u := fun n t => (t, α n t)) (v := fun t => (t, φ t))
+      (isCompact_Icc.prod hK) hf ?_
+      (fun n t ht => ⟨ht, hαK n ht⟩)
+    -- the curves `t ↦ (t, α n t)` converge to `t ↦ (t, φ t)` uniformly on `[t₀, t₁]`
+    rw [Metric.tendstoUniformlyOn_iff] at hφ ⊢
+    intro ε hε
+    filter_upwards [hφ ε hε] with n hn t ht
+    simpa [Prod.dist_eq, hε] using hn t ht
+  -- passing to the limit in the integral equation, `φ` is a fixed point of the Picard operator
+  have hφ_eq : ∀ t ∈ I, φ t = ODE.picard f t₀ x₀ φ t := fun t ht' => by
+    have hsub : uIcc t₀ t ⊆ I := uIcc_subset_Icc ht₀ ht'
+    refine tendsto_nhds_unique (hφ.tendsto_at ht') ?_
+    simp_rw [hα _ t ht', ODE.picard_apply]
+    exact (hgα.mono hsub).tendsto_intervalIntegral_of_continuousOn (Eventually.of_forall
+      fun n => (ODE.continuousOn_comp (hg_cont n) (hα_cont n) (hαK n)).mono hsub) |>.const_add x₀
+  refine ⟨(hφ_eq t₀ ht₀).trans ODE.picard_apply₀, fun t ht' => ?_⟩
+  -- the integrand is continuous, so the fundamental theorem of calculus gives the derivative
+  exact (ODE.hasDerivWithinAt_picard_Icc ht₀ hf hφ_cont hφK x₀ ht').congr_of_mem
+    hφ_eq ht'
 
 /-- **Peano's existence theorem.**  A vector field `f(t, x)` continuous on an open set
 `W ⊆ ℝ × E` of a finite-dimensional space has, through every `(t₀, x₀) ∈ W`, a solution on some
 `[t₀, t₀ + T]` with `T > 0`.  Shrinking `T`, it stays in `W`, by continuity.  Solutions need not
 be unique.
-
-Stated without proof for now: a foundation `sorry`.
 
 Reference: Hale, *Ordinary Differential Equations* (1969), Theorem I.1.1. -/
 @[blueprint "thm:peano"
@@ -430,19 +685,101 @@ Reference: Hale, *Ordinary Differential Equations* (1969), Theorem I.1.1. -/
     $[t_0, t_0 + T]$.
 
     Reference: Hale, \emph{Ordinary Differential Equations} (1969), Theorem~I.1.1. -/)
-  (proof := /-- Not yet formalized: a foundation result stated without proof.  The standard
-    proof: pick a cylinder $[t_0, t_0 + a] \times \bar B(x_0, b) \subseteq W$ and a bound $M$ for
-    $|f|$ on it, and set $T = \min(a, b/M)$.  The Euler polygons stay in the cylinder and are
-    $M$-Lipschitz, so by the Arzel\`a--Ascoli theorem a subsequence converges uniformly.  By
-    uniform continuity of $f$ on the cylinder the limit satisfies the integral equation; its
-    integrand is continuous, so the limit is a solution. -/)]
+  (proof := /-- Pick $r > 0$ with $[t_0, t_0 + r] \times \bar B(x_0, r) \subseteq W$, a bound $M$
+    for $\|f\|$ there, and set $T = \min(r, r/(M+1))$ and
+    $C = [t_0, t_0 + T] \times \bar B(x_0, r)$.  By \cref{lem:exists-contDiff-dist-lt} there are
+    smooth $G_n$ with $\|G_n - f\| < 1/(n+1)$ on $C$; each is Lipschitz on the compact $C$, being
+    $C^1$, and bounded there by $M + 1$.
+    By \cref{lem:exists-lipschitzWith-forall-mem-Icc-eq-picard} each $G_n$ has an
+    $(M+1)$-Lipschitz solution $\alpha_n$ of its integral equation on $[t_0, t_0 + T]$ with
+    $\alpha_n(t_0) = x_0$; since $(M+1)T \le r$, it stays in $\bar B(x_0, r)$.
+    By \cref{lem:exists-subseq-tendstoUniformlyOn-of-lipschitzOnWith} a subsequence converges
+    uniformly on $[t_0, t_0 + T]$ to some $\varphi$, and along it $G_n \to f$ uniformly on $C$.
+    By \cref{lem:isIntegralCurveOn-of-tendstoUniformlyOn}, $\varphi(t_0) = x_0$ and $\varphi$ is
+    a solution on $[t_0, t_0 + T]$. -/)]
 theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E)}
     (hW : IsOpen W)
     (hf : ContinuousOn (Function.uncurry f) W)
     {t₀ : ℝ} {x₀ : E}
     (h₀ : (t₀, x₀) ∈ W) :
     ∃ T > 0, ∃ α : ℝ → E, α t₀ = x₀ ∧ IsIntegralCurveOn α f (Icc t₀ (t₀ + T)) := by
-  sorry
+  -- a cylinder `[t₀, t₀ + r] × B̄(x₀, r)` inside `W`, on which `‖f‖ ≤ M`
+  obtain ⟨ρ, hρ, hρW⟩ := Metric.isOpen_iff.mp hW _ h₀
+  set r := ρ / 2 with hr_def
+  have hr : 0 < r := half_pos hρ
+  have hCW : Icc t₀ (t₀ + r) ×ˢ closedBall x₀ r ⊆ W := by
+    rintro ⟨t, x⟩ ⟨ht, hx⟩
+    refine hρW ?_
+    rw [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_of_nonneg (by linarith [ht.1])]
+    exact ⟨by linarith [ht.2], (mem_closedBall.mp hx).trans_lt (half_lt_self hρ)⟩
+  obtain ⟨M, hM⟩ := (isCompact_Icc.prod (isCompact_closedBall x₀ r)).exists_bound_of_continuousOn
+    (hf.mono hCW)
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM (t₀, x₀) ⟨⟨le_rfl, by linarith⟩,
+    mem_closedBall_self hr.le⟩)
+  -- the time horizon: short enough that a field bounded by `M + 1` stays in the ball
+  set T := min r (r / (M + 1))
+  have hT : 0 < T := lt_min hr (by positivity)
+  have hTr : T ≤ r := min_le_left _ _
+  have hMT : (M + 1) * T ≤ r := by
+    rw [mul_comm, ← le_div_iff₀ (by positivity)]
+    exact min_le_right _ _
+  set I := Icc t₀ (t₀ + T)
+  set C := I ×ˢ closedBall x₀ r
+  have hCsub : C ⊆ Icc t₀ (t₀ + r) ×ˢ closedBall x₀ r :=
+    prod_mono (Icc_subset_Icc le_rfl (by linarith)) subset_rfl
+  have hC : IsCompact C := isCompact_Icc.prod (isCompact_closedBall x₀ r)
+  have hfC : ContinuousOn (Function.uncurry f) C := hf.mono (hCsub.trans hCW)
+  -- smooth fields `G n` within `1 / (n + 1)` of `f` on the cylinder
+  choose G hG_smooth hG_near using fun n : ℕ =>
+    hC.exists_contDiff_dist_lt hfC (Nat.one_div_pos_of_nat (n := n))
+  -- each is Lipschitz on the cylinder, and bounded there by `M + 1`
+  choose K hK using fun n => LocallyLipschitzOn.exists_lipschitzOnWith_of_compact hC
+    ((hG_smooth n).of_le (by simp)).locallyLipschitz.locallyLipschitzOn
+  have hG_le : ∀ n, ∀ p ∈ C, ‖G n p‖ ≤ M + 1 := fun n p hp => by
+    have h1 : dist (G n p) (Function.uncurry f p) < 1 :=
+      (hG_near n p hp).trans_le (by
+        rw [div_le_one (by positivity)]; linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
+    have h2 := hM p (hCsub hp)
+    rw [dist_eq_norm] at h1
+    linarith [norm_le_norm_sub_add (G n p) (Function.uncurry f p)]
+  -- Picard–Lindelöf for each smooth field: an `(M + 1)`-Lipschitz solution `α n`
+  set L : NNReal := ⟨M + 1, by linarith⟩
+  choose α hα hα_lip using fun n =>
+    exists_lipschitzWith_forall_mem_Icc_eq_picard (f := fun t x => G n (t, x)) (x₀ := x₀)
+      (t₀ := t₀) (T := T) (b := r) (K := K n) (L := L)
+      (hG_smooth n).continuous.continuousOn
+      (fun t ht => (hK n).comp (LipschitzWith.prodMk_left t).lipschitzOnWith
+        (fun x hx => ⟨ht, hx⟩) |>.weaken (by simp))
+      (fun t ht x hx => hG_le n (t, x) ⟨ht, hx⟩) hMT
+  have hα₀ : ∀ n, α n t₀ = x₀ := fun n =>
+    (hα n t₀ ⟨le_rfl, by linarith⟩).trans ODE.picard_apply₀
+  -- the solutions stay in the ball
+  have hα_ball : ∀ n, MapsTo (α n) I (closedBall x₀ r) := fun n t ht => by
+    rw [mem_closedBall, ← hα₀ n]
+    refine ((hα_lip n).dist_le_mul t t₀).trans ?_
+    rw [Real.dist_eq, abs_of_nonneg (by linarith [ht.1])]
+    calc (L : ℝ) * (t - t₀) ≤ (M + 1) * T :=
+          mul_le_mul le_rfl (by linarith [ht.2]) (by linarith [ht.1]) (by linarith)
+      _ ≤ r := hMT
+  -- Arzelà–Ascoli: a subsequence converges uniformly on `[t₀, t₀ + T]`
+  obtain ⟨φ, ns, hns, hφ⟩ := exists_subseq_tendstoUniformlyOn_of_lipschitzOnWith isCompact_Icc
+    (isCompact_closedBall x₀ r) (fun n => (hα_lip n).lipschitzOnWith) hα_ball
+  -- along it the smooth fields converge uniformly to `f` on the cylinder
+  have hG : TendstoUniformlyOn (fun k => G (ns k)) (Function.uncurry f) atTop C := by
+    rw [Metric.tendstoUniformlyOn_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
+    filter_upwards [eventually_ge_atTop N] with k hk p hp
+    rw [dist_comm]
+    refine (hG_near (ns k) p hp).trans (lt_of_le_of_lt ?_ hN)
+    gcongr
+    exact le_trans (by exact_mod_cast hk) (hns.id_le k)
+  -- the limit solves the equation
+  refine ⟨T, hT, φ, isIntegralCurveOn_of_tendstoUniformlyOn
+    (g := fun k t x => G (ns k) (t, x)) (by linarith)
+    (isCompact_closedBall x₀ r) hfC (fun k => (hG_smooth (ns k)).continuous.continuousOn) hG
+    (fun k => (hα_lip (ns k)).continuous.continuousOn) (fun k => hα_ball (ns k))
+    (fun k => hα (ns k)) hφ⟩
 
 /-! ## The Picard operator as a contraction -/
 
