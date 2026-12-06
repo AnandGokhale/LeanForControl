@@ -17,8 +17,9 @@ its eigenvalues.
 The second part is about real spectra.  A real matrix `S` is *symmetrizable*
 (`Matrix.IsPosDefSymmetrizable`) when `S P` is symmetric for some `P ≻ 0`.  Such an `S` is similar
 to the symmetric matrix `P^{-½} (S P) P^{-½}`, so its spectrum is real; symmetric matrices are the
-case `P = I`.  `Matrix.lambdaMax` is defined for every real matrix as its largest real eigenvalue;
-on symmetrizable matrices it is the largest eigenvalue.
+case `P = I`.  `Matrix.lambdaMax` and `Matrix.lambdaMin` are defined for every real matrix as its
+largest and smallest real eigenvalue; on symmetrizable matrices they are the largest and smallest
+eigenvalue.
 
 Reference: standard linear algebra.
 -/

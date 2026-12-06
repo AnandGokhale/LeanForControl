@@ -1,9 +1,11 @@
 import LeanForControl.Analysis.AbsolutelyContinuous
+import LeanForControl.Analysis.Brouwer
 import LeanForControl.Analysis.Continuity
 import LeanForControl.Analysis.ConvexAnalysis.BaillonHaddad
 import LeanForControl.Analysis.ConvexAnalysis.Prox
 import LeanForControl.Analysis.ConvexAnalysis.Subdifferential
 import LeanForControl.Analysis.DiniDeriv
+import LeanForControl.Analysis.FixedPoint
 import LeanForControl.Analysis.FrechetDerivative
 import LeanForControl.Analysis.IntegralCurves
 import LeanForControl.Analysis.Integrals
@@ -36,6 +38,9 @@ import LeanForControl.Contraction.Norms.WeightedNorm
 import LeanForControl.Contraction.Systems.ContractionBound
 import LeanForControl.Contraction.Systems.Defs
 import LeanForControl.Contraction.Systems.Lp
+import LeanForControl.Examples.FixedPoint
+import LeanForControl.Examples.HilbertMetric
+import LeanForControl.Examples.Thompson
 import LeanForControl.LinearSystems.Continuous
 import LeanForControl.LinearSystems.Controllability.Controllability
 import LeanForControl.LinearSystems.Controllability.Defs

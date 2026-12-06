@@ -13,17 +13,19 @@ fact about it goes through that lemma.  After `open scoped Lipschitz`:
 |---|---|---|
 | `Lip f on C` | `lipschitzConstant C f` | minimal Lipschitz constant of `f` on `C` |
 | `Lip f` | `lipschitzConstant Set.univ f` | minimal Lipschitz constant of `f` |
+
+The file also holds the strict grade between nonexpansive and contraction
+(`StrictlyContractingOn`).
 -/
 
 open Set
 open scoped NNReal ENNReal
 
-variable {α β : Type*} [PseudoMetricSpace α] [PseudoEMetricSpace β]
+variable {α β : Type*} [MetricSpace α] [MetricSpace β]
 
 /-- **The minimal Lipschitz constant** of `f` on `C`,
 `Lip f on C = sup_{x ≠ y ∈ C} d(f x, f y) / d(x, y)`, in `[0, +∞]`.  On a set with fewer than two
-points the supremum is empty and the constant is `0`.  The domain is a pseudo-metric space so that
-the distances `d(x, y)` are finite. -/
+points the supremum is empty and the constant is `0`. -/
 @[blueprint "def:lipschitzConstant"
   (title := "Minimal Lipschitz constant")
   (statement := /-- For metric spaces $(\mathcal{X}, d_{\mathcal{X}})$ and
@@ -80,40 +82,21 @@ theorem lipschitzOnWith_lipschitzConstant {C : Set α} {f : α → β} (h : Lip 
     LipschitzOnWith (Lip f on C).toNNReal f C :=
   lipschitzConstant_le_iff.1 (ENNReal.coe_toNNReal h).ge
 
-/-- The three facts after the book's definition of Lipschitz maps: `T` is Lipschitz iff
-`Lip T < ∞`, nonexpansive (`LipschitzWith 1`) iff `Lip T ≤ 1`, and a contraction (Mathlib's
-`ContractingWith`) iff `Lip T < 1`. -/
-@[blueprint "ctds:def:Lipschitz"
-  (title := "Lipschitz maps, nonexpansive maps and contractions")
-  (statement := /-- Let $T : \mathcal{X} \to \mathcal{X}$ be a self-map of a metric space
-    $(\mathcal{X}, d)$, with minimal Lipschitz constant $\operatorname{Lip}(T)$
-    (\cref{def:lipschitzConstant}).  Then $T$ is Lipschitz (there is $\ell \ge 0$ with
-    $d(T(x), T(y)) \le \ell \, d(x, y)$ for all $x, y$) if and only if
-    $\operatorname{Lip}(T) < +\infty$; nonexpansive (Lipschitz with $\ell = 1$) if and only if
-    $\operatorname{Lip}(T) \le 1$; and a contraction (Lipschitz with some $\ell < 1$) if and only
-    if $\operatorname{Lip}(T) < 1$. -/)
-  (proof := /-- Each direction is \cref{lem:lipschitzConstant-le-iff}, together with
-    \cref{lem:lipschitzOnWith-lipschitzConstant} for the converses of the first and the
-    third. -/)]
-theorem lipschitzConstant_characterizations {X : Type*} [MetricSpace X] (T : X → X) :
-    ((∃ ℓ, LipschitzWith ℓ T) ↔ Lip T < ⊤) ∧
-    (LipschitzWith 1 T ↔ Lip T ≤ 1) ∧
-    ((∃ ℓ, ContractingWith ℓ T) ↔ Lip T < 1) := by
-  simp only [← lipschitzOnWith_univ, ContractingWith]
-  refine ⟨⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩
-  · -- a Lipschitz constant `ℓ` bounds `Lip T`
-    rintro ⟨ℓ, h⟩
-    exact (lipschitzConstant_le_iff.2 h).trans_lt ENNReal.coe_lt_top
-  · -- a finite `Lip T` is itself a Lipschitz constant
-    intro h
-    exact ⟨_, lipschitzOnWith_lipschitzConstant h.ne⟩
-  · -- nonexpansive is the case `ℓ = 1`
-    rw [← ENNReal.coe_one, lipschitzConstant_le_iff]
-  · -- a contraction factor `ℓ < 1` bounds `Lip T`
-    rintro ⟨ℓ, hℓ, h⟩
-    exact (lipschitzConstant_le_iff.2 h).trans_lt (by exact_mod_cast hℓ)
-  · -- `Lip T < 1` is itself a contraction factor
-    intro h
-    have hfin : Lip T ≠ ⊤ := (h.trans ENNReal.one_lt_top).ne
-    refine ⟨(Lip T).toNNReal, ?_, lipschitzOnWith_lipschitzConstant hfin⟩
-    rwa [← ENNReal.coe_lt_coe, ENNReal.coe_toNNReal hfin, ENNReal.coe_one]
+/-! ## Strictly contracting maps -/
+
+section StrictlyContracting
+
+variable {α β : Type*} [MetricSpace α] [MetricSpace β]
+
+/-- A map `f` is **strictly contracting** on `s` if it strictly decreases the distance between any
+two distinct points of `s`.  No uniform factor below `1` is asked for (compare Mathlib's
+`ContractingWith`); the global notion is `s = univ`. -/
+@[blueprint "def:strictlyContractingOn"
+  (title := "Strictly contracting maps")
+  (statement := /-- A map $T : \mathcal{X} \to \mathcal{Y}$ between metric spaces is
+    \emph{strictly contracting} on $S \subseteq \mathcal{X}$ if
+    $d_{\mathcal{Y}}(T(x), T(y)) < d_{\mathcal{X}}(x, y)$ for all distinct $x, y \in S$. -/)]
+def StrictlyContractingOn (f : α → β) (s : Set α) : Prop :=
+  ∀ x ∈ s, ∀ y ∈ s, x ≠ y → dist (f x) (f y) < dist x y
+
+end StrictlyContracting

@@ -4,6 +4,11 @@ import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Topology.MetricSpace.HausdorffDistance
+import Mathlib.Basic.Real.Sign
+import LeanForControl.Analysis.Lipschitz
+import Architect
 
 /-!
 # `Analysis.ConvexAnalysis.Prox` — the proximal operator
@@ -25,6 +30,14 @@ shows is never used.
 * `eq_prox_iff` — the optimality condition `z = prox_{γR}(v) ↔ (v - z)/γ ∈ ∂R(z)`.
 * `prox_mem` — the proximal point lies in the effective domain.
 * `norm_prox_sub_prox_sq_le`, `lipschitzWith_prox` — firm nonexpansivity, hence nonexpansivity.
+
+## Projection onto a closed convex set
+
+The Euclidean projection onto a nonempty closed convex `C` is `prox` of the indicator `ι_C`
+(any `γ > 0`; the notation `proj[C]` uses `γ = 1`, after `open scoped ConvexAnalysis`).
+
+* `eq_prox_convexIndicator_iff_isMinOn` — it is the unique nearest point of `C`.
+* `eq_prox_convexIndicator_iff` — the variational characterization `⟪x - p, y - p⟫ ≤ 0`.
 -/
 
 open Set Filter Metric
@@ -263,3 +276,103 @@ theorem lipschitzWith_prox [FiniteDimensional ℝ X] (hR : IsClosedConvexProper 
   nlinarith [norm_nonneg (prox γ R v - prox γ R w), norm_nonneg (v - w)]
 
 end Properties
+
+/-! ## Projection onto a closed convex set -/
+
+namespace ConvexAnalysis
+
+/-- `proj[C]`: the Euclidean projection onto `C`, the proximal operator of the indicator of `C`. -/
+scoped notation "proj[" C "]" => prox 1 (Set.convexIndicator C)
+
+end ConvexAnalysis
+
+open Function
+open scoped ConvexAnalysis Lipschitz NNReal ENNReal Topology
+
+section Projection
+
+variable [FiniteDimensional ℝ X] {C : Set X}
+
+/-- For a nonempty closed convex `C` and `γ > 0`, `prox γ ι_C x` is the unique point of `C`
+nearest to `x`. -/
+@[blueprint "lem:eq-prox-convexIndicator-iff-isMinOn"
+  (title := "The projection is the nearest point")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be a nonempty closed convex subset of a finite-dimensional real inner
+    product space, $\gamma > 0$ and $\iota_C$ the indicator of $C$.  Then
+    $p = \operatorname{prox}_{\gamma \iota_C}(x)$ if and only if $p \in C$ and
+    $\|x - p\| \le \|x - y\|$ for all $y \in C$. -/)
+  (proof := /-- The prox objective is $\iota_C(y) + \|y - x\|^2 / (2\gamma)$, which is $+\infty$
+    off $C$ and an increasing function of $\|x - y\|$ on $C$: its minimizers are the nearest
+    points of $C$.  The prox of the closed convex proper function $\iota_C$ is its unique
+    minimizer. -/)]
+theorem eq_prox_convexIndicator_iff_isMinOn {x p : X}
+    (hne : C.Nonempty)
+    (hconv : Convex ℝ C)
+    (hcl : IsClosed C)
+    (hγ : 0 < γ) :
+    p = prox γ C.convexIndicator x ↔ p ∈ C ∧ IsMinOn (fun y => ‖x - y‖) C p := by
+  have hR := isClosedConvexProper_convexIndicator hne hconv hcl
+  -- on `C` the prox objective is an increasing function of `‖x - y‖`
+  have hq : ∀ z y : X, ‖x - z‖ ≤ ‖x - y‖ ↔ ‖z - x‖ ^ 2 / (2 * γ) ≤ ‖y - x‖ ^ 2 / (2 * γ) := by
+    intro z y
+    rw [div_le_div_iff_of_pos_right (by positivity), sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
+      norm_sub_rev z, norm_sub_rev y]
+  constructor
+  · intro hpx
+    -- the proximal point lies in the effective domain `C` of `ι_C`
+    have hp : p ∈ C := by
+      have hdom : p ∈ effectiveDomain C.convexIndicator := hpx ▸ prox_mem hR hγ x
+      by_contra hp
+      simp [effectiveDomain, Set.convexIndicator, hp] at hdom
+    -- and minimizes the prox objective
+    have hmin := hpx ▸ isMinOn_prox hR hγ x
+    refine ⟨hp, fun y hy => (hq _ _).2 ?_⟩
+    simpa [Set.convexIndicator, hp, hy] using hmin (mem_univ y)
+  · rintro ⟨hp, hmin⟩
+    refine eq_prox_of_isMinOn hR hγ fun y _ => ?_
+    by_cases hy : y ∈ C
+    · simpa [Set.convexIndicator, hp, hy] using (hq p y).1 (hmin hy)
+    · simp [Set.convexIndicator, hy]
+
+/-- **Projection characterization.**  For a nonempty closed convex `C` and `γ > 0`,
+`p = prox γ ι_C x` if and only if `p ∈ C` and `⟪x - p, y - p⟫ ≤ 0` for every `y ∈ C`. -/
+@[blueprint "lem:eq-prox-convexIndicator-iff"
+  (title := "Projection characterization")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be a nonempty closed convex subset of a finite-dimensional real inner
+    product space and $\gamma > 0$.  Then $p = \operatorname{prox}_{\gamma \iota_C}(x)$ if and
+    only if $p \in C$ and $\langle x - p, y - p \rangle \le 0$ for all $y \in C$. -/)
+  (proof := /-- The proximal optimality condition reads $\gamma^{-1}(x - p) \in
+    \partial \iota_C(p)$, and the subgradients of $\iota_C$ at $p \in C$ are the $s$ with
+    $\langle s, y - p \rangle \le 0$ for all $y \in C$ (the normal cone). -/)]
+theorem eq_prox_convexIndicator_iff {x p : X}
+    (hne : C.Nonempty)
+    (hconv : Convex ℝ C)
+    (hcl : IsClosed C)
+    (hγ : 0 < γ) :
+    p = prox γ C.convexIndicator x ↔ p ∈ C ∧ ∀ y ∈ C, ⟪x - p, y - p⟫ ≤ 0 := by
+  have hR := isClosedConvexProper_convexIndicator hne hconv hcl
+  -- the proximal optimality condition: `γ⁻¹ (x - p) ∈ ∂ι_C(p)`
+  rw [eq_prox_iff hR hγ]
+  -- for `p, y ∈ C` the subgradient inequality of `ι_C` reads `γ⁻¹ ⟪x - p, y - p⟫ ≤ 0`
+  have hineq : ∀ y ∈ C, p ∈ C → (C.convexIndicator p + ((⟪γ⁻¹ • (x - p), y - p⟫ : ℝ) : EReal)
+      ≤ C.convexIndicator y ↔ ⟪x - p, y - p⟫ ≤ 0) := by
+    intro y hy hp
+    simp only [Set.convexIndicator, indicator_of_notMem (notMem_compl_iff.2 hp),
+      indicator_of_notMem (notMem_compl_iff.2 hy), zero_add, EReal.coe_nonpos]
+    rw [real_inner_smul_left, inv_mul_le_iff₀ hγ, mul_zero]
+  constructor
+  · intro h
+    -- a proper function has subgradients only on its effective domain `C`
+    have hp : p ∈ C := by
+      by_contra hp
+      simpa [effectiveDomain, Set.convexIndicator, hp] using
+        mem_effectiveDomain_of_mem_subdifferential hR.isProper h
+    exact ⟨hp, fun y hy => (hineq y hy hp).1 (h y)⟩
+  · rintro ⟨hp, h⟩ y
+    by_cases hy : y ∈ C
+    · exact (hineq y hy hp).2 (h y hy)
+    · simp [Set.convexIndicator, hy]
+
+end Projection
