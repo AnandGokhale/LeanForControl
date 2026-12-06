@@ -341,22 +341,11 @@ contractions; along locally Lipschitz curves a Lipschitz map bounds derivatives.
 
 \inputleannode{def:strictlyContractingOn}
 
-\inputleannode{lem:locallyLipschitzOn-ae-differentiableWithinAt}
-
-\inputleannode{lem:norm-deriv-comp-le-of-lipschitzWith}
-
-\inputleannode{ctds:ex:cts-Lip:i}
-
-\inputleannode{ctds:ex:cts-Lip:ii}
-
-\inputleannode{ctds:ex:cts-Lip:iii}
-
 \subsection{Fixed points}
 
 Banach's contraction theorem with its error estimates, and its variations: parametrized and
-local contractions, strict contractions (Edelstein), pseudocontractions, expansive maps, the
-Newton--Raphson method, the incremental small gain theorem, quasi-contractions (\'Ciri\'c) and
-minimal invariant sets.  Brouwer's theorem is stated without proof.  The Picard--Lindel\"of
+local contractions, strict contractions (Edelstein), pseudocontractions, and the incremental
+small gain theorem.  Brouwer's theorem is stated without proof.  The Picard--Lindel\"of
 theorem of the chapter on ordinary differential equations is an application.
 
 \inputleannode{ctds:thm:BCT:i}
@@ -423,92 +412,14 @@ theorem of the chapter on ordinary differential equations is an application.
 
 \inputleannode{ctds:thm:incremental-small-gain:iii:outputs}
 
-\inputleannode{lem:lipschitzWith-hausdorffDist-image-le}
-
-\inputleannode{lem:hausdorffDist-add-le}
-
-\inputleannode{def:successorSet}
-
-\inputleannode{ctds:ex:minimal-invariant-sets:i:contraction}
-
-\inputleannode{ctds:ex:minimal-invariant-sets:i:lipschitz}
-
-\inputleannode{ctds:ex:minimal-invariant-sets:ii}
-
-\inputleannode{ctds:ex:minimal-invariant-sets:ii:minimal}
-
-\inputleannode{ctds:ex:minimal-invariant-sets:iii}
-
-\inputleannode{ctds:ex:minimal-invariant-sets:iii:trajectories}
-
-\inputleannode{ctds:ex:minimal-invariant-sets:iv}
-
-\subsection{Hilbert's projective metric}
-
-Hilbert's projective distance between positive vectors, its invariances, and the open simplex
-as a complete metric space.  Birkhoff's contraction theorem bounds the contraction of this
-distance by a matrix with positive entries; the Perron theorem and the Sinkhorn iteration are
-applications.
-
-\inputleannode{def:hilbertDist}
-
-\inputleannode{ctds:ex:Hilbert-Birkhoff:scale-invariance}
-
-\inputleannode{ctds:ex:Hilbert-Birkhoff:diagonal-isometry}
-
-\inputleannode{ctds:ex:Hilbert-Birkhoff:reciprocal-isometry}
-
-\inputleannode{ctds:ex:Hilbert-Birkhoff:quotient-isometry}
-
-\inputleannode{def:openSimplex}
-
-\inputleannode{lem:openSimplex-dist-eq}
-
-\inputleannode{ctds:thm:Birkhoff:i}
-
-\inputleannode{def:maxCrossRatio}
-
-\inputleannode{def:projectiveDiam}
-
-\inputleannode{def:birkhoffCoeff}
-
-\inputleannode{ctds:thm:Birkhoff:ii:diam}
-
-\inputleannode{ctds:thm:Birkhoff:ii:columns}
-
-\inputleannode{ctds:thm:Birkhoff:ii:transpose}
-
-\inputleannode{ctds:thm:Birkhoff:ii:bound}
-
-\inputleannode{ctds:thm:Birkhoff:iii}
-
 \subsection{The proximal operator}
 
 The Euclidean projection onto a nonempty closed convex set is the proximal operator of its
-indicator; its variational characterizations, the saturation, which is the projection onto a
-box, and elementary contracting and nonexpansive maps built from them.
+indicator, and its variational characterizations.
 
 \inputleannode{lem:eq-prox-convexIndicator-iff-isMinOn}
 
 \inputleannode{lem:eq-prox-convexIndicator-iff}
-
-\inputleannode{def:saturation}
-
-\inputleannode{ctds:ex:elementary-maps:iii:lip}
-
-\inputleannode{ctds:ex:elementary-maps:iv:box}
-
-\inputleannode{ctds:ex:elementary-maps:iv:nonexpansive}
-
-\inputleannode{ctds:ex:elementary-maps:iv:symmetric}
-
-\inputleannode{ctds:ex:elementary-maps:iv:relu}
-
-\inputleannode{ctds:ex:elementary-maps:iv:projected-contraction}
-
-\inputleannode{ctds:ex:elementary-maps:iv:projected-fixed-point}
-
-\inputleannode{ctds:ex:elementary-maps:iv:projected-convergence}
 
 \section{Matrix algebra}
 
@@ -535,8 +446,6 @@ is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
 
 \inputleannode{def:lambdaMax}
 
-\inputleannode{def:lambdaMin}
-
 \subsection{Complexification}
 
 Spectral arguments must happen over $\mathbb{C}$, because $\mathbb{R}$ is not algebraically
@@ -552,69 +461,6 @@ vectors, which is what lets a Lyapunov certificate be evaluated against an eigen
 \inputleannode{lem:posSemidef-tsum}
 
 \inputleannode{lem:matrix-posDef-complexify}
-
-\subsection{The Thompson metric}
-
-The Thompson distance on positive definite matrices, its order-interval description, its
-invariance under inversion and congruence and its contraction under translations; with it, the
-positive definite matrices form a complete metric space on which the linear-fractional Riccati
-map, and the Riccati map of the discrete algebraic Riccati equation, are contractions.
-
-\inputleannode{def:thompsonDist}
-
-\inputleannode{lem:thompsonDist-eq-sSup-abs-log}
-
-\inputleannode{lem:thompsonDist-self}
-
-\inputleannode{lem:thompsonDist-comm}
-
-\inputleannode{lem:thompsonDist-le-iff}
-
-\inputleannode{lem:thompsonDist-triangle}
-
-\inputleannode{lem:eq-of-thompsonDist-eq-zero}
-
-\inputleannode{lem:thompsonDist-inv}
-
-\inputleannode{lem:thompsonDist-congr}
-
-\inputleannode{lem:thompsonDist-add-le}
-
-\inputleannode{def:posDefThompson}
-
-\inputleannode{lem:posDefThompson-dist-eq}
-
-\inputleannode{ctds:ex:Thompson-PSD:i}
-
-\inputleannode{lem:posDef-riccati}
-
-\inputleannode{def:riccatiMap}
-
-\inputleannode{ctds:ex:Thompson-PSD:ii}
-
-\inputleannode{ctds:ex:Thompson-PSD:ii:maps-into}
-
-\inputleannode{ctds:ex:Thompson-PSD:ii:interval}
-
-\inputleannode{ctds:ex:Thompson-PSD:iii}
-
-\inputleannode{ctds:ex:Thompson-PSD:iii:convergence}
-
-\inputleannode{ctds:ex:Thompson-PSD:iii:geometric}
-
-\inputleannode{ctds:ex:Thompson-PSD:iii:a-priori}
-
-\inputleannode{ctds:ex:Thompson-PSD:iii:a-posteriori}
-
-\inputleannode{ctds:ex:Thompson-PSD:iv}
-
-\inputleannode{ctds:ex:Thompson-PSD:v:invariant}
-
-\inputleannode{ctds:ex:Thompson-PSD:v:contraction}
-
-\inputleannode{ctds:ex:Thompson-PSD:v:convergence}
-
-\inputleannode{ctds:ex:Thompson-PSD:v}
 
 \subsection{The matrix exponential}
 
@@ -650,95 +496,6 @@ turns an eigenvalue condition on $A$ into a statement about the growth of $e^{At
 \inputleannode{def:isMetzler}
 
 \inputleannode{def:metzlerMajorant}
-
-\subsection{Perron's theorem for positive matrices}
-
-For a matrix with positive entries, the power iteration is a contraction of the open simplex in
-Hilbert's projective distance.  Banach's theorem gives the positive eigenpair and the convergence
-of the power iteration; the positive left eigenvector then gives strict dominance and algebraic
-simplicity.
-
-\inputleannode{def:powerIteration}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:i:pos}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:i:sum}
-
-\inputleannode{def:openSimplex-powerIteration}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:i:contraction}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:ii}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:iii:hilbertDist}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:iii}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:left-eigenvector}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:dominant}
-
-\inputleannode{ctds:thm:Perron:ii:right}
-
-\inputleannode{ctds:thm:Perron:ii:left}
-
-\inputleannode{ctds:ex:Perron-from-Birkhoff:iv:simple}
-
-\inputleannode{ctds:thm:Perron:i}
-
-\subsection{The Sinkhorn iteration}
-
-For a matrix with positive entries, each half-step of the Sinkhorn iteration is Lipschitz in
-Hilbert's projective distance with Birkhoff's coefficient, so the normalized sweep is a
-contraction of the open simplex.  Banach's theorem gives the unique solution of the
-matrix-scaling problem.  For the Gibbs kernels of entropic optimal transport, the contraction
-factor is explicit in the regularization parameter.
-
-\inputleannode{def:isMatrixScaling}
-
-\inputleannode{def:sinkhornHalfStep}
-
-\inputleannode{lem:sinkhornHalfStep-pos}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:i:half-step}
-
-\inputleannode{def:sinkhornSweep}
-
-\inputleannode{def:normalizedSinkhornSweep}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:i}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:i:contraction}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii:convergence}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii:scaling}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:ii:unique}
-
-\inputleannode{def:gibbsKernel}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iii:pos}
-
-\inputleannode{def:maxCrossDiff}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iii:nonneg}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iii}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:antitone}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:large}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:small}
-
-\inputleannode{ctds:ex:Sinkhorn-Hilbert:iv:degenerate}
-
-\chapter{Ordinary differential equations}
 
 \section{Gronwall--Bellman inequality}
 
