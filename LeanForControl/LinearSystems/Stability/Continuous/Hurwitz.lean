@@ -37,6 +37,45 @@ open scoped Matrix.Norms.Operator ComplexOrder
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
+/-! ## Two-dimensional criterion -/
+
+/-- A real two-by-two matrix with negative trace and positive determinant is Hurwitz.
+
+Reference: Steven H. Strogatz, *Nonlinear Dynamics and Chaos* (2nd ed.), classification of
+two-dimensional linear systems. -/
+@[blueprint "lem:isHurwitz-of-trace-neg-of-det-pos"
+  (title := "Trace and determinant criterion in dimension two")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A$ be a real $2 \times 2$ matrix. If $\operatorname{tr} A < 0$ and
+    $\det A > 0$, then $A$ is Hurwitz (\cref{def:stability-isHurwitz}). -/)
+  (proof := /-- Each eigenvalue satisfies the characteristic quadratic. For a nonreal root,
+    its imaginary part gives $2 \operatorname{Re}\mu = \operatorname{tr} A$. For a real root,
+    the quadratic is strictly positive on the nonnegative real axis. -/)]
+theorem isHurwitz_fin_two_of_trace_neg_of_det_pos {A : Matrix (Fin 2) (Fin 2) ℝ}
+    (htrace : A.trace < 0) (hdet : 0 < A.det) : IsHurwitz A := by
+  intro μ v hv heig
+  have hquad : μ ^ 2 - (A.trace : ℂ) * μ + (A.det : ℂ) = 0 := by
+    suffices hroot : (A.charpoly.map (algebraMap ℝ ℂ)).IsRoot μ by
+      simpa [Polynomial.IsRoot, Matrix.charpoly_fin_two] using hroot
+    rw [← Matrix.charpoly_map, ← Matrix.complexify_eq_map, ← Matrix.charpoly_toLin',
+      ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
+    refine Module.End.hasEigenvalue_of_hasEigenvector ⟨?_, hv⟩
+    rw [Module.End.mem_eigenspace_iff]
+    simpa [Matrix.toLin'_apply'] using heig
+  by_cases hreal : μ.im = 0
+  · -- The quadratic is positive on the nonnegative real axis.
+    have hre : μ.re ^ 2 - A.trace * μ.re + A.det = 0 := by
+      simpa [pow_two, Complex.mul_re, hreal] using congrArg Complex.re hquad
+    by_contra! hnonneg
+    nlinarith [sq_nonneg μ.re, mul_nonpos_of_nonpos_of_nonneg htrace.le hnonneg]
+  · -- For a nonreal root the imaginary part determines its real part.
+    have him : (2 * μ.re - A.trace) * μ.im = 0 := calc
+      _ = (μ ^ 2 - (A.trace : ℂ) * μ + (A.det : ℂ)).im := by
+        simp [pow_two, Complex.mul_im]
+        ring
+      _ = 0 := by simp [hquad]
+    linarith [(mul_eq_zero.mp him).resolve_right hreal]
+
 /-! ## The rate-indexed predicate -/
 
 omit [DecidableEq X] in
