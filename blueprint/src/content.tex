@@ -601,6 +601,31 @@ matrix.
 
 \inputleannode{ctds:eq:monotonicity-mu:add}
 
+A norm is $\varepsilon$-optimal for a matrix when its induced norm is within $\varepsilon$ of the
+spectral radius, and logarithmically $\varepsilon$-optimal when its log norm is within
+$\varepsilon$ of the spectral abscissa.
+
+\inputleannode{ctds:sec:efficient-norms:epsilon-optimal}
+
+\inputleannode{ctds:sec:efficient-norms:optimal}
+
+\inputleannode{ctds:sec:efficient-norms:log-epsilon-optimal}
+
+\inputleannode{ctds:sec:efficient-norms:log-optimal}
+
+The bounds of the induced norm by the eigenvalues, the induced norm of a diagonal matrix in a
+monotonic norm, and the monotonicity of the induced norm extend to norms on $\mathbb{C}^n$.
+
+\inputleannode{ctds:rem:complex-norms:rho-norm}
+
+\inputleannode{ctds:rem:complex-norms:rho-norm-extended}
+
+\inputleannode{ctds:rem:complex-norms:diagonal-norm}
+
+\inputleannode{ctds:rem:complex-norms:monotonicity-induced:abs}
+
+\inputleannode{ctds:rem:complex-norms:monotonicity-induced:add}
+
 \subsection{Complexification}
 
 Spectral arguments must happen over $\mathbb{C}$, because $\mathbb{R}$ is not algebraically
@@ -686,6 +711,16 @@ supplies the triangularizing weights of the
 $\varepsilon$-optimal norm construction.
 
 \inputleannode{thm:schur-triangularization}
+
+The scaled diagonal matrix shrinks the strictly upper triangular part of a triangular form.
+
+\inputleannode{ctds:eq:scaled-diagonal}
+
+\inputleannode{ctds:eq:scaled-diagonal:isUnit}
+
+\inputleannode{ctds:eq:scaled-diagonal:inv}
+
+\inputleannode{ctds:eq:scaled-diagonal-similarity}
 
 \subsection{Quadratic forms}
 
@@ -2704,6 +2739,8 @@ Lyapunov function for every norm.
 \inputleannode{def:logNorm}
 \inputleannode{thm:regularPairing-pairing-le-logNorm}
 \inputleannode{thm:regularPairing-logNorm-le}
+\inputleannode{ctds:fact:regular-pairing:quadratic-equality:quotient}
+\inputleannode{ctds:fact:regular-pairing:quadratic-equality:unit-sphere}
 
 With Lumer's property, each basic property of the log norm reduces to a property of a pairing.
 
@@ -2842,14 +2879,10 @@ through any regular pairing a log-norm bound in a weighted norm is an inequality
 
 Along a curve, the max pairing gives the right derivative of the squared weighted $\ell_\infty$
 norm at every time, and the sign pairing that of the squared weighted $\ell_1$ norm up to a term
-from the vanishing entries; with Lumer's inequality, each bounds the growth of a trajectory of a
-linear system.
+from the vanishing entries.
 
 \inputleannode{ctds:rem:curve-norm-derivative:max}
 \inputleannode{ctds:rem:curve-norm-derivative:sign}
-\inputleannode{ctds:rem:curve-norm-derivative:linfty-bound}
-\inputleannode{ctds:rem:curve-norm-derivative:l1-bound}
-\inputleannode{ctds:rem:curve-norm-derivative:l2-bound}
 \inputleannode{thm:vectorNorm-logNorm-weighted-le-iff-pairing}
 
 For the norm $\sqrt{x^\top P x}$ the log norm is a quadratic-form bound and an eigenvalue; the
@@ -2889,6 +2922,37 @@ norms and induced norms are attained at one or two vertices of the hypercube.
 \inputleannode{ctds:lemma:lognorm-mult-weighted-matrix:opNorm-linfty}
 \inputleannode{ctds:fact:polytope-norm-bounds:Hurwitz}
 \inputleannode{ctds:lemma:polytope-norm-bounds:isHurwitz}
+
+\subsection{Optimal norms: analysis and design}
+
+A norm on $\mathbb{C}^n$ restricts to $\mathbb{R}^n$, and a monotonic norm on $\mathbb{R}^n$ extends to
+$\mathbb{C}^n$.  A triangularization followed by a scaled diagonal gives $\varepsilon$-optimal norms.
+
+\inputleannode{ctds:rem:complex-norms:restriction}
+
+\inputleannode{ctds:lemma:optimal-norms-Jordan:extension}
+
+\inputleannode{ctds:lemma:optimal-norms-Jordan:extension-monotonic}
+
+\inputleannode{ctds:lemma:optimal-norms-Jordan:extension-restriction}
+
+\inputleannode{ctds:rem:complex-norms:restriction-opNorm}
+
+\inputleannode{ctds:sec:efficient-norms:symmetric-optimal}
+
+\inputleannode{ctds:sec:efficient-norms:symmetric-log-optimal}
+
+\inputleannode{ctds:eq:triangular-optimality:norm}
+
+\inputleannode{ctds:eq:triangular-optimality:lognorm}
+
+\inputleannode{ctds:fact:optimal-norms-Jordan:epsilon-optimal}
+
+\inputleannode{ctds:fact:optimal-norms-Jordan:diagonalizable}
+
+\inputleannode{ctds:lemma:optimal-norms-Jordan:restriction-epsilon-optimal}
+
+\inputleannode{ctds:lemma:optimal-norms-Jordan:restriction-optimal}
 
 \subsection{One-sided Lipschitz maps}
 
