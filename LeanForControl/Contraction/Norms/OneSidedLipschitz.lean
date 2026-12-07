@@ -21,10 +21,12 @@ norm from linear to nonlinear maps, `osL(F) = sup_{x ≠ y ∈ C} ⟦F x - F y; 
   bound `‖F x - F y‖ ≥ -osL(F) ‖x - y‖`, the norm of difference, and injectivity when `osL < 0`.
 * `norm_sub_le_exp_integral_of_oneSidedLipschitz` — two absolutely continuous curves driven by a
   field one-sided Lipschitz with `b(t)` satisfy `‖x(t) - y(t)‖ ≤ exp (∫ b) ‖x(t₀) - y(t₀)‖`.
-* Maps of `ℝⁿ` with Jacobian matrix `J`: `osL_{p,R} F on C = sup_x μ_{p,R}(J x)` and
-  `osL_{2,P^½} F on C = sup_x μ_{2,P^½}(J x)`; the increment forms for `√(xᵀ P x)` and for any
-  regular pairing of `‖R x‖_p` (the sign and max pairings for `p = 1, ∞`); and, for weighted ℓ¹ and
-  ℓ∞ conditions, the tests `ηᵀ J ≤ b ηᵀ` and `J η ≤ b η` as increments along ordered pairs.
+* Maps of `ℝⁿ` with Jacobian matrix `J`, in a norm `N : VectorNorm ℝ (n → ℝ)`:
+  `N.oneSidedLipschitz C F = sup_x N.logNorm (J x)`
+  (`VectorNorm.oneSidedLipschitz_eq_iSup_logNorm`);
+  the increment forms for `weightedEuclidean hP` (`√(xᵀ P x)`) and for any regular pairing of
+  `x ↦ N (R x)` (the sign and max pairings for the ℓ¹ and ℓ∞ norms); and, for weighted ℓ¹ and ℓ∞
+  conditions, the tests `ηᵀ J ≤ b ηᵀ` and `J η ≤ b η` as increments along ordered pairs.
 
 References: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Chapter 3;
 A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions and
@@ -463,134 +465,115 @@ end Inner
 
 /-! ### Maps of `ℝⁿ` -/
 
-namespace Matrix
+namespace VectorNorm
 
-open WithLp (toLp ofLp)
+open Matrix WithVectorNorm
 
 variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n] {C : Set (n → ℝ)}
   {F : (n → ℝ) → n → ℝ} {J : (n → ℝ) → Matrix n n ℝ}
 
-/-- **The Jacobian test in a weighted ℓᵖ norm**: on an open convex set, for `F` differentiable
-with Jacobian matrix `J`, `osL_{p,R} F on C = sup_{x ∈ C} μ_{p,R}(J x)`. -/
-@[blueprint "thm:oneSidedLipschitzLpWeight-eq-iSup"
-  (title := "The Jacobian test in weighted $\\ell_p$ and $\\ell_2$ norms")
-  (statement := /-- Let $C \subseteq \mathbb{R}^n$ be open and convex and $F$
-    differentiable on $C$ with Jacobian matrix $J$.  For $p \in [1, \infty]$ and invertible $R$,
-    and for $P \succ 0$,
-    \[ \operatorname{osL}_{p,R}(F) = \sup_{x \in C} \mu_{p,R}(J(x)), \qquad
-      \operatorname{osL}_{2,P^{1/2}}(F) = \sup_{x \in C} \mu_{2,P^{1/2}}(J(x)). \] -/)
-  (proof := /-- \cref{thm:oneSidedLipschitz-eq-iSup-logNorm} in the weighted norm, where the
-    derivative of $F$ is the matrix $J(x)$ acting on $\mathbb{R}^n$. -/)]
-theorem oneSidedLipschitzLpWeight_eq_iSup (p : ℝ≥0∞) [Fact (1 ≤ p)] {R : Matrix n n ℝ}
-    (hR : IsUnit R) (hCo : IsOpen C) (hCc : Convex ℝ C)
-    (hF : ∀ x ∈ C, HasJacobianAt F (J x) x) :
-    osL_{p, R} F on C = ⨆ x ∈ C, (μ_{p, R} (J x) : EReal) := by
-  -- the identity of `ℝⁿ`, from the sup norm to `‖R x‖_p`, carries the derivative across
-  let e : (n → ℝ) ≃L[ℝ] WeightedNorm (toWeight p hR) :=
-    (PiLp.continuousLinearEquiv p ℝ fun _ : n => ℝ).symm.trans
-      (WeightedNorm.equiv (toWeight p hR))
-  -- the set as the definition writes it, `R '' (toLp '' C)`, which is `e '' C`
-  have hset : WeightedNorm.equiv (toWeight p hR) '' (toLp p '' C) = e '' C := by
-    rw [Set.image_image]
-    rfl
-  have key := @oneSidedLipschitz_eq_iSup_logNorm (WeightedNorm (toWeight p hR)) _ _
-    (WeightedNorm.equiv (toWeight p hR) '' (toLp p '' C)) (fun z => e (F (e.symm z))) _
-    (fun z => (e : (n → ℝ) →L[ℝ] _).comp
-      ((J (e.symm z)).toCLM.comp (e.symm : _ →L[ℝ] n → ℝ)))
-    (hset ▸ e.isOpenMap C hCo) (hset ▸ hCc.linear_image e.toLinearEquiv.toLinearMap)
-    (by rw [hset]; rintro _ ⟨x, hx, rfl⟩; simpa using (hF x hx).conj e)
-  conv at key => rhs; rw [hset, iSup_image]
-  rw [oneSidedLipschitzLpWeight, dite_eq_left hR, WeightedNorm.oneSidedLipschitz]
-  convert key using 2
-  · rfl
-  -- `μ_{p,R}(J x)` is, by definition, the log norm of the operator `e J(x) e⁻¹`
-  funext x
-  simp only [logNormLpWeight, dite_eq_left hR, WeightedNorm.logNorm, e.symm_apply_apply]
-  rfl
+/-- **The Jacobian test in a norm of `ℝⁿ`**: on an open convex set, for `F` differentiable with
+Jacobian matrix `J`, the one-sided Lipschitz constant of `F` on `C` in the norm `N` is
+`sup_{x ∈ C} μ(J x)`, with `μ` the log norm in `N`. -/
+@[blueprint "thm:vectorNorm-oneSidedLipschitz-eq-iSup-logNorm"
+  (title := "The Jacobian test in a norm of $\\mathbb{R}^n$")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}),
+    $C \subseteq \mathbb{R}^n$ open and convex, and $F$ differentiable on $C$ with Jacobian matrix
+    $J$ (\cref{def:hasJacobianAt}).  The one-sided Lipschitz constant
+    (\cref{def:vectorNorm-oneSidedLipschitz}) and the log norm (\cref{def:vectorNorm-logNorm}) in
+    $N$ satisfy
+    \[ \operatorname{osL}(F) = \sup_{x \in C} \mu(J(x)). \] -/)
+  (proof := /-- \cref{thm:oneSidedLipschitz-eq-iSup-logNorm} on $\mathbb{R}^n$ carrying $N$
+    (\cref{def:withVectorNorm-continuousLinearEquiv}), where the derivative of $F$ is the matrix
+    $J(x)$ acting on $\mathbb{R}^n$. -/)]
+theorem oneSidedLipschitz_eq_iSup_logNorm (N : VectorNorm ℝ (n → ℝ)) (hCo : IsOpen C)
+    (hCc : Convex ℝ C) (hF : ∀ x ∈ C, HasJacobianAt F (J x) x) :
+    N.oneSidedLipschitz C F = ⨆ x ∈ C, (N.logNorm (J x) : EReal) := by
+  -- the identity of `ℝⁿ`, from the sup norm to `N`, carries the derivative across
+  let e := WithVectorNorm.continuousLinearEquiv N
+  have key := _root_.oneSidedLipschitz_eq_iSup_logNorm (C := e '' C)
+    (F := fun z => e (F (e.symm z)))
+    (DF := fun z => (e : (n → ℝ) →L[ℝ] _).comp ((J (e.symm z)).toCLM.comp (e.symm : _ →L[ℝ] n → ℝ)))
+    (e.isOpenMap C hCo) (hCc.linear_image e.toLinearEquiv.toLinearMap)
+    (by rintro _ ⟨x, hx, rfl⟩; simpa using (hF x hx).conj e)
+  rw [iSup_image] at key
+  simp only [e.symm_apply_apply] at key
+  exact key
 
-/-- **The Jacobian test in the norm `√(xᵀ P x)`**: on an open convex set, for `F` differentiable
-with Jacobian matrix `J`, `osL_{2,P^½} F on C = sup_{x ∈ C} μ_{2,P^½}(J x)`. -/
-theorem oneSidedLipschitzL2PosDef_eq_iSup {P : Matrix n n ℝ} (hP : P.PosDef)
-    (hCo : IsOpen C) (hCc : Convex ℝ C)
-    (hF : ∀ x ∈ C, HasJacobianAt F (J x) x) :
-    osL_{2,P^½} F on C = ⨆ x ∈ C, (μ_{2,P^½} (J x) : EReal) := by
-  -- the general test in the norm `√(xᵀ P x)`, with `F` and its derivative moved there by the
-  -- identity `e`
-  set e := WeightedEuclidean.equiv hP
-  rw [oneSidedLipschitzL2PosDef, dite_eq_left hP]
-  simp only [logNormL2PosDef, dite_eq_left hP]
-  rw [oneSidedLipschitz_eq_iSup_logNorm (e.isOpenMap C hCo)
-    (hCc.linear_image e.toLinearEquiv.toLinearMap)
-    (DF := fun z => WeightedEuclidean.toCLM hP (J (e.symm z))) (by
-      rintro _ ⟨x, hx, rfl⟩
-      rw [e.symm_apply_apply]
-      exact (hF x hx).conj e), iSup_image]
-  simp only [e.symm_apply_apply]
-
-omit [DecidableEq n] [Nonempty n] in
-/-- **`osL` in the norm `√(xᵀ P x)` as an increment condition**: `osL_{2,P^½} F on C ≤ b` iff
-`(F x - F y)ᵀ P (x - y) ≤ b (x - y)ᵀ P (x - y)` for all `x, y ∈ C`. -/
-@[blueprint "thm:oneSidedLipschitzL2PosDef-le-iff"
-  (title := "Weighted Euclidean one-sided Lipschitz bounds")
-  (statement := /-- For $P \succ 0$, $\operatorname{osL}_{2,P^{1/2}}(F) \le b$ on $C$ if and only
-    if $(F(x) - F(y))^\top P (x - y) \le b \, (x - y)^\top P (x - y)$ for all $x, y \in C$.  With
-    \cref{thm:oneSidedLipschitzLpWeight-eq-iSup} and \cref{thm:logNormL2PosDef-le-iff-lmi}, both are
-    equivalent to $P J(x) + J(x)^\top P \preceq 2 b P$ on $C$ for differentiable
-    $F$ on an open convex $C$. -/)
-  (proof := /-- \cref{thm:oneSidedLipschitz-le-iff-inner} in the inner product
-    $x^\top P y$. -/)]
-theorem oneSidedLipschitzL2PosDef_le_iff {P : Matrix n n ℝ} (hP : P.PosDef)
-    (b : ℝ) :
-    osL_{2,P^½} F on C ≤ b ↔
-      ∀ x ∈ C, ∀ y ∈ C, (F x - F y) ⬝ᵥ (P *ᵥ (x - y)) ≤ b * ((x - y) ⬝ᵥ (P *ᵥ (x - y))) := by
-  -- the inner-product form in `xᵀ P y`, whose norm squared is `xᵀ P x`
-  rw [oneSidedLipschitzL2PosDef, dite_eq_left hP, oneSidedLipschitz_le_iff_inner b]
-  simp only [forall_mem_image, ContinuousLinearEquiv.symm_apply_apply]
-  refine forall₂_congr fun x _ => forall₂_congr fun y _ => ?_
-  rw [← real_inner_self_eq_norm_sq, WeightedEuclidean.inner_def, WeightedEuclidean.inner_def]
-  exact Iff.rfl
-
-/-- **`osL` in a weighted ℓᵖ norm through any pairing**: on an open convex set, for `F`
-differentiable on `C`, `osL_{p,R} F on C ≤ b` iff
-`⟦R (F x - F y); R (x - y)⟧ ≤ b ‖R (x - y)‖ₚ²` on `C`, for every
-regular pairing of the ℓᵖ norm; with the sign (`p = 1`) or max (`p = ∞`) pairing it is explicit. -/
-@[blueprint "thm:oneSidedLipschitzLpWeight-le-iff-pairing"
-  (title := "Weighted $\\ell_p$ one-sided Lipschitz bounds through a pairing")
-  (statement := /-- Let $C$ be open and convex, $F$ differentiable on $C$, $R$
-    invertible, and $\pair{\cdot}{\cdot}$ a regular pairing for the $\ell_p$ norm, for instance
-    the sign (\cref{def:regularPairing-sign}) or max (\cref{def:regularPairing-max}) pairing.
-    Then $\operatorname{osL}_{p,R}(F) \le b$ on $C$ if and only if
-    $\pair{R(F(x) - F(y))}{R(x - y)} \le b \|R(x - y)\|_p^2$ for all $x, y \in C$. -/)
-  (proof := /-- \cref{thm:oneSidedLipschitzLpWeight-eq-iSup} and
-    \cref{thm:regularPairing-logNorm-fderiv-le-iff} for the weighted pairing
-    (\cref{def:regularPairing-weighted}). -/)]
-theorem oneSidedLipschitzLpWeight_le_iff_pairing (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (q : RegularPairing (WithLp p (n → ℝ))) {R : Matrix n n ℝ} (hR : IsUnit R)
+/-- **`osL` in a matrix-weighted norm through any pairing**: on an open convex set, for `F`
+differentiable on `C`, the one-sided Lipschitz constant of `F` in `x ↦ N (R x)` is at most `b` iff
+`⟦R (F x - F y); R (x - y)⟧ ≤ b N(R (x - y))²` on `C`, for every regular pairing of `N`; with the
+sign (ℓ¹) or max (ℓ∞) pairing it is explicit. -/
+@[blueprint "thm:vectorNorm-oneSidedLipschitz-weighted-le-iff-pairing"
+  (title := "One-sided Lipschitz bounds in a weighted norm through a pairing")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}),
+    $\pair{\cdot}{\cdot}$ a regular pairing (\cref{def:regularPairing}) on $\mathbb{R}^n$
+    carrying $N$ (\cref{def:withVectorNorm}), for instance the sign
+    (\cref{def:regularPairing-sign}) or max (\cref{def:regularPairing-max}) pairing, $R$
+    invertible, $C$ open and convex and $F$ differentiable on $C$ with Jacobian matrix $J$
+    (\cref{def:hasJacobianAt}).  The one-sided Lipschitz constant
+    (\cref{def:vectorNorm-oneSidedLipschitz}) of $F$ on $C$ in $x \mapsto N(R x)$
+    (\cref{def:vectorNorm-weighted}) is at most $b$ if and only if
+    $\pair{R(F(x) - F(y))}{R(x - y)} \le b \, N(R(x - y))^2$ for all $x, y \in C$. -/)
+  (proof := /-- \cref{thm:vectorNorm-oneSidedLipschitz-eq-iSup-logNorm} and
+    \cref{thm:regularPairing-logNorm-fderiv-le-iff} for the pairing read along $R$
+    (\cref{def:withVectorNorm-comapLinearIsometryEquiv}, \cref{def:regularPairing-comap}). -/)]
+theorem oneSidedLipschitz_weighted_le_iff_pairing (N : VectorNorm ℝ (n → ℝ))
+    (q : RegularPairing (WithVectorNorm N)) {R : Matrix n n ℝ} (hR : IsUnit R)
     (hCo : IsOpen C) (hCc : Convex ℝ C)
     (hF : ∀ x ∈ C, HasJacobianAt F (J x) x) (b : ℝ) :
-    osL_{p, R} F on C ≤ b ↔ ∀ x ∈ C, ∀ y ∈ C,
-      ⟦toLp p (R *ᵥ (F x - F y)); toLp p (R *ᵥ (x - y))⟧_q ≤ b * ‖toLp p (R *ᵥ (x - y))‖ ^ 2 := by
-  -- the identity of `ℝⁿ` into the weighted space, as in `oneSidedLipschitzLpWeight_eq_iSup`
-  let e : (n → ℝ) ≃L[ℝ] WeightedNorm (toWeight p hR) :=
-    (PiLp.continuousLinearEquiv p ℝ fun _ : n => ℝ).symm.trans
-      (WeightedNorm.equiv (toWeight p hR))
-  -- `μ_{p,R}(J x) ≤ b` on `C` is the any-pairing Jacobian test for `e F e⁻¹` on `e C`
-  have key := (q.weighted (toWeight p hR)).logNorm_fderiv_le_iff (C := e '' C)
+    (N.weighted hR).oneSidedLipschitz C F ≤ b ↔ ∀ x ∈ C, ∀ y ∈ C,
+      ⟦of N (R *ᵥ (F x - F y)); of N (R *ᵥ (x - y))⟧_q ≤ b * N (R *ᵥ (x - y)) ^ 2 := by
+  -- the identity of `ℝⁿ` onto `ℝⁿ` carrying `x ↦ N (R x)`
+  let e := WithVectorNorm.continuousLinearEquiv (N.weighted hR)
+  -- the pairing `q` read along the weight `R`, an isometry onto `ℝⁿ` carrying `N`
+  let qR : RegularPairing (WithVectorNorm (N.weighted hR)) :=
+    q.comap (WithVectorNorm.comapLinearIsometryEquiv N (R.toLinearEquiv' hR.invertible))
+  -- `μ(J x) ≤ b` on `C` is the any-pairing Jacobian test for `e F e⁻¹` on `e C`
+  have key := qR.logNorm_fderiv_le_iff (C := e '' C)
     (F := fun z => e (F (e.symm z)))
-    (DF := fun z => (e : (n → ℝ) →L[ℝ] _).comp
-      ((J (e.symm z)).toCLM.comp (e.symm : _ →L[ℝ] n → ℝ)))
+    (DF := fun z => (e : (n → ℝ) →L[ℝ] _).comp ((J (e.symm z)).toCLM.comp (e.symm : _ →L[ℝ] n → ℝ)))
     (e.isOpenMap C hCo) (hCc.linear_image e.toLinearEquiv.toLinearMap)
     (by rintro _ ⟨x, hx, rfl⟩; simpa using (hF x hx).conj e) b
   simp only [forall_mem_image, e.symm_apply_apply, ← map_sub] at key
-  rw [oneSidedLipschitzLpWeight_eq_iSup p hR hCo hCc hF]
+  rw [oneSidedLipschitz_eq_iSup_logNorm (N.weighted hR) hCo hCc hF]
   simp only [iSup₂_le_iff, EReal.coe_le_coe_iff]
-  convert key using 4 with x hx
-  · simp only [logNormLpWeight, dite_eq_left hR, WeightedNorm.logNorm]
-    rfl
-  · -- `⟦e u; e v⟧_{q,R} = ⟦R u; R v⟧_q` and `‖e v‖ = ‖R v‖ₚ`
-    simp only [e, ContinuousLinearEquiv.trans_apply, RegularPairing.weighted_equiv,
-      WeightedNorm.norm_equiv]
-    rfl
+  exact key
+
+end VectorNorm
+
+namespace Matrix
+
+open VectorNorm (weightedEuclidean)
+
+variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n] {C : Set (n → ℝ)}
+  {F : (n → ℝ) → n → ℝ} {J : (n → ℝ) → Matrix n n ℝ}
+
+omit [DecidableEq n] [Nonempty n] in
+/-- **`osL` in the weighted Euclidean norm as an increment condition**: for `P ≻ 0`, the one-sided
+Lipschitz constant of `F` on `C` in `√(xᵀ P x)` is at most `b` iff
+`(F x - F y)ᵀ P (x - y) ≤ b (x - y)ᵀ P (x - y)` for all `x, y ∈ C`. -/
+@[blueprint "thm:oneSidedLipschitz-weightedEuclidean-le-iff"
+  (title := "Weighted Euclidean one-sided Lipschitz bounds")
+  (statement := /-- For $P \succ 0$, the one-sided Lipschitz constant
+    (\cref{def:vectorNorm-oneSidedLipschitz}) of $F$ on $C$ in the weighted Euclidean norm
+    (\cref{def:vectorNorm-weightedEuclidean}) satisfies $\operatorname{osL}_{2,P^{1/2}}(F) \le b$
+    if and only if $(F(x) - F(y))^\top P (x - y) \le b \, (x - y)^\top P (x - y)$ for all
+    $x, y \in C$.  With \cref{thm:vectorNorm-oneSidedLipschitz-eq-iSup-logNorm} and
+    \cref{thm:logNorm-weightedEuclidean-le-iff-lmi}, both are equivalent to
+    $P J(x) + J(x)^\top P \preceq 2 b P$ on $C$ for differentiable $F$ on an open convex $C$. -/)
+  (proof := /-- \cref{thm:oneSidedLipschitz-le-iff-inner} in the inner product $x^\top P y$
+    (\cref{def:withVectorNorm-innerProductSpace}). -/)]
+theorem oneSidedLipschitz_weightedEuclidean_le_iff {P : Matrix n n ℝ} (hP : P.PosDef) (b : ℝ) :
+    (weightedEuclidean hP).oneSidedLipschitz C F ≤ b ↔
+      ∀ x ∈ C, ∀ y ∈ C, (F x - F y) ⬝ᵥ (P *ᵥ (x - y)) ≤ b * ((x - y) ⬝ᵥ (P *ᵥ (x - y))) := by
+  -- the inner-product form in `xᵀ P y`, whose norm squared is `xᵀ P x`
+  rw [VectorNorm.oneSidedLipschitz, oneSidedLipschitz_le_iff_inner b]
+  simp only [forall_mem_image]
+  refine forall₂_congr fun x _ => forall₂_congr fun y _ => ?_
+  rw [← real_inner_self_eq_norm_sq, WithVectorNorm.inner_weightedEuclidean,
+    WithVectorNorm.inner_weightedEuclidean]
+  exact Iff.rfl
 
 /-! #### Weighted ℓ¹ and ℓ∞ tests along ordered increments -/
 
@@ -609,7 +592,8 @@ omit [Nonempty n] in
 /-- **The weighted ℓ¹ test along ordered increments**: on an open convex set, for `F`
 differentiable on `C` with Jacobian matrix `J`, `ηᵀ J(x) ≤ b ηᵀ` on `C` iff
 `ηᵀ (F x - F y) ≤ b ηᵀ (x - y)` for all
-`y ≤ x` in `C`.  For a Metzler `J` and `η > 0`, the left side is `μ_{1,[η]}(J x) ≤ b`. -/
+`y ≤ x` in `C`.  For a Metzler `J` and `η > 0`, the left side is
+`(weightedL1 hη).logNorm (J x) ≤ b`. -/
 @[blueprint "thm:row-test-iff-ordered-increments"
   (title := "Weighted $\\ell_1$ and $\\ell_\\infty$ tests along ordered increments")
   (statement := /-- Let $C \subseteq \mathbb{R}^n$ be open and convex and $F$
@@ -666,7 +650,7 @@ omit [Nonempty n] in
 /-- **The weighted ℓ∞ test along increments in the direction `η`**: on an open convex set, for `F`
 differentiable on `C` with Jacobian matrix `J`, `J(x) η ≤ b η` on `C` iff
 `F(y + β η) - F(y) ≤ b β η` whenever `β > 0` and `y, y + β η ∈ C`.  For a Metzler `J` and
-`η > 0`, the left side is `μ_{∞,[η]⁻¹}(J x) ≤ b`. -/
+`η > 0`, the left side is `(weightedLinfty hη).logNorm (J x) ≤ b`. -/
 theorem col_le_iff_increments_along (η : n → ℝ) (b : ℝ) (hCo : IsOpen C) (hCc : Convex ℝ C)
     (hF : ∀ x ∈ C, HasJacobianAt F (J x) x) :
     (∀ x ∈ C, J x *ᵥ η ≤ b • η) ↔

@@ -3,8 +3,11 @@ import Mathlib.Basic.Real.Basic
 import Architect
 
 /-!
-# Metzler matrices and the Metzler majorant
+# Nonnegative, positive and Metzler matrices; the Metzler majorant
 
+* `Matrix.IsNonnegative`, `Matrix.IsPositive` — every entry is nonnegative, respectively positive.
+  Mathlib's only order on matrices (scoped `MatrixOrder`) is the Loewner order, so `0 ≤ A` does
+  not mean this.
 * `Matrix.IsMetzler` — a real square matrix whose off-diagonal entries are nonnegative.
 * `Matrix.metzlerMajorant` — the Metzler majorant `|A|_M`, which keeps the diagonal of `A` and
   replaces each off-diagonal entry by its absolute value.  It is Metzler, and it is what the
@@ -17,7 +20,23 @@ Reference: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022),
 
 namespace Matrix
 
-variable {n : Type*} [DecidableEq n]
+variable {m n : Type*}
+
+/-- **Nonnegative matrix**: every entry is nonnegative. -/
+@[blueprint "def:isNonnegative"
+  (title := "Nonnegative matrix")
+  (statement := /-- A matrix $A \in \mathbb{R}^{m \times n}$ is \emph{nonnegative} if
+    $a_{ij} \ge 0$ for all $i$ and $j$. -/)]
+def IsNonnegative (A : Matrix m n ℝ) : Prop := ∀ i j, 0 ≤ A i j
+
+/-- **Positive matrix**: every entry is positive. -/
+@[blueprint "def:isPositive"
+  (title := "Positive matrix")
+  (statement := /-- A matrix $A \in \mathbb{R}^{m \times n}$ is \emph{positive} if $a_{ij} > 0$
+    for all $i$ and $j$. -/)]
+def IsPositive (A : Matrix m n ℝ) : Prop := ∀ i j, 0 < A i j
+
+variable [DecidableEq n]
 
 /-- **Metzler matrix**: every off-diagonal entry is nonnegative. -/
 @[blueprint "def:isMetzler"

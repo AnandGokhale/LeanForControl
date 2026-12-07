@@ -2,6 +2,7 @@ import LeanForControl.Contraction.Norms.CurveNormDerivative
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Rayleigh
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import Architect
 
 /-!
@@ -19,9 +20,13 @@ The basic properties of `μ` then follow from those of a pairing, through the re
 norm: subadditivity, positive homogeneity, the translation property `μ(A + c I) = μ(A) + c`, the
 norm of difference property `|μ(A) - μ(B)| ≤ ‖A - B‖`, and the product property
 `-μ(A) ‖x‖ ≤ ‖A x‖`.  A change of coordinates that preserves the norm preserves the log norm
-(`logNorm_conj`).  It is convex, so on a polytope of operators it is at most its largest
-value at a vertex (`logNorm_le_sup'_of_mem_convexHull`), and `μ(A) < 0` bounds the inverse,
-`‖A⁻¹‖ ≤ -1/μ(A)` (`opNorm_symm_le_of_logNorm_neg`).
+(`logNorm_conj`) and the one-sided Lipschitz constant (`oneSidedLipschitz_conj`).  It is convex,
+so on a polytope of operators it is at most its largest value at a vertex
+(`logNorm_le_sup'_of_mem_convexHull`), and `μ(A) < 0` bounds the inverse, `‖A⁻¹‖ ≤ -1/μ(A)`
+(`opNorm_symm_le_of_logNorm_neg`).
+
+On a Banach space, `μ(A)` is also the right derivative of `h ↦ ‖e^{hA}‖` at `0`
+(`hasDerivWithinAt_norm_exp_smul`).
 
 On a real inner product space the pairing is the inner product, so:
 
@@ -364,6 +369,66 @@ theorem logNorm_conj {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (e :
   rw [← opNorm_conj e he (1 + h • A), ← e.conjContinuousAlgEquiv_apply, map_add, map_one,
     map_smul]
 
+/-- **A linear isometry preserves the one-sided Lipschitz constant**: in the coordinates `z = e x`,
+the map `G` on `C` becomes `z ↦ e (G (e⁻¹ z))` on `e C`, with the same constant. -/
+@[blueprint "lem:oneSidedLipschitz-conj"
+  (title := "One-sided Lipschitz constant under a norm-preserving change of coordinates")
+  (latexEnv := "lemma")
+  (statement := /-- Let $e : E \to F$ be a linear isometric isomorphism of real normed spaces,
+    $C \subseteq E$ and $G : E \to E$.  The one-sided Lipschitz constant
+    (\cref{def:oneSidedLipschitz}) of $z \mapsto e(G(e^{-1} z))$ on $e(C)$ equals that of $G$
+    on $C$. -/)
+  (proof := /-- $e$ is linear and preserves the norm, so it preserves the pairing of the norm,
+    $\pair{e x}{e y} = \pair{x}{y}$, and the norm of differences.  Each quotient in the supremum
+    over pairs of distinct points of $e(C)$ is the corresponding quotient over $C$. -/)]
+theorem oneSidedLipschitz_conj {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (e : E ≃ₗᵢ[ℝ] F) (C : Set E) (G : E → E) :
+    oneSidedLipschitz (e '' C) (fun z => e (G (e.symm z))) = oneSidedLipschitz C G := by
+  have hp (x y : E) : normPairing (e x) (e y) = normPairing x y := by
+    simp only [normPairing, ← map_smul, ← map_add, LinearIsometryEquiv.norm_map]
+  simp only [oneSidedLipschitz, iSup_image, e.symm_apply_apply, ← map_sub, hp,
+    LinearIsometryEquiv.norm_map, e.injective.ne_iff]
+
+/-! ### The log norm and the exponential -/
+
+section Exponential
+
+open NormedSpace
+
+/-- **The log norm is the right derivative of the norm of the exponential at `0`**:
+`d⁺/dh ‖e^{hA}‖ |_{h = 0} = μ(A)`. -/
+@[blueprint "thm:hasDerivWithinAt-norm-exp-smul"
+  (title := "The log norm as the right derivative of the norm of the exponential")
+  (statement := /-- For a bounded linear operator $A$ on a real Banach space, the function
+    $h \mapsto \|e^{hA}\|$ has right derivative $\mu(A)$ at $h = 0$ (\cref{def:logNorm}):
+    \[ \frac{d}{dh} \|e^{hA}\| \Big|_{h = 0^+} = \mu(A). \] -/)
+  (proof := /-- The exponential has derivative $A$ at $0$, so $e^{hA} = I + hA + R(h)$ with
+    $\|R(h)\|/h \to 0$ as $h \to 0$.  By the triangle inequality
+    $\bigl| \|e^{hA}\| - \|I + hA\| \bigr| \le \|R(h)\|$: the functions $h \mapsto \|e^{hA}\|$
+    and $h \mapsto \|I + hA\|$ agree at $h = 0$ and differ by $o(h)$, so they have the same
+    right derivative at $0$.  That of $h \mapsto \|I + hA\|$ exists
+    (\cref{lem:hasDerivWithinAt-norm-add-smul}) and is $\mu(A)$ by definition. -/)]
+theorem hasDerivWithinAt_norm_exp_smul [CompleteSpace E] (A : E →L[ℝ] E) :
+    HasDerivWithinAt (fun h : ℝ => ‖exp (h • A)‖) (μ A) (Ioi 0) 0 := by
+  -- `e^{hA} = I + h A + o(h)`
+  have hexp : HasDerivAt (fun h : ℝ => exp (h • A)) A 0 := by
+    simpa using hasDerivAt_exp_smul_const' (𝕂 := ℝ) A 0
+  -- `‖I + h A‖` has right derivative `μ A`
+  have hlin : HasDerivWithinAt (fun h : ℝ => ‖1 + h • A‖) (μ A) (Ioi 0) 0 :=
+    hasDerivWithinAt_norm_add_smul A 1
+  -- `‖e^{hA}‖ - ‖I + h A‖ = o(h)`, so both have the same right derivative
+  rw [hasDerivWithinAt_iff_isLittleO] at hlin ⊢
+  rw [hasDerivAt_iff_isLittleO] at hexp
+  refine (hlin.add (Asymptotics.IsBigO.trans_isLittleO (Asymptotics.IsBigO.of_bound 1
+    (f := fun h : ℝ => ‖exp (h • A)‖ - ‖1 + h • A‖) (Eventually.of_forall fun h => ?_))
+    (hexp.mono nhdsWithin_le_nhds))).congr_left fun h => ?_
+  · rw [one_mul, Real.norm_eq_abs]
+    simpa [sub_sub] using abs_norm_sub_norm_le (exp (h • A)) (1 + h • A)
+  · simp only [zero_smul, add_zero, sub_zero, exp_zero]
+    ring
+
+end Exponential
+
 /-! ### Inner product spaces -/
 
 section InnerProduct
@@ -389,8 +454,8 @@ theorem logNorm_le_iff_inner_le (A : E →L[ℝ] E) (c : ℝ) :
 /-- **The log norm on a finite-dimensional real inner product space** is the largest eigenvalue of
 the symmetric part `(A + A*) / 2`.  Here `A*` is the adjoint for *this* inner product: on `ℝⁿ` with
 the standard inner product it is `Aᵀ` (`Matrix.logNorm_euclidean_isGreatest`); for a weighted
-inner product `xᵀ P y` it is `P⁻¹ Aᵀ P`, and `Matrix.logNormL2PosDef_isGreatest` states that
-case with `P` explicit. -/
+inner product `xᵀ P y` it is `P⁻¹ Aᵀ P`, and `Matrix.logNorm_weightedEuclidean_isGreatest` states
+that case with `P` explicit. -/
 theorem logNorm_isGreatest_inner [FiniteDimensional ℝ E] (A : E →L[ℝ] E) :
     IsGreatest {a | Module.End.HasEigenvalue
       (((2⁻¹ : ℝ) • (A + ContinuousLinearMap.adjoint A) : E →L[ℝ] E) : E →ₗ[ℝ] E) a}

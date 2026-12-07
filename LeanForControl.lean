@@ -12,6 +12,7 @@ import LeanForControl.Analysis.Integrals
 import LeanForControl.Analysis.Jacobian
 import LeanForControl.Analysis.LieDerivative
 import LeanForControl.Analysis.Lipschitz
+import LeanForControl.Analysis.Metric.HilbertMetric
 import LeanForControl.Analysis.MonotoneFunctions
 import LeanForControl.Analysis.Norm
 import LeanForControl.Analysis.OmegaLimit
@@ -77,11 +78,14 @@ import LeanForControl.MatrixAlgebra.CayleyHamilton
 import LeanForControl.MatrixAlgebra.Complexify
 import LeanForControl.MatrixAlgebra.EuclideanCLM
 import LeanForControl.MatrixAlgebra.Exponential
+import LeanForControl.MatrixAlgebra.Jordan
 import LeanForControl.MatrixAlgebra.Metzler
+import LeanForControl.MatrixAlgebra.PerronFrobenius
 import LeanForControl.MatrixAlgebra.PosDef
 import LeanForControl.MatrixAlgebra.QuadraticForm
 import LeanForControl.MatrixAlgebra.Rank
 import LeanForControl.MatrixAlgebra.Spectrum
+import LeanForControl.MatrixAlgebra.Triangularization
 import LeanForControl.ODEs.ComparisonLemma
 import LeanForControl.ODEs.DefsPeanoBaker
 import LeanForControl.ODEs.GronwallBellman

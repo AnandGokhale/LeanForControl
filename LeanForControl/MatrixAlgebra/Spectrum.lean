@@ -1,3 +1,4 @@
+import LeanForControl.MatrixAlgebra.Complexify
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
@@ -20,6 +21,12 @@ to the symmetric matrix `P^{-½} (S P) P^{-½}`, so its spectrum is real; symmet
 case `P = I`.  `Matrix.lambdaMax` and `Matrix.lambdaMin` are defined for every real matrix as its
 largest and smallest real eigenvalue; on symmetrizable matrices they are the largest and smallest
 eigenvalue.
+
+The third part defines, for every real square matrix, the spectral radius
+`Matrix.realSpectralRadius A = max {‖ν‖ | ν ∈ σ(A)}` and the spectral abscissa
+`Matrix.spectralAbscissa A = max {Re ν | ν ∈ σ(A)}`, real numbers taken over the complex spectrum
+`spectrum ℂ A.complexify` (both are `0` for the empty matrix).  Mathlib's `spectralRadius` takes
+values in `ℝ≥0∞`; `ofReal_realSpectralRadius` relates the two.
 
 Reference: standard linear algebra.
 -/
@@ -132,5 +139,97 @@ noncomputable def lambdaMax (S : Matrix n n ℝ) : ℝ :=
   sSup (spectrum ℝ S)
 
 end RealSpectrum
+
+section SpectralRadius
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The **spectral radius** `ρ(A)` of a real square matrix: the largest modulus of a complex
+eigenvalue, `max {‖ν‖ | ν ∈ σ(A)}` over the spectrum of `A.complexify` (`0` for the empty
+matrix).  Real-valued, unlike Mathlib's `spectralRadius`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.3.4. -/
+@[blueprint "ctds:sec:spectral:spectral-radius"
+  (title := "Spectral radius")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with spectrum
+    $\sigma(A) \subseteq \mathbb{C}$, the set of its eigenvalues, the \emph{spectral radius} is
+    $\rho(A) = \max \{ |\nu| : \nu \in \sigma(A) \} \ge 0$ (and $\rho(A) = 0$ for $n = 0$).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.3.4. -/)]
+noncomputable def realSpectralRadius (A : Matrix n n ℝ) : ℝ :=
+  sSup ((fun ν : ℂ => ‖ν‖) '' spectrum ℂ A.complexify)
+
+/-- The **spectral abscissa** `α(A)` of a real square matrix: the largest real part of a complex
+eigenvalue, `max {Re ν | ν ∈ σ(A)}` over the spectrum of `A.complexify` (`0` for the empty
+matrix).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.3.4. -/
+@[blueprint "ctds:sec:spectral:spectral-abscissa"
+  (title := "Spectral abscissa")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with spectrum
+    $\sigma(A) \subseteq \mathbb{C}$, the \emph{spectral abscissa} is
+    $\alpha(A) = \max \{ \operatorname{Re}(\nu) : \nu \in \sigma(A) \} \in \mathbb{R}$ (and
+    $\alpha(A) = 0$ for $n = 0$).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.3.4. -/)]
+noncomputable def spectralAbscissa (A : Matrix n n ℝ) : ℝ :=
+  sSup (Complex.re '' spectrum ℂ A.complexify)
+
+/-- The spectral radius `ρ(A)` is Mathlib's `ℝ≥0∞`-valued spectral radius of `A.complexify`. -/
+@[blueprint "lem:ofReal-realSpectralRadius"
+  (title := "The spectral radius as Mathlib's spectral radius")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $\rho(A)$
+    (\cref{ctds:sec:spectral:spectral-radius}) equals the spectral radius
+    $\sup_{\nu \in \sigma(A)} |\nu| \in [0, \infty]$ of $A$ as an element of the algebra
+    $\mathbb{C}^{n \times n}$. -/)
+  (proof := /-- The spectrum of a complex matrix is finite (the roots of its characteristic
+    polynomial).  Both sides are the supremum of $|\nu|$ over it, a maximum when the spectrum is
+    nonempty; when it is empty both are $0$. -/)]
+theorem ofReal_realSpectralRadius (A : Matrix n n ℝ) :
+    ENNReal.ofReal A.realSpectralRadius = spectralRadius ℂ A.complexify := by
+  have hfin : ((fun ν : ℂ => ‖ν‖) '' spectrum ℂ A.complexify).Finite :=
+    (finite_spectrum _).image _
+  rw [spectralRadius_eq_of_unital]
+  refine le_antisymm ?_ (iSup₂_le fun ν hν => ?_)
+  · rcases (spectrum ℂ A.complexify).eq_empty_or_nonempty with h | h
+    · simp [realSpectralRadius, h]
+    · obtain ⟨ν, hν, hρ⟩ := (h.image _).csSup_mem hfin
+      rw [realSpectralRadius, ← hρ, ofReal_norm, eNorm_eq_nnNorm]
+      exact le_iSup₂ (f := fun k _ => (‖k‖₊ : ENNReal)) ν hν
+  · rw [← eNorm_eq_nnNorm, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (le_csSup hfin.bddAbove (Set.mem_image_of_mem _ hν))
+
+/-- Every complex eigenvalue of `A` has modulus at most the spectral radius `ρ(A)`. -/
+@[blueprint "lem:norm-le-realSpectralRadius"
+  (title := "Eigenvalues are bounded by the spectral radius")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ and every eigenvalue
+    $\nu \in \sigma(A) \subseteq \mathbb{C}$, $|\nu| \le \rho(A)$
+    (\cref{ctds:sec:spectral:spectral-radius}). -/)
+  (proof := /-- The spectrum of a matrix over a field is finite, so the set of moduli is bounded
+    above and $|\nu|$ is at most its supremum. -/)]
+theorem norm_le_realSpectralRadius (A : Matrix n n ℝ) {ν : ℂ}
+    (hν : ν ∈ spectrum ℂ A.complexify) :
+    ‖ν‖ ≤ A.realSpectralRadius :=
+  le_csSup ((finite_spectrum _).image _).bddAbove (Set.mem_image_of_mem _ hν)
+
+/-- Every complex eigenvalue of `A` has real part at most the spectral abscissa `α(A)`. -/
+@[blueprint "lem:re-le-spectralAbscissa"
+  (title := "Real parts of eigenvalues are bounded by the spectral abscissa")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ and every eigenvalue
+    $\nu \in \sigma(A) \subseteq \mathbb{C}$, $\operatorname{Re}(\nu) \le \alpha(A)$
+    (\cref{ctds:sec:spectral:spectral-abscissa}). -/)
+  (proof := /-- The spectrum of a matrix over a field is finite, so the set of real parts is
+    bounded above and $\operatorname{Re}(\nu)$ is at most its supremum. -/)]
+theorem re_le_spectralAbscissa (A : Matrix n n ℝ) {ν : ℂ}
+    (hν : ν ∈ spectrum ℂ A.complexify) :
+    ν.re ≤ A.spectralAbscissa :=
+  le_csSup ((finite_spectrum _).image _).bddAbove (Set.mem_image_of_mem _ hν)
+
+end SpectralRadius
 
 end Matrix

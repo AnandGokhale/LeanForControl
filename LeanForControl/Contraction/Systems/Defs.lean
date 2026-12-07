@@ -16,7 +16,7 @@ and as a condition on its vector field.
 The rate `c` is any real: `c > 0` is strong contraction, `c = 0` nonexpansiveness.  The distance in
 `IsContractingOn` is an argument, not the metric of the state space, which carries the norm used for
 derivatives: it can be a norm other than that of `E`, or a Riemannian distance.  A norm other than
-that of `E` is also reached by changing the state space to `WeightedNorm R`.
+that of `E` is also reached by changing the state space to `WithVectorNorm N`.
 
 Infinitesimal contractivity is the book's definition, on the vector field.  That it implies
 contraction in the norm, `IsContractingOn s u C (fun x y => ‖x - y‖) c`, is a theorem
