@@ -565,13 +565,8 @@ is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
 
 \inputleannode{lem:re-le-spectralAbscissa}
 
-Hurwitz and Schur matrices are those with negative spectral abscissa and with spectral radius
-below one.  The spectral radius is bounded by every induced norm and the spectral abscissa by
+The spectral radius is bounded by every induced norm and the spectral abscissa by
 every log norm; for monotonic norms and diagonal matrices the bounds are equalities.
-
-\inputleannode{ctds:sec:spectral:isHurwitz-iff}
-
-\inputleannode{ctds:sec:spectral:isSchur-iff}
 
 \inputleannode{ctds:eq:rho-norm}
 
@@ -589,10 +584,6 @@ every log norm; for monotonic norms and diagonal matrices the bounds are equalit
 
 \inputleannode{ctds:eq:diagonal-lognorm:alpha}
 
-\inputleannode{ctds:thm:spectrum-norm+monotonicity:hurwitz}
-
-\inputleannode{ctds:thm:spectrum-norm+monotonicity:schur}
-
 In a monotonic norm, the induced norm does not decrease when a matrix is replaced by its entrywise
 absolute value, and the log norm when it is replaced by its Metzler majorant; neither decreases
 under a nonnegative perturbation.  The spectral radius behaves like the induced norm, for every
@@ -601,10 +592,6 @@ matrix.
 \inputleannode{ctds:eq:monotonicity-rho:abs}
 
 \inputleannode{ctds:eq:monotonicity-rho:add}
-
-\inputleannode{ctds:eq:monotonicity-alpha:majorant}
-
-\inputleannode{ctds:eq:monotonicity-alpha:add}
 
 \inputleannode{ctds:eq:monotonicity-induced:abs}
 
@@ -776,6 +763,11 @@ mapped to a negative one, on either side, or a diagonal Lyapunov matrix.
 \inputleannode{ctds:thm:pf:v}
 
 \inputleannode{lem:realSpectralRadius-add-smul-one}
+
+\inputleannode{ctds:eq:monotonicity-alpha:majorant}
+
+\inputleannode{ctds:eq:monotonicity-alpha:add}
+
 
 \inputleannode{ctds:thm:pf:Metzler:i}
 
@@ -2446,6 +2438,14 @@ contracting.
 
 \inputleannode{thm:isHurwitz-iff-exists-logNorm-weightedEuclidean-neg}
 
+Hurwitz matrices are those with negative spectral abscissa, and a negative log norm in any norm
+makes a matrix Hurwitz.
+
+\inputleannode{ctds:sec:spectral:isHurwitz-iff}
+
+\inputleannode{ctds:thm:spectrum-norm+monotonicity:hurwitz}
+
+
 \inputleannode{thm:isHurwitzWithRate-iff-exists-logNorm-weightedEuclidean-lt}
 
 \subsection{Quadratic forms along a linear vector field}
@@ -2523,6 +2523,14 @@ Gelfand's formula, as for the Hurwitz condition, with powers in place of the exp
 \inputleannode{thm:isSchur-iff-tendsto-pow}
 
 \inputleannode{thm:isSchur-iff-exists-norm-pow-le}
+
+Schur matrices are those with spectral radius below one, and an induced norm below one makes a
+matrix Schur.
+
+\inputleannode{ctds:sec:spectral:isSchur-iff}
+
+\inputleannode{ctds:thm:spectrum-norm+monotonicity:schur}
+
 
 \subsection{Hespanha's Theorem 8.3}
 
