@@ -565,6 +565,55 @@ is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
 
 \inputleannode{lem:re-le-spectralAbscissa}
 
+Hurwitz and Schur matrices are those with negative spectral abscissa and with spectral radius
+below one.  The spectral radius is bounded by every induced norm and the spectral abscissa by
+every log norm; for monotonic norms and diagonal matrices the bounds are equalities.
+
+\inputleannode{ctds:sec:spectral:isHurwitz-iff}
+
+\inputleannode{ctds:sec:spectral:isSchur-iff}
+
+\inputleannode{ctds:eq:rho-norm}
+
+\inputleannode{ctds:eq:rho-norm-extended}
+
+\inputleannode{ctds:eq:lognorm:abscissa-bounds:upper}
+
+\inputleannode{ctds:eq:lognorm:abscissa-bounds:lower}
+
+\inputleannode{ctds:eq:diagonal-norm:max}
+
+\inputleannode{ctds:eq:diagonal-norm:rho}
+
+\inputleannode{ctds:eq:diagonal-lognorm:max}
+
+\inputleannode{ctds:eq:diagonal-lognorm:alpha}
+
+\inputleannode{ctds:thm:spectrum-norm+monotonicity:hurwitz}
+
+\inputleannode{ctds:thm:spectrum-norm+monotonicity:schur}
+
+In a monotonic norm, the induced norm does not decrease when a matrix is replaced by its entrywise
+absolute value, and the log norm when it is replaced by its Metzler majorant; neither decreases
+under a nonnegative perturbation.  The spectral radius behaves like the induced norm, for every
+matrix.
+
+\inputleannode{ctds:eq:monotonicity-rho:abs}
+
+\inputleannode{ctds:eq:monotonicity-rho:add}
+
+\inputleannode{ctds:eq:monotonicity-alpha:majorant}
+
+\inputleannode{ctds:eq:monotonicity-alpha:add}
+
+\inputleannode{ctds:eq:monotonicity-induced:abs}
+
+\inputleannode{ctds:eq:monotonicity-induced:add}
+
+\inputleannode{ctds:eq:monotonicity-mu:majorant}
+
+\inputleannode{ctds:eq:monotonicity-mu:add}
+
 \subsection{Complexification}
 
 Spectral arguments must happen over $\mathbb{C}$, because $\mathbb{R}$ is not algebraically
@@ -2210,7 +2259,7 @@ state, which is the form in which the solution theory reaches the stability theo
 
 \inputleannode{thm:eq-discHomogeneousResponse-of-isTrajectoryOn}
 
-\inputleannode{ctds:lemma:discrete-time-bounds:iii:zero-input}
+\inputleannode{ctds:lemma:discrete-time-bounds:iii}
 
 \chapter{Stability of linear systems}
 
@@ -2618,6 +2667,13 @@ the inner product is another.
 \inputleannode{def:regularPairing-ofNorm}
 \inputleannode{lem:normPairing-eq-inner}
 
+A regular pairing can also be given without a norm, as a positive definite map with a two-sided
+Cauchy--Schwarz inequality; it then induces a norm, for which it is a regular pairing.
+
+\inputleannode{ctds:def:regular-pairing}
+\inputleannode{ctds:def:regular-pairing:induced-norm}
+\inputleannode{ctds:def:regular-pairing:compatible}
+
 \subsection{What a regular pairing says about the norm}
 
 Every regular pairing lies between the left and right derivatives of the norm, and so it computes
@@ -2625,8 +2681,13 @@ the derivative of the norm along any curve.  This is what makes $\frac12 \|x\|^2
 Lyapunov function for every norm.
 
 \inputleannode{thm:regularPairing-le-ofNorm}
+\inputleannode{ctds:rem:regular-unique:differentiable}
+\inputleannode{ctds:rem:regular-unique:ae}
+\inputleannode{ctds:rem:regular-unique:unique}
 \inputleannode{lem:hasDerivWithinAt-norm-sq}
+\inputleannode{ctds:eq:upper-pairing-curve}
 \inputleannode{thm:hasDerivAt-norm-sq}
+\inputleannode{ctds:fact:regular-pairing:curve-norm-derivative}
 \inputleannode{thm:norm-le-exp-integral-of-pairing-le}
 \inputleannode{thm:norm-le-exp-integral-add-of-pairing-le}
 
@@ -2721,17 +2782,45 @@ other with constants depending on $n$.
 \inputleannode{thm:vectorNorm-logNorm-lpNorm-top}
 \inputleannode{def:withVectorNorm-innerProductSpace}
 
-\subsection{Log norms of matrices}
+\subsection{Induced norms and log norms of matrices}
 
+\inputleannode{ctds:table:lognorms:opNorm-linfty}
 \inputleannode{thm:logNorm-linfty}
 \inputleannode{thm:l1-opNorm-eq-linfty-transpose}
+\inputleannode{ctds:table:lognorms:opNorm-l1}
 \inputleannode{thm:logNorm-l1}
+\inputleannode{ctds:table:lognorms:linfty-neg-iff}
+\inputleannode{ctds:table:lognorms:l1-neg-iff}
+\inputleannode{ctds:eq:mu-1-R:opNorm}
 \inputleannode{thm:logNorm-l1-diagonal}
+\inputleannode{ctds:eq:mu-inf-R:opNorm}
 \inputleannode{thm:logNorm-linfty-diagonal}
 \inputleannode{thm:logNorm-l1-diagonal-le-iff}
 \inputleannode{thm:logNorm-linfty-diagonal-le-iff}
+
+In the diagonally weighted $\ell_1$ and $\ell_\infty$ norms, the induced norm of a matrix depends
+only on the absolute values of its entries, and the log norm only on its Metzler majorant; each is
+the largest entry of a vector.
+
+\inputleannode{ctds:eq:nonnegative-majorant:a:abs}
+\inputleannode{ctds:eq:nonnegative-majorant:a:max}
+\inputleannode{ctds:eq:nonnegative-majorant:b:abs}
+\inputleannode{ctds:eq:nonnegative-majorant:b:max}
+\inputleannode{ctds:eq:Metzler-majorant:a:majorant}
+\inputleannode{ctds:eq:Metzler-majorant:a:max}
+\inputleannode{ctds:eq:Metzler-majorant:b:majorant}
+\inputleannode{ctds:eq:Metzler-majorant:b:max}
+
 \inputleannode{thm:convex-setOf-logNorm-weightedL1-le}
 \inputleannode{thm:convex-setOf-logNorm-weightedLinfty-le}
+
+The same log norms are extreme values of quadratic expressions over the unit sphere, and least
+solutions of linear inequalities in the weight.
+
+\inputleannode{ctds:eq:ell1:quadratic-form}
+\inputleannode{ctds:eq:ell1:LP-formula}
+\inputleannode{ctds:eq:ellinfty:quadratic-form}
+\inputleannode{ctds:eq:ellinfty:LP-formula}
 
 The diagonally weighted $\ell_1$ and $\ell_\infty$ norms have regular pairings in closed form, and
 through any regular pairing a log-norm bound in a weighted norm is an inequality for every vector.
@@ -2740,6 +2829,19 @@ through any regular pairing a log-norm bound in a weighted norm is an inequality
 \inputleannode{def:regularPairing-weightedMax}
 \inputleannode{def:regularPairing-sign}
 \inputleannode{def:regularPairing-max}
+\inputleannode{ctds:prop:regular-exists:max}
+\inputleannode{ctds:def:regular-pairing:euclidean}
+
+Along a curve, the max pairing gives the right derivative of the squared weighted $\ell_\infty$
+norm at every time, and the sign pairing that of the squared weighted $\ell_1$ norm up to a term
+from the vanishing entries; with Lumer's inequality, each bounds the growth of a trajectory of a
+linear system.
+
+\inputleannode{ctds:rem:curve-norm-derivative:max}
+\inputleannode{ctds:rem:curve-norm-derivative:sign}
+\inputleannode{ctds:rem:curve-norm-derivative:linfty-bound}
+\inputleannode{ctds:rem:curve-norm-derivative:l1-bound}
+\inputleannode{ctds:rem:curve-norm-derivative:l2-bound}
 \inputleannode{thm:vectorNorm-logNorm-weighted-le-iff-pairing}
 
 For the norm $\sqrt{x^\top P x}$ the log norm is a quadratic-form bound and an eigenvalue; the
@@ -2748,12 +2850,37 @@ Euclidean norm is the case $P = I$.
 \inputleannode{thm:logNorm-weightedEuclidean-le-iff}
 \inputleannode{thm:logNorm-weightedEuclidean-isGreatest}
 \inputleannode{thm:logNorm-weightedEuclidean-eq-lambdaMax}
+\inputleannode{ctds:eq:norm2R-formula}
 \inputleannode{thm:logNorm-weightedEuclidean-le-iff-lmi}
 \inputleannode{thm:convex-setOf-logNorm-weightedEuclidean-le}
 \inputleannode{thm:logNorm-euclidean-le-iff}
 \inputleannode{thm:logNorm-euclidean-isGreatest}
 \inputleannode{thm:logNorm-euclidean-eq-lambdaMax}
 \inputleannode{thm:logNorm-euclidean-le-iff-lmi}
+\inputleannode{ctds:table:lognorms:opNorm-euclidean}
+\inputleannode{ctds:table:lognorms:skew}
+\inputleannode{ctds:table:lognorms:negSemidef-singular}
+
+For the norm $\sqrt{x^\top P x}$ the induced norm and the log norm are maxima of quadratic forms
+over the unit sphere and least solutions of LMIs in $P$; the log norm is also a generalized
+eigenvalue.
+
+\inputleannode{ctds:eq:norm2:quadratic}
+\inputleannode{ctds:eq:norm2:LMI}
+\inputleannode{ctds:eq:mu2:quadratic}
+\inputleannode{ctds:eq:mu2:LMI}
+\inputleannode{ctds:eq:equivalence:Stein-contractivity-LMI}
+\inputleannode{ctds:eq:mu2-generalized-eigenvalue}
+
+Over the row scalings $[d] A$ with $d \in [0,1]^n$, the largest $\ell_1$ and $\ell_\infty$ log
+norms and induced norms are attained at one or two vertices of the hypercube.
+
+\inputleannode{ctds:eq:diagonal-scaling:ell1}
+\inputleannode{ctds:eq:diagonal-scaling:ellinfty}
+\inputleannode{ctds:lemma:lognorm-mult-weighted-matrix:opNorm-l1}
+\inputleannode{ctds:lemma:lognorm-mult-weighted-matrix:opNorm-linfty}
+\inputleannode{ctds:fact:polytope-norm-bounds:Hurwitz}
+\inputleannode{ctds:lemma:polytope-norm-bounds:isHurwitz}
 
 \subsection{One-sided Lipschitz maps}
 
