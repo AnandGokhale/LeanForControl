@@ -3,6 +3,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Architect
 
 /-!
@@ -23,10 +24,13 @@ norm of difference property `|μ(A) - μ(B)| ≤ ‖A - B‖`, and the product p
 (`logNorm_conj`) and the one-sided Lipschitz constant (`oneSidedLipschitz_conj`).  It is convex,
 so on a polytope of operators it is at most its largest value at a vertex
 (`logNorm_le_sup'_of_mem_convexHull`), and `μ(A) < 0` bounds the inverse, `‖A⁻¹‖ ≤ -1/μ(A)`
-(`opNorm_symm_le_of_logNorm_neg`).
+(`opNorm_symm_le_of_logNorm_neg`); for a matrix, `μ(A) < 0` also makes `A` invertible
+(`VectorNorm.isUnit_of_logNorm_neg`, `VectorNorm.opNorm_inv_le_of_logNorm_neg`).
 
 On a Banach space, `μ(A)` is also the right derivative of `h ↦ ‖e^{hA}‖` at `0`
-(`hasDerivWithinAt_norm_exp_smul`).
+(`hasDerivWithinAt_norm_exp_smul`) and of `h ↦ log ‖e^{hA}‖` (`hasDerivWithinAt_log_norm_exp_smul`).
+In finite dimension it is the largest right derivative at `0` of `h ↦ ‖e^{hA} x‖` over unit
+vectors `x` (`logNorm_isGreatest_hasDerivWithinAt_norm_exp_smul_apply`).
 
 On a real inner product space the pairing is the inner product, so:
 
@@ -137,6 +141,67 @@ theorem logNorm_le [Nontrivial E] (p : RegularPairing E) {A : E →L[ℝ] E} {c 
       mul_le_mul_of_nonneg_left hdeim hh.le, mul_le_mul_of_nonneg_left hpair hh.le,
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hA2 (norm_nonneg y)) hh.le]
   linarith [le_of_mul_le_mul_left key h0]
+
+/-- **Lumer's equality**: `μ(A) = sup_{x ≠ 0} ⟦A x; x⟧ / ⟦x; x⟧`, for every regular pairing.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 3.28 (RP7). -/
+@[blueprint "ctds:fact:regular-pairing:quadratic-equality:quotient"
+  (title := "Lumer's equality")
+  (statement := /-- For a regular pairing $\pair{\cdot}{\cdot}$ (\cref{def:regularPairing}) on a
+    nontrivial real normed space and a bounded linear operator $A$ (\cref{def:logNorm}),
+    \[ \mu(A) = \sup_{x \ne 0} \frac{\pair{A x}{x}}{\pair{x}{x}}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~3.28
+    (RP7). -/)
+  (proof := /-- For $x \ne 0$, $\pair{x}{x} = \|x\|^2 > 0$, so by Lumer's inequality
+    (\cref{thm:regularPairing-pairing-le-logNorm}) every quotient is at most $\mu(A)$, so the
+    supremum $s$ over this nonempty set is a real number and $s \le \mu(A)$.  Conversely
+    $\pair{A x}{x} \le s \|x\|^2$ for every $x$ (for $x = 0$ both sides vanish), so
+    $\mu(A) \le s$ by the converse of Lumer's inequality
+    (\cref{thm:regularPairing-logNorm-le}). -/)]
+theorem logNorm_eq_iSup_div [Nontrivial E] (p : RegularPairing E) (A : E →L[ℝ] E) :
+    μ A = ⨆ x : {x : E // x ≠ 0}, ⟦A x; x⟧_p / ⟦x; x⟧_p := by
+  have : Nonempty {x : E // x ≠ 0} := nonempty_subtype.2 (exists_ne 0)
+  -- every quotient is at most `μ A`, by Lumer's inequality
+  have hle (x : {x : E // x ≠ 0}) : ⟦A x; x⟧_p / ⟦x; x⟧_p ≤ μ A := by
+    rw [p.self, div_le_iff₀ (pow_pos (norm_pos_iff.2 x.2) 2)]
+    exact p.pairing_le_logNorm A x
+  -- conversely `⟦A x; x⟧ ≤ (⨆ quotients) ‖x‖²`, so `μ A` is at most the supremum
+  refine le_antisymm (p.logNorm_le fun x => ?_) (ciSup_le hle)
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have h := le_ciSup ⟨μ A, forall_mem_range.2 hle⟩ (⟨x, hx⟩ : {x : E // x ≠ 0})
+  rwa [p.self, div_le_iff₀ (pow_pos (norm_pos_iff.2 hx) 2)] at h
+
+/-- **Lumer's equality on the unit sphere**: `μ(A) = sup_{‖x‖ = 1} ⟦A x; x⟧`, for every regular
+pairing.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 3.28 (RP7). -/
+@[blueprint "ctds:fact:regular-pairing:quadratic-equality:unit-sphere"
+  (title := "Lumer's equality on the unit sphere")
+  (statement := /-- For a regular pairing $\pair{\cdot}{\cdot}$ (\cref{def:regularPairing}) on a
+    nontrivial real normed space and a bounded linear operator $A$ (\cref{def:logNorm}),
+    \[ \mu(A) = \sup_{\|x\| = 1} \pair{A x}{x}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~3.28
+    (RP7). -/)
+  (proof := /-- For $x \ne 0$ and $u = x / \|x\|$, weak homogeneity in both arguments and
+    $\pair{x}{x} = \|x\|^2$ give $\pair{A x}{x} / \pair{x}{x} = \pair{A u}{u}$, and every unit
+    vector is such a $u$.  So the two suprema are over the same values
+    (\cref{ctds:fact:regular-pairing:quadratic-equality:quotient}). -/)]
+theorem logNorm_eq_iSup_norm_eq_one [Nontrivial E] (p : RegularPairing E) (A : E →L[ℝ] E) :
+    μ A = ⨆ x : {x : E // ‖x‖ = 1}, ⟦A x; x⟧_p := by
+  -- the two suprema are over the same values: the quotient at `x ≠ 0` is the value at
+  -- `x / ‖x‖`, and the value at a unit vector `u` is the quotient at `u`
+  rw [p.logNorm_eq_iSup_div A]
+  refine congrArg sSup (Set.ext fun c => ⟨?_, ?_⟩)
+  · rintro ⟨⟨x, hx⟩, rfl⟩
+    refine ⟨⟨‖x‖⁻¹ • x, norm_smul_inv_norm hx⟩, ?_⟩
+    have hn : 0 ≤ ‖x‖⁻¹ := inv_nonneg.2 (norm_nonneg x)
+    simp only [map_smul, p.smul_left _ hn, p.smul_right _ hn, p.self]
+    field_simp
+  · rintro ⟨⟨u, hu⟩, rfl⟩
+    exact ⟨⟨u, norm_ne_zero_iff.1 (hu ▸ one_ne_zero)⟩, by simp [p.self, hu]⟩
 
 end RegularPairing
 
@@ -324,6 +389,65 @@ theorem opNorm_symm_le_of_logNorm_neg (A : E ≃L[ℝ] E) (hA : μ (A : E →L[�
   rw [ContinuousLinearEquiv.coe_coe, div_mul_eq_mul_div, le_div_iff_of_neg hA]
   linarith
 
+namespace VectorNorm
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **A matrix with negative log norm is invertible**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`, then
+`A` is invertible.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN6). -/
+@[blueprint "ctds:eq:lognorm:uniform-monotonicity:isUnit"
+  (title := "A matrix with negative log norm is invertible")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ and $A \in \mathbb{R}^{n \times n}$.  If
+    $\mu(A) < 0$ in $N$ (\cref{def:vectorNorm-logNorm}), then $A$ is invertible.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
+    (LN6). -/)
+  (proof := /-- By the lower bound property (\cref{lem:neg-logNorm-mul-norm-le}) on
+    $\mathbb{R}^n$ carrying $N$, $N(A x) \ge -\mu(A) N(x) > 0$ for every $x \ne 0$, so $A$ has
+    trivial kernel; a square matrix with trivial kernel is invertible. -/)]
+theorem isUnit_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
+    (hA : N.logNorm A < 0) : IsUnit A := by
+  refine Matrix.mulVec_injective_iff_isUnit.1 fun x y hxy => ?_
+  -- the lower bound property: `-μ(A) N(x - y) ≤ N(A x - A y) = 0`
+  have h := neg_logNorm_mul_norm_le (N.toContinuousLinearMap A) (WithVectorNorm.of N (x - y))
+  rw [toContinuousLinearMap_apply, WithVectorNorm.norm_of, WithVectorNorm.norm_of,
+    Matrix.mulVec_sub, hxy, sub_self, map_zero] at h
+  exact sub_eq_zero.1 ((map_eq_zero_iff_eq_zero N).1 (le_antisymm
+    (nonpos_of_mul_nonpos_right h (neg_pos.2 hA)) (apply_nonneg N _)))
+
+/-- **The uniform monotonicity property of the log norm**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`,
+the inverse of `A`, which exists by `isUnit_of_logNorm_neg`, satisfies `‖A⁻¹‖ ≤ -1 / μ(A)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN6). -/
+@[blueprint "ctds:eq:lognorm:uniform-monotonicity"
+  (title := "Uniform monotonicity property of the log norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ and $A \in \mathbb{R}^{n \times n}$.  If
+    $\mu(A) < 0$ in $N$ (\cref{def:vectorNorm-logNorm}), then the inverse of $A$, which exists
+    by \cref{ctds:eq:lognorm:uniform-monotonicity:isUnit}, has induced norm
+    (\cref{def:vectorNorm-opNorm})
+    \[ \|A^{-1}\| \le -\frac{1}{\mu(A)}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
+    (LN6). -/)
+  (proof := /-- $A$ is invertible (\cref{ctds:eq:lognorm:uniform-monotonicity:isUnit}), so the
+    operator $x \mapsto A x$ on $\mathbb{R}^n$ carrying $N$ is invertible with inverse
+    $x \mapsto A^{-1} x$; apply \cref{lem:opNorm-symm-le-of-logNorm-neg} to it. -/)]
+theorem opNorm_inv_le_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
+    (hA : N.logNorm A < 0) : N.opNorm A⁻¹ ≤ -1 / N.logNorm A := by
+  -- `x ↦ A x` is invertible, with inverse `x ↦ A⁻¹ x`
+  have hdet := (Matrix.isUnit_iff_isUnit_det A).1 (isUnit_of_logNorm_neg N hA)
+  exact opNorm_symm_le_of_logNorm_neg (.equivOfInverse' (N.toContinuousLinearMap A)
+    (N.toContinuousLinearMap A⁻¹)
+    (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.mul_nonsing_inv _ hdet, map_one]; rfl)
+    (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.nonsing_inv_mul _ hdet, map_one]; rfl))
+    hA
+
+end VectorNorm
+
 /-- The log norm is continuous. -/
 lemma continuous_logNorm : Continuous (logNorm : (E →L[ℝ] E) → ℝ) := by
   rcases subsingleton_or_nontrivial E with hE | hE
@@ -395,6 +519,24 @@ section Exponential
 
 open NormedSpace
 
+/-- Two functions that agree at `0` and differ by at most a multiple of the remainder
+`‖e^{hA} - I - h A‖ = o(h)` of the exponential have the same right derivative at `0`. -/
+private lemma hasDerivWithinAt_congr_exp_remainder [CompleteSpace E] (A : E →L[ℝ] E)
+    {f g : ℝ → ℝ} {d C : ℝ} (hg : HasDerivWithinAt g d (Ioi 0) 0) (h0 : f 0 = g 0)
+    (hfg : ∀ h, |f h - g h| ≤ C * ‖exp (h • A) - 1 - h • A‖) :
+    HasDerivWithinAt f d (Ioi 0) 0 := by
+  -- `e^{hA} = I + h A + o(h)`
+  have hexp : HasDerivAt (fun h : ℝ => exp (h • A)) A 0 := by
+    simpa using hasDerivAt_exp_smul_const' (𝕂 := ℝ) A 0
+  rw [hasDerivWithinAt_iff_isLittleO] at hg ⊢
+  rw [hasDerivAt_iff_isLittleO] at hexp
+  refine (hg.add (Asymptotics.IsBigO.trans_isLittleO (Asymptotics.IsBigO.of_bound C
+    (f := fun h => f h - g h) (Eventually.of_forall fun h => ?_))
+    (hexp.mono nhdsWithin_le_nhds))).congr_left fun h => ?_
+  · simpa using hfg h
+  · rw [h0]
+    ring
+
 /-- **The log norm is the right derivative of the norm of the exponential at `0`**:
 `d⁺/dh ‖e^{hA}‖ |_{h = 0} = μ(A)`. -/
 @[blueprint "thm:hasDerivWithinAt-norm-exp-smul"
@@ -410,22 +552,155 @@ open NormedSpace
     (\cref{lem:hasDerivWithinAt-norm-add-smul}) and is $\mu(A)$ by definition. -/)]
 theorem hasDerivWithinAt_norm_exp_smul [CompleteSpace E] (A : E →L[ℝ] E) :
     HasDerivWithinAt (fun h : ℝ => ‖exp (h • A)‖) (μ A) (Ioi 0) 0 := by
-  -- `e^{hA} = I + h A + o(h)`
-  have hexp : HasDerivAt (fun h : ℝ => exp (h • A)) A 0 := by
-    simpa using hasDerivAt_exp_smul_const' (𝕂 := ℝ) A 0
-  -- `‖I + h A‖` has right derivative `μ A`
-  have hlin : HasDerivWithinAt (fun h : ℝ => ‖1 + h • A‖) (μ A) (Ioi 0) 0 :=
-    hasDerivWithinAt_norm_add_smul A 1
-  -- `‖e^{hA}‖ - ‖I + h A‖ = o(h)`, so both have the same right derivative
-  rw [hasDerivWithinAt_iff_isLittleO] at hlin ⊢
-  rw [hasDerivAt_iff_isLittleO] at hexp
-  refine (hlin.add (Asymptotics.IsBigO.trans_isLittleO (Asymptotics.IsBigO.of_bound 1
-    (f := fun h : ℝ => ‖exp (h • A)‖ - ‖1 + h • A‖) (Eventually.of_forall fun h => ?_))
-    (hexp.mono nhdsWithin_le_nhds))).congr_left fun h => ?_
-  · rw [one_mul, Real.norm_eq_abs]
-    simpa [sub_sub] using abs_norm_sub_norm_le (exp (h • A)) (1 + h • A)
-  · simp only [zero_smul, add_zero, sub_zero, exp_zero]
-    ring
+  -- `‖I + h A‖` has right derivative `μ A`, and `|‖e^{hA}‖ - ‖I + h A‖| ≤ ‖e^{hA} - I - h A‖`
+  refine hasDerivWithinAt_congr_exp_remainder A (C := 1) (hasDerivWithinAt_norm_add_smul A 1)
+    (by simp) fun h => ?_
+  rw [one_mul, sub_sub]
+  exact abs_norm_sub_norm_le _ _
+
+/-- **The growth rate of the norm of a solution exists**: for every `x`, the limit
+`lim_{h → 0⁺} (‖e^{hA} x‖ - ‖x‖) / h` exists, and equals the right derivative of `h ↦ ‖x + h A x‖`
+at `0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.2,
+equation (3.9). -/
+@[blueprint "ctds:eq:lognorm:equivalent:limit"
+  (title := "The growth rate of the norm of a solution exists")
+  (statement := /-- For a bounded linear operator $A$ on a real Banach space and every vector
+    $x$, the limit
+    \[ \lim_{h \to 0^+} \frac{\|e^{hA} x\| - \|x\|}{h} \]
+    exists and equals the right derivative of $h \mapsto \|x + h A x\|$ at $h = 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~3.2,
+    equation~(3.9). -/)
+  (proof := /-- The function $h \mapsto \|x + h A x\|$ is convex, so it has a right derivative at
+    $0$ (\cref{lem:hasDerivWithinAt-norm-add-smul}).  The exponential has derivative $A$ at $0$,
+    so $e^{hA} x = x + h A x + R(h) x$ with $\|R(h)\|/h \to 0$ as $h \to 0$, and by the triangle
+    inequality $\bigl| \|e^{hA} x\| - \|x + h A x\| \bigr| \le \|R(h)\| \, \|x\|$.  The two
+    functions agree at $h = 0$ and differ by $o(h)$, so they have the same right derivative
+    at $0$, as in \cref{thm:hasDerivWithinAt-norm-exp-smul}. -/)]
+theorem hasDerivWithinAt_norm_exp_smul_apply [CompleteSpace E] (A : E →L[ℝ] E) (x : E) :
+    HasDerivWithinAt (fun h : ℝ => ‖exp (h • A) x‖)
+      (derivWithin (fun h : ℝ => ‖x + h • A x‖) (Ioi 0) 0) (Ioi 0) 0 := by
+  -- `‖x + h A x‖` has a right derivative, and
+  -- `|‖e^{hA} x‖ - ‖x + h A x‖| ≤ ‖e^{hA} - I - h A‖ ‖x‖`
+  refine hasDerivWithinAt_congr_exp_remainder A (C := ‖x‖) (hasDerivWithinAt_norm_add_smul (A x) x)
+    (by simp) fun h => ?_
+  rw [mul_comm]
+  refine (abs_norm_sub_norm_le _ _).trans ?_
+  simpa [sub_sub] using (exp (h • A) - 1 - h • A).le_opNorm x
+
+/-- **The log norm is the largest growth rate of the norm of a unit vector** under `x ↦ e^{hA} x`:
+`μ(A) = max_{‖x‖ = 1} lim_{h → 0⁺} (‖e^{hA} x‖ - ‖x‖) / h`, and the maximum is attained.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.2,
+equation (3.9). -/
+@[blueprint "ctds:eq:lognorm:equivalent"
+  (title := "The log norm as the largest growth rate of the norm")
+  (statement := /-- For a bounded linear operator $A$ on a nonzero finite-dimensional real normed
+    space,
+    \[ \mu(A) = \max_{\|x\| = 1} \lim_{h \to 0^+} \frac{\|e^{hA} x\| - \|x\|}{h} \]
+    (\cref{def:logNorm}): for every unit vector $x$, the right derivative at $h = 0$ of
+    $h \mapsto \|e^{hA} x\|$ (\cref{ctds:eq:lognorm:equivalent:limit}) is at most $\mu(A)$, and
+    it equals $\mu(A)$ for some unit vector $x$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~3.2,
+    equation~(3.9). -/)
+  (proof := /-- Write $d(x)$ for that right derivative.  Upper bound: for $\|x\| = 1$,
+    $\|e^{hA} x\| \le \|e^{hA}\|$, with equality at $h = 0$, so $d(x) \le \mu(A)$
+    (\cref{thm:hasDerivWithinAt-norm-exp-smul}, \cref{lem:hasDerivWithinAt-le-of-le-of-eq}).
+    Lower bound: for $h > 0$ let $K_h$ be the set of unit vectors $x$ with
+    $\|x + h A x\| \ge 1 + h \mu(A)$, a compact set.  It is nonempty: $\|I + h A\|$ is attained
+    at a unit vector, since the unit sphere is compact, and $\|I + h A\| \ge 1 + h \mu(A)$, since
+    the difference quotients of $h \mapsto \|I + h A\|$ lie above its right derivative
+    (\cref{lem:derivWithin-norm-add-smul-le}).  By the triangle inequality, for $\|x\| = 1$ the
+    quotient $(\|x + h A x\| - 1)/h$ is nondecreasing in $h > 0$, so $K_{h'} \subseteq K_h$ for
+    $h' \le h$.  By Cantor's intersection theorem some unit vector $x_\star$ lies in every $K_h$:
+    $\|x_\star + h A x_\star\| \ge 1 + h \mu(A)$ for all $h > 0$, with equality at $h = 0$.  Hence
+    the right derivative of $h \mapsto \|x_\star + h A x_\star\|$ at $0$, which is $d(x_\star)$
+    (\cref{ctds:eq:lognorm:equivalent:limit}), is at least $\mu(A)$. -/)]
+theorem logNorm_isGreatest_hasDerivWithinAt_norm_exp_smul_apply [FiniteDimensional ℝ E]
+    [Nontrivial E] (A : E →L[ℝ] E) :
+    IsGreatest {d | ∃ x : E, ‖x‖ = 1 ∧
+      HasDerivWithinAt (fun h : ℝ => ‖exp (h • A) x‖) d (Ioi 0) 0} (μ A) := by
+  -- upper bound: `‖e^{hA} x‖ ≤ ‖e^{hA}‖`, with equality at `h = 0`
+  have hub : μ A ∈ upperBounds {d | ∃ x : E, ‖x‖ = 1 ∧
+      HasDerivWithinAt (fun h : ℝ => ‖exp (h • A) x‖) d (Ioi 0) 0} := by
+    rintro d ⟨x, hx, hd⟩
+    exact hd.le_of_le_of_eq (hasDerivWithinAt_norm_exp_smul A) (by simp [hx])
+      (Eventually.of_forall fun h => by simpa [hx] using (exp (h • A)).le_opNorm x)
+  refine ⟨?_, hub⟩
+  -- lower bound: `K h`, the unit vectors `x` with `1 + h μ(A) ≤ ‖x + h A x‖`, for `h > 0`
+  let K (h : Ioi (0 : ℝ)) : Set E :=
+    Metric.sphere 0 1 ∩ {x | 1 + h * μ A ≤ ‖x + (h : ℝ) • A x‖}
+  have hclosed (h : Ioi (0 : ℝ)) : IsClosed {x : E | 1 + h * μ A ≤ ‖x + (h : ℝ) • A x‖} :=
+    isClosed_le (by fun_prop) (by fun_prop)
+  -- the slopes `(‖x + h A x‖ - 1) / h` are nondecreasing in `h`, so `K` is monotone
+  have hmono : ∀ a b : Ioi (0 : ℝ), (a : ℝ) ≤ b → K a ⊆ K b := by
+    rintro ⟨a, ha : 0 < a⟩ ⟨b, hb : 0 < b⟩ (hab : a ≤ b) x
+      ⟨hx, hxa : 1 + a * μ A ≤ ‖x + a • A x‖⟩
+    rw [mem_sphere_zero_iff_norm] at hx
+    have htri : b * ‖x + a • A x‖ ≤ (b - a) + a * ‖x + b • A x‖ := by
+      calc b * ‖x + a • A x‖ = ‖(b - a) • x + a • (x + b • A x)‖ := by
+            rw [← norm_smul_of_nonneg hb.le]
+            congr 1
+            module
+        _ ≤ (b - a) + a * ‖x + b • A x‖ := by
+            refine (norm_add_le _ _).trans ?_
+            rw [norm_smul, norm_smul, hx, Real.norm_of_nonneg (by linarith),
+              Real.norm_of_nonneg ha.le, mul_one]
+    refine ⟨mem_sphere_zero_iff_norm.2 hx, show 1 + b * μ A ≤ ‖x + b • A x‖ from ?_⟩
+    nlinarith
+  -- Cantor's intersection theorem: some unit vector `xstar` lies in every `K h`
+  obtain ⟨xstar, hxstar⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed K
+    (fun h₁ h₂ => ⟨⟨min h₁ h₂, mem_Ioi.2 (lt_min h₁.2 h₂.2)⟩, hmono _ _ (min_le_left _ _),
+      hmono _ _ (min_le_right _ _)⟩)
+    (fun ⟨h, (hh : 0 < h)⟩ => by
+      -- `‖I + h A‖` is attained at a unit vector, and `1 + h μ(A) ≤ ‖I + h A‖`
+      obtain ⟨x, hx, hTx⟩ := ((isCompact_sphere (0 : E) 1).image
+        ((1 + h • A).continuous.norm)).sSup_mem
+        ((NormedSpace.sphere_nonempty.2 zero_le_one).image _)
+      rw [ContinuousLinearMap.sSup_sphere_eq_norm] at hTx
+      simp only [add_apply, one_apply_eq_self, smul_apply] at hTx
+      have hμ : μ A ≤ (‖1 + h • A‖ - ‖(1 : E →L[ℝ] E)‖) / h :=
+        derivWithin_norm_add_smul_le A 1 hh
+      rw [norm_one, le_div_iff₀ hh] at hμ
+      exact ⟨x, hx, show 1 + h * μ A ≤ ‖x + h • A x‖ by linarith⟩)
+    (fun h => (isCompact_sphere 0 1).inter_right (hclosed h))
+    (fun h => Metric.isClosed_sphere.inter (hclosed h))
+  rw [mem_iInter] at hxstar
+  have hxstar1 : ‖xstar‖ = 1 := mem_sphere_zero_iff_norm.1 (hxstar ⟨1, mem_Ioi.2 one_pos⟩).1
+  refine ⟨xstar, hxstar1, ?_⟩
+  -- `d(xstar)` is the right derivative of `‖xstar + h A xstar‖`, which lies above `1 + h μ(A)`
+  have hd := hasDerivWithinAt_norm_exp_smul_apply A xstar
+  convert hd using 1
+  refine le_antisymm ?_ (hub ⟨xstar, hxstar1, hd⟩)
+  simpa using (((hasDerivAt_id' (0 : ℝ)).mul_const (μ A)).const_add 1).hasDerivWithinAt
+    |>.le_of_le_of_eq (hasDerivWithinAt_norm_add_smul (A xstar) xstar) (by simp [hxstar1])
+    (eventually_nhdsWithin_of_forall fun h hh => (hxstar ⟨h, hh⟩).2)
+
+/-- **The log norm is the right derivative of the logarithm of the norm of the exponential** at
+`0`: `μ(A) = lim_{h → 0⁺} log ‖e^{hA}‖ / h`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.2. -/
+@[blueprint "ctds:rem:lognorm-interpretation:log-derivative"
+  (title := "The log norm as a logarithmic derivative")
+  (statement := /-- For a bounded linear operator $A$ on a real Banach space, the function
+    $h \mapsto \log \|e^{hA}\|$ has right derivative $\mu(A)$ at $h = 0$ (\cref{def:logNorm}):
+    \[ \mu(A) = \lim_{h \to 0^+} \frac{\log \|e^{hA}\|}{h}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~3.2. -/)
+  (proof := /-- The function $h \mapsto \|e^{hA}\|$ equals $1$ at $h = 0$ and has right
+    derivative $\mu(A)$ there (\cref{thm:hasDerivWithinAt-norm-exp-smul}); the logarithm has
+    derivative $1$ at $1$.  By the chain rule, $h \mapsto \log \|e^{hA}\|$ has right derivative
+    $\mu(A)$ at $0$, where its value is $\log 1 = 0$.  On the zero space both sides are $0$. -/)]
+theorem hasDerivWithinAt_log_norm_exp_smul [CompleteSpace E] (A : E →L[ℝ] E) :
+    HasDerivWithinAt (fun h : ℝ => Real.log ‖exp (h • A)‖) (μ A) (Ioi 0) 0 := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- on the zero space every operator is `0`
+    simp only [Subsingleton.elim _ (0 : E →L[ℝ] E), norm_zero, Real.log_zero, logNorm_zero]
+    exact hasDerivWithinAt_const _ _ _
+  · simpa using (hasDerivWithinAt_norm_exp_smul A).log (by simp)
 
 end Exponential
 

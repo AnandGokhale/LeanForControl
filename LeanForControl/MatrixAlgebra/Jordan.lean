@@ -4,6 +4,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import LeanForControl.MatrixAlgebra.Exponential
 import Architect
 
@@ -1250,20 +1251,6 @@ private theorem star_mem_maxGenEigenspace (A : Matrix n n ℝ) {μ : ℂ} {z : n
   exact ⟨j, by rw [h, hj, star_zero]⟩
 
 omit [Fintype n] [DecidableEq n] in
-/-- Real vectors independent over `ℝ` stay independent over `ℂ`. -/
-private theorem linearIndependent_ofReal {ι : Type*} {y : ι → n → ℝ}
-    (hy : LinearIndependent ℝ y) : LinearIndependent ℂ fun i r => (y i r : ℂ) := by
-  rw [linearIndependent_iff'] at hy ⊢
-  intro t g hg i hi
-  have hre := hy t (fun i => (g i).re) (by
-    funext r
-    simpa using congrArg Complex.re (congrFun hg r)) i hi
-  have him := hy t (fun i => (g i).im) (by
-    funext r
-    simpa using congrArg Complex.im (congrFun hg r)) i hi
-  exact Complex.ext hre him
-
-omit [Fintype n] [DecidableEq n] in
 /-- Conjugation preserves linear independence over `ℂ`. -/
 private theorem linearIndependent_star {ι : Type*} {x : ι → n → ℂ}
     (hx : LinearIndependent ℂ x) : LinearIndependent ℂ fun i => star (x i) := by
@@ -1293,9 +1280,10 @@ private theorem finrank_maxGenEigenspace_le_complexify (A : Matrix n n ℝ) (ν 
     simp
   have hli : LinearIndependent ℂ fun i => (⟨fun r => ((Module.finBasis ℝ R i : n → ℝ) r : ℂ),
       hmem _ (Module.finBasis ℝ R i).2⟩ : G) :=
-    LinearIndependent.of_comp G.subtype
-      (linearIndependent_ofReal ((Module.finBasis ℝ R).linearIndependent.map' R.subtype
-        R.ker_subtype))
+    -- real vectors independent over `ℝ` stay independent over `ℂ`
+    LinearIndependent.of_comp G.subtype (by
+      simpa [Function.comp_def] using (linearIndependent_algebraMap_comp_iff (S := ℂ)).2
+        ((Module.finBasis ℝ R).linearIndependent.map' R.subtype R.ker_subtype))
   simpa using hli.fintype_card_le_finrank
 
 omit [DecidableEq n] in

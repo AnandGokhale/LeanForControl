@@ -763,17 +763,7 @@ private theorem exists_openSimplex_eigenvector {B : Matrix ι ι ℝ} {x : ι �
   exact lt_irrefl _ h
 
 /-- An irreducible matrix `A` has a power `(1 + A) ^ N` with positive entries. -/
-@[blueprint "lem:isIrreducible-exists-pow-one-add-pos"
-  (title := "A positive power of the identity plus an irreducible matrix")
-  (latexEnv := "lemma")
-  (statement := /-- If $A \in \mathbb{R}^{n \times n}$ is nonnegative and irreducible (as in
-    \cref{ctds:thm:pf:iv}), then $(I_n + A)^N$ has positive entries for some $N \in \mathbb{N}$.
-    -/)
-  (proof := /-- Irreducibility gives, for all $i, j$, some $k_{ij} \ge 1$ with
-    $(A^{k_{ij}})_{ij} > 0$.  With $N = \max_{i,j} k_{ij}$, the matrix
-    $(I_n + A)^N = \sum_{k=0}^{N} \binom{N}{k} A^k$ is a sum of nonnegative matrices, one of which
-    is $\binom{N}{k_{ij}} A^{k_{ij}}$, with positive $(i, j)$ entry. -/)]
-theorem IsIrreducible.exists_pow_one_add_pos
+private theorem IsIrreducible.exists_pow_one_add_pos
     (hA : A.IsIrreducible) :
     ∃ N : ℕ, ∀ i j, 0 < ((1 + A) ^ N) i j := by
   choose k hk0 hk using (isIrreducible_iff_exists_pow_pos hA.nonneg).1 hA
@@ -1594,6 +1584,94 @@ theorem IsMetzler.isHurwitz_iff_exists_pos_diagonal_lyapunov
   · rintro ⟨p, hp, hneg⟩
     exact (isHurwitz_iff_exists_posDef_lyapunovResidual M).2
       ⟨diagonal p, posDef_diagonal_iff.2 hp, by rwa [add_comm]⟩
+
+omit [Fintype ι] in
+/-- The Metzler majorant is Metzler. -/
+private lemma isMetzler_metzlerMajorant (A : Matrix ι ι ℝ) : (metzlerMajorant A).IsMetzler :=
+  fun i j hij => by simp [metzlerMajorant, hij]
+
+/-- **The spectral abscissa of `A` is at most that of its Metzler majorant**, `α(A) ≤ α(⌈A⌉)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 3.11,
+equation (3.40a). -/
+@[blueprint "ctds:eq:monotonicity-alpha:majorant"
+  (title := "Monotonicity of the spectral abscissa: the Metzler majorant")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with Metzler majorant $|A|_{\mathrm{M}}$
+    (\cref{def:metzlerMajorant}), the spectral abscissa
+    (\cref{ctds:sec:spectral:spectral-abscissa}) satisfies $\alpha(A) \le \alpha(|A|_{\mathrm{M}})$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~3.11, equation~(3.40a). -/)
+  (proof := /-- If $n = 0$ both sides are $0$.  Otherwise pick $\gamma > \max_i |a_{ii}|$ and
+    let $\bar A = A + \gamma I_n$, so that
+    $|\bar A| = |A|_{\mathrm{M}} + \gamma I_n$ is nonnegative.  Every eigenvalue $\nu$ of $A$ has
+    $\operatorname{Re} \nu + \gamma \le |\nu + \gamma| \le \rho(\bar A)$
+    (\cref{lem:norm-le-realSpectralRadius}), and $\rho(\bar A) \le \rho(|\bar A|)$
+    (\cref{ctds:eq:monotonicity-rho:abs}), which is $\alpha(|A|_{\mathrm{M}}) + \gamma$ by the
+    shift identity (\cref{lem:realSpectralRadius-add-smul-one}).  So
+    $\alpha(A) \le \alpha(|A|_{\mathrm{M}})$. -/)]
+theorem spectralAbscissa_le_spectralAbscissa_metzlerMajorant (A : Matrix ι ι ℝ) :
+    A.spectralAbscissa ≤ (metzlerMajorant A).spectralAbscissa := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact (congrArg spectralAbscissa (Subsingleton.elim A _)).le
+  obtain ⟨γ, hγ, hdiag⟩ := exists_add_smul_one_nonneg (isMetzler_metzlerMajorant A)
+  -- `|A + γ I| = |A|_M + γ I`, the diagonal of `A + γ I` being positive
+  have habs : (A + γ • 1).map (fun a => |a|) = metzlerMajorant A + γ • 1 := by
+    ext i j
+    by_cases hij : i = j
+    · subst hij
+      simpa [metzlerMajorant] using (hdiag i).le
+    · simp [metzlerMajorant, hij]
+  -- every eigenvalue `ν` of `A` has `Re ν + γ ≤ |ν + γ| ≤ ρ(A + γ I) ≤ ρ(|A + γ I|)`
+  refine csSup_le ((open scoped Matrix.Norms.Operator in spectrum.nonempty A.complexify).image _) ?_
+  rintro _ ⟨ν, hν, rfl⟩
+  calc ν.re = (ν + γ).re - γ := by simp
+    _ ≤ ‖ν + γ‖ - γ := by gcongr; exact Complex.re_le_norm _
+    _ ≤ (A + γ • 1).realSpectralRadius - γ := by
+        gcongr
+        exact norm_le_realSpectralRadius _ (spectrum_complexify_add_smul_one (M := A) γ ▸
+          Set.mem_image_of_mem (· + (γ : ℂ)) hν)
+    _ ≤ ((A + γ • 1).map fun a => |a|).realSpectralRadius - γ := by
+        gcongr
+        exact realSpectralRadius_le_realSpectralRadius_map_abs _
+    _ = (metzlerMajorant A).spectralAbscissa := by
+        rw [habs, realSpectralRadius_add_smul_one hγ, add_sub_cancel_right]
+
+/-- **Adding a nonnegative matrix to the Metzler majorant does not decrease the spectral
+abscissa**, `α(⌈A⌉) ≤ α(⌈A⌉ + B)` for `B ≥ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 3.11,
+equation (3.40a). -/
+@[blueprint "ctds:eq:monotonicity-alpha:add"
+  (title := "Monotonicity of the spectral abscissa: a nonnegative perturbation")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with Metzler majorant $|A|_{\mathrm{M}}$
+    (\cref{def:metzlerMajorant}) and a nonnegative $B \in \mathbb{R}^{n \times n}_{\ge 0}$
+    (\cref{def:isNonnegative}), the spectral abscissa
+    (\cref{ctds:sec:spectral:spectral-abscissa}) satisfies
+    $\alpha(|A|_{\mathrm{M}}) \le \alpha(|A|_{\mathrm{M}} + B)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~3.11, equation~(3.40a). -/)
+  (proof := /-- If $n = 0$ both sides are $0$.  Otherwise, for $\gamma$ large,
+    $|A|_{\mathrm{M}} + \gamma I_n$ is nonnegative and entrywise at
+    most $|A|_{\mathrm{M}} + B + \gamma I_n$, so its spectral radius is at most that of the latter
+    (\cref{ctds:eq:monotonicity-rho:add}).  By the shift identity
+    (\cref{lem:realSpectralRadius-add-smul-one}) both sides are the spectral abscissas plus
+    $\gamma$. -/)]
+theorem spectralAbscissa_metzlerMajorant_le_spectralAbscissa_add (A : Matrix ι ι ℝ)
+    {B : Matrix ι ι ℝ} (hB : B.IsNonnegative) :
+    (metzlerMajorant A).spectralAbscissa ≤ (metzlerMajorant A + B).spectralAbscissa := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact (congrArg spectralAbscissa (Subsingleton.elim (metzlerMajorant A) _)).le
+  obtain ⟨γ, hγ, -⟩ := exists_add_smul_one_nonneg (isMetzler_metzlerMajorant A)
+  -- `|A|_M + γ I` is nonnegative, so it is its own absolute value
+  have habs : (metzlerMajorant A + γ • 1).map (fun a => |a|) = metzlerMajorant A + γ • 1 :=
+    ext fun i j => abs_of_nonneg (hγ i j)
+  have hρ := realSpectralRadius_map_abs_le_realSpectralRadius_add (metzlerMajorant A + γ • 1) hB
+  rw [habs, add_right_comm, realSpectralRadius_add_smul_one hγ,
+    realSpectralRadius_add_smul_one fun i j => by
+      simpa [add_right_comm] using add_nonneg (hγ i j) (hB i j)] at hρ
+  linarith
 
 end Metzler
 

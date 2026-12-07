@@ -33,6 +33,11 @@ import LeanForControl.Contraction.Norms.CurveNormDerivative
 import LeanForControl.Contraction.Norms.Defs
 import LeanForControl.Contraction.Norms.LogNorm
 import LeanForControl.Contraction.Norms.Lp
+import LeanForControl.Contraction.Norms.ComplexNorms
+import LeanForControl.Contraction.Norms.NormDesign.NormalForms
+import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
+import LeanForControl.Contraction.Norms.NormDesign.Perron
+import LeanForControl.Contraction.Norms.NormDesign.HurwitzSchur
 import LeanForControl.Contraction.Norms.LpPairings
 import LeanForControl.Contraction.Norms.OneSidedLipschitz
 import LeanForControl.Contraction.Norms.RegularPairing
@@ -43,6 +48,7 @@ import LeanForControl.Contraction.Systems.Lp
 import LeanForControl.Examples.FixedPoint
 import LeanForControl.Examples.HilbertMetric
 import LeanForControl.Examples.NonlinearSystems
+import LeanForControl.Examples.Norms
 import LeanForControl.Examples.Thompson
 import LeanForControl.LinearSystems.Continuous
 import LeanForControl.LinearSystems.Controllability.Controllability

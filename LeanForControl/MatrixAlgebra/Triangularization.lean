@@ -15,14 +15,17 @@ by similarity). A real matrix is triangularized through its complexification.
 
 Upper triangularity is Mathlib's `Matrix.IsUpperTriangular`, for a linearly ordered index type.
 
+The scaled diagonal matrix `scaledDiagonal δ = diag(δ, δ², …, δⁿ)` makes the strictly upper
+triangular part of a triangular form small: similarity by it scales the entry `(i, j)` by
+`δ^(j - i)`.
+
 ## Implementation notes
 
 The proof on `Fin d` is ported from the `LinearSystems` library (`Foundations/Spectrum.lean`,
 sorry-free): induction on `d`, splitting off a unit eigenvector as the first column of a unitary
 matrix. Those steps are private.
 
-Reference: standard. This file is general linear algebra and carries no control-theoretic
-citation.
+Reference: standard linear algebra.
 -/
 
 namespace Matrix
@@ -158,5 +161,89 @@ theorem schur_triangularization (A : Matrix n n ℂ) :
     have hA : A = (A.submatrix e.symm e.symm).submatrix e e := by simp
     rw [hA, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv]
     exact h
+
+/-! ### The scaled diagonal matrix -/
+
+section ScaledDiagonal
+
+variable {K : Type*} {n : ℕ}
+
+/-- **The scaled diagonal matrix** `diag(δ, δ², …, δⁿ)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.42). -/
+@[blueprint "ctds:eq:scaled-diagonal"
+  (title := "Scaled diagonal matrix")
+  (statement := /-- Given a scalar $\delta$ and a dimension $n \in \mathbb{N}$, the
+    \emph{scaled diagonal matrix} is
+    $\operatorname{sdg}(\delta) = \operatorname{diag}(\delta, \delta^2, \dots, \delta^n)
+    \in \mathbb{K}^{n \times n}$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.42). -/)]
+def scaledDiagonal [Semiring K] (δ : K) : Matrix (Fin n) (Fin n) K :=
+  diagonal fun i => δ ^ ((i : ℕ) + 1)
+
+variable [Field K]
+
+/-- **The scaled diagonal matrix is invertible** for `δ ≠ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.42). -/
+@[blueprint "ctds:eq:scaled-diagonal:isUnit"
+  (title := "The scaled diagonal matrix is invertible")
+  (statement := /-- For $\delta \neq 0$, the scaled diagonal matrix
+    $\operatorname{sdg}(\delta)$ (\cref{ctds:eq:scaled-diagonal}) is invertible.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.42). -/)
+  (proof := /-- Its diagonal entries $\delta, \dots, \delta^n$ are nonzero. -/)]
+theorem isUnit_scaledDiagonal {δ : K} (hδ : δ ≠ 0) : IsUnit (scaledDiagonal (n := n) δ) :=
+  isUnit_diagonal.2 (Pi.isUnit_iff.2 fun _ => (pow_ne_zero _ hδ).isUnit)
+
+/-- **The inverse of the scaled diagonal matrix**: `sdg(δ)⁻¹ = sdg(δ⁻¹)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.42). -/
+@[blueprint "ctds:eq:scaled-diagonal:inv"
+  (title := "Inverse of the scaled diagonal matrix")
+  (statement := /-- For $\delta \neq 0$, the scaled diagonal matrix
+    (\cref{ctds:eq:scaled-diagonal}) satisfies
+    $\operatorname{sdg}(\delta)^{-1} = \operatorname{sdg}(\delta^{-1})$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.42). -/)
+  (proof := /-- The inverse of an invertible diagonal matrix is the diagonal matrix of the
+    inverses of its entries, and $(\delta^{k})^{-1} = (\delta^{-1})^{k}$. -/)]
+theorem inv_scaledDiagonal {δ : K} (hδ : δ ≠ 0) :
+    (scaledDiagonal (n := n) δ)⁻¹ = scaledDiagonal δ⁻¹ := by
+  refine inv_eq_left_inv ?_
+  rw [scaledDiagonal, scaledDiagonal, diagonal_mul_diagonal, ← diagonal_one]
+  congr 1
+  ext i
+  rw [inv_pow, inv_mul_cancel₀ (pow_ne_zero _ hδ)]
+
+/-- **Similarity by the scaled diagonal matrix** scales the entry `(i, j)` by `δ^(j - i)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.43). -/
+@[blueprint "ctds:eq:scaled-diagonal-similarity"
+  (title := "Similarity by the scaled diagonal matrix")
+  (statement := /-- For $\delta \neq 0$ and every $A \in \mathbb{K}^{n \times n}$, the scaled
+    diagonal matrix (\cref{ctds:eq:scaled-diagonal}) satisfies
+    \[ \bigl(\operatorname{sdg}(\delta^{-1}) A \operatorname{sdg}(\delta)\bigr)_{ij}
+      = \delta^{j-i} a_{ij}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.43). -/)
+  (proof := /-- Multiplying by a diagonal matrix on the left scales the rows, on the right the
+    columns: the entry is $\delta^{-(i+1)} a_{ij} \delta^{j+1} = \delta^{j-i} a_{ij}$. -/)]
+theorem scaledDiagonal_inv_mul_mul_scaledDiagonal_apply {δ : K} (hδ : δ ≠ 0)
+    (A : Matrix (Fin n) (Fin n) K) (i j : Fin n) :
+    (scaledDiagonal δ⁻¹ * A * scaledDiagonal δ : Matrix (Fin n) (Fin n) K) i j =
+      δ ^ ((j : ℤ) - (i : ℤ)) * A i j := by
+  -- the entry is `δ⁻¹ ^ (i + 1) * a_ij * δ ^ (j + 1)`
+  rw [scaledDiagonal, scaledDiagonal, mul_diagonal, diagonal_mul,
+    show (j : ℤ) - i = (((j : ℕ) + 1 : ℕ) : ℤ) - (((i : ℕ) + 1 : ℕ) : ℤ) by push_cast; ring,
+    zpow_sub₀ hδ, zpow_natCast, zpow_natCast, div_eq_mul_inv, inv_pow]
+  ring
+
+end ScaledDiagonal
 
 end Matrix

@@ -25,7 +25,8 @@ is in `MatrixAlgebra/Metzler.lean`.
 
 The last section, "Norms as data", is the norm API: a norm is a value `N : VectorNorm 𝕜 V`,
 `WithVectorNorm N` is `V` carrying it, and `lpNorm 𝕜 p`, `N.weighted hR`, `N.toContinuousLinearMap`,
-`N.opNorm`, `N.logNorm` and `N.oneSidedLipschitz` are defined once for every norm.  The named
+`N.opNorm`, `N.logNorm` and `N.oneSidedLipschitz` are defined once for every norm, as is the
+property `N.IsMonotone` of a norm on `𝕜ⁿ`.  The named
 weighted norms of `ℝⁿ` (`weightedEuclidean`, `weightedL1`, `weightedLinfty`) are in
 `WeightedNorm.lean`.
 
@@ -425,6 +426,22 @@ noncomputable def weighted (N : VectorNorm 𝕜 (n → 𝕜)) {R : Matrix n n �
 
 @[simp] lemma weighted_apply (N : VectorNorm 𝕜 (n → 𝕜)) {R : Matrix n n 𝕜} (hR : IsUnit R)
     (x : n → 𝕜) : N.weighted hR x = N (R *ᵥ x) := rfl
+
+omit [DecidableEq n] in
+/-- **A monotonic norm** on `𝕜ⁿ`: if every entry of `v` has modulus at most that of the same entry
+of `w`, then `N v ≤ N w`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.2.2. -/
+@[blueprint "ctds:fact:weighted-norm:monotonic"
+  (title := "Monotonic norm")
+  (statement := /-- A norm $N$ on $\mathbb{K}^n$ (\cref{def:vectorNorm}) is \emph{monotonic} if,
+    for all $v, w \in \mathbb{K}^n$, $|v_i| \le |w_i|$ for each $i \in \{1, \dots, n\}$ implies
+    $N(v) \le N(w)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.2.2. -/)]
+def IsMonotone (N : VectorNorm 𝕜 (n → 𝕜)) : Prop :=
+  ∀ v w : n → 𝕜, (∀ i, ‖v i‖ ≤ ‖w i‖) → N v ≤ N w
 
 /-- **A matrix as an operator** on `𝕜ⁿ` carrying the norm `N`, as an algebra homomorphism: sums,
 scalar multiples, products and the identity matrix go to the same operations on operators. -/

@@ -2,7 +2,7 @@ import LeanForControl.Contraction.Norms.Lp
 import Architect
 
 /-!
-# `Contraction.Norms.LpPairings` — the sign and max pairings
+# `Contraction.Norms.LpPairings` — the regular pairings of the weighted ℓ¹, ℓ², ℓ∞ norms
 
 The regular pairings of the diagonally weighted ℓ¹ and ℓ∞ norms on `ℝⁿ`, in closed form, for a
 weight `η > 0`:
@@ -10,16 +10,22 @@ weight `η > 0`:
 * `RegularPairing.weightedSign hη` — the sign pairing `⟦x; y⟧ = ‖y‖_{1,[η]} Σᵢ sign(yᵢ) ηᵢ xᵢ`
   on `ℝⁿ` carrying `weightedL1 hη`;
 * `RegularPairing.weightedMax hη` — the max pairing `⟦x; y⟧ = max_{i ∈ I} ηᵢ⁻² yᵢ xᵢ` on `ℝⁿ`
-  carrying `weightedLinfty hη`, where `I = {i : |yᵢ| / ηᵢ = ‖y‖_{∞,[η]⁻¹}}`.
+  carrying `weightedLinfty hη`, where `I = {i : |yᵢ| / ηᵢ = ‖y‖_{∞,[η]⁻¹}}`; it is the regular
+  pairing of the norm, `RegularPairing.ofNorm_eq_weightedMax`.
 
 The unweighted pairings `RegularPairing.sign` and `RegularPairing.max`, on Mathlib's ℓ¹ and ℓ∞
 spaces `WithLp 1 (n → ℝ)` and `WithLp ∞ (n → ℝ)`, are the case `η = 1`, read through
-`RegularPairing.comap`.  The pairings make explicit the pairing tests for any regular pairing,
-`VectorNorm.logNorm_weighted_le_iff_pairing` (`Lp.lean`) and
-`VectorNorm.oneSidedLipschitz_weighted_le_iff_pairing` (`OneSidedLipschitz.lean`).  Nothing else
-depends on this file.
+`RegularPairing.comap`.  For `P ≻ 0`, the only regular pairing of `weightedEuclidean hP` is
+`⟦x; y⟧ = xᵀ P y` (`RegularPairing.apply_eq_dotProduct_mulVec`).
 
-References: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Section 2.4;
+Along a curve, the squared norm has the right derivative `2 ⟦ẋ; x⟧` for the max pairing
+(`RegularPairing.hasDerivWithinAt_weightedLinfty_sq`), and `2 ⟦ẋ; x⟧` plus a term from the zero
+entries of `x` for the sign pairing (`RegularPairing.hasDerivWithinAt_weightedL1_sq`).  The
+pairings also make explicit the pairing tests for any regular pairing,
+`VectorNorm.logNorm_weighted_le_iff_pairing` (`Lp.lean`) and
+`VectorNorm.oneSidedLipschitz_weighted_le_iff_pairing` (`OneSidedLipschitz.lean`).
+
+References:
 A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions and
 Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026), doi:10.1137/24M1689685.
 -/
@@ -28,9 +34,39 @@ open scoped LogNorm ENNReal
 
 namespace RegularPairing
 
-open VectorNorm WithVectorNorm
+open Set VectorNorm WithVectorNorm
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-! ### The weighted Euclidean norm -/
+
+omit [DecidableEq n] in
+open Matrix in
+/-- **The regular pairing of a weighted Euclidean norm is its inner product**: for `P ≻ 0`, every
+regular pairing of the norm `x ↦ √(xᵀ P x)` is `⟦x; y⟧ = xᵀ P y`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.6.1. -/
+@[blueprint "ctds:def:regular-pairing:euclidean"
+  (title := "The regular pairing of a weighted Euclidean norm")
+  (statement := /-- For $P \succ 0$, every regular pairing (\cref{def:regularPairing}) on
+    $\mathbb{R}^n$ carrying the weighted Euclidean norm $\|x\|_{2,P^{1/2}} = \sqrt{x^\top P x}$
+    (\cref{def:vectorNorm-weightedEuclidean}, \cref{def:withVectorNorm}) is
+    \[ \pair{x}{y}_{2,P^{1/2}} = x^\top P y. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.6.1. -/)
+  (proof := /-- $\mathbb{R}^n$ carrying $\|\cdot\|_{2,P^{1/2}}$ is an inner product space with
+    $\langle x, y \rangle = x^\top P y$ (\cref{def:withVectorNorm-innerProductSpace}), whose norm
+    is differentiable away from $0$.  So the regular pairing is unique
+    (\cref{ctds:rem:regular-unique:unique}) and equals the inner product, itself a regular
+    pairing (\cref{def:regularPairing-ofInner}). -/)]
+theorem apply_eq_dotProduct_mulVec {P : Matrix n n ℝ} (hP : P.PosDef)
+    (q : RegularPairing (WithVectorNorm (weightedEuclidean hP)))
+    (x y : WithVectorNorm (weightedEuclidean hP)) :
+    ⟦x; y⟧_q = x.vec ⬝ᵥ (P *ᵥ y.vec) := by
+  -- the norm of the inner product space is differentiable away from `0`
+  rw [eq_of_differentiableAt_norm q (ofInner _) fun y hy => differentiableAt_id.norm ℝ hy]
+  rfl
 
 /-! ### The sign pairing -/
 
@@ -99,10 +135,7 @@ weighted sign pairing with `η = 1`, read on Mathlib's ℓ¹ space. -/
   (title := "The sign pairing")
   (statement := /-- On $\mathbb{R}^n$ with the $\ell_1$ norm,
     \[ \pair{x}{y}_1 = \|y\|_1 \sum_i \operatorname{sign}(y_i) \, x_i \]
-    is a regular pairing (\cref{def:regularPairing}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
-    Section 2.4. -/)
+    is a regular pairing (\cref{def:regularPairing}). -/)
   (proof := /-- The weighted sign pairing (\cref{def:regularPairing-weightedSign}) with
     $\eta = \mathbb{1}_n$, read through the identity of $\mathbb{R}^n$, an isometry from the
     $\ell_1$ space onto $\mathbb{R}^n$ carrying $\sum_i |x_i|$
@@ -115,6 +148,68 @@ noncomputable def sign : RegularPairing (WithLp 1 (n → ℝ)) :=
 lemma sign_apply (x y : WithLp 1 (n → ℝ)) :
     sign n x y = ‖y‖ * ∑ i, (SignType.sign (y i) : ℝ) * x i := by
   simp [sign, weightedSign_apply, norm_def, PiLp.norm_eq_of_L1]
+
+/-- **The squared weighted ℓ¹ norm along a curve**: if `x` has right derivative `v` at `t`, the
+right derivative of `‖x‖²_{1,[η]}` at `t` is `2 (⟦v; x(t)⟧ + ‖x(t)‖ Σ_{i : xᵢ(t) = 0} ηᵢ |vᵢ|)`,
+for the sign pairing.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.31. -/
+@[blueprint "ctds:rem:curve-norm-derivative:sign"
+  (title := "The weighted $\\ell_1$ norm along a curve")
+  (statement := /-- For $\eta \in \mathbb{R}^n_{>0}$, if a curve $x : \mathbb{R} \to \mathbb{R}^n$
+    has right derivative $\dot x(t)$ at $t$, then $s \mapsto \|x(s)\|_{1,[\eta]}^2$
+    (\cref{def:vectorNorm-weightedL1}) has a right derivative $\frac{d^+}{dt}$ at $t$, and
+    \[ \tfrac{d^+}{dt} \|x(t)\|_{1,[\eta]}^2 = 2 \Bigl( \pair{\dot x(t)}{x(t)}_{1,[\eta]}
+      + \|x(t)\|_{1,[\eta]} \sum_{i : x_i(t) = 0} \eta_i |\dot x_i(t)| \Bigr), \]
+    for the weighted sign pairing (\cref{def:regularPairing-weightedSign}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~3.31. -/)
+  (proof := /-- By \cref{lem:hasDerivWithinAt-norm-sq} the right derivative is
+    $2 \pair{\dot x(t)}{x(t)}_+$ for the regular pairing of the norm
+    (\cref{def:regularPairing-ofNorm}).  For $y = x(t)$ and $v = \dot x(t)$ and small $h > 0$,
+    $\eta_i |y_i + h v_i| = \eta_i |y_i| + h \eta_i \operatorname{sign}(y_i) v_i$ if $y_i \ne 0$ and
+    $= h \eta_i |v_i|$ if $y_i = 0$, so
+    $\pair{v}{y}_+ = \|y\|_{1,[\eta]} \bigl(\sum_i \operatorname{sign}(y_i) \eta_i v_i
+    + \sum_{i : y_i = 0} \eta_i |v_i|\bigr)$, the sign pairing plus the stated term. -/)]
+theorem hasDerivWithinAt_weightedL1_sq {η : n → ℝ} (hη : ∀ i, 0 < η i) {x : ℝ → n → ℝ}
+    {v : n → ℝ} {t : ℝ}
+    (hx : HasDerivWithinAt x v (Ioi t) t) :
+    HasDerivWithinAt (fun s => weightedL1 hη (x s) ^ 2)
+      (2 * (⟦of _ v; of _ (x t)⟧_(weightedSign hη) +
+        weightedL1 hη (x t) * ∑ i with x t i = 0, η i * |v i|)) (Ioi t) t := by
+  -- along the line `h ↦ y + h v`, `|yᵢ + h vᵢ|` has right derivative `sign(yᵢ) vᵢ` at `0`, plus
+  -- `|vᵢ|` when `yᵢ = 0`
+  have hline (y : n → ℝ) : HasDerivWithinAt (fun h : ℝ => ∑ i, η i * |y i + h * v i|)
+      (∑ i, η i * ((SignType.sign (y i) : ℝ) * v i + if y i = 0 then |v i| else 0)) (Ioi 0) 0 := by
+    refine HasDerivWithinAt.fun_sum fun i _ => HasDerivWithinAt.const_mul (η i) ?_
+    rcases eq_or_ne (y i) 0 with h0 | h0
+    · -- `|0 + h vᵢ| = h |vᵢ|` for `h > 0`
+      refine (((hasDerivAt_id (0 : ℝ)).mul_const |v i|).hasDerivWithinAt.congr
+        (fun h (hh : 0 < h) => ?_) (by simp [h0])).congr_deriv (by simp [h0])
+      simp [h0, abs_mul, abs_of_pos hh]
+    · have hlin : HasDerivAt (fun h : ℝ => y i + h * v i) (v i) 0 := by
+        simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (v i)).const_add (y i)
+      -- `|a| = √(a²)`, differentiable where `a ≠ 0`
+      have hd := ((hlin.pow 2).sqrt (by simpa using h0)).hasDerivWithinAt (s := Ioi 0)
+      simp only [Pi.pow_apply, Real.sqrt_sq_eq_abs] at hd
+      refine hd.congr_deriv ?_
+      rcases h0.lt_or_gt with h | h
+      · simp [h, h.ne, abs_of_neg]
+        field_simp
+      · simp [h, h.ne', abs_of_pos]
+  -- so the pairing of the norm is the sign pairing plus the term of the zero entries
+  have hpair : ⟦of (weightedL1 hη) v; of _ (x t)⟧ = ⟦of _ v; of _ (x t)⟧_(weightedSign hη) +
+      weightedL1 hη (x t) * ∑ i with x t i = 0, η i * |v i| := by
+    have hnorm : (fun h : ℝ => ‖of (weightedL1 hη) (x t) + h • of _ v‖) =
+        fun h => ∑ i, η i * |x t i + h * v i| := by
+      funext h
+      simp [norm_def]
+    rw [ofNorm_apply, hnorm, (hline (x t)).derivWithin (uniqueDiffWithinAt_Ioi 0),
+      weightedSign_apply, Finset.sum_filter]
+    simp only [norm_of, mul_add, mul_ite, mul_zero, Finset.sum_add_distrib, mul_left_comm (η _)]
+  exact (hasDerivWithinAt_norm_sq ((continuousLinearEquiv (weightedL1 hη)).hasFDerivAt
+    |>.comp_hasDerivWithinAt t hx)).congr_deriv (congrArg (2 * ·) hpair)
 
 /-! ### The max pairing -/
 
@@ -229,6 +324,115 @@ lemma weightedMax_apply {η : n → ℝ} (hη : ∀ i, 0 < η i) (x y : WithVect
     weightedMax hη x y = (weightedMaxIndices hη y).sup' (weightedMaxIndices_nonempty hη y)
       fun i => y.vec i * x.vec i / η i ^ 2 := rfl
 
+/-- **The max pairing is the regular pairing of the weighted ℓ∞ norm**: the right derivative of
+the norm, `‖y‖ · d⁺/dh ‖y + h x‖ |_{h = 0}`, is `max_{i ∈ I} ηᵢ⁻² yᵢ xᵢ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Proposition 3.32. -/
+@[blueprint "ctds:prop:regular-exists:max"
+  (title := "The max pairing is the upper pairing")
+  (statement := /-- For $\eta \in \mathbb{R}^n_{>0}$, the upper pairing
+    $\pair{x}{y}_+ = \|y\| \lim_{h \to 0^+} (\|y + h x\| - \|y\|)/h$
+    (\cref{def:regularPairing-ofNorm}) of $\mathbb{R}^n$ carrying the diagonally weighted
+    $\ell_\infty$ norm (\cref{def:vectorNorm-weightedLinfty}) is the weighted max pairing
+    (\cref{def:regularPairing-weightedMax}):
+    $\pair{x}{y}_+ = \max_{i \in I(y)} \eta_i^{-2} y_i x_i$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Proposition~3.32. -/)
+  (proof := /-- If $y = 0$ both pairings vanish.  Every regular pairing lies below the upper
+    pairing (\cref{thm:regularPairing-le-ofNorm}), so for $y \ne 0$ it remains to show
+    $\pair{x}{y}_+ \le \max_{i \in I(y)} \eta_i^{-2} y_i x_i$.  Write
+    $\|y + h x\|_{\infty,[\eta]^{-1}}$ as the maximum, over pairs $(i, s)$ of a coordinate $i$
+    and a sign $s \in \{-1, 0, 1\}$, of the affine functions $h \mapsto s (y_i + h x_i) / \eta_i$,
+    with derivatives $s x_i / \eta_i$.  Danskin's lemma (\cref{ctds:lemma:Dini-properties:iii})
+    gives the upper right Dini derivative of $h \mapsto \|y + h x\|_{\infty,[\eta]^{-1}}$ at $0$:
+    the largest $s x_i / \eta_i$ over the active pairs, those with
+    $s y_i / \eta_i = \|y\|_{\infty,[\eta]^{-1}} > 0$.  The right derivative exists, by convexity
+    (\cref{lem:hasDerivWithinAt-norm-add-smul}), and equals this Dini derivative
+    (\cref{lem:diniDerivRight-of-hasDerivWithinAt}).  An active pair has $s = \pm 1$,
+    $i \in I(y)$ and $y_i = s \eta_i \|y\|_{\infty,[\eta]^{-1}}$, so
+    $\|y\|_{\infty,[\eta]^{-1}} \, s x_i / \eta_i = \eta_i^{-2} y_i x_i$; multiplying by
+    $\|y\|_{\infty,[\eta]^{-1}}$ gives the bound. -/)]
+theorem ofNorm_eq_weightedMax {η : n → ℝ} (hη : ∀ i, 0 < η i) :
+    ofNorm (WithVectorNorm (weightedLinfty hη)) = weightedMax hη := by
+  have hfun : (ofNorm (WithVectorNorm (weightedLinfty hη))).toFun = (weightedMax hη).toFun := by
+    ext x y
+    -- `≥` is Deimling's inequality; `≤` bounds the right derivative of the norm by Danskin's lemma
+    refine le_antisymm ?_ ((weightedMax hη).le_ofNorm x y)
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp [normPairing]
+    have hy' : 0 < ‖y‖ := norm_pos_iff.2 hy
+    have hsign (s : SignType) (a : ℝ) : (s : ℝ) * a ≤ |a| := by
+      rcases s with _ | _ | _ <;> simp [le_abs_self, neg_le_abs]
+    -- `‖y + h x‖` is the largest of the affine functions `h ↦ s (yᵢ + h xᵢ) / ηᵢ`, `s` a sign
+    set f : n × SignType → ℝ → ℝ := fun p h => p.2 * (y.vec p.1 + h * x.vec p.1) / η p.1
+    have hf (h : ℝ) : ‖y + h • x‖ = ⨆ p, f p h := by
+      rw [norm_def, weightedLinfty_apply]
+      refine le_antisymm (ciSup_le fun i => ?_) (ciSup_le fun p => ?_)
+      · refine le_ciSup_of_le (Finite.bddAbove_range _) (i, SignType.sign (y.vec i + h * x.vec i))
+          (le_of_eq ?_)
+        simp [f, sign_mul_self]
+      · refine le_ciSup_of_le (Finite.bddAbove_range _) p.1 ?_
+        exact div_le_div_of_nonneg_right (hsign _ _) (hη _).le
+    have hD := (diniDeriv_iSup_eq (f := f) (f' := fun p => p.2 * x.vec p.1 / η p.1) (t := 0)
+      fun p => ((((hasDerivAt_id 0).mul_const (x.vec p.1)).const_add (y.vec p.1)).const_mul
+        (p.2 : ℝ)).div_const (η p.1) |>.congr_deriv (by simp)).1
+    rw [← funext hf, diniDerivRight_of_hasDerivWithinAt
+      (hasDerivWithinAt_Ioi_iff_Ici.1 (hasDerivWithinAt_norm_add_smul x y))] at hD
+    -- each active pair `(i, s)` has `s yᵢ / ηᵢ = ‖y‖`, so `i ∈ I(y)` and `yᵢ = s ηᵢ ‖y‖`
+    have hle : derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0 ≤ weightedMax hη x y / ‖y‖ := by
+      rw [← EReal.coe_le_coe_iff, hD]
+      refine iSup₂_le fun ⟨i, s⟩ hp => EReal.coe_le_coe_iff.2 ?_
+      have hp' : (s : ℝ) * y.vec i / η i = ‖y‖ := by
+        have h0 : ⨆ j, f j 0 = ‖y‖ := by rw [← hf 0, zero_smul, add_zero]
+        simpa [f] using (show f (i, s) 0 = _ from hp).trans h0
+      have hmem : i ∈ weightedMaxIndices hη y := Finset.mem_filter.2 ⟨Finset.mem_univ i,
+        le_antisymm (abs_div_le_norm_weightedLinfty hη y i)
+          (hp' ▸ div_le_div_of_nonneg_right (hsign s _) (hη i).le)⟩
+      rw [le_div_iff₀ hy']
+      refine le_trans (le_of_eq ?_) (Finset.le_sup' (fun i => y.vec i * x.vec i / η i ^ 2) hmem)
+      -- `s = ±1`, as `s yᵢ / ηᵢ = ‖y‖ ≠ 0`
+      rw [← hp']
+      rcases s with _ | _ | _
+      · simp [hy'.ne] at hp'
+      all_goals
+        simp only [SignType.neg_eq_neg_one, SignType.pos_eq_one, SignType.coe_neg,
+          SignType.coe_one]
+        field_simp
+    rw [ofNorm_apply, ← le_div_iff₀' hy']
+    exact hle
+  cases h : ofNorm (WithVectorNorm (weightedLinfty hη))
+  cases h' : weightedMax hη
+  rw [h, h'] at hfun
+  simpa using hfun
+
+/-- **The squared weighted ℓ∞ norm along a curve**: if `x` has right derivative `v` at `t`, the
+right derivative of `‖x‖²_{∞,[η]⁻¹}` at `t` is twice the max pairing `⟦v; x(t)⟧`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.31. -/
+@[blueprint "ctds:rem:curve-norm-derivative:max"
+  (title := "The weighted $\\ell_\\infty$ norm along a curve")
+  (statement := /-- For $\eta \in \mathbb{R}^n_{>0}$, if a curve $x : \mathbb{R} \to \mathbb{R}^n$
+    has right derivative $\dot x(t)$ at $t$, then $s \mapsto \|x(s)\|_{\infty,[\eta]^{-1}}^2$
+    (\cref{def:vectorNorm-weightedLinfty}) has a right derivative $\frac{d^+}{dt}$ at $t$, and
+    \[ \tfrac{d^+}{dt} \|x(t)\|_{\infty,[\eta]^{-1}}^2
+      = 2 \pair{\dot x(t)}{x(t)}_{\infty,[\eta]^{-1}}, \]
+    for the weighted max pairing (\cref{def:regularPairing-weightedMax}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~3.31. -/)
+  (proof := /-- The right derivative is $2 \pair{\dot x(t)}{x(t)}_+$ for the regular pairing of
+    the norm (\cref{lem:hasDerivWithinAt-norm-sq}), which is the max pairing
+    (\cref{ctds:prop:regular-exists:max}). -/)]
+theorem hasDerivWithinAt_weightedLinfty_sq {η : n → ℝ} (hη : ∀ i, 0 < η i) {x : ℝ → n → ℝ}
+    {v : n → ℝ} {t : ℝ}
+    (hx : HasDerivWithinAt x v (Ioi t) t) :
+    HasDerivWithinAt (fun s => weightedLinfty hη (x s) ^ 2)
+      (2 * ⟦of _ v; of _ (x t)⟧_(weightedMax hη)) (Ioi t) t := by
+  rw [← ofNorm_eq_weightedMax]
+  exact hasDerivWithinAt_norm_sq
+    ((continuousLinearEquiv (weightedLinfty hη)).hasFDerivAt.comp_hasDerivWithinAt t hx)
+
 /-! #### The unweighted max pairing -/
 
 omit [DecidableEq n] [Nonempty n] in
@@ -261,10 +465,7 @@ weighted max pairing with `η = 1`, read on Mathlib's ℓ∞ space. -/
   (statement := /-- On $\mathbb{R}^n$ with the $\ell_\infty$ norm,
     \[ \pair{x}{y}_\infty = \max_{i \in I_\infty(y)} y_i x_i, \qquad
       I_\infty(y) = \{ i : |y_i| = \|y\|_\infty \}, \]
-    is a regular pairing (\cref{def:regularPairing}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
-    Section 2.4. -/)
+    is a regular pairing (\cref{def:regularPairing}). -/)
   (proof := /-- The weighted max pairing (\cref{def:regularPairing-weightedMax}) with
     $\eta = \mathbb{1}_n$, read through the identity of $\mathbb{R}^n$, an isometry from the
     $\ell_\infty$ space onto $\mathbb{R}^n$ carrying $\max_i |x_i|$

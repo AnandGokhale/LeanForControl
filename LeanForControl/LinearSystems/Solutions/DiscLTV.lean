@@ -391,4 +391,33 @@ theorem eq_discHomogeneousResponse_of_isTrajectoryOn (s : DiscreteLTV X U Y ℝ)
 
 end DiscreteLTV
 
+namespace DiscreteLTI
+
+variable {Y 𝕜 : Type*} [Semiring 𝕜]
+
+/-- **Unforced LTI trajectories are matrix powers**: every trajectory of `x(k+1) = A x(k)` on the
+forward ray from `t₀` is `x(t) = A ^ (t - t₀) x(t₀)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.12. -/
+@[blueprint "ctds:lemma:discrete-time-bounds:iii"
+  (title := "Unforced discrete-time LTI trajectories")
+  (statement := /-- Let $x$ be a trajectory of the discrete-time LTI system
+    (\cref{def:discreteLTI}) under zero input on $[t_0, \infty)$
+    (\cref{def:discreteLTV-isTrajectoryOn}), that is, $x(k+1) = A x(k)$ for all $k \ge t_0$.
+    Then $x(t) = A^{t - t_0} x(t_0)$ for every $t \ge t_0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.12. -/)
+  (proof := /-- Induction on $t \ge t_0$: the case $t = t_0$ is $A^0 = I$, and
+    $x(t+1) = A x(t) = A A^{t - t_0} x(t_0) = A^{t + 1 - t_0} x(t_0)$. -/)]
+theorem eq_pow_mulVec_of_isTrajectoryOn (sys : DiscreteLTI X U Y 𝕜) {x : ℕ → X → 𝕜} {t₀ : ℕ}
+    (hx : sys.IsTrajectoryOn 0 x (Set.Ici t₀))
+    {t : ℕ} (ht : t₀ ≤ t) :
+    x t = sys.A ^ (t - t₀) *ᵥ x t₀ := by
+  induction t, ht using Nat.le_induction with
+  | base => simp
+  | succ t ht ih =>
+    simp [hx t ht, ih, mulVec_mulVec, ← pow_succ', Nat.sub_add_comm ht]
+
+end DiscreteLTI
+
 end LinearSystems

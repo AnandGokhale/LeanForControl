@@ -2,6 +2,7 @@ import LeanForControl.Analysis.SpectralRadius
 import LeanForControl.LinearSystems.Stability.DefsStability
 import LeanForControl.MatrixAlgebra.Complexify
 import LeanForControl.MatrixAlgebra.Spectrum
+import LeanForControl.Contraction.Norms.Defs
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -236,3 +237,61 @@ theorem isSchur_iff_exists_norm_pow_le :
 end Matrices
 
 end LinearSystems
+
+namespace Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **A Schur matrix is one with spectral radius below one**: `A` is Schur if and only if
+`ρ(A) < 1`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.3.4. -/
+@[blueprint "ctds:sec:spectral:isSchur-iff"
+  (title := "Schur matrices through the spectral radius")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $A$ is Schur
+    (\cref{def:stability-isSchur}) if and only if its spectral radius
+    (\cref{ctds:sec:spectral:spectral-radius}) is less than one: $\rho(A) < 1$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.3.4. -/)
+  (proof := /-- The eigenvalues of $A$ are the elements of its complex spectrum
+    (\cref{lem:mem-spectrum-iff-exists-eigenpair}).  If every eigenvalue has modulus less than
+    one, then either the spectrum is empty and $\rho(A) = 0$, or $\rho(A)$ is the modulus of one of
+    the finitely many eigenvalues; in both cases $\rho(A) < 1$.  Conversely every eigenvalue has
+    modulus at most $\rho(A)$ (\cref{lem:norm-le-realSpectralRadius}). -/)]
+theorem isSchur_iff_realSpectralRadius_lt_one (A : Matrix n n ℝ) :
+    LinearSystems.IsSchur A ↔ A.realSpectralRadius < 1 := by
+  refine ⟨fun hA => ?_, fun hρ ν v hv hAv => ?_⟩
+  · -- `ρ(A)` is `0` for an empty spectrum, and otherwise the modulus of an eigenvalue `ν`
+    rcases (spectrum ℂ A.complexify).eq_empty_or_nonempty with h | h
+    · simp [realSpectralRadius, h]
+    obtain ⟨ν, hν, hρ⟩ := (h.image fun ν : ℂ => ‖ν‖).csSup_mem ((finite_spectrum _).image _)
+    obtain ⟨v, hv, hAv⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1 hν
+    rw [realSpectralRadius, ← hρ]
+    exact hA ν v hv hAv
+  · -- every eigenvalue has modulus at most `ρ(A)`
+    exact (norm_le_realSpectralRadius A
+      ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv⟩)).trans_lt hρ
+
+/-- **A matrix with induced norm less than one is Schur**, in any norm on `ℝⁿ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.3.4. -/
+@[blueprint "ctds:thm:spectrum-norm+monotonicity:schur"
+  (title := "Induced norm less than one implies Schur")
+  (statement := /-- For every norm $N$ on $\mathbb{R}^n$ (\cref{def:vectorNorm}) and
+    $A \in \mathbb{R}^{n \times n}$, if the induced norm (\cref{def:vectorNorm-opNorm}) is less
+    than one, $\|A\| < 1$, then $A$ is Schur (\cref{def:stability-isSchur}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.3.4. -/)
+  (proof := /-- Every eigenvalue $\lambda$ of $A$ (\cref{lem:mem-spectrum-iff-exists-eigenpair})
+    satisfies $|\lambda| \le \rho(A) \le \|A\| < 1$ (\cref{lem:norm-le-realSpectralRadius},
+    \cref{ctds:eq:rho-norm}). -/)]
+theorem isSchur_of_opNorm_lt_one (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
+    (hA : N.opNorm A < 1) :
+    LinearSystems.IsSchur A :=
+  fun _ v hv hAv =>
+  ((norm_le_realSpectralRadius A ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv⟩)).trans
+    (realSpectralRadius_le_opNorm N A)).trans_lt hA
+
+end Matrix

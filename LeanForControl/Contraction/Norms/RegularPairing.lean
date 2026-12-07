@@ -20,6 +20,9 @@ space of interest carries, and the pairing read along a linear isometry.
 * `RegularPairing.comap` — a regular pairing read through a linear isometry `e`,
   `⟦x; y⟧ = ⟦e x; e y⟧`; with the isometries of the norm API (`WithVectorNorm`), it carries a
   pairing of one space to the space carrying an isometric norm.
+* `RegularPairing.Core` — a regular pairing on a real vector space without a norm (positive
+  definite, two-sided Cauchy–Schwarz); it induces the norm `x ↦ ⟦x; x⟧^{1/2}`
+  (`Core.toVectorNorm`), for which it is a `RegularPairing` (`Core.toRegularPairing`).
 
 References: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov
 Functions and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026),
@@ -314,6 +317,148 @@ def comap (p : RegularPairing F) (e : E ≃ₗᵢ[ℝ] F) : RegularPairing E whe
     ⟦x; y⟧_(p.comap e) = ⟦e x; e y⟧_p := rfl
 
 end Comap
+
+/-! ### A regular pairing without a norm -/
+
+section Core
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- **A regular pairing on a real vector space, without a norm**: a map `⟦x; y⟧` that is
+subadditive and weakly homogeneous, positive definite, satisfies the Cauchy–Schwarz inequality
+`|⟦x; y⟧| ≤ ⟦x; x⟧^{1/2} ⟦y; y⟧^{1/2}` and the straight-angle property `⟦-x; x⟧ = -⟦x; x⟧`.  It
+induces the norm `x ↦ ⟦x; x⟧^{1/2}` (`Core.toVectorNorm`) and is a regular pairing for that norm
+(`Core.toRegularPairing`); every result about regular pairings is stated for `RegularPairing`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 3.27. -/
+@[blueprint "ctds:def:regular-pairing"
+  (title := "Regular pairing, without a norm")
+  (statement := /-- A \emph{regular pairing} on a real vector space $V$ is a map
+    $\pair{\cdot}{\cdot} : V \times V \to \mathbb{R}$ such that, for all
+    $x, x_1, x_2, y \in V$ and $\alpha \ge 0$,
+    \begin{itemize}
+      \item (RP1) $\pair{x_1 + x_2}{y} \le \pair{x_1}{y} + \pair{x_2}{y}$ (subadditivity);
+      \item (RP2) $\pair{\alpha x}{y} = \pair{x}{\alpha y} = \alpha \pair{x}{y}$ and
+        $\pair{-x}{-y} = \pair{x}{y}$ (weak homogeneity);
+      \item (RP3) $\pair{x}{x} > 0$ for $x \ne 0$ (positive definiteness);
+      \item (RP4) $|\pair{x}{y}| \le \pair{x}{x}^{1/2} \pair{y}{y}^{1/2}$ (Cauchy--Schwarz);
+      \item (RP5) $\pair{-x}{x} = -\pair{x}{x}$ (straight angle).
+    \end{itemize}
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~3.27. -/)]
+structure Core (V : Type*) [AddCommGroup V] [Module ℝ V] where
+  /-- The pairing `⟦x; y⟧`. -/
+  toFun : V → V → ℝ
+  /-- Subadditivity in the first argument. -/
+  add_left_le : ∀ x₁ x₂ y, toFun (x₁ + x₂) y ≤ toFun x₁ y + toFun x₂ y
+  /-- Homogeneity in the first argument, for nonnegative scalars. -/
+  smul_left : ∀ a : ℝ, 0 ≤ a → ∀ x y, toFun (a • x) y = a * toFun x y
+  /-- Homogeneity in the second argument, for nonnegative scalars. -/
+  smul_right : ∀ a : ℝ, 0 ≤ a → ∀ x y, toFun x (a • y) = a * toFun x y
+  /-- Negating both arguments changes nothing. -/
+  neg_neg : ∀ x y, toFun (-x) (-y) = toFun x y
+  /-- Positive definiteness. -/
+  self_pos : ∀ x, x ≠ 0 → 0 < toFun x x
+  /-- The Cauchy–Schwarz inequality. -/
+  abs_le_sqrt_mul_sqrt : ∀ x y, |toFun x y| ≤ √(toFun x x) * √(toFun y y)
+  /-- The straight-angle property. -/
+  neg_self : ∀ x, toFun (-x) x = -toFun x x
+
+instance : CoeFun (Core V) (fun _ => V → V → ℝ) := ⟨Core.toFun⟩
+
+/-- `⟦0; y⟧ = 0`. -/
+private lemma Core.zero_left (c : Core V) (y : V) : c 0 y = 0 := by
+  simpa using c.smul_left 0 le_rfl 0 y
+
+/-- `⟦x; x⟧ ≥ 0`. -/
+private lemma Core.self_nonneg (c : Core V) (x : V) : 0 ≤ c x x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact (c.zero_left 0).ge
+  · exact (c.self_pos x hx).le
+
+/-- **A regular pairing induces a norm**, `‖x‖ = ⟦x; x⟧^{1/2}`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.6.1. -/
+@[blueprint "ctds:def:regular-pairing:induced-norm"
+  (title := "The norm induced by a regular pairing")
+  (statement := /-- For a regular pairing $\pair{\cdot}{\cdot}$ on $V$
+    (\cref{ctds:def:regular-pairing}), $x \mapsto \pair{x}{x}^{1/2}$ is a norm on $V$
+    (\cref{def:vectorNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.6.1. -/)
+  (proof := /-- Positive definiteness is (RP3), and $\pair{0}{0} = 0$ by (RP2) with
+    $\alpha = 0$.  Homogeneity: by (RP2), using $\pair{-x}{-y} = \pair{x}{y}$ for negative
+    scalars, $\pair{\alpha x}{\alpha x} = \alpha^2 \pair{x}{x}$.  Triangle inequality: by (RP1)
+    and (RP4), $\pair{x + y}{x + y} \le \pair{x}{x + y} + \pair{y}{x + y}
+    \le (\pair{x}{x}^{1/2} + \pair{y}{y}^{1/2}) \pair{x + y}{x + y}^{1/2}$; divide by
+    $\pair{x + y}{x + y}^{1/2}$ when $x + y \ne 0$. -/)]
+noncomputable def Core.toVectorNorm (c : Core V) : VectorNorm ℝ V where
+  toFun x := √(c x x)
+  map_zero' := by simp [c.zero_left]
+  add_le' x y := by
+    -- `⟦x + y; x + y⟧ ≤ ⟦x; x + y⟧ + ⟦y; x + y⟧ ≤ (√⟦x; x⟧ + √⟦y; y⟧) √⟦x + y; x + y⟧`
+    set s := √(c (x + y) (x + y))
+    have hs : s ^ 2 ≤ (√(c x x) + √(c y y)) * s := by
+      rw [Real.sq_sqrt (c.self_nonneg _), add_mul]
+      exact (c.add_left_le x y (x + y)).trans (add_le_add
+        ((le_abs_self _).trans (c.abs_le_sqrt_mul_sqrt _ _))
+        ((le_abs_self _).trans (c.abs_le_sqrt_mul_sqrt _ _)))
+    nlinarith [Real.sqrt_nonneg (c x x), Real.sqrt_nonneg (c y y),
+      Real.sqrt_nonneg (c (x + y) (x + y))]
+  neg' x := by simp only [c.neg_neg]
+  smul' a x := by
+    -- `⟦a x; a x⟧ = a² ⟦x; x⟧`, through `a x = (-a) (-x)` when `a < 0`
+    have h : c (a • x) (a • x) = a ^ 2 * c x x := by
+      rcases le_total 0 a with ha | ha
+      · rw [c.smul_left a ha, c.smul_right a ha]
+        ring
+      · rw [show a • x = (-a) • -x by rw [smul_neg, neg_smul, _root_.neg_neg],
+          c.smul_left _ (neg_nonneg.2 ha), c.smul_right _ (neg_nonneg.2 ha), c.neg_neg]
+        ring
+    rw [h, Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq_eq_abs, Real.norm_eq_abs]
+  eq_zero_of_map_eq_zero' x h := by
+    by_contra hx
+    exact (Real.sqrt_pos.2 (c.self_pos x hx)).ne' h
+
+@[simp] lemma Core.toVectorNorm_apply (c : Core V) (x : V) : c.toVectorNorm x = √(c x x) := rfl
+
+/-- **A regular pairing is compatible with the norm it induces**: on `V` carrying the norm
+`x ↦ ⟦x; x⟧^{1/2}`, the pairing is a regular pairing.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.6.1. -/
+@[blueprint "ctds:def:regular-pairing:compatible"
+  (title := "A regular pairing is compatible with its induced norm")
+  (statement := /-- For a regular pairing $\pair{\cdot}{\cdot}$ on $V$
+    (\cref{ctds:def:regular-pairing}), the same map is a regular pairing
+    (\cref{def:regularPairing}) on $V$ carrying the norm $\|x\| = \pair{x}{x}^{1/2}$
+    (\cref{ctds:def:regular-pairing:induced-norm}, \cref{def:withVectorNorm}); in particular
+    $\pair{x}{x} = \|x\|^2$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.6.1. -/)
+  (proof := /-- Subadditivity, weak homogeneity and the straight-angle property are (RP1),
+    (RP2), (RP5).  Compatibility: $\|x\|^2 = (\pair{x}{x}^{1/2})^2 = \pair{x}{x}$, as
+    $\pair{x}{x} \ge 0$ by (RP3) and $\pair{0}{0} = 0$.  Cauchy--Schwarz: (RP4) reads
+    $|\pair{x}{y}| \le \|x\| \, \|y\|$. -/)]
+noncomputable def Core.toRegularPairing (c : Core V) :
+    RegularPairing (WithVectorNorm c.toVectorNorm) where
+  toFun x y := c x.vec y.vec
+  add_left_le x₁ x₂ y := c.add_left_le x₁.vec x₂.vec y.vec
+  smul_left a ha x y := c.smul_left a ha x.vec y.vec
+  smul_right a ha x y := c.smul_right a ha x.vec y.vec
+  neg_neg x y := c.neg_neg x.vec y.vec
+  self x := (Real.sq_sqrt (c.self_nonneg x.vec)).symm
+  le_norm_mul_norm x y := (le_abs_self _).trans (c.abs_le_sqrt_mul_sqrt x.vec y.vec)
+  neg_self x := by
+    rw [WithVectorNorm.norm_def, Core.toVectorNorm_apply, Real.sq_sqrt (c.self_nonneg x.vec)]
+    exact c.neg_self x.vec
+
+@[simp] lemma Core.toRegularPairing_apply (c : Core V) (x y : WithVectorNorm c.toVectorNorm) :
+    c.toRegularPairing x y = c x.vec y.vec := rfl
+
+end Core
 
 end RegularPairing
 

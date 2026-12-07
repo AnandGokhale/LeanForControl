@@ -16,6 +16,9 @@ property) applies to it unchanged.  This file has:
 * the isometries between the spaces carrying related norms;
 * the relations between weights, as equalities of norms (`weightedEuclidean_eq_weighted_sqrt`,
   `weighted_lpNorm_two_eq_weightedEuclidean`, `weightedEuclidean_one`, …);
+* monotonic norms: monotonic iff absolute (`isMonotone_iff_absolute`), and the diagonally weighted
+  ℓᵖ norms are monotonic (`isMonotone_weighted_lpNorm_diagonal`);
+* the comparison `‖v‖∞ ≤ ‖v‖₂ ≤ ‖v‖₁ ≤ √n ‖v‖₂ ≤ n ‖v‖∞` of the ℓᵖ norms;
 * the transfer theorems `opNorm_weighted`, `logNorm_weighted`, `oneSidedLipschitz_weighted`:
   `‖A‖_R = ‖R A R⁻¹‖`, `μ_R(A) = μ(R A R⁻¹)` and the same for one-sided Lipschitz constants;
 * the ℓ∞ log norm as the log norm on `n → ℝ` (`logNorm_lpNorm_top`), and the inner product
@@ -86,6 +89,27 @@ lemma weightedEuclidean_sq {P : Matrix n n ℝ} (hP : P.PosDef) (x : n → ℝ) 
     weightedEuclidean hP x ^ 2 = x ⬝ᵥ (P *ᵥ x) := by
   rw [weightedEuclidean_apply, Real.sq_sqrt]
   simpa using hP.posSemidef.dotProduct_mulVec_nonneg x
+
+/-- **The diagonally weighted Euclidean norm**: for `diagonal η ≻ 0`, that is `η > 0`, the
+weighted Euclidean norm of `diagonal η` is `x ↦ √(∑ᵢ ηᵢ xᵢ²)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.2.1. -/
+@[blueprint "ctds:sec:norms:weightedEuclidean-diagonal"
+  (title := "Diagonally weighted $\\ell_2$ norm")
+  (statement := /-- For $\eta \in \mathbb{R}^n$ with the diagonal matrix $[\eta]$ positive
+    definite (that is, $\eta_i > 0$ for each $i$), the weighted Euclidean norm
+    (\cref{def:vectorNorm-weightedEuclidean}) of $[\eta]$, which is the $\ell_2$ norm weighted by
+    $[\eta]^{1/2}$ (\cref{thm:vectorNorm-weightedEuclidean-eq-weighted-sqrt}), is
+    $\|x\|_{2,[\eta]^{1/2}} = \bigl(\sum_{i=1}^n \eta_i x_i^2\bigr)^{1/2}$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.2.1. -/)
+  (proof := /-- $x^\top [\eta] x = \sum_i x_i \eta_i x_i = \sum_i \eta_i x_i^2$. -/)]
+theorem weightedEuclidean_diagonal_apply {η : n → ℝ} (hη : (diagonal η).PosDef) (x : n → ℝ) :
+    weightedEuclidean hη x = √(∑ i, η i * x i ^ 2) := by
+  simp only [weightedEuclidean_apply, mulVec_diagonal, dotProduct]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- **The diagonally weighted ℓ¹ norm** `x ↦ ∑ᵢ ηᵢ |xᵢ|`, for `η > 0`. -/
 @[blueprint "def:vectorNorm-weightedL1"
@@ -303,6 +327,213 @@ lemma weightedLinfty_eq_weighted {η : n → ℝ} (hη : ∀ i, 0 < η i) :
         (isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i => (inv_pos.2 (hη i)).ne'.isUnit) :
           IsUnit (diagonal fun i => (η i)⁻¹)) :=
   rfl
+
+/-! ### Monotonic norms -/
+
+section Monotone
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+omit [Fintype n] [DecidableEq n] in
+/-- **Monotonic and absolute norms**: a norm on `𝕜ⁿ` is monotonic iff it is absolute, that is, iff
+any two vectors whose entries have the same moduli have the same norm.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.2.2. -/
+@[blueprint "ctds:fact:weighted-norm:absolute"
+  (title := "Monotonic and absolute norms")
+  (statement := /-- A norm $N$ on $\mathbb{K}^n$ (\cref{def:vectorNorm}) is monotonic
+    (\cref{ctds:fact:weighted-norm:monotonic}) if and only if it is \emph{absolute}: for all
+    $v, w \in \mathbb{K}^n$, $|v_i| = |w_i|$ for each $i \in \{1, \dots, n\}$ implies
+    $N(v) = N(w)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.2.2. -/)
+  (proof := /-- Monotonic implies absolute: if $|v_i| = |w_i|$ for each $i$, monotonicity applied
+    in both directions gives $N(v) \le N(w)$ and $N(w) \le N(v)$.
+
+    Absolute implies monotonic.  First, scaling one entry by $\alpha \in [0, 1]$ does not increase
+    the norm: let $F_j$ be the diagonal matrix with $j$th diagonal entry $-1$ and the others $1$;
+    then $F_j x$ has the same moduli as $x$, so $N(F_j x) = N(x)$, and the vector equal to $x$
+    except for the entry $\alpha x_j$ is $\frac{1 + \alpha}{2} x + \frac{1 - \alpha}{2} F_j x$,
+    whose norm is at most $\frac{1 + \alpha}{2} N(x) + \frac{1 - \alpha}{2} N(F_j x) = N(x)$.
+    Now let $|v_i| \le |w_i|$ for each $i$, and set $\alpha_i = |v_i| / |w_i| \in [0, 1]$ if
+    $w_i \neq 0$ and $\alpha_i = 0$ otherwise, so that $|v_i| = \alpha_i |w_i|$.  By absoluteness
+    $N(v) = N(\alpha_1 w_1, \dots, \alpha_n w_n)$, and scaling the entries of $w$ one at a time
+    gives $N(\alpha_1 w_1, \dots, \alpha_n w_n) \le N(w)$. -/)]
+theorem isMonotone_iff_absolute [Finite n] (N : VectorNorm 𝕜 (n → 𝕜)) :
+    N.IsMonotone ↔ ∀ v w : n → 𝕜, (∀ i, ‖v i‖ = ‖w i‖) → N v = N w := by
+  classical
+  refine ⟨fun hN v w hvw => (hN v w fun i => (hvw i).le).antisymm (hN w v fun i => (hvw i).ge),
+    fun hN v w hvw => ?_⟩
+  -- scaling the entry `j` of `x` by `α ∈ [0, 1]` does not increase the norm: the result is a
+  -- convex combination of `x` and of `x` with the entry `j` negated, which has the norm of `x`
+  have hscale (x : n → 𝕜) (j : n) {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
+      N (Function.update x j (α * x j)) ≤ N x := by
+    have hflip : N (Function.update x j (-x j)) = N x := hN _ _ fun i => by
+      rcases eq_or_ne i j with rfl | hij <;> simp [*]
+    have hcomb : Function.update x j (α * x j) =
+        (((1 + α) / 2 : ℝ) : 𝕜) • x + (((1 - α) / 2 : ℝ) : 𝕜) • Function.update x j (-x j) := by
+      ext i
+      rcases eq_or_ne i j with rfl | hij
+      · simp only [Function.update_self, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        push_cast
+        ring
+      · simp only [Function.update_of_ne hij, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        push_cast
+        ring
+    calc N (Function.update x j (α * x j))
+        ≤ (1 + α) / 2 * N x + (1 - α) / 2 * N (Function.update x j (-x j)) := by
+          rw [hcomb]
+          refine (map_add_le_add N _ _).trans_eq ?_
+          rw [map_smul_eq_mul, map_smul_eq_mul, RCLike.norm_of_nonneg (by linarith),
+            RCLike.norm_of_nonneg (by linarith)]
+      _ = N x := by rw [hflip]; ring
+  -- with `αᵢ = |vᵢ| / |wᵢ| ∈ [0, 1]` (`0` if `wᵢ = 0`), `u s` is `w` with each entry `i ∈ s`
+  -- scaled by `αᵢ`; `v` has the moduli of `u univ = (α₁ w₁, …, αₙ wₙ)`
+  cases nonempty_fintype n
+  let α i := ‖v i‖ / ‖w i‖
+  have hα₀ i : 0 ≤ α i := by positivity
+  have hα₁ i : α i ≤ 1 := div_le_one_of_le₀ (hvw i) (norm_nonneg _)
+  let u (s : Finset n) i := if i ∈ s then (α i : 𝕜) * w i else w i
+  calc N v = N (u Finset.univ) := hN _ _ fun i => by
+        rcases eq_or_ne (w i) 0 with hw | hw
+        · simpa [u, hw] using hvw i
+        · simp [u, α, norm_ne_zero_iff.2 hw]
+    -- scaling the entries of `w` one at a time
+    _ ≤ N w := by
+      induction (Finset.univ : Finset n) using Finset.induction_on with
+      | empty => simp [u]
+      | insert j s hj ih =>
+        refine le_trans (le_of_eq_of_le ?_ (hscale (u s) j (hα₀ j) (hα₁ j))) ih
+        congr 1
+        ext i
+        rcases eq_or_ne i j with rfl | hij <;> simp [u, *]
+
+/-- **Diagonally weighted ℓᵖ norms are monotonic**: for `p ∈ [1, ∞]` and an invertible diagonal
+matrix `diagonal η` (for instance `η > 0`), the norm `x ↦ ‖diagonal η x‖_p` is monotonic.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.2.2. -/
+@[blueprint "ctds:sec:properties-norms:weighted-lpNorm-diagonal-monotone"
+  (title := "Diagonally weighted $\\ell_p$ norms are monotonic")
+  (statement := /-- For $p \in [1, \infty]$ and $\eta \in \mathbb{K}^n$ with $\eta_i \neq 0$ for
+    each $i$ (for instance $\eta \in \mathbb{R}^n_{>0}$), the diagonally weighted $\ell_p$ norm
+    $\|x\|_{p,[\eta]} = \|[\eta] x\|_p$ (\cref{def:vectorNorm-lpNorm},
+    \cref{def:vectorNorm-weighted}) is monotonic (\cref{ctds:fact:weighted-norm:monotonic}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.2.2. -/)
+  (proof := /-- The entries of $[\eta] x$ are $\eta_i x_i$, so $\|[\eta] x\|_p$ depends only on
+    $|x_1|, \dots, |x_n|$: the norm is absolute, hence monotonic
+    (\cref{ctds:fact:weighted-norm:absolute}). -/)]
+theorem isMonotone_weighted_lpNorm_diagonal (p : ENNReal) [Fact (1 ≤ p)] {η : n → 𝕜}
+    (hη : IsUnit (diagonal η)) : ((lpNorm 𝕜 p).weighted hη).IsMonotone := by
+  -- the entries of `[η] x` are `ηᵢ xᵢ`, whose moduli depend only on those of `x`
+  refine (isMonotone_iff_absolute _).2 fun v w hvw => ?_
+  have h i : ‖(diagonal η *ᵥ v) i‖ = ‖(diagonal η *ᵥ w) i‖ := by
+    simp [mulVec_diagonal, hvw i]
+  rw [weighted_apply, weighted_apply, lpNorm_apply, lpNorm_apply]
+  rcases eq_or_ne p ⊤ with rfl | hp
+  · simp only [PiLp.norm_eq_ciSup, h]
+  · have hp₀ : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+    simp only [PiLp.norm_eq_sum hp₀, h]
+
+end Monotone
+
+/-! ### Comparing the ℓᵖ norms -/
+
+section Comparison
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+omit [DecidableEq n] in
+/-- **The ℓ∞ norm is at most the ℓ² norm**: `‖v‖∞ ≤ ‖v‖₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.4). -/
+@[blueprint "ctds:eq:equivalent-ellp-norms:i"
+  (title := "The $\\ell_\\infty$ norm is at most the $\\ell_2$ norm")
+  (latexEnv := "lemma")
+  (statement := /-- For every $v \in \mathbb{K}^n$, $\|v\|_\infty \le \|v\|_2$
+    (\cref{def:vectorNorm-lpNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.4). -/)
+  (proof := /-- For each $j$, $|v_j|^2 \le \sum_i |v_i|^2$; take square roots and the maximum
+    over $j$. -/)]
+theorem lpNorm_top_le_lpNorm_two (v : n → 𝕜) : lpNorm 𝕜 ⊤ v ≤ lpNorm 𝕜 2 v := by
+  rw [lpNorm_apply, lpNorm_apply, PiLp.norm_eq_ciSup]
+  exact Real.iSup_le (fun i => PiLp.norm_apply_le (WithLp.toLp 2 v) i) (norm_nonneg _)
+
+omit [DecidableEq n] in
+/-- **The ℓ² norm is at most the ℓ¹ norm**: `‖v‖₂ ≤ ‖v‖₁`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.4). -/
+@[blueprint "ctds:eq:equivalent-ellp-norms:ii"
+  (title := "The $\\ell_2$ norm is at most the $\\ell_1$ norm")
+  (latexEnv := "lemma")
+  (statement := /-- For every $v \in \mathbb{K}^n$, $\|v\|_2 \le \|v\|_1$
+    (\cref{def:vectorNorm-lpNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.4). -/)
+  (proof := /-- $\|v\|_2^2 = \sum_i |v_i|^2 \le \bigl(\sum_i |v_i|\bigr)^2 = \|v\|_1^2$, since the
+    cross terms $|v_i| |v_j|$ are nonnegative; both norms are nonnegative. -/)]
+theorem lpNorm_two_le_lpNorm_one (v : n → 𝕜) : lpNorm 𝕜 2 v ≤ lpNorm 𝕜 1 v := by
+  rw [lpNorm_apply, lpNorm_apply]
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_eq_of_L1]
+  exact Finset.sum_sq_le_sq_sum_of_nonneg fun i _ => norm_nonneg _
+
+omit [DecidableEq n] in
+/-- **The ℓ¹ norm is at most `√n` times the ℓ² norm**: `‖v‖₁ ≤ √n ‖v‖₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.4). -/
+@[blueprint "ctds:eq:equivalent-ellp-norms:iii"
+  (title := "The $\\ell_1$ norm is at most $\\sqrt{n}$ times the $\\ell_2$ norm")
+  (latexEnv := "lemma")
+  (statement := /-- For every $v \in \mathbb{K}^n$, $\|v\|_1 \le \sqrt{n} \, \|v\|_2$
+    (\cref{def:vectorNorm-lpNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.4). -/)
+  (proof := /-- The Cauchy--Schwarz inequality for the vectors $(1, \dots, 1)$ and
+    $(|v_1|, \dots, |v_n|)$: $\bigl(\sum_i |v_i|\bigr)^2 \le n \sum_i |v_i|^2$. -/)]
+theorem lpNorm_one_le_sqrt_card_mul_lpNorm_two (v : n → 𝕜) :
+    lpNorm 𝕜 1 v ≤ √(Fintype.card n) * lpNorm 𝕜 2 v := by
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), lpNorm_apply, lpNorm_apply,
+    PiLp.norm_sq_eq_of_L2, PiLp.norm_eq_of_L1]
+  simpa using Finset.univ.sum_mul_sq_le_sq_mul_sq (fun _ => (1 : ℝ)) fun i => ‖v i‖
+
+omit [DecidableEq n] in
+/-- **`√n` times the ℓ² norm is at most `n` times the ℓ∞ norm**: `√n ‖v‖₂ ≤ n ‖v‖∞`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (3.4). -/
+@[blueprint "ctds:eq:equivalent-ellp-norms:iv"
+  (title := "$\\sqrt{n}$ times the $\\ell_2$ norm is at most $n$ times the $\\ell_\\infty$ norm")
+  (latexEnv := "lemma")
+  (statement := /-- For every $v \in \mathbb{K}^n$, $\sqrt{n} \, \|v\|_2 \le n \|v\|_\infty$
+    (\cref{def:vectorNorm-lpNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(3.4). -/)
+  (proof := /-- $\|v\|_2^2 = \sum_i |v_i|^2 \le n \|v\|_\infty^2$, so
+    $\|v\|_2 \le \sqrt{n} \, \|v\|_\infty$; multiply by $\sqrt{n}$. -/)]
+theorem sqrt_card_mul_lpNorm_two_le_card_mul_lpNorm_top (v : n → 𝕜) :
+    √(Fintype.card n) * lpNorm 𝕜 2 v ≤ Fintype.card n * lpNorm 𝕜 ⊤ v := by
+  have htwo_le_top : lpNorm 𝕜 2 v ≤ √(Fintype.card n) * lpNorm 𝕜 ⊤ v := by
+    refine le_of_sq_le_sq ?_ (by positivity)
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), lpNorm_apply, lpNorm_apply,
+      PiLp.norm_sq_eq_of_L2]
+    calc ∑ i, ‖v i‖ ^ 2 ≤ ∑ _i : n, ‖WithLp.toLp ⊤ v‖ ^ 2 := by
+          gcongr with i
+          exact PiLp.norm_apply_le (WithLp.toLp ⊤ v) i
+      _ = _ := by simp
+  calc √(Fintype.card n) * lpNorm 𝕜 2 v
+      ≤ √(Fintype.card n) * (√(Fintype.card n) * lpNorm 𝕜 ⊤ v) := by gcongr
+    _ = Fintype.card n * lpNorm 𝕜 ⊤ v := by
+      rw [← mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+
+end Comparison
 
 /-! ### Transfer theorems: induced norms, log norms and one-sided Lipschitz constants in a
 weighted norm -/
