@@ -383,6 +383,14 @@ contractions; along locally Lipschitz curves a Lipschitz map bounds derivatives.
 
 \inputleannode{lem:lipschitzOnWith-lipschitzConstant}
 
+Like an operator norm, the minimal Lipschitz constant vanishes exactly on constant maps, is
+homogeneous and subadditive, and is submultiplicative under composition.
+
+\inputleannode{ctds:eq:Lip:positive-definite}
+\inputleannode{ctds:eq:Lip:homogeneity}
+\inputleannode{ctds:eq:Lip:subadditivity}
+\inputleannode{ctds:eq:Lip:sub-multiplicativity}
+
 \inputleannode{def:strictlyContractingOn}
 
 \subsection{Fixed points}
@@ -876,6 +884,8 @@ Arzel\`a--Ascoli a subsequence converges uniformly, and the limit solves the ori
 
 \inputleannode{lem:isIntegralCurveOn-of-tendstoUniformlyOn}
 
+\inputleannode{thm:exists-isIntegralCurveOn-Icc-of-norm-le}
+
 \inputleannode{thm:peano}
 
 On a symmetric interval short enough that $\ell \delta < 1$, the Picard operator is a
@@ -1158,6 +1168,8 @@ from the initial time $0$.
 \inputleannode{thm:continuousSystem-exists-time-mapsTo-of-isCompact}
 
 \inputleannode{thm:continuousSystem-isForwardCompleteOn-of-mapsTo-isCompact}
+
+\inputleannode{thm:continuousSystem-isForwardCompleteOn-of-forall-mapsTo-isCompact}
 
 \inputleannode{thm:continuousSystem-tendstoUniformlyOn-of-tendsto-initial}
 
@@ -2752,6 +2764,7 @@ With Lumer's property, each basic property of the log norm reduces to a property
 \inputleannode{lem:opNorm-symm-le-of-logNorm-neg}
 \inputleannode{ctds:eq:lognorm:uniform-monotonicity:isUnit}
 \inputleannode{ctds:eq:lognorm:uniform-monotonicity}
+\inputleannode{lem:vectorNorm-logNorm-add-smul-one}
 \inputleannode{thm:logNorm-le-sup-of-mem-convexHull}
 \inputleannode{lem:logNorm-conj}
 \inputleannode{lem:oneSidedLipschitz-conj}
@@ -2786,6 +2799,8 @@ its operator and log norms relate to the unweighted ones.
 \inputleannode{def:vectorNorm-opNorm}
 \inputleannode{def:vectorNorm-logNorm}
 \inputleannode{def:vectorNorm-oneSidedLipschitz}
+\inputleannode{def:vectorNorm-lipschitzConstant}
+\inputleannode{lem:vectorNorm-lipschitzConstant-le-iff}
 \inputleannode{def:vectorNorm-weightedEuclidean}
 \inputleannode{def:vectorNorm-weightedL1}
 \inputleannode{def:vectorNorm-weightedLinfty}
@@ -3065,23 +3080,57 @@ The one-sided Lipschitz constant extends the log norm from linear to nonlinear m
 differentiable map it is the largest log norm of the Jacobian, which is how
 contractivity of a nonlinear system is checked in practice.
 
+For a scalar function, a one-sided Lipschitz bound is a bound on the derivative from above, read
+as an inequality between increments.
+
+\inputleannode{ctds:eq:osL:scalar-increment}
+\inputleannode{ctds:eq:osL:scalar-derivative}
+
 \inputleannode{def:oneSidedLipschitz}
+\inputleannode{ctds:eq:osLip}
+\inputleannode{lem:regularPairing-ofNorm-oneSidedLipschitz}
 
 \inputleannode{thm:oneSidedLipschitz-le-iff}
+\inputleannode{thm:regularPairing-oneSidedLipschitz-le-iff}
 \inputleannode{thm:regularPairing-pairing-le-of-oneSidedLipschitz-le}
 \inputleannode{thm:oneSidedLipschitz-le-iff-inner}
+\inputleannode{ctds:eq:osLip:product}
+
+Multiples of the identity and affine maps: the minimal Lipschitz constant is the induced norm, the
+one-sided Lipschitz constant the log norm.
+
 \inputleannode{thm:oneSidedLipschitz-affine}
-\inputleannode{thm:oneSidedLipschitz-le-of-lipschitzOnWith}
-\inputleannode{thm:oneSidedLipschitz-properties}
-\inputleannode{thm:oneSidedLipschitz-eq-iSup-logNorm}
+\inputleannode{ctds:exa:Lipschitz-osLip:i:Lip}
+\inputleannode{ctds:exa:Lipschitz-osLip:i:osL}
+\inputleannode{ctds:exa:Lipschitz-osLip:ii:Lip}
+\inputleannode{ctds:exa:Lipschitz-osLip:ii:osL}
+
 \inputleannode{thm:regularPairing-logNorm-fderiv-le-iff}
+\inputleannode{thm:oneSidedLipschitz-eq-iSup-logNorm}
+\inputleannode{ctds:eq:Lip:norm-Jacobian}
+\inputleannode{ctds:eq:osLip:norm-Jacobian}
+
+The basic properties of the one-sided Lipschitz constant are those of the log norm.
+
+\inputleannode{ctds:eq:osLip:scaling}
+\inputleannode{ctds:eq:osLip:subadd}
+\inputleannode{ctds:eq:osLip:translation}
+\inputleannode{ctds:eq:osLip:lower-bound}
+\inputleannode{ctds:eq:osLip:difference-Lip}
+\inputleannode{ctds:eq:osLip:Lip-inv-prop:injective}
+\inputleannode{ctds:eq:osLip:Lip-inv-prop}
+
 \inputleannode{thm:norm-sub-le-exp-integral-of-oneSidedLipschitz}
 
-For maps of $\mathbb{R}^n$ the Jacobian test combines with the matrix log norms above.
+For maps of $\mathbb{R}^n$ the Jacobian test combines with the matrix norms and log norms above;
+in a weighted Euclidean norm it gives the Demidovich conditions.
 
 \inputleannode{thm:vectorNorm-oneSidedLipschitz-eq-iSup-logNorm}
+\inputleannode{thm:vectorNorm-lipschitzConstant-eq-iSup-opNorm}
 \inputleannode{thm:oneSidedLipschitz-weightedEuclidean-le-iff}
 \inputleannode{thm:vectorNorm-oneSidedLipschitz-weighted-le-iff-pairing}
+\inputleannode{ctds:lemma:Demidovich-ct:ii-iii}
+\inputleannode{ctds:lemma:Demidovich-dt:ii-iii}
 \inputleannode{thm:row-test-iff-ordered-increments}
 
 \section{Contracting systems}
