@@ -761,6 +761,12 @@ $C e^{\mu(t-a)}$ bound behind every continuous-dependence estimate.
 
 \inputleannode{lem:gronwall-const}
 
+In discrete time, a recursion $p(k+1) \le \theta\, p(k) + q(k)$ with $\theta \in [0, 1)$ bounds
+$p$ by the geometric series of $q$, uniformly in $k$ and asymptotically.
+
+\inputleannode{ctds:rem:discrete-time-bounds-sequences:sup}
+\inputleannode{ctds:rem:discrete-time-bounds-sequences:limsup}
+
 \section{Existence and uniqueness}
 
 Solutions are integral solutions (\cref{def:isIntegralSolution}); when the field is continuous
@@ -2106,6 +2112,16 @@ The log norm of $A(t)$, for any norm on the state space, bounds the growth of so
 \inputleannode{thm:continuousLTV-le-norm-stateTransition}
 \inputleannode{thm:continuousLTV-norm-forcedResponse-le}
 \inputleannode{thm:continuousLTV-norm-forcedResponse-le-of-const}
+\inputleannode{ctds:lemma:continuous-time-bounds:i}
+\inputleannode{ctds:lemma:continuous-time-bounds:log-derivative}
+\inputleannode{ctds:lemma:continuous-time-bounds:iv:limsup}
+
+In discrete time the induced norm plays the role of the log norm.
+
+\inputleannode{ctds:lemma:discrete-time-bounds:i}
+\inputleannode{ctds:lemma:discrete-time-bounds:ii}
+\inputleannode{ctds:lemma:discrete-time-bounds:iv:sup}
+\inputleannode{ctds:lemma:discrete-time-bounds:iv:limsup}
 
 \inputleannode{thm:continuousLTV-isForwardComplete-zeroInput}
 
@@ -2193,6 +2209,8 @@ state, which is the form in which the solution theory reaches the stability theo
 \inputleannode{thm:isTrajectoryOn-discHomogeneousResponse}
 
 \inputleannode{thm:eq-discHomogeneousResponse-of-isTrajectoryOn}
+
+\inputleannode{ctds:lemma:discrete-time-bounds:iii:zero-input}
 
 \chapter{Stability of linear systems}
 
@@ -2626,6 +2644,8 @@ With Lumer's property, each basic property of the log norm reduces to a property
 \inputleannode{lem:abs-logNorm-sub-logNorm-le}
 \inputleannode{lem:neg-logNorm-mul-norm-le}
 \inputleannode{lem:opNorm-symm-le-of-logNorm-neg}
+\inputleannode{ctds:eq:lognorm:uniform-monotonicity:isUnit}
+\inputleannode{ctds:eq:lognorm:uniform-monotonicity}
 \inputleannode{thm:logNorm-le-sup-of-mem-convexHull}
 \inputleannode{lem:logNorm-conj}
 \inputleannode{lem:oneSidedLipschitz-conj}
@@ -2633,6 +2653,9 @@ With Lumer's property, each basic property of the log norm reduces to a property
 On a Banach space, the log norm is also the growth rate of the operator exponential at time zero.
 
 \inputleannode{thm:hasDerivWithinAt-norm-exp-smul}
+\inputleannode{ctds:eq:lognorm:equivalent:limit}
+\inputleannode{ctds:eq:lognorm:equivalent}
+\inputleannode{ctds:rem:lognorm-interpretation:log-derivative}
 
 On an inner product space the pairing is the inner product, so a log-norm bound is a quadratic-form
 inequality.
@@ -2675,6 +2698,20 @@ Spaces carrying related norms are isometric, and a regular pairing passes along 
 \inputleannode{thm:vectorNorm-weightedEuclidean-eq-weighted-sqrt}
 \inputleannode{thm:vectorNorm-weighted-lpNorm-two-eq-weightedEuclidean}
 \inputleannode{lem:vectorNorm-weightedEuclidean-one}
+\inputleannode{ctds:sec:norms:weightedEuclidean-diagonal}
+
+A norm on $\mathbb{K}^n$ is monotonic when it grows with the moduli of the entries; the diagonally
+weighted $\ell_p$ norms are monotonic, and the $\ell_p$ norms for $p = 1, 2, \infty$ bound each
+other with constants depending on $n$.
+
+\inputleannode{ctds:fact:weighted-norm:monotonic}
+\inputleannode{ctds:fact:weighted-norm:absolute}
+\inputleannode{ctds:sec:properties-norms:weighted-lpNorm-diagonal-monotone}
+\inputleannode{ctds:eq:equivalent-ellp-norms:i}
+\inputleannode{ctds:eq:equivalent-ellp-norms:ii}
+\inputleannode{ctds:eq:equivalent-ellp-norms:iii}
+\inputleannode{ctds:eq:equivalent-ellp-norms:iv}
+
 \inputleannode{thm:vectorNorm-opNorm-comap}
 \inputleannode{thm:vectorNorm-opNorm-weighted}
 \inputleannode{thm:vectorNorm-logNorm-comap}
