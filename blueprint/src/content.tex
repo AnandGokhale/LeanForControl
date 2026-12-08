@@ -1301,6 +1301,8 @@ transition map.
 
 \inputleannode{lem:continuousSystem-stateTransitionMap-of-equilibrium-of-isForwardInvariant}
 
+\inputleannode{lem:continuousSystem-isForwardInvariant-mapsTo-stateTransitionMap}
+
 Equilibria in invariant sets: a continuous vector field that leaves a nonempty compact convex
 set invariant vanishes in it.
 
@@ -3360,6 +3362,23 @@ tracking of a moving equilibrium.  Each holds in continuous and in discrete time
 
 \subsection{Globally exponentially stable equilibrium}
 
+In continuous time, the flow maps of a strongly contracting system are contractions, and a
+time-invariant strongly contracting vector field has a unique equilibrium, globally exponentially
+stable, with two canonical Lyapunov functions, the error and the speed; trajectories have finite
+length.
+
+\inputleannode{ctds:thm:main-contractivity-result:i}
+\inputleannode{ctds:thm:main-contractivity-result:i:contraction}
+\inputleannode{ctds:thm:main-contractivity-result:ii:equilibrium}
+\inputleannode{ctds:thm:main-contractivity-result:ii}
+\inputleannode{ctds:thm:main-contractivity-result:ii:speed-decay}
+\inputleannode{ctds:eq:finite-length-proof}
+\inputleannode{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space}
+\inputleannode{ctds:thm:main-contractivity-result:ii:positive-definite}
+\inputleannode{ctds:thm:main-contractivity-result:iii:lower}
+\inputleannode{ctds:thm:main-contractivity-result:iii:upper}
+\inputleannode{ctds:thm:main-contractivity-result:iii:proper}
+
 In discrete time, the transition maps of a strongly contracting system are contractions, and a
 time-invariant strongly contracting map has a globally exponentially stable fixed point with two
 commensurate Lyapunov functions, the error and the residual; these give finite length of orbits
@@ -3380,6 +3399,13 @@ and stopping criteria.
 \inputleannode{ctds:rem:discrete-error-estimates:rho-zero}
 
 \subsection{Entrainment to periodic forcing}
+
+In continuous time, a strongly contracting system with a periodic vector field has a unique
+periodic solution, and every solution converges to it exponentially.
+
+\inputleannode{ctds:thm:periodic-entrainment}
+\inputleannode{ctds:thm:periodic-entrainment:unique}
+\inputleannode{ctds:thm:periodic-entrainment:bound}
 
 In discrete time, a strongly contracting system with periodic next-state maps has a unique
 periodic solution, and every solution converges to it geometrically.
