@@ -26,6 +26,8 @@ differentiable almost everywhere.  Its Lipschitz and one-sided Lipschitz constan
   (`LocallyLipschitzOn.frequently_meanValue_translatedSegment`).
 * `LocallyLipschitzOn.ae_differentiableWithinAt_of_mem` — Rademacher's theorem on a set: a map
   locally Lipschitz on `s` is differentiable within `s` at almost every point of `s`.
+* `LipschitzOnWith.ae_norm_deriv_comp_le` — the speed of a Lipschitz image of a locally
+  Lipschitz curve is at most `ℓ` times the speed of the curve, at almost every time.
 * `LocallyLipschitzOn.sub_mem_of_ae_fderiv_mem` — the mean value inclusion: if
   `DF(z) (x - y)` lies in a closed convex `S` at almost every `z` of an open `U ⊇ [x, y]`, then
   `F x - F y ∈ S`.
@@ -213,6 +215,54 @@ theorem LocallyLipschitzOn.ae_differentiableWithinAt_of_mem {E F : Type*} [Norme
   obtain ⟨z, hz, hxz⟩ := mem_iUnion₂.1 (hsc hxs)
   exact (hx z hz hxz).mono_of_mem_nhdsWithin
     (inter_mem_nhdsWithin s (Metric.isOpen_ball.mem_nhds hxz.2))
+
+/-- **The speed of a Lipschitz image of a curve**: if `T` is `ℓ`-Lipschitz on `𝒰` and the curve
+`x` in a finite-dimensional space is locally Lipschitz on `[0, ∞)` with values in `𝒰`, then at
+almost every `t ≥ 0` the curve `T ∘ x` is differentiable, with speed at most `ℓ` times the speed
+of `x`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.2 (ii). -/
+@[blueprint "ctds:ex:cts-Lip:ii"
+  (title := "The speed of a Lipschitz image of a curve")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\mathcal{X}$ and $\mathcal{Y}$ be finite-dimensional normed spaces,
+    $T : \mathcal{X} \to \mathcal{Y}$ $\ell$-Lipschitz on $\mathcal{U} \subseteq \mathcal{X}$,
+    and $x : [0, \infty) \to \mathcal{U}$ locally Lipschitz.  Then for almost every $t \ge 0$,
+    $y = T \circ x$ is differentiable at $t$ and
+    \[ \|\dot y(t)\|_{\mathcal{Y}} \le \ell\, \|\dot x(t)\|_{\mathcal{X}}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E1.2~(ii). -/)
+  (proof := /-- By \cref{ctds:ex:cts-Lip:i} and Rademacher's theorem on a set
+    (\cref{lem:locallyLipschitzOn-ae-differentiableWithinAt}), $x$ and $y$ are differentiable at
+    almost every $t > 0$.  At such a $t$, for $s \ge 0$,
+    $\|y(s) - y(t)\| \le \ell\, \|x(s) - x(t)\|$, as $x(s), x(t) \in \mathcal{U}$; dividing by
+    $|s - t|$ and letting $s \to t$ gives $\|\dot y(t)\| \le \ell \|\dot x(t)\|$. -/)]
+theorem LipschitzOnWith.ae_norm_deriv_comp_le {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [FiniteDimensional ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [FiniteDimensional ℝ Y] {T : X → Y} {ℓ : ℝ≥0} {𝒰 : Set X} {x : ℝ → X}
+    (hT : LipschitzOnWith ℓ T 𝒰)
+    (hx : LocallyLipschitzOn (Ici 0) x)
+    (hx𝒰 : MapsTo x (Ici 0) 𝒰) :
+    ∀ᵐ t ∂(volume.restrict (Ici 0)),
+      DifferentiableAt ℝ (T ∘ x) t ∧ ‖deriv (T ∘ x) t‖ ≤ ℓ * ‖deriv x t‖ := by
+  -- Rademacher's theorem on `[0, ∞)` for `x` and for `y = T ∘ x`, and `t ≠ 0` almost surely
+  rw [ae_restrict_iff' measurableSet_Ici]
+  filter_upwards [hx.ae_differentiableWithinAt_of_mem (ν := volume),
+    (hT.locallyLipschitzOn_comp hx hx𝒰).ae_differentiableWithinAt_of_mem (ν := volume),
+    compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with t hxt hyt ht0 ht
+  have hIci : Ici (0 : ℝ) ∈ 𝓝 t := Ici_mem_nhds (lt_of_le_of_ne ht (Ne.symm ht0))
+  have hyd := (hyt ht).differentiableAt hIci
+  refine ⟨hyd, ?_⟩
+  -- pass to the limit in `‖y(s) - y(t)‖ / |s - t| ≤ ℓ ‖x(s) - x(t)‖ / |s - t|`, `s ≥ 0`
+  refine le_of_tendsto_of_tendsto (hasDerivAt_iff_tendsto_slope.1 hyd.hasDerivAt).norm
+    ((hasDerivAt_iff_tendsto_slope.1 ((hxt ht).differentiableAt hIci).hasDerivAt).norm.const_mul
+      (ℓ : ℝ)) ?_
+  filter_upwards [nhdsWithin_le_nhds hIci] with s hs
+  simp only [slope_def_module, norm_smul, Function.comp_apply]
+  rw [mul_left_comm]
+  gcongr
+  exact hT.norm_sub_le (hx𝒰 hs) (hx𝒰 ht)
 
 /-- **Almost every translated segment avoids a null set**: for a null set `N` and `x, y ∈ E`, for
 almost every `w`, the point `y + w + s (x - y)` lies outside `N` for almost every `s ∈ [0, 1]`.

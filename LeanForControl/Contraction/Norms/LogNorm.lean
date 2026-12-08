@@ -242,6 +242,29 @@ theorem logNorm_add_le (A B : E →L[ℝ] E) : μ (A + B) ≤ μ A + μ B :=
     exact ((ofNorm E).add_left_le _ _ _).trans (add_le_add
       ((ofNorm E).pairing_le_logNorm A x) ((ofNorm E).pairing_le_logNorm B x))
 
+/-- **Perturbations that cannot decrease the log norm**: adding `B` never decreases the log norm,
+`μ(A) ≤ μ(A + B)` for every `A`, exactly when `μ(-B) ≤ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.23,
+equation (3.86). -/
+@[blueprint "ctds:eq:equivalence:mu-monotone-perturbation"
+  (title := "Perturbations that cannot decrease a log norm")
+  (latexEnv := "lemma")
+  (statement := /-- For every bounded linear operator $B$ (\cref{def:logNorm}),
+    \[ \mu(A) \le \mu(A + B) \ \text{ for all } A \qquad\iff\qquad \mu(-B) \le 0. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.23, equation~(3.86). -/)
+  (proof := /-- If $\mu(-B) \le 0$, subadditivity (\cref{lem:logNorm-add-le}) gives
+    $\mu(A) = \mu(A + B - B) \le \mu(A + B) + \mu(-B) \le \mu(A + B)$.  Conversely, take
+    $A = -B$: $\mu(-B) \le \mu(0) = 0$. -/)]
+theorem logNorm_le_logNorm_add_iff (B : E →L[ℝ] E) :
+    (∀ A : E →L[ℝ] E, μ A ≤ μ (A + B)) ↔ μ (-B) ≤ 0 := by
+  refine ⟨fun h => by simpa using h (-B), fun h A => ?_⟩
+  calc μ A = μ (A + B + -B) := by rw [add_neg_cancel_right]
+    _ ≤ μ (A + B) + μ (-B) := logNorm_add_le _ _
+    _ ≤ μ (A + B) := add_le_of_nonpos_right h
+
 /-- **Positive homogeneity of the log norm**, `μ(a A) = a μ(A)` for `a ≥ 0`.  For `a < 0`,
 `μ(a A) = |a| μ(-A)`. -/
 @[blueprint "lem:logNorm-smul"

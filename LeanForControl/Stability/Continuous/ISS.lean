@@ -28,6 +28,9 @@ Theory*, Lecture Notes in Mathematics 1932, Springer (2008).
   input-to-state stable.
 * `InputToStateStable.globallyUniformlyAsymptoticallyStable` — with the input held at `u_eq`,
   an input-to-state stable system is globally uniformly asymptotically stable.
+* `ExponentiallyIncrementallyInputToStateStableWith` — incremental input-to-state stability
+  with an exponential bound and a linear gain:
+  `‖x(t) - y(t)‖ ≤ κ e^{-c(t - t₀)} ‖x(t₀) - y(t₀)‖ + g M` for two trajectories.
 
 ## The argument
 
@@ -371,5 +374,45 @@ theorem inputToStateStable_of_globallyExponentiallyStable {H : Type*} [NormedAdd
     _ = -W₃ y := by simp only [W₃]; ring
 
 end ISSLyapunov
+
+/-! ## Incremental input-to-state stability -/
+
+/-- The system is **exponentially incrementally input-to-state stable** on the input set `𝒰`,
+with overshoot `κ`, rate `c` and gain `g`: any two trajectories under inputs with values in `𝒰`
+satisfy `‖x(t) - y(t)‖ ≤ κ e^{-c(t - t₀)} ‖x(t₀) - y(t₀)‖ + g M` whenever `M` bounds
+`‖ux - uy‖` on `[t₀, t]`.
+
+Reference: Angeli, *A Lyapunov approach to incremental stability properties*, IEEE Trans.
+Automat. Control 47 (2002), the definition of incremental input-to-state stability, with the
+bound `κ e^{-c s} r`, of class `KL` when `κ > 0` and `c > 0`, and the linear gain `g M`. -/
+@[blueprint "def:continuousSystem-exponentiallyIncrementallyInputToStateStableWith"
+  (title := "Exponential incremental input-to-state stability")
+  (statement := /-- Let $\mathcal{U} \subseteq U$ and $\kappa, c, g \in \mathbb{R}$.  A
+    continuous-time system with input is \emph{exponentially incrementally input-to-state stable
+    on $\mathcal{U}$ with overshoot $\kappa$, rate $c$ and gain $g$} when any two trajectories
+    $x$, $y$ (\cref{def:continuousSystem-isTrajectoryOn}) on a segment $[t_0, t_1]$,
+    $t_0 \ge 0$, under inputs $u_x$, $u_y$ with values in $\mathcal{U}$ on $[t_0, t_1]$ satisfy
+    \[
+      \|x(t) - y(t)\| \le \kappa e^{-c (t - t_0)} \|x(t_0) - y(t_0)\| + g M
+      \qquad \forall\, t \in [t_0, t_1]
+    \]
+    whenever $\|u_x(\tau) - u_y(\tau)\| \le M$ for all $\tau \in [t_0, t]$.
+
+    Reference: Angeli, \emph{A Lyapunov approach to incremental stability properties}, IEEE
+    Trans.\ Automat.\ Control 47 (2002), the definition of incremental input-to-state stability.
+    Differences:
+    \begin{itemize} \item The bound is $\kappa e^{-c s} r$, of class $\mathcal{KL}$ when
+    $\kappa > 0$ and $c > 0$, and the gain is linear, $g M$.
+    \item Any bound $M$ on the input difference replaces its supremum, which is equivalent.
+    \item As in \cref{def:continuousSystem-inputToStateStable}, the estimate is asked from
+    every initial time $t_0 \ge 0$, and trajectories are quantified on segments, so solutions
+    are not required to exist for all time. \end{itemize} -/)]
+def ExponentiallyIncrementallyInputToStateStableWith (s : ContinuousSystem E U Y) (𝒰 : Set U)
+    (κ c g : ℝ) : Prop :=
+  ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (ux uy : ℝ → U) (x y : ℝ → E),
+    (∀ τ ∈ Icc t₀ t₁, ux τ ∈ 𝒰) → (∀ τ ∈ Icc t₀ t₁, uy τ ∈ 𝒰) →
+    s.IsTrajectoryOn ux x (Icc t₀ t₁) → s.IsTrajectoryOn uy y (Icc t₀ t₁) →
+      ∀ t ∈ Icc t₀ t₁, ∀ M : ℝ, (∀ τ ∈ Icc t₀ t, ‖ux τ - uy τ‖ ≤ M) →
+        ‖x t - y t‖ ≤ κ * Real.exp (-c * (t - t₀)) * ‖x t₀ - y t₀‖ + g * M
 
 end ContinuousSystem

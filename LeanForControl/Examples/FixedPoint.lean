@@ -344,44 +344,6 @@ theorem norm_deriv_comp_le_of_lipschitzWith {T : X₁ × X₂ → Y} {ℓ₁ ℓ
   · rw [deriv_zero_of_not_differentiableAt hy, norm_zero]
     positivity
 
-omit [NormedSpace ℝ Y] in
-/-- A Lipschitz map sends a locally Lipschitz curve on `ℝ≥0` (Lipschitz on every compact
-interval) to a locally Lipschitz curve.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.2(i). -/
-theorem LipschitzWith.locallyLipschitzOn_comp {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {T : X → Y} {ℓ : ℝ≥0} {x : ℝ → X}
-    (hT : LipschitzWith ℓ T)
-    (hx : LocallyLipschitzOn (Ici 0) x) :
-    LocallyLipschitzOn (Ici 0) (T ∘ x) := fun t ht => by
-  obtain ⟨K, U, hU, hxU⟩ := hx ht
-  exact ⟨ℓ * K, U, hU, hT.comp_lipschitzOnWith hxU⟩
-
-open MeasureTheory in
-/-- Along a locally Lipschitz curve in a finite-dimensional space, the image under an `ℓ`-Lipschitz
-map is differentiable almost everywhere, with speed at most `ℓ` times the speed of the curve.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.2(ii). -/
-theorem LipschitzWith.ae_norm_deriv_comp_le {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [FiniteDimensional ℝ X] [FiniteDimensional ℝ Y] {T : X → Y} {ℓ : ℝ≥0}
-    {x : ℝ → X}
-    (hT : LipschitzWith ℓ T)
-    (hx : LocallyLipschitzOn (Ici 0) x) :
-    ∀ᵐ t ∂(volume.restrict (Ici 0)),
-      DifferentiableAt ℝ (T ∘ x) t ∧ ‖deriv (T ∘ x) t‖ ≤ ℓ * ‖deriv x t‖ := by
-  -- `0` is a null set, and at `t > 0` differentiability within `[0, ∞)` is differentiability
-  rw [Measure.restrict_congr_set Ioi_ae_eq_Ici.symm]
-  filter_upwards [ae_restrict_mem measurableSet_Ioi,
-    ae_restrict_of_ae hx.ae_differentiableWithinAt_of_mem,
-    ae_restrict_of_ae (hT.locallyLipschitzOn_comp hx).ae_differentiableWithinAt_of_mem]
-    with t ht hxt hyt
-  have hs : Ici 0 ∈ nhds t := Ici_mem_nhds ht
-  refine ⟨(hyt (mem_of_mem_nhds hs)).differentiableAt hs, ?_⟩
-  simpa [Function.comp_def] using
-    norm_deriv_comp_le_of_lipschitzWith (T := fun p : X × X => T p.1) (ℓ₂ := 0) (x₂ := fun _ => 0)
-      (fun _ => hT) (fun z₁ => LipschitzWith.const (T z₁))
-      ((hxt (mem_of_mem_nhds hs)).differentiableAt hs) (differentiableAt_const _)
-
 open MeasureTheory in
 /-- Along locally Lipschitz curves `x₁`, `x₂` in finite-dimensional spaces, a map that is
 `ℓ₁`-Lipschitz in its first argument and `ℓ₂`-Lipschitz in its second (each uniformly in the
@@ -401,12 +363,13 @@ theorem ae_norm_deriv_comp_le_of_lipschitzWith [FiniteDimensional ℝ X₁] [Fin
   -- `y` is locally Lipschitz: `T` is `(ℓ₁ + ℓ₂)`-Lipschitz and `t ↦ (x₁ t, x₂ t)` is locally
   -- Lipschitz
   have hy : LocallyLipschitzOn (Ici 0) fun s => T (x₁ s, x₂ s) :=
-    (LipschitzWith.uncurry (f := fun z₁ z₂ => T (z₁, z₂)) h₁ h₂).locallyLipschitzOn_comp
-      (x := fun s => (x₁ s, x₂ s)) fun t ht => by
+    LipschitzOnWith.locallyLipschitzOn_comp (x := fun s => (x₁ s, x₂ s))
+      (LipschitzWith.uncurry (f := fun z₁ z₂ => T (z₁, z₂)) h₁ h₂).lipschitzOnWith (fun t ht => by
         obtain ⟨K₁, U₁, hU₁, hxU₁⟩ := hx₁ ht
         obtain ⟨K₂, U₂, hU₂, hxU₂⟩ := hx₂ ht
         exact ⟨max K₁ K₂, U₁ ∩ U₂, Filter.inter_mem hU₁ hU₂,
-          (hxU₁.mono inter_subset_left).prodMk (hxU₂.mono inter_subset_right)⟩
+          (hxU₁.mono inter_subset_left).prodMk (hxU₂.mono inter_subset_right)⟩)
+      (mapsTo_univ _ _)
   rw [Measure.restrict_congr_set Ioi_ae_eq_Ici.symm]
   filter_upwards [ae_restrict_mem measurableSet_Ioi,
     ae_restrict_of_ae hx₁.ae_differentiableWithinAt_of_mem,

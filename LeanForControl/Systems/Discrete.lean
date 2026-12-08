@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Set.Function
 public import Mathlib.Logic.Function.Iterate
 public import Mathlib.Order.Interval.Set.Basic
 public import Architect
@@ -228,10 +229,50 @@ discrete-time solution escapes in finite time, so the forward-completeness condi
 continuous-time stability have no counterpart here. -/
 
 /-- The trajectory from the state `x₀` at time `k₀`, by recursion: `x₀` up to `k₀`, then
-`x(k+1) = F(k, x(k), u(k))`. -/
+`x(k+1) = F(k, x(k), u(k))`.
+
+For `k ≥ k₀`, `x₀ ↦ s.trajectoryFrom u k₀ x₀ k` is the *transition map* `ψ_{k₀,k}`, the
+composition `F(k - 1, ·, u(k - 1)) ∘ ⋯ ∘ F(k₀, ·, u(k₀))`, with `ψ_{k₀,k₀}` the identity. -/
+@[blueprint "def:discreteSystem-trajectoryFrom"
+  (title := "Trajectory from an initial state; transition map")
+  (statement := /-- The \emph{trajectory from} the state $x_0$ at time $k_0$ under the input $u$
+    is the sequence equal to $x_0$ up to time $k_0$ and then defined by the recursion
+    $x(k+1) = F(k, x(k), u(k))$ (\cref{def:discreteSystem-vectorField}).  For $k \ge k_0$, its
+    value at $k$ as a function of $x_0$ is the \emph{transition map}
+    \[ \psi_{k_0,k} = F(k - 1, \cdot, u(k - 1)) \circ \cdots \circ F(k_0, \cdot, u(k_0)),
+      \qquad \psi_{k_0,k_0} = \mathrm{id}. \] -/)]
 def trajectoryFrom (s : DiscreteSystem E U Y) (u : ℕ → U) (k₀ : ℕ) (x₀ : E) : ℕ → E :=
   fun k => Nat.rec (motive := fun _ => E) x₀
     (fun n xn => s.vectorField u (k₀ + n) xn) (k - k₀)
+
+/-- The trajectory from `x₀` at time `k₀` takes the value `x₀` at `k₀`: `ψ_{k₀,k₀}` is the
+identity. -/
+@[simp, blueprint "lem:discreteSystem-trajectoryFrom-self"
+  (title := "The transition map over zero steps is the identity")
+  (latexEnv := "lemma")
+  (statement := /-- The trajectory from $x_0$ at time $k_0$
+    (\cref{def:discreteSystem-trajectoryFrom}) takes the value $x_0$ at $k_0$; that is,
+    $\psi_{k_0,k_0} = \mathrm{id}$. -/)
+  (proof := /-- The recursion runs for $k_0 - k_0 = 0$ steps. -/)]
+lemma trajectoryFrom_self (s : DiscreteSystem E U Y) (u : ℕ → U) (k₀ : ℕ) (x₀ : E) :
+    s.trajectoryFrom u k₀ x₀ k₀ = x₀ := by
+  simp [trajectoryFrom]
+
+/-- The trajectory from `x₀` at time `k₀` is a trajectory on `[k₀, ∞)`. -/
+@[blueprint "lem:discreteSystem-isTrajectoryOn-trajectoryFrom"
+  (title := "The trajectory from an initial state is a trajectory")
+  (latexEnv := "lemma")
+  (statement := /-- The trajectory from $x_0$ at time $k_0$
+    (\cref{def:discreteSystem-trajectoryFrom}) is a trajectory
+    (\cref{def:discreteSystem-isTrajectoryOn}) on $[k_0, \infty)$. -/)
+  (proof := /-- For $k \ge k_0$, the recursion runs for $k + 1 - k_0 = (k - k_0) + 1$ steps, the
+    last of which applies $F(k, \cdot, u(k))$. -/)]
+lemma isTrajectoryOn_trajectoryFrom (s : DiscreteSystem E U Y) (u : ℕ → U) (k₀ : ℕ) (x₀ : E) :
+    s.IsTrajectoryOn u (s.trajectoryFrom u k₀ x₀) (Set.Ici k₀) := by
+  intro k hk
+  rw [Set.mem_Ici] at hk
+  simp only [trajectoryFrom, show k + 1 - k₀ = (k - k₀) + 1 by omega, vectorField_apply,
+    Nat.add_sub_cancel' hk]
 
 /-- Every initial time and state starts a trajectory on `[k₀, ∞)`. -/
 @[blueprint "lem:discreteSystem-exists-isTrajectoryOn"
@@ -262,6 +303,70 @@ lemma IsTrajectoryOn.eq {s : DiscreteSystem E U Y} {u : ℕ → U} {x y : ℕ �
   induction k, hk using Nat.le_induction with
   | base => exact h₀
   | succ k hk ih => rw [hx k hk, hy k hk, ih]
+
+/-- A trajectory on `[k₀, ∞)` is the trajectory from its value at `k₀`:
+`x(k) = ψ_{k₀,k}(x(k₀))` for `k ≥ k₀`. -/
+@[blueprint "lem:discreteSystem-isTrajectoryOn-eq-trajectoryFrom"
+  (title := "Trajectories of a discrete-time system are given by the transition map")
+  (latexEnv := "lemma")
+  (statement := /-- Every trajectory (\cref{def:discreteSystem-isTrajectoryOn}) on
+    $[k_0, \infty)$ satisfies $x(k) = \psi_{k_0,k}(x(k_0))$ for every $k \ge k_0$, where
+    $\psi_{k_0,k}$ is the transition map (\cref{def:discreteSystem-trajectoryFrom}). -/)
+  (proof := /-- Both sides are trajectories on $[k_0, \infty)$
+    (\cref{lem:discreteSystem-isTrajectoryOn-trajectoryFrom}) with the value $x(k_0)$ at $k_0$
+    (\cref{lem:discreteSystem-trajectoryFrom-self}); they agree by
+    \cref{lem:discreteSystem-isTrajectoryOn-eq}. -/)]
+lemma IsTrajectoryOn.eq_trajectoryFrom {s : DiscreteSystem E U Y} {u : ℕ → U} {x : ℕ → E}
+    {k₀ : ℕ}
+    (hx : s.IsTrajectoryOn u x (Set.Ici k₀))
+    {k : ℕ}
+    (hk : k₀ ≤ k) :
+    x k = s.trajectoryFrom u k₀ (x k₀) k := by
+  exact hx.eq (s.isTrajectoryOn_trajectoryFrom u k₀ (x k₀))
+    (s.trajectoryFrom_self u k₀ (x k₀)).symm hk
+
+/-- **The composition property of the transition map**: `ψ_{k₁,k₂} ∘ ψ_{k₀,k₁} = ψ_{k₀,k₂}` for
+`k₀ ≤ k₁ ≤ k₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 5.3. -/
+@[blueprint "ctds:eq:discrete-transition-map:composition"
+  (title := "Composition property of the transition map")
+  (latexEnv := "lemma")
+  (statement := /-- For $k_0 \le k_1 \le k_2$ and every state $x_0$, the transition map
+    (\cref{def:discreteSystem-trajectoryFrom}) satisfies
+    \[ \psi_{k_1,k_2}\bigl(\psi_{k_0,k_1}(x_0)\bigr) = \psi_{k_0,k_2}(x_0). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~5.3. -/)
+  (proof := /-- The trajectory from $x_0$ at time $k_0$, restricted to $[k_1, \infty)$, is a
+    trajectory there (\cref{lem:discreteSystem-isTrajectoryOn-trajectoryFrom}) with the value
+    $\psi_{k_0,k_1}(x_0)$ at $k_1$; by \cref{lem:discreteSystem-isTrajectoryOn-eq-trajectoryFrom}
+    it equals the trajectory from that value at time $k_1$ at every $k_2 \ge k_1$. -/)]
+lemma trajectoryFrom_trajectoryFrom (s : DiscreteSystem E U Y) (u : ℕ → U) (x₀ : E)
+    {k₀ k₁ k₂ : ℕ}
+    (h₀₁ : k₀ ≤ k₁)
+    (h₁₂ : k₁ ≤ k₂) :
+    s.trajectoryFrom u k₁ (s.trajectoryFrom u k₀ x₀ k₁) k₂ = s.trajectoryFrom u k₀ x₀ k₂ := by
+  exact (IsTrajectoryOn.eq_trajectoryFrom (fun k hk => s.isTrajectoryOn_trajectoryFrom u k₀ x₀ k
+    (le_trans h₀₁ hk)) h₁₂).symm
+
+/-- If every next-state map sends `C` into itself, so does every transition map. -/
+@[blueprint "lem:discreteSystem-mapsTo-trajectoryFrom"
+  (title := "Transition maps of a forward invariant set")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(k, C, u(k)) \subseteq C$ for every $k \in \mathbb{N}$, then the
+    trajectory from $x_0$ at time $k_0$ (\cref{def:discreteSystem-trajectoryFrom}) takes its
+    values in $C$ whenever $x_0 \in C$: every transition map sends $C$ into $C$. -/)
+  (proof := /-- Induction on the number of steps of the recursion. -/)]
+lemma mapsTo_trajectoryFrom {s : DiscreteSystem E U Y} {u : ℕ → U} {C : Set E}
+    (hC : ∀ k, Set.MapsTo (s.vectorField u k) C C)
+    (k₀ k : ℕ) :
+    Set.MapsTo (fun x₀ => s.trajectoryFrom u k₀ x₀ k) C C := by
+  intro x₀ hx₀
+  simp only [trajectoryFrom]
+  induction k - k₀ with
+  | zero => exact hx₀
+  | succ n ih => exact hC _ ih
 
 /-- A trajectory of a time-invariant system is the sequence of iterates of its map. -/
 @[blueprint "lem:discreteSystem-isTrajectoryOn-eq-iterate"

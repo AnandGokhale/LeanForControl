@@ -3,8 +3,11 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Measure.Count
 
 public import Architect
+import Mathlib.MeasureTheory.Integral.Prod
 
 
 @[expose] public section
@@ -414,3 +417,234 @@ theorem intervalIntegral.lipschitzOnWith_integral_of_norm_sub_le {X E : Type*}
   rw [uIoc_of_le hab] at h_lip
   exact _root_.lipschitzOnWith_integral_of_norm_sub_le (fun x hx => (hF_int x hx).1) hbound.1
     ((ae_restrict_iff' measurableSet_Ioc).2 h_lip)
+
+/-! ### Young's convolution inequality -/
+
+open scoped ENNReal
+
+/-- **Schur's test**: for a measurable kernel `K ≥ 0` whose rows and columns all have integral at
+most `A`, and `q ∈ [1, ∞]`, a function bounded by the kernel applied to `|g|`,
+`|f(t)| ≤ ∫ K(t, τ) |g(τ)| dτ`, has `‖f‖_q ≤ A ‖g‖_q`. -/
+@[blueprint "lem:eLpNorm-le-of-eNorm-le-lintegral-kernel"
+  (title := "Schur's test")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\mu$ and $\nu$ be s-finite measures, $q \in [1, +\infty]$, and
+    $K \ge 0$ a measurable kernel whose rows and columns all have integral at most $A$:
+    $\int K(t, \tau)\,\mathrm{d}\nu(\tau) \le A$ for every $t$ and
+    $\int K(t, \tau)\,\mathrm{d}\mu(t) \le A$ for every $\tau$.  Let $f$ and $g$, with values
+    in normed spaces, be almost everywhere strongly measurable, with
+    $|f(t)| \le \int K(t, \tau)\, |g(\tau)|\,\mathrm{d}\nu(\tau)$ for $\mu$-almost every $t$.
+    Then $\|f\|_{q} \le A\, \|g\|_{q}$, the norms valued in $[0, +\infty]$. -/)
+  (proof := /-- For $q = \infty$, $\int K(t, \tau) |g(\tau)|\,\mathrm{d}\tau \le
+    \|g\|_{\infty} \int K(t, \tau)\,\mathrm{d}\tau \le A \|g\|_{\infty}$.  For $q < \infty$,
+    H\"older's inequality for the weights $K(t, \cdot)$ gives
+    $\bigl(\int K(t, \tau) |g(\tau)|\,\mathrm{d}\tau\bigr)^q \le
+    A^{q - 1} \int K(t, \tau) |g(\tau)|^q\,\mathrm{d}\tau$; integrate over $t$ and exchange
+    the integrals (Tonelli): the column bound gives $\|f\|_{q}^q \le A^q \|g\|_{q}^q$. -/)]
+theorem eLpNorm_le_of_eNorm_le_lintegral_kernel {α β E F : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α}
+    {ν : Measure β} [SFinite μ] [SFinite ν]
+    {K : α → β → ℝ≥0∞} {A : ℝ≥0∞} {f : α → E} {g : β → F} {q : ℝ≥0∞}
+    (hq : 1 ≤ q)
+    (hK : Measurable (Function.uncurry K))
+    (hrow : ∀ t, ∫⁻ τ, K t τ ∂ν ≤ A)
+    (hcol : ∀ τ, ∫⁻ t, K t τ ∂μ ≤ A)
+    (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g ν)
+    (hfg : ∀ᵐ t ∂μ, ‖f t‖ₑ ≤ ∫⁻ τ, K t τ * ‖g τ‖ₑ ∂ν) :
+    eLpNorm f q μ ≤ A * eLpNorm g q ν := by
+  -- replace `g` by a strongly measurable function `g'` equal to it almost everywhere
+  obtain ⟨g', hg', hgg'⟩ := hg
+  rw [eLpNorm_congr_ae hgg']
+  replace hfg : ∀ᵐ t ∂μ, ‖f t‖ₑ ≤ ∫⁻ τ, K t τ * ‖g' τ‖ₑ ∂ν := hfg.mono fun t ht =>
+    ht.trans_eq (lintegral_congr_ae (hgg'.mono fun τ hτ => by simp only [hτ]))
+  have hKt : ∀ t, Measurable (K t) := fun t => hK.comp measurable_prodMk_left
+  rcases eq_or_ne q ∞ with rfl | hq_top
+  · -- `q = ∞`: `∫ K(t, ·) |g| ≤ (∫ K(t, ·)) ‖g‖_∞ ≤ A ‖g‖_∞`
+    rw [eLpNorm_exponent_top hf, eLpNorm_exponent_top hg'.aestronglyMeasurable]
+    refine essSup_le_of_ae_le _ (hfg.mono fun t ht => ht.trans ?_)
+    calc ∫⁻ τ, K t τ * ‖g' τ‖ₑ ∂ν ≤ ∫⁻ τ, K t τ * eLpNormEssSup g' ν ∂ν :=
+          lintegral_mono_ae ((ae_le_essSup (f := fun τ => ‖g' τ‖ₑ)).mono fun τ hτ => by
+            gcongr; exact hτ)
+      _ = (∫⁻ τ, K t τ ∂ν) * eLpNormEssSup g' ν := lintegral_mul_const _ (hKt t)
+      _ ≤ A * eLpNormEssSup g' ν := by gcongr; exact hrow t
+  have hp : 1 ≤ q.toReal := by
+    simpa using ENNReal.toReal_mono hq_top hq
+  have hp0 : 0 < q.toReal := by linarith
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hg'.aestronglyMeasurable]
+  set p := q.toReal
+  have hp1 : 0 ≤ 1 - 1 / p := sub_nonneg.2 ((div_le_one hp0).2 hp)
+  have hgp : Measurable fun τ => ‖g' τ‖ₑ ^ p := hg'.eNorm.pow_const p
+  have hKg : Measurable (Function.uncurry fun t τ => K t τ * ‖g' τ‖ₑ ^ p) :=
+    hK.mul (hgp.comp measurable_snd)
+  -- Hölder's inequality for the weights `K(t, ·)`: `(∫ K |g|)^p ≤ A^(p - 1) ∫ K |g|^p`
+  have holder : ∀ t, (∫⁻ τ, K t τ * ‖g' τ‖ₑ ∂ν) ^ p ≤
+      A ^ (p - 1) * ∫⁻ τ, K t τ * ‖g' τ‖ₑ ^ p ∂ν := fun t =>
+    calc (∫⁻ τ, K t τ * ‖g' τ‖ₑ ∂ν) ^ p
+        = (∫⁻ τ, K t τ ^ (1 - 1 / p) * (K t τ * ‖g' τ‖ₑ ^ p) ^ (1 / p) ∂ν) ^ p := by
+          congr 1
+          refine lintegral_congr fun τ => ?_
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+            mul_one_div_cancel hp0.ne', ENNReal.rpow_one, ← mul_assoc,
+            ← ENNReal.rpow_add_of_nonneg _ _ hp1 (by positivity), sub_add_cancel,
+            ENNReal.rpow_one]
+      _ ≤ ((∫⁻ τ, K t τ ∂ν) ^ (1 - 1 / p) * (∫⁻ τ, K t τ * ‖g' τ‖ₑ ^ p ∂ν) ^ (1 / p)) ^ p := by
+          gcongr
+          exact ENNReal.lintegral_mul_norm_pow_le (hKt t).aemeasurable
+            ((hKt t).mul hgp).aemeasurable hp1 (by positivity) (sub_add_cancel _ _)
+      _ = (∫⁻ τ, K t τ ∂ν) ^ (p - 1) * ∫⁻ τ, K t τ * ‖g' τ‖ₑ ^ p ∂ν := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+            one_div_mul_cancel hp0.ne', ENNReal.rpow_one, sub_mul, one_div_mul_cancel hp0.ne',
+            one_mul]
+      _ ≤ A ^ (p - 1) * ∫⁻ τ, K t τ * ‖g' τ‖ₑ ^ p ∂ν := by
+          exact mul_le_mul_left (ENNReal.rpow_le_rpow (hrow t) (sub_nonneg.2 hp)) _
+  calc (∫⁻ t, ‖f t‖ₑ ^ p ∂μ) ^ (1 / p)
+      ≤ (A ^ p * ∫⁻ τ, ‖g' τ‖ₑ ^ p ∂ν) ^ (1 / p) := by
+        gcongr
+        calc ∫⁻ t, ‖f t‖ₑ ^ p ∂μ
+            ≤ ∫⁻ t, A ^ (p - 1) * ∫⁻ τ, K t τ * ‖g' τ‖ₑ ^ p ∂ν ∂μ :=
+              lintegral_mono_ae (hfg.mono fun t ht =>
+                (ENNReal.rpow_le_rpow ht hp0.le).trans (holder t))
+          -- Tonelli: integrate over `t` first
+          _ = A ^ (p - 1) * ∫⁻ τ, (∫⁻ t, K t τ ∂μ) * ‖g' τ‖ₑ ^ p ∂ν := by
+              have hm : Measurable fun t => ∫⁻ τ, K t τ * ‖g' τ‖ₑ ^ p ∂ν :=
+                hKg.lintegral_prod_right'
+              rw [lintegral_const_mul _ hm,
+                lintegral_lintegral_swap hKg.aemeasurable]
+              congr 1
+              exact lintegral_congr fun τ =>
+                lintegral_mul_const _ (hK.comp measurable_prodMk_right)
+          _ ≤ A ^ (p - 1) * ∫⁻ τ, A * ‖g' τ‖ₑ ^ p ∂ν := by
+              gcongr with τ
+              exact hcol τ
+          _ = A ^ p * ∫⁻ τ, ‖g' τ‖ₑ ^ p ∂ν := by
+              rw [lintegral_const_mul _ hgp, ← mul_assoc]
+              congr 1
+              conv_rhs => rw [← sub_add_cancel p 1,
+                ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hp) zero_le_one, ENNReal.rpow_one]
+    _ = A * (∫⁻ τ, ‖g' τ‖ₑ ^ p ∂ν) ^ (1 / p) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+          mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
+
+/-- **Young's convolution inequality, continuous time**: for signals on `[0, ∞)` and
+`q ∈ [1, ∞]`, the causal convolution `(k ∗ v)(t) = ∫_0^t k(t - τ) v(τ) dτ` satisfies
+`‖k ∗ v‖_q ≤ ‖k‖₁ ‖v‖_q`, all norms taken on `[0, ∞)`. -/
+@[blueprint "lem:eLpNorm-convolution-Ici-le"
+  (title := "Young's convolution inequality, continuous time")
+  (latexEnv := "lemma")
+  (statement := /-- Let $q \in [1, +\infty]$ and let $k, v : [0, \infty) \to \mathbb{R}$ be
+    measurable.  Then the causal convolution
+    $(k * v)(t) = \int_0^t k(t - \tau)\, v(\tau)\,\mathrm{d}\tau$ satisfies
+    \[ \|k * v\|_{q} \le \|k\|_{1}\, \|v\|_{q}, \]
+    with the $L^q$ norms on $[0, \infty)$, valued in $[0, +\infty]$. -/)
+  (proof := /-- Changing $k$ and $v$ on a null set changes neither side, so we may assume them
+    measurable.  For $t \ge 0$,
+    $|(k * v)(t)| \le \int_0^\infty K(t, \tau)\, |v(\tau)|\,\mathrm{d}\tau$ with the kernel
+    $K(t, \tau) = |k(t - \tau)|$ for $\tau \le t$ and $K(t, \tau) = 0$ otherwise.  By translation
+    and reflection invariance of Lebesgue measure, every row and every column of $K$ has integral
+    at most $\|k\|_{1}$; apply Schur's test
+    (\cref{lem:eLpNorm-le-of-eNorm-le-lintegral-kernel}). -/)]
+theorem eLpNorm_convolution_Ici_le {k v : ℝ → ℝ} {q : ℝ≥0∞}
+    (hq : 1 ≤ q)
+    (hk : AEStronglyMeasurable k (volume.restrict (Ici 0)))
+    (hv : AEStronglyMeasurable v (volume.restrict (Ici 0))) :
+    eLpNorm (fun t => ∫ τ in 0..t, k (t - τ) * v τ) q (volume.restrict (Ici 0)) ≤
+      eLpNorm k 1 (volume.restrict (Ici 0)) * eLpNorm v q (volume.restrict (Ici 0)) := by
+  -- Lebesgue measure is invariant under `τ ↦ -τ`, hence under `τ ↦ t - τ`
+  have : (volume : Measure ℝ).IsNegInvariant := ⟨by
+    simpa [Measure.neg, neg_one_mul] using Real.map_volume_mul_left (neg_ne_zero.2 one_ne_zero)⟩
+  -- on `[0, ∞)` the convolution only sees `k` and `v` on `[0, ∞)`: replace them by measurable
+  -- functions `k'` and `v'` equal to them there
+  have hconv : (fun t => ∫ τ in 0..t, k (t - τ) * v τ) =ᵐ[volume.restrict (Ici 0)]
+      fun t => ∫ τ in 0..t, hk.mk k (t - τ) * hv.mk v τ := by
+    have hk0 := (ae_restrict_iff' measurableSet_Ici).1 hk.ae_eq_mk
+    filter_upwards [self_mem_ae_restrict measurableSet_Ici] with t ht
+    refine intervalIntegral.integral_congr_ae ?_
+    rw [uIoc_of_le ht]
+    filter_upwards
+      [(Measure.measurePreserving_sub_left (volume : Measure ℝ) t).quasiMeasurePreserving.ae hk0,
+      (ae_restrict_iff' measurableSet_Ici).1 hv.ae_eq_mk] with τ hkτ hvτ hτ
+    rw [hkτ (sub_nonneg.2 hτ.2), hvτ hτ.1.le]
+  rw [eLpNorm_congr_ae hconv, eLpNorm_congr_ae hk.ae_eq_mk, eLpNorm_congr_ae hv.ae_eq_mk]
+  have hk' := hk.stronglyMeasurable_mk
+  have hv' := hv.stronglyMeasurable_mk
+  set k' := hk.mk k
+  set v' := hv.mk v
+  -- Schur's test for the kernel `|k'(t - τ)|`, `0 ≤ τ ≤ t`, whose rows and columns have
+  -- integral at most `‖k‖₁` by translation invariance
+  have hK : Measurable ((Ici (0 : ℝ)).indicator fun s => ‖k' s‖ₑ) :=
+    hk'.measurable.eNorm.indicator measurableSet_Ici
+  have hk1 : ∫⁻ s, (Ici (0 : ℝ)).indicator (fun s => ‖k' s‖ₑ) s =
+      eLpNorm k' 1 (volume.restrict (Ici 0)) := by
+    rw [lintegral_indicator measurableSet_Ici,
+      eLpNorm_one_eq_lintegral_eNorm hk'.aestronglyMeasurable]
+  refine eLpNorm_le_of_eNorm_le_lintegral_kernel
+    (K := fun t τ => (Ici (0 : ℝ)).indicator (fun s => ‖k' s‖ₑ) (t - τ)) hq
+    (hK.comp (measurable_fst.sub measurable_snd)) (fun t => ?_) (fun τ => ?_) ?_
+    hv'.aestronglyMeasurable ?_
+  · exact ((setLIntegral_le_lintegral _ _).trans_eq (lintegral_sub_left_eq_self _ t)).trans_eq
+      hk1
+  · exact ((setLIntegral_le_lintegral _ _).trans_eq (lintegral_sub_right_eq_self _ τ)).trans_eq
+      hk1
+  · -- for `t ≥ 0` the convolution integrates a measurable function of `(t, τ)` over `τ`
+    refine (StronglyMeasurable.integral_prod_right' (ν := volume)
+      (((hk'.comp_measurable (measurable_fst.sub measurable_snd)).mul
+        (hv'.comp_measurable measurable_snd)).indicator
+        ((measurableSet_lt (measurable_const (a := (0 : ℝ))) measurable_snd).inter
+          (measurableSet_le measurable_snd measurable_fst)))).aestronglyMeasurable.congr ?_
+    filter_upwards [self_mem_ae_restrict measurableSet_Ici] with t ht
+    rw [intervalIntegral.integral_of_le ht, ← MeasureTheory.integral_indicator measurableSet_Ioc]
+    rfl
+  · filter_upwards [self_mem_ae_restrict measurableSet_Ici] with t ht
+    have hm : Measurable fun τ => (Ici (0 : ℝ)).indicator (fun s => ‖k' s‖ₑ) (t - τ) * ‖v' τ‖ₑ :=
+      (hK.comp (measurable_const.sub measurable_id)).mul hv'.measurable.eNorm
+    rw [intervalIntegral.integral_of_le ht]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_mono hm fun τ hτ => ?_).trans
+      (lintegral_mono_set fun τ (hτ : τ ∈ Ioc 0 t) => (hτ.1.le : (0 : ℝ) ≤ τ)))
+    rw [eNorm_mul, indicator_of_mem (sub_nonneg.2 hτ.2 : t - τ ∈ Ici 0)]
+
+/-- **Young's convolution inequality, discrete time**: for sequences on `ℕ` and `q ∈ [1, ∞]`,
+the convolution `(k ∗ v)(n) = ∑_{j=0}^n k(n - j) v(j)` satisfies `‖k ∗ v‖_q ≤ ‖k‖₁ ‖v‖_q`, the
+norms being those of `ℓ^q` (the `L^q` norms for the counting measure). -/
+@[blueprint "lem:eLpNorm-convolution-nat-le"
+  (title := "Young's convolution inequality, discrete time")
+  (latexEnv := "lemma")
+  (statement := /-- Let $q \in [1, +\infty]$ and let $k, v : \mathbb{N} \to \mathbb{R}$.  Then
+    the convolution $(k * v)(n) = \sum_{j=0}^{n} k(n - j)\, v(j)$ satisfies
+    \[ \|k * v\|_{q} \le \|k\|_{1}\, \|v\|_{q}, \]
+    with the $\ell^q$ norms, valued in $[0, +\infty]$. -/)
+  (proof := /-- As in continuous time (\cref{lem:eLpNorm-convolution-Ici-le}):
+    $|(k * v)(n)| \le \sum_j K(n, j)\, |v(j)|$ with $K(n, j) = |k(n - j)|$ for $j \le n$ and
+    $K(n, j) = 0$ otherwise; every row and every column of $K$ sums to at most $\|k\|_{1}$, and
+    Schur's test (\cref{lem:eLpNorm-le-of-eNorm-le-lintegral-kernel}) applies. -/)]
+theorem eLpNorm_convolution_nat_le {k v : ℕ → ℝ} {q : ℝ≥0∞}
+    (hq : 1 ≤ q) :
+    eLpNorm (fun n => ∑ j ∈ Finset.range (n + 1), k (n - j) * v j) q Measure.count ≤
+      eLpNorm k 1 Measure.count * eLpNorm v q Measure.count := by
+  -- Schur's test for the kernel `|k(n - j)|`, `j ≤ n`, whose rows and columns sum to at most
+  -- `‖k‖₁`
+  have hk1 : eLpNorm k 1 Measure.count = ∑' i, ‖k i‖ₑ := by
+    rw [eLpNorm_one_eq_lintegral_eNorm (measurable_of_countable k).aestronglyMeasurable,
+      lintegral_count]
+  refine eLpNorm_le_of_eNorm_le_lintegral_kernel
+    (K := fun n j => if j ≤ n then ‖k (n - j)‖ₑ else 0) hq (measurable_of_countable _)
+    (fun n => ?_) (fun j => ?_) (measurable_of_countable _).aestronglyMeasurable
+    (measurable_of_countable v).aestronglyMeasurable (Eventually.of_forall fun n => ?_)
+  · rw [lintegral_count, hk1, tsum_eq_sum (s := Finset.range (n + 1)) fun j hj =>
+      ite_eq_right (by simpa [Nat.lt_succ_iff] using hj)]
+    calc ∑ j ∈ Finset.range (n + 1), (if j ≤ n then ‖k (n - j)‖ₑ else 0)
+        = ∑ j ∈ Finset.range (n + 1), ‖k (n + 1 - 1 - j)‖ₑ :=
+          Finset.sum_congr rfl fun j hj => by
+            rw [ite_eq_left (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)), Nat.add_sub_cancel]
+      _ = ∑ i ∈ Finset.range (n + 1), ‖k i‖ₑ :=
+          Finset.sum_range_reflect (fun i => ‖k i‖ₑ) (n + 1)
+      _ ≤ ∑' i, ‖k i‖ₑ := sum_le_tsum _
+  · rw [lintegral_count, hk1, ← (add_left_injective j).tsum_eq fun n hn => ?_]
+    · simp
+    · exact ⟨n - j, Nat.sub_add_cancel (by_contra fun h => hn (ite_eq_right h))⟩
+  · rw [lintegral_count]
+    refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun j hj => ?_).trans
+      (sum_le_tsum (Finset.range (n + 1))))
+    rw [eNorm_mul, ite_eq_left (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))]

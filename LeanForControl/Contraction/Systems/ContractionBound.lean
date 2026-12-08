@@ -220,6 +220,19 @@ theorem IsInfinitesimallyContractingOn.hasUniqueSolutions [CompleteSpace E]
     (h : s.IsInfinitesimallyContractingOn u univ c) : s.HasUniqueSolutions u :=
   fun _ _ _ _ hx hy hxD hyD h₀ => h.eqOn hx hy hxD hyD h₀
 
+/-- **Contracting systems have unique solutions in the contracting set**: a system
+infinitesimally contracting on `C`, with any rate, has unique solutions in `C`. -/
+@[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutionsOn"
+  (title := "Contracting systems have unique solutions in the contracting set")
+  (statement := /-- If the system is infinitesimally contracting on $C$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), with any rate, it has unique
+    solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}). -/)
+  (proof := /-- Two trajectories in $C$ that agree at the initial time agree on the segment
+    (\cref{thm:continuousSystem-isInfinitesimallyContractingOn-eqOn}). -/)]
+theorem IsInfinitesimallyContractingOn.hasUniqueSolutionsOn [CompleteSpace E]
+    (h : s.IsInfinitesimallyContractingOn u C c) : s.HasUniqueSolutionsOn u C := by
+  exact fun _ _ _ _ hx hy hxC hyC h₀ => h.eqOn hx hy hxC hyC h₀
+
 end ContinuousSystem
 
 /-! ### Contraction in a norm of `ℝⁿ` -/

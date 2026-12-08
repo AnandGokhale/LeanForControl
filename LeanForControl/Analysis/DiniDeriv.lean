@@ -7,6 +7,7 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Algebra.Group.Order
 
 public import Architect
+import LeanForControl.Analysis.AbsolutelyContinuous
 
 /-!
 # Upper right Dini derivative
@@ -25,6 +26,9 @@ public import Architect
 * `le_mul_exp_of_diniDerivRight_le` : Grönwall's inequality in Dini form, `D⁺ v ≤ K v`.
 * `diniDerivRight_le_of_add_integral_le` : a dissipation inequality `f(z) + ∫_r^z g ≤ f(r)` gives
   `D⁺ f(r) ≤ -g(r)`.
+* `LocallyLipschitzOn.diniDerivRight_le_of_ae_deriv_le`,
+  `LocallyLipschitzOn.diniDerivRight_le_of_ae_mul_diniDerivRight_le` : the Promotion Lemma, from an
+  almost-everywhere bound on a locally Lipschitz function to a Dini bound at every point.
 
 ## Why `EReal`
 
@@ -298,6 +302,172 @@ theorem diniDerivRight_le_of_add_integral_le {f g : ℝ → ℝ} {r : ℝ} (hg :
     _ = -((∫ u in r..r + h, g u) / h) := neg_div _ _
     _ ≤ -g r + ε := by linarith
 
+
+/-- **Promotion Lemma, almost-everywhere promotion**: if `m` is locally Lipschitz on `[t₀, T)`,
+`c` is continuous there, and `ṁ ≤ c` at almost every `t ∈ [t₀, T)`, then `D⁺ m ≤ c` at every
+`t ∈ [t₀, T)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.42 (i). -/
+@[blueprint "ctds:lemma:promotion:i"
+  (title := "Promotion Lemma: almost-everywhere promotion")
+  (latexEnv := "lemma")
+  (statement := /-- Let $t_0 < T$, let $m$ be locally Lipschitz on $[t_0, T)$ and $c$ continuous
+    on $[t_0, T)$.  If $\dot m(t) \le c(t)$ at almost every $t \in [t_0, T)$, then
+    $D^{+} m(t) \le c(t)$ (\cref{ctds:def:Dini-derivatives}) for every $t \in [t_0, T)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~3.42~(i). -/)
+  (proof := /-- A locally Lipschitz function is absolutely continuous on every compact
+    interval, so for $t \in [t_0, T)$ and $0 < h < T - t$,
+    $m(t + h) - m(t) = \int_t^{t + h} \dot m(s)\,\mathrm{d}s \le \int_t^{t + h} c(s)\,
+    \mathrm{d}s$.  Dividing by $h$, the mean value of the continuous $c$ over $[t, t + h]$
+    tends to $c(t)$ as $h \to 0^{+}$, so $D^{+} m(t) \le c(t)$
+    (\cref{lem:diniDerivRight-le-of-add-integral-le}, applied to a continuous extension of $c$
+    from $[t, (t + T)/2]$ to $[t, \infty)$, which agrees with $c$ near $t$). -/)]
+theorem LocallyLipschitzOn.diniDerivRight_le_of_ae_deriv_le {m c : ℝ → ℝ} {t₀ T : ℝ}
+    (hm : LocallyLipschitzOn (Ico t₀ T) m)
+    (hc : ContinuousOn c (Ico t₀ T))
+    (hle : ∀ᵐ t, t ∈ Ico t₀ T → deriv m t ≤ c t) :
+    ∀ t ∈ Ico t₀ T, D⁺ m t ≤ (c t : ℝ) := by
+  intro t ht
+  -- Work on `[t, s]`, `s = (t + T) / 2`, where `m` is Lipschitz.
+  set s := (t + T) / 2 with hs
+  have hts : t < s := by linarith [ht.2]
+  have hsub : Icc t s ⊆ Ico t₀ T := Icc_subset_Ico ht.1 (by linarith [ht.2])
+  obtain ⟨K, hK⟩ := (hm.mono hsub).exists_lipschitzOnWith_of_compact isCompact_Icc
+  -- `c̄`: the continuous extension of `c` from `[t, s]` to `ℝ`, constant outside.
+  set cbar : ℝ → ℝ := fun u => c (projIcc t s hts.le u)
+  have hcbar : Continuous cbar := hc.comp_continuous
+    (continuous_subtype_val.comp continuous_projIcc) fun u => hsub (projIcc t s hts.le u).2
+  have hcbar_eq : EqOn cbar c (Icc t s) := fun u hu => by simp [cbar, projIcc_of_mem _ hu]
+  have h := diniDerivRight_le_of_add_integral_le (f := m) (g := fun u => -cbar u) (r := t)
+    hcbar.neg.continuousOn ?_
+  · simpa [cbar, projIcc_left] using h
+  -- `m(z) - m(t) ≤ ∫_t^z c̄` for `z ∈ (t, s]`, by the fundamental theorem of calculus.
+  filter_upwards [Ioc_mem_nhdsGT hts] with z hz
+  have hac : AbsolutelyContinuousOnInterval m t z := (hK.mono (by
+    rw [uIcc_of_le hz.1.le]; exact Icc_subset_Icc_right hz.2)).absolutelyContinuousOnInterval
+  have h_int := hac.sub_le_integral_of_deriv_le hz.1.le (hcbar.intervalIntegrable t z)
+    (hle.mono fun u hu hmem => (hu (hsub ⟨hmem.1.le, hmem.2.le.trans hz.2⟩)).trans_eq
+      (hcbar_eq ⟨hmem.1.le, hmem.2.le.trans hz.2⟩).symm)
+  rw [intervalIntegral.integral_neg]
+  linarith
+
+/-- **Promotion Lemma, almost-everywhere promotion on a half-line**: if `m` is locally
+Lipschitz on `[t₀, ∞)`, `c` is continuous there, and `ṁ ≤ c` at almost every `t ≥ t₀`, then
+`D⁺ m ≤ c` at every `t ≥ t₀`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.42 (i). -/
+@[blueprint "ctds:lemma:promotion:i:half-line"
+  (title := "Promotion Lemma: almost-everywhere promotion on a half-line")
+  (latexEnv := "lemma")
+  (statement := /-- Let $m$ be locally Lipschitz on $[t_0, \infty)$ and $c$ continuous on
+    $[t_0, \infty)$.  If $\dot m(t) \le c(t)$ at almost every $t \ge t_0$, then
+    $D^{+} m(t) \le c(t)$ (\cref{ctds:def:Dini-derivatives}) for every $t \ge t_0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~3.42~(i). -/)
+  (proof := /-- Given $t \ge t_0$, apply \cref{ctds:lemma:promotion:i} on $[t_0, t + 1)$. -/)]
+theorem LocallyLipschitzOn.diniDerivRight_le_of_ae_deriv_le_Ici {m c : ℝ → ℝ} {t₀ : ℝ}
+    (hm : LocallyLipschitzOn (Ici t₀) m)
+    (hc : ContinuousOn c (Ici t₀))
+    (hle : ∀ᵐ t, t ∈ Ici t₀ → deriv m t ≤ c t) :
+    ∀ t ∈ Ici t₀, D⁺ m t ≤ (c t : ℝ) := fun t ht =>
+  (hm.mono Ico_subset_Ici_self).diniDerivRight_le_of_ae_deriv_le (hc.mono Ico_subset_Ici_self)
+    (hle.mono fun _ hu hmem => hu hmem.1) t ⟨ht, lt_add_one t⟩
+
+/-- **Promotion Lemma, quadratic-to-linear promotion**: if `m ≥ 0` is locally Lipschitz on
+`[t₀, T)`, `a` and `b ≥ 0` are continuous there, and `m D⁺ m ≤ a m² + b m` at almost every
+`t ∈ [t₀, T)`, then `D⁺ m ≤ a m + b` at every `t ∈ [t₀, T)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.42 (ii). -/
+@[blueprint "ctds:lemma:promotion:ii"
+  (title := "Promotion Lemma: quadratic-to-linear promotion")
+  (latexEnv := "lemma")
+  (statement := /-- Let $t_0 < T$, let $m \ge 0$ be locally Lipschitz on $[t_0, T)$, and let
+    $a$ and $b \ge 0$ be continuous on $[t_0, T)$.  If
+    \[ m(t)\, D^{+} m(t) \le a(t)\, m(t)^2 + b(t)\, m(t) \]
+    at almost every $t \in [t_0, T)$ (\cref{ctds:def:Dini-derivatives}), then
+    $D^{+} m(t) \le a(t)\, m(t) + b(t)$ for every $t \in [t_0, T)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~3.42~(ii). -/)
+  (proof := /-- At almost every $t \in (t_0, T)$, $m$ is differentiable (Rademacher's theorem),
+    so $D^{+} m(t) = \dot m(t)$ (\cref{ctds:lemma:Dini-properties:i}), and the hypothesis holds.
+    At such a $t$: if $m(t) > 0$, dividing by $m(t)$ gives $\dot m(t) \le a(t) m(t) + b(t)$;
+    if $m(t) = 0$, the nonnegative $m$ has a minimum at the interior point $t$, so
+    $\dot m(t) = 0 \le b(t) = a(t) m(t) + b(t)$.  Hence $\dot m \le a m + b$ almost everywhere,
+    with $a m + b$ continuous, and \cref{ctds:lemma:promotion:i} promotes the bound to every
+    $t \in [t_0, T)$. -/)]
+theorem LocallyLipschitzOn.diniDerivRight_le_of_ae_mul_diniDerivRight_le {m a b : ℝ → ℝ}
+    {t₀ T : ℝ}
+    (hm : LocallyLipschitzOn (Ico t₀ T) m)
+    (hm₀ : ∀ t ∈ Ico t₀ T, 0 ≤ m t)
+    (ha : ContinuousOn a (Ico t₀ T))
+    (hb : ContinuousOn b (Ico t₀ T))
+    (hb₀ : ∀ t ∈ Ico t₀ T, 0 ≤ b t)
+    (hle : ∀ᵐ t, t ∈ Ico t₀ T → (m t : EReal) * D⁺ m t ≤ (a t * m t ^ 2 + b t * m t : ℝ)) :
+    ∀ t ∈ Ico t₀ T, D⁺ m t ≤ (a t * m t + b t : ℝ) := by
+  -- `ṁ ≤ a m + b` almost everywhere on `[t₀, T)`; then promote it.
+  refine hm.diniDerivRight_le_of_ae_deriv_le ((ha.mul hm.continuousOn).add hb) ?_
+  -- `m` is differentiable at almost every point of `(t₀, T)`: it is absolutely continuous on
+  -- every compact interval inside.
+  have h_diff : ∀ᵐ t, t ∈ interior (Ico t₀ T) → DifferentiableAt ℝ m t :=
+    ae_mem_interior_imp_of_forall_Icc_subset fun c d hcd hsub => by
+      obtain ⟨K, hK⟩ := (hm.mono hsub).exists_lipschitzOnWith_of_compact isCompact_Icc
+      rw [← uIcc_of_le hcd.le] at hK
+      exact hK.absolutelyContinuousOnInterval.ae_differentiableAt.mono fun u hu hmem =>
+        hu (Icc_subset_uIcc (Ioo_subset_Icc_self hmem))
+  rw [interior_Ico] at h_diff
+  filter_upwards [hle, h_diff,
+    MeasureTheory.compl_mem_ae_iff.2 (MeasureTheory.measure_singleton t₀)]
+    with u hu hdu (hne : u ≠ t₀) hmem
+  have hIoo : u ∈ Ioo t₀ T := ⟨lt_of_le_of_ne hmem.1 (Ne.symm hne), hmem.2⟩
+  have hd := (hdu hIoo).hasDerivAt
+  have hmul : m u * deriv m u ≤ a u * m u ^ 2 + b u * m u := by
+    have h := hu hmem
+    rwa [diniDerivRight_of_hasDerivWithinAt hd.hasDerivWithinAt, ← EReal.coe_mul,
+      EReal.coe_le_coe_iff] at h
+  rcases (hm₀ u hmem).lt_or_eq with hpos | hzero
+  · -- `m(u) > 0`: divide by `m(u)`.
+    exact le_of_mul_le_mul_left (hmul.trans_eq (by ring)) hpos
+  · -- `m(u) = 0`: the nonnegative `m` has a minimum at the interior point `u`, so `ṁ(u) = 0`.
+    have hmin : IsLocalMin m u := by
+      filter_upwards [Ioo_mem_nhds hIoo.1 hIoo.2] with v hv
+      rw [← hzero]
+      exact hm₀ v (Ioo_subset_Ico_self hv)
+    rw [hmin.hasDerivAt_eq_zero hd, ← hzero, mul_zero, zero_add]
+    exact hb₀ u hmem
+
+/-- **Promotion Lemma, quadratic-to-linear promotion on a half-line**: if `m ≥ 0` is locally
+Lipschitz on `[t₀, ∞)`, `a` and `b ≥ 0` are continuous there, and `m D⁺ m ≤ a m² + b m` at
+almost every `t ≥ t₀`, then `D⁺ m ≤ a m + b` at every `t ≥ t₀`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.42 (ii). -/
+@[blueprint "ctds:lemma:promotion:ii:half-line"
+  (title := "Promotion Lemma: quadratic-to-linear promotion on a half-line")
+  (latexEnv := "lemma")
+  (statement := /-- Let $m \ge 0$ be locally Lipschitz on $[t_0, \infty)$, and let $a$ and
+    $b \ge 0$ be continuous on $[t_0, \infty)$.  If
+    \[ m(t)\, D^{+} m(t) \le a(t)\, m(t)^2 + b(t)\, m(t) \]
+    at almost every $t \ge t_0$ (\cref{ctds:def:Dini-derivatives}), then
+    $D^{+} m(t) \le a(t)\, m(t) + b(t)$ for every $t \ge t_0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~3.42~(ii). -/)
+  (proof := /-- Given $t \ge t_0$, apply \cref{ctds:lemma:promotion:ii} on $[t_0, t + 1)$. -/)]
+theorem LocallyLipschitzOn.diniDerivRight_le_of_ae_mul_diniDerivRight_le_Ici {m a b : ℝ → ℝ}
+    {t₀ : ℝ}
+    (hm : LocallyLipschitzOn (Ici t₀) m)
+    (hm₀ : ∀ t ∈ Ici t₀, 0 ≤ m t)
+    (ha : ContinuousOn a (Ici t₀))
+    (hb : ContinuousOn b (Ici t₀))
+    (hb₀ : ∀ t ∈ Ici t₀, 0 ≤ b t)
+    (hle : ∀ᵐ t, t ∈ Ici t₀ → (m t : EReal) * D⁺ m t ≤ (a t * m t ^ 2 + b t * m t : ℝ)) :
+    ∀ t ∈ Ici t₀, D⁺ m t ≤ (a t * m t + b t : ℝ) := fun t ht =>
+  (hm.mono Ico_subset_Ici_self).diniDerivRight_le_of_ae_mul_diniDerivRight_le
+    (fun u hu => hm₀ u hu.1) (ha.mono Ico_subset_Ici_self) (hb.mono Ico_subset_Ici_self)
+    (fun u hu => hb₀ u hu.1) (hle.mono fun _ hu hmem => hu hmem.1) t ⟨ht, lt_add_one t⟩
 
 /-! ### Properties of the upper Dini derivatives -/
 

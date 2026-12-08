@@ -3,6 +3,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Contracting
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Architect
 
 /-!
@@ -18,8 +21,10 @@ is submultiplicative under composition.  After `open scoped Lipschitz`:
 | `Lip f on C` | `lipschitzConstant C f` | minimal Lipschitz constant of `f` on `C` |
 | `Lip f` | `lipschitzConstant Set.univ f` | minimal Lipschitz constant of `f` |
 
-The file also holds the strict grade between nonexpansive and contraction
-(`StrictlyContractingOn`).
+The file also holds a Lipschitz map along a locally Lipschitz curve
+(`LipschitzOnWith.locallyLipschitzOn_comp`; the speed bound, which needs Rademacher's theorem, is
+in `Contraction/Norms/LipschitzAlmostEverywhere.lean`) and the strict grade between nonexpansive
+and contraction (`StrictlyContractingOn`).
 -/
 
 @[expose] public section
@@ -214,6 +219,42 @@ theorem lipschitzConstant_comp_le {γ : Type*} [MetricSpace γ] {C : Set α} {D 
     ← ENNReal.div_mul_div_cancel (edist_pos.2 hgxy).ne' (edist_ne_top (g x) (g y))]
   exact mul_le_mul' (edist_div_edist_le_lipschitzConstant (hg hx) (hg hy) hgxy)
     (edist_div_edist_le_lipschitzConstant hx hy hxy)
+
+/-! ## Lipschitz maps along curves -/
+
+section Curves
+
+/-- **A Lipschitz map along a locally Lipschitz curve**: if `T` is `ℓ`-Lipschitz on `𝒰` and the
+curve `x` is locally Lipschitz on `[0, ∞)` with values in `𝒰`, then `T ∘ x` is locally Lipschitz
+on `[0, ∞)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.2 (i). -/
+@[blueprint "ctds:ex:cts-Lip:i"
+  (title := "A Lipschitz map along a locally Lipschitz curve")
+  (latexEnv := "lemma")
+  (statement := /-- Let $T : \mathcal{X} \to \mathcal{Y}$ be $\ell$-Lipschitz on
+    $\mathcal{U} \subseteq \mathcal{X}$, and let $x : [0, \infty) \to \mathcal{U}$ be locally
+    Lipschitz, that is, Lipschitz on a neighbourhood in $[0, \infty)$ of each time.  Then
+    $y = T \circ x$ is locally Lipschitz on $[0, \infty)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E1.2~(i). -/)
+  (proof := /-- If $x$ is $L$-Lipschitz on a neighbourhood $V$ of $t$ in $[0, \infty)$, then
+    $d(y(t_1), y(t_2)) \le \ell\, d(x(t_1), x(t_2)) \le \ell L |t_1 - t_2|$ for
+    $t_1, t_2 \in V$, as $x(t_1), x(t_2) \in \mathcal{U}$. -/)]
+theorem LipschitzOnWith.locallyLipschitzOn_comp {X Y : Type*} [MetricSpace X] [MetricSpace Y]
+    {T : X → Y} {ℓ : ℝ≥0} {𝒰 : Set X} {x : ℝ → X}
+    (hT : LipschitzOnWith ℓ T 𝒰)
+    (hx : LocallyLipschitzOn (Ici 0) x)
+    (hx𝒰 : MapsTo x (Ici 0) 𝒰) :
+    LocallyLipschitzOn (Ici 0) (T ∘ x) := by
+  intro t ht
+  obtain ⟨L, V, hV, hxV⟩ := hx ht
+  -- on `V ∩ [0, ∞)` the curve is `L`-Lipschitz with values in `𝒰`, where `T` is `ℓ`-Lipschitz
+  exact ⟨ℓ * L, V ∩ Ici 0, Filter.inter_mem hV self_mem_nhdsWithin,
+    hT.comp (hxV.mono inter_subset_left) (hx𝒰.mono_left inter_subset_right)⟩
+
+end Curves
 
 /-! ## Strictly contracting maps -/
 

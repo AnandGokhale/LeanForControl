@@ -1947,4 +1947,94 @@ theorem globallyAsymptoticallyStableOn_of_exponential_decrease
 
 end FiniteDimensional
 
+/-- **Exponential decrease along solutions gives global asymptotic stability, without regularity
+of the field**: let `C` be forward invariant, with solutions from `C` complete forward from every
+initial time `t₀ ≥ 0`.  If, for some `c > 0`, every trajectory segment in `C` from an initial time
+`t₀ ≥ 0` satisfies `V(x(t)) ≤ e^{-c(t - σ)} V(x(σ))` for `t₀ ≤ σ ≤ t`, with `V` positive definite
+about `x_eq ∈ C` and with compact sublevel sets within `C`, then `x_eq` is globally asymptotically
+stable relative to `C`.  No vector field, Lipschitz or continuity hypothesis is involved. -/
+@[blueprint "thm:continuousSystem-globallyAsymptoticallyStableOn-of-exponential-decrease-complete"
+  (title := "Global asymptotic stability from exponential decrease, without regularity")
+  (statement := /-- Let $C \subseteq E$ be forward invariant
+    (\cref{def:continuousSystem-isForwardInvariant}) with solutions from $C$ forward complete
+    from every initial time $t_0 \ge 0$ (\cref{def:continuousSystem-isForwardCompleteOn}), let
+    $x_{\mathrm{eq}} \in C$, and let $V$ be positive definite about $x_{\mathrm{eq}}$ on $C$
+    (\cref{def:isPositiveDefiniteOn}) with compact sublevel sets within $C$.  If for some $c > 0$
+    every trajectory $x$ on $[t_0, t_1]$ (\cref{def:continuousSystem-isTrajectoryOn}) with
+    $t_0 \ge 0$ and values in $C$ satisfies
+    \[
+      V(x(t)) \le e^{-c(t - \sigma)}\, V(x(\sigma)), \qquad t_0 \le \sigma \le t \le t_1,
+    \]
+    then $x_{\mathrm{eq}}$ is globally asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-globallyAsymptoticallyStableOn}). -/)
+  (proof := /-- Every trajectory from $C$ stays in $C$, by forward invariance.
+    \emph{Stability.}  Given $\varepsilon > 0$, the set $K = \{x \in C : V(x) \le 1\}$ is compact
+    and $V$ is continuous and positive on the compact set
+    $\{x \in K : \|x - x_{\mathrm{eq}}\| \ge \varepsilon\}$, so it has a positive minimum $\eta$
+    there (take $\eta = 1$ if the set is empty).  By continuity of $V$ at $x_{\mathrm{eq}}$
+    within $C$, pick $\delta > 0$ with $V < \min(\eta, 1)$ on $C$ within distance $\delta$ of
+    $x_{\mathrm{eq}}$.  Along a trajectory from such an $x(t_0)$, $V(x(t)) \le V(x(t_0))
+    < \min(\eta, 1)$, so $x(t) \in K$ and $\|x(t) - x_{\mathrm{eq}}\| < \varepsilon$.
+    \emph{Convergence.}  The completeness hypothesis is the first half of the attractivity
+    clause.  Along a trajectory on $[t_0, \infty)$ from $C$, $V(x(t)) \le e^{-c(t - t_0)}
+    V(x(t_0)) \to 0$.  Given $\varepsilon > 0$, the points of $C$ with $V < \min(\eta, 1)$
+    lie within $\varepsilon$ of $x_{\mathrm{eq}}$, as in the stability part, and $x(t)$ is
+    eventually such a point; so $x(t) \to x_{\mathrm{eq}}$. -/)]
+theorem globallyAsymptoticallyStableOn_of_exponential_decrease_of_isForwardCompleteOn
+    {s : ContinuousSystem E Unit Y}
+    {C : Set E}
+    (hC : s.IsForwardInvariant (fun _ => ()) C)
+    (hcomplete : ∀ t₀, 0 ≤ t₀ → s.IsForwardCompleteOn (fun _ => ()) t₀ C)
+    {V : E → ℝ}
+    {x_eq : E}
+    (hx_eq : x_eq ∈ C)
+    (hV_pos : IsPositiveDefiniteOn V x_eq C)
+    (hV_proper : HasCompactSublevelsOn V C)
+    {c : ℝ}
+    (hc : 0 < c)
+    (hV_exp : ∀ (t₀ t₁ : ℝ) (x : ℝ → E), 0 ≤ t₀ →
+      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → MapsTo x (Icc t₀ t₁) C →
+        ∀ t ∈ Icc t₀ t₁, ∀ σ ∈ Icc t₀ t, V (x t) ≤ Real.exp (-c * (t - σ)) * V (x σ)) :
+    s.GloballyAsymptoticallyStableOn C x_eq := by
+  -- Along a trajectory segment from `C` at `t₀ ≥ 0`, the trajectory stays in `C` and `V` decays.
+  have h_decay : ∀ t₀, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
+      s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C →
+        ∀ t ∈ Icc t₀ t₁, x t ∈ C ∧ V (x t) ≤ Real.exp (-c * (t - t₀)) * V (x t₀) :=
+    fun t₀ ht₀ t₁ x hx hx₀ t ht => ⟨hC t₀ t₁ x hx hx₀ t ht,
+      hV_exp t₀ t₁ x ht₀ hx (fun τ hτ => hC t₀ t₁ x hx hx₀ τ hτ) t ht t₀ ⟨le_rfl, ht.1⟩⟩
+  -- Small sublevel sets lie in small balls: `V` is bounded below by some `m > 0` on the compact
+  -- set of points of `{x ∈ C | V x ≤ 1}` outside the `ε`-ball.
+  have h_small : ∀ ε > 0, ∃ b > 0, ∀ y ∈ C, V y < b → ‖y - x_eq‖ < ε := fun ε hε => by
+    obtain ⟨m, hm, h_le⟩ := ((hV_proper 1).diff isOpen_ball).exists_forall_le' (a := 0)
+      (hV_pos.1.mono fun y hy => hy.1.1) fun y hy =>
+        hV_pos.2.2 y hy.1.1 fun h => hy.2 (h ▸ mem_ball_self hε : y ∈ ball x_eq ε)
+    refine ⟨min 1 m, lt_min one_pos hm, fun y hy hVy => by_contra fun hy' => ?_⟩
+    have := h_le y ⟨⟨hy, (hVy.trans_le (min_le_left _ _)).le⟩, by rwa [mem_ball, dist_eq_norm]⟩
+    linarith [min_le_right 1 m]
+  refine ⟨fun ε hε t₀ ht₀ => ?_, fun t₀ ht₀ => ⟨hcomplete t₀ ht₀, fun x hx hx₀ => ?_⟩⟩
+  -- Stability: near `x_eq`, `V < b`, and `V` does not increase along trajectories.
+  · obtain ⟨b, hb, hbε⟩ := h_small ε hε
+    obtain ⟨δ, hδ, hVδ⟩ := Metric.continuousWithinAt_iff.1 (hV_pos.1 x_eq hx_eq) b hb
+    refine ⟨δ, hδ, fun t₁ x hx hx₀C hx₀ t ht => ?_⟩
+    have hVx₀ := hVδ hx₀C (by rwa [dist_eq_norm])
+    rw [Real.dist_eq, hV_pos.2.1, sub_zero] at hVx₀
+    obtain ⟨hxC, hVx⟩ := h_decay t₀ ht₀ t₁ x hx hx₀C t ht
+    refine hbε _ hxC (hVx.trans_lt ?_)
+    calc Real.exp (-c * (t - t₀)) * V (x t₀) ≤ V (x t₀) :=
+          mul_le_of_le_one_left (hV_pos.nonneg hx₀C) (Real.exp_le_one_iff.2
+            (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith [ht.1])))
+      _ < b := (le_abs_self _).trans_lt hVx₀
+  -- Convergence: `V(x(t)) ≤ e^{-c(t - t₀)} V(x(t₀)) → 0`, so `x(t)` eventually lies in each
+  -- small sublevel set, which lies in a small ball.
+  · refine Metric.tendsto_nhds.2 fun ε hε => ?_
+    obtain ⟨b, hb, hbε⟩ := h_small ε hε
+    have h_lim : Tendsto (fun t => Real.exp (-c * (t - t₀)) * V (x t₀)) atTop (𝓝 0) := by
+      simpa [neg_mul, ← sub_eq_add_neg] using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+        ((tendsto_atTop_add_const_right _ (-t₀) tendsto_id).const_mul_atTop hc)).mul_const
+          (V (x t₀))
+    filter_upwards [h_lim.eventually (gt_mem_nhds hb), eventually_ge_atTop t₀] with t ht htt₀
+    obtain ⟨hxC, hVx⟩ := h_decay t₀ ht₀ t x (hx.mono Icc_subset_Ici_self) hx₀ t ⟨htt₀, le_rfl⟩
+    rw [dist_eq_norm]
+    exact hbε _ hxC (hVx.trans_lt ht)
+
 end ContinuousSystem

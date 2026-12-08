@@ -45,6 +45,11 @@ public import LeanForControl.Contraction.Norms.LpPairings
 public import LeanForControl.Contraction.Norms.OneSidedLipschitz
 public import LeanForControl.Contraction.Norms.RegularPairing
 public import LeanForControl.Contraction.Norms.WeightedNorm
+public import LeanForControl.Contraction.Properties.Entrainment
+public import LeanForControl.Contraction.Properties.Equilibrium
+public import LeanForControl.Contraction.Properties.IncrementalISS
+public import LeanForControl.Contraction.Properties.Robustness
+public import LeanForControl.Contraction.Properties.Tracking
 public import LeanForControl.Contraction.Systems.ContractionBound
 public import LeanForControl.Contraction.Systems.Defs
 public import LeanForControl.Examples.FixedPoint
@@ -113,6 +118,7 @@ public import LeanForControl.Stability.Continuous.Linearization
 public import LeanForControl.Stability.Continuous.LyapunovFunctions
 public import LeanForControl.Stability.Continuous.LyapunovTheorems
 public import LeanForControl.Stability.Discrete.Defs
+public import LeanForControl.Stability.Discrete.ISS
 public import LeanForControl.Stability.Discrete.LyapunovTheorems
 public import LeanForControl.Systems.Continuous
 public import LeanForControl.Systems.Discrete
