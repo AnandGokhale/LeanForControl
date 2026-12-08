@@ -1,19 +1,12 @@
 # Plan: Contraction theory
 
-Index of the contraction-theory folders.  Each folder keeps its own `plan.md` with its remaining
-work; this file only records what each folder is for and the order of work.
-
-Spine: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), and A. V. Proskurnikov
-and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions and Contraction Analysis*,
-SIAM J. Control Optim. 64(1):496–521 (2026).
+Index of the contraction-theory folders.  The book-driven work (F. Bullo, *Contraction Theory for
+Dynamical Systems*, ed. 2) is planned and tracked in `CTDS/`: chapter 3 (norms) in
+`CTDS/chapter03.md`, chapter 4 (Lipschitz maps and contracting systems) in `CTDS/chapter04.md`,
+with the book ↔ Lean maps in `CTDS/map/`.  Each folder's `plan.md` keeps only the work outside
+those chapters.
 
 | Folder | Topic | Status |
 |---|---|---|
-| [`Norms/`](Norms/plan.md) | norms, induced and log norms, regular pairings, one-sided Lipschitz maps | norms core and one-sided Lipschitz maps done |
-| [`Systems/`](Systems/plan.md) | solutions of one-sided Lipschitz systems, grades of contractivity, certificates | definitions and contraction bound done |
-
-Goal: make it easy to prove that a concrete system is contracting in a chosen norm, from a bound
-`μ(DF(x)) ≤ -c` on its Jacobian.  Order of work:
-
-1. the remaining grades of contractivity (`Systems/`);
-2. the weighted ℓ∞ Hopfield certificate (`Systems/`).
+| [`Norms/`](Norms/plan.md) | norms, induced and log norms, regular pairings, one-sided Lipschitz maps | chapters 3 and 4 done |
+| [`Systems/`](Systems/plan.md) | well-posedness, grades of contractivity, certificates | chapter 4 done |
