@@ -70,6 +70,17 @@ real number are characterized by the difference quotients themselves.
 
 \inputleannode{lem:diniDerivRight-le-of-add-integral-le}
 
+The Promotion Lemma turns an almost-everywhere bound on a locally Lipschitz function into a Dini
+bound at every point, on a bounded interval and on a half-line.
+
+\inputleannode{ctds:lemma:promotion:i}
+
+\inputleannode{ctds:lemma:promotion:i:half-line}
+
+\inputleannode{ctds:lemma:promotion:ii}
+
+\inputleannode{ctds:lemma:promotion:ii:half-line}
+
 \subsubsection{Monotonicity and finite maxima}
 
 \inputleannode{ctds:lemma:Dini-properties:i}
@@ -115,6 +126,13 @@ class $\mathcal{KL}$ construction of the chapter on comparison functions.
 \inputleannode{lem:antitoneOn-integral-average}
 
 \inputleannode{lem:tendsto-integral-average-atTop-zero}
+
+Young's convolution inequality bounds the $L^q$ norm of a causal convolution by the $L^1$ norm of
+the kernel times the $L^q$ norm of the signal, in continuous and in discrete time.
+
+\inputleannode{lem:eLpNorm-convolution-Ici-le}
+
+\inputleannode{lem:eLpNorm-convolution-nat-le}
 
 \subsection{Absolutely continuous functions}
 
@@ -391,6 +409,10 @@ homogeneous and subadditive, and is submultiplicative under composition.
 \inputleannode{ctds:eq:Lip:homogeneity}
 \inputleannode{ctds:eq:Lip:subadditivity}
 \inputleannode{ctds:eq:Lip:sub-multiplicativity}
+
+\inputleannode{ctds:ex:cts-Lip:i}
+
+\inputleannode{ctds:ex:cts-Lip:ii}
 
 \inputleannode{def:strictlyContractingOn}
 
@@ -939,6 +961,24 @@ $\|x(t)\|$, not differentiable where a trajectory crosses the origin.
 
 \inputleannode{thm:comparison-lemma}
 
+For affine data, the comparison solution is explicit: the Gr\"onwall--Bellman Comparison Lemma,
+for a rate of either sign.  With the Promotion Lemma it gives exponential, asymptotic and uniform
+estimates for a function satisfying $m\, D^{+} m \le a\, m^2 + b\, m$ almost everywhere.
+
+\inputleannode{ctds:ex:comparison-lemma:i}
+
+\inputleannode{ctds:ex:comparison-lemma:i:half-line}
+
+\inputleannode{ctds:lemma:promotion:iii}
+
+\inputleannode{ctds:lemma:promotion:iii:half-line}
+
+\inputleannode{ctds:lemma:promotion:iv:limsup}
+
+\inputleannode{ctds:lemma:promotion:iv:sup}
+
+\inputleannode{ctds:lemma:promotion:iv:sup:half-line}
+
 \inputleannode{thm:absolutelyContinuousOnInterval-comparison-lemma}
 
 \section{Peano--Baker series and the state transition matrix}
@@ -1078,6 +1118,8 @@ equations, so the integral-form tools there apply to it with no continuity assum
 \inputleannode{lem:continuousSystem-isTrajectoryOn-comp-add}
 
 \inputleannode{lem:continuousSystem-isTrajectoryOn-comp-add-of-mapsTo}
+
+\inputleannode{lem:continuousSystem-isTrajectoryOn-comp-add-of-vectorField-eq}
 
 \inputleannode{lem:continuousSystem-isTrajectoryOn-semiconj}
 
@@ -1242,6 +1284,17 @@ $D$ constrains those solutions only.  For a closed set inside $D$ it is the same
 
 \inputleannode{lem:continuousSystem-isForwardInvariantWithin-isForwardInvariant}
 
+From a forward invariant set, uniqueness of solutions in that set is enough for the state
+transition map.
+
+\inputleannode{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant}
+
+\inputleannode{lem:continuousSystem-isTrajectoryOn-stateTransitionMap-of-isForwardInvariant}
+
+\inputleannode{lem:continuousSystem-stateTransitionMap-semigroup-of-isForwardInvariant}
+
+\inputleannode{lem:continuousSystem-stateTransitionMap-of-equilibrium-of-isForwardInvariant}
+
 Equilibria in invariant sets: a continuous vector field that leaves a nonempty compact convex
 set invariant vanishes in it.
 
@@ -1330,6 +1383,21 @@ escapes in finite time, and nothing like forward completeness is ever needed.
 \inputleannode{lem:discreteSystem-exists-isTrajectoryOn}
 
 \inputleannode{lem:discreteSystem-isTrajectoryOn-eq}
+
+The trajectory from a given initial time and state is a definition; its value as a function of
+the initial state is the transition map, the discrete-time counterpart of the flow map.
+
+\inputleannode{def:discreteSystem-trajectoryFrom}
+
+\inputleannode{lem:discreteSystem-trajectoryFrom-self}
+
+\inputleannode{lem:discreteSystem-isTrajectoryOn-trajectoryFrom}
+
+\inputleannode{lem:discreteSystem-isTrajectoryOn-eq-trajectoryFrom}
+
+\inputleannode{ctds:eq:discrete-transition-map:composition}
+
+\inputleannode{lem:discreteSystem-mapsTo-trajectoryFrom}
 
 \inputleannode{lem:discreteSystem-isTrajectoryOn-eq-iterate}
 
@@ -1762,6 +1830,8 @@ invariant set and on the whole space.
 \inputleannode{ctds:thm:Lyapunov:gas}
 
 \inputleannode{ctds:eq:Lyapunov-direct-exponential}
+
+\inputleannode{thm:continuousSystem-globallyAsymptoticallyStableOn-of-exponential-decrease-complete}
 
 \section{Converse Lyapunov theorems}
 
@@ -2760,6 +2830,8 @@ Lyapunov function for every norm.
 With Lumer's property, each basic property of the log norm reduces to a property of a pairing.
 
 \inputleannode{lem:logNorm-add-le}
+
+\inputleannode{ctds:eq:equivalence:mu-monotone-perturbation}
 \inputleannode{lem:logNorm-smul}
 \inputleannode{lem:logNorm-add-smul-one}
 \inputleannode{lem:abs-logNorm-sub-logNorm-le}
@@ -3227,6 +3299,8 @@ $\rho < 1$).  On a convex set the nonexpansive and strong grades are bounds on t
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-of-affine}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-eqOn}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutions}
+
+\inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutionsOn}
 \inputleannode{thm:continuousSystem-isContractingOn-of-logNorm}
 \inputleannode{thm:continuousSystem-exists-isContractingOn-of-isHurwitz}
 
@@ -3261,3 +3335,78 @@ their infimum over the weights.
 \inputleannode{ctds:eq:two-neuron-Hopfield-Jacobian}
 \inputleannode{ctds:eq:two-neuron-Hopfield-lognorm}
 \inputleannode{ctds:eq:two-neuron-Hopfield-osL}
+
+\section{Properties of strongly contracting systems}
+
+One subsection per property: a unique globally exponentially stable equilibrium, entrainment to
+periodic forcing, incremental input-to-state stability, robustness to unmodeled dynamics, and
+tracking of a moving equilibrium.  Each holds in continuous and in discrete time.
+
+\subsection{Globally exponentially stable equilibrium}
+
+In discrete time, the transition maps of a strongly contracting system are contractions, and a
+time-invariant strongly contracting map has a globally exponentially stable fixed point with two
+commensurate Lyapunov functions, the error and the residual; these give finite length of orbits
+and stopping criteria.
+
+\inputleannode{ctds:thm:discrete-main-contractivity:i}
+\inputleannode{ctds:thm:discrete-main-contractivity:i:contraction}
+\inputleannode{ctds:thm:discrete-main-contractivity:ii}
+\inputleannode{ctds:thm:discrete-main-contractivity:ii:error-decay}
+\inputleannode{ctds:thm:discrete-main-contractivity:ii:residual-decay}
+\inputleannode{ctds:thm:discrete-main-contractivity:ii:error-lyapunov}
+\inputleannode{ctds:thm:discrete-main-contractivity:ii:residual-lyapunov}
+\inputleannode{ctds:thm:discrete-main-contractivity:iii:lower}
+\inputleannode{ctds:thm:discrete-main-contractivity:iii:upper}
+\inputleannode{ctds:thm:discrete-main-contractivity:iii:positive-definite}
+\inputleannode{ctds:thm:discrete-main-contractivity:iii:proper}
+\inputleannode{ctds:rem:discrete-error-estimates:i:finite-length}
+\inputleannode{ctds:rem:discrete-error-estimates:i}
+\inputleannode{ctds:rem:discrete-error-estimates:ii}
+\inputleannode{ctds:rem:discrete-error-estimates:rho-zero}
+
+\subsection{Entrainment to periodic forcing}
+
+In discrete time, a strongly contracting system with periodic next-state maps has a unique
+periodic solution, and every solution converges to it geometrically.
+
+\inputleannode{ctds:thm:discrete-periodic-orbits}
+\inputleannode{ctds:thm:discrete-periodic-orbits:bound}
+
+\subsection{Incremental input-to-state stability}
+
+In discrete time, a one-step inequality between two trajectories under two inputs, and its
+consequences: a convolution bound, an incremental ISS bound, geometric decay under geometrically
+decaying disturbances, an attractive invariant ball under bounded inputs, and an incremental
+$\ell^q$ gain.
+
+\inputleannode{ctds:thm:discrete-ISS}
+\inputleannode{ctds:cor:discrete-ISS:i}
+\inputleannode{ctds:cor:discrete-ISS:ii}
+\inputleannode{ctds:cor:discrete-ISS:iii}
+\inputleannode{ctds:cor:discrete-ISS:iii:resonant}
+\inputleannode{ctds:cor:discrete-ISS:ball:invariant}
+\inputleannode{ctds:cor:discrete-ISS:ball:attractive}
+\inputleannode{ctds:cor:discrete-ISS-II}
+
+\subsection{Robustness to unmodeled dynamics}
+
+In discrete time, a perturbation with a small Lipschitz constant preserves strong contractivity,
+and moves trajectories, fixed points and periodic solutions by an amount proportional to its
+size.
+
+\inputleannode{ctds:thm:discrete-robustness:i}
+\inputleannode{ctds:thm:discrete-robustness:ii}
+\inputleannode{ctds:thm:discrete-robustness:iii}
+\inputleannode{ctds:thm:discrete-robustness:iv}
+
+\subsection{Tracking of a moving equilibrium}
+
+In discrete time, the solutions of a parameter-dependent strongly contracting iteration track
+the moving fixed point, with an error and a residual bounded by the parameter increments.
+
+\inputleannode{ctds:thm:discrete-tracking:ii:recursion}
+\inputleannode{ctds:thm:discrete-tracking:ii:sum}
+\inputleannode{ctds:thm:discrete-tracking:ii:limsup}
+\inputleannode{ctds:thm:discrete-tracking:iii:sum}
+\inputleannode{ctds:thm:discrete-tracking:iii:limsup}
