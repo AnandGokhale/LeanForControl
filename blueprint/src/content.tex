@@ -3415,6 +3415,21 @@ periodic solution, and every solution converges to it geometrically.
 
 \subsection{Incremental input-to-state stability}
 
+In continuous time, a differential inequality between two trajectories under two inputs, and its
+consequences: a convolution bound, an incremental ISS bound and exponential incremental
+input-to-state stability, exponential decay under exponentially decaying disturbances, an
+attractive invariant ball under bounded inputs, and an incremental $L^q$ gain.
+
+\inputleannode{ctds:thm:ISS-contracting}
+\inputleannode{ctds:cor:ISS-contracting:i}
+\inputleannode{ctds:cor:ISS-contracting:ii}
+\inputleannode{ctds:cor:ISS-contracting:ii:incremental}
+\inputleannode{ctds:cor:ISS-contracting:iii}
+\inputleannode{ctds:cor:ISS-contracting:iii:resonant}
+\inputleannode{ctds:cor:ISS-contracting:ball:invariant}
+\inputleannode{ctds:cor:ISS-contracting:ball:attractive}
+\inputleannode{ctds:cor:ISS-contracting-II}
+
 In discrete time, a one-step inequality between two trajectories under two inputs, and its
 consequences: a convolution bound, an incremental ISS bound, geometric decay under geometrically
 decaying disturbances, an attractive invariant ball under bounded inputs, and an incremental
@@ -3432,6 +3447,20 @@ $\ell^q$ gain.
 
 \subsection{Robustness to unmodeled dynamics}
 
+In continuous time, a perturbation with a small one-sided Lipschitz constant preserves strong
+contractivity; a perturbation bounded along the trajectories moves them by an amount proportional
+to its size, and perturbed solutions exist for all time; equilibria and periodic solutions move
+by an amount proportional to the size of the perturbation.
+
+\inputleannode{ctds:thm:robustness-contracting:i}
+\inputleannode{ctds:thm:robustness-contracting:ii}
+\inputleannode{ctds:thm:robustness-contracting:ii:complete}
+\inputleannode{ctds:thm:robustness-contracting:iii}
+\inputleannode{ctds:thm:robustness-contracting:iv}
+\inputleannode{ctds:rem:nominal-vs-real:i}
+\inputleannode{ctds:rem:nominal-vs-real:ii:bounded}
+\inputleannode{ctds:rem:nominal-vs-real:ii:lipschitz}
+
 In discrete time, a perturbation with a small Lipschitz constant preserves strong contractivity,
 and moves trajectories, fixed points and periodic solutions by an amount proportional to its
 size.
@@ -3442,6 +3471,28 @@ size.
 \inputleannode{ctds:thm:discrete-robustness:iv}
 
 \subsection{Tracking of a moving equilibrium}
+
+In continuous time, the equilibrium map of a parameter-dependent strongly contracting system is
+Lipschitz, and the solutions track the moving equilibrium, with an error and a residual bounded
+by the rate of change of the parameter.
+
+\inputleannode{ctds:thm:equilibrium-tracking:i}
+\inputleannode{ctds:thm:equilibrium-tracking:ii:dini}
+\inputleannode{ctds:thm:equilibrium-tracking:ii:integral}
+\inputleannode{ctds:thm:equilibrium-tracking:ii:limsup}
+\inputleannode{ctds:thm:equilibrium-tracking:iii:integral}
+\inputleannode{ctds:thm:equilibrium-tracking:iii:limsup}
+
+With a feedforward term that anticipates the motion of the equilibrium, solutions exist for all
+time, the residual and the tracking error decay exponentially, and a solution that starts at the
+equilibrium tracks it exactly.
+
+\inputleannode{ctds:eq:feedforward-dynamics:continuous}
+\inputleannode{ctds:thm:feedforward-tracking:ii}
+\inputleannode{ctds:thm:feedforward-tracking:iii}
+\inputleannode{ctds:thm:feedforward-tracking:iii:lipschitz}
+\inputleannode{ctds:thm:feedforward-tracking:i}
+\inputleannode{ctds:thm:feedforward-tracking:complete}
 
 In discrete time, the solutions of a parameter-dependent strongly contracting iteration track
 the moving fixed point, with an error and a residual bounded by the parameter increments.
