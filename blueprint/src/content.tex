@@ -3150,6 +3150,39 @@ and one-sided Lipschitz conditions explicit.
 \inputleannode{ctds:table:Demidovich:l1}
 \inputleannode{ctds:table:Demidovich:linfty}
 
+\subsection{Locally Lipschitz maps}
+
+A locally Lipschitz map is differentiable almost everywhere, and its Lipschitz and one-sided
+Lipschitz constants on a convex set with nonempty interior are essential suprema of the norm and
+of the log norm of its derivative.  For a continuous function the essential supremum over the
+interior is the supremum, so these formulas extend the Jacobian test for continuously
+differentiable maps.
+
+\inputleannode{ctds:eq:esssup-continuous}
+
+The proofs integrate the derivative along translates of a segment that avoid the points where the
+map is not differentiable.
+
+\inputleannode{ctds:lemma:mvt-translated:i}
+\inputleannode{ctds:lemma:mvt-translated:ii}
+\inputleannode{ctds:lemma:mvt-translated:iii}
+
+\inputleannode{ctds:eq:Lip-ae-Jacobian}
+\inputleannode{ctds:eq:osL-ae-Jacobian-appendix}
+
+On $\mathbb{R}^n$, sign conditions on the derivative almost everywhere give inequalities between
+ordered increments.
+
+\inputleannode{ctds:fact:ae-Jacobian-ordered-increments:quasimonotone}
+\inputleannode{ctds:fact:ae-Jacobian-ordered-increments:column-dissipation}
+\inputleannode{ctds:cor:ae-Jacobian-ordered-increments:Kamke-Muller}
+
+The grades of contractivity of a locally Lipschitz vector field or map, in their
+almost-everywhere Jacobian form.
+
+\inputleannode{ctds:rem:contractivity-locally-Lipschitz:continuous}
+\inputleannode{ctds:rem:contractivity-locally-Lipschitz:discrete}
+
 \section{Contracting systems}
 
 A system is contracting when the distance between any two of its trajectories decays
@@ -3174,7 +3207,6 @@ $\rho < 1$).  On a convex set the nonexpansive and strong grades are bounds on t
 \inputleannode{ctds:fact:three-grades:ordering:discrete-strong-strict}
 \inputleannode{ctds:fact:three-grades:ordering:discrete-strict-nonexpansive}
 \inputleannode{ctds:fact:three-grades:ordering:discrete-strong-nonexpansive}
-\inputleannode{ctds:fact:three-grades:classical:nonexpansive}
 \inputleannode{ctds:fact:three-grades:classical:contraction}
 
 \inputleannode{thm:continuousSystem-isContractingOn-of-oneSidedLipschitz-conj}
@@ -3204,3 +3236,16 @@ right Dini derivative of that distance.
 \inputleannode{ctds:thm:main-equivalence:i-ii}
 \inputleannode{ctds:thm:main-equivalence:iii-iv}
 \inputleannode{ctds:thm:main-equivalence:iii-iff-iv}
+
+\subsection{Running examples}
+
+The two-neuron Hopfield network $\dot x = -x + A \Phi(x) + u$: its field, its Jacobian, and its
+exact one-sided Lipschitz constants in the diagonally weighted $\ell_\infty$ norms, together with
+their infimum over the weights.
+
+\inputleannode{ctds:eq:two-neuron-Hopfield}
+\inputleannode{ctds:eq:two-neuron-Hopfield-Jacobian:matrix}
+\inputleannode{ctds:eq:two-neuron-Hopfield-Jacobian}
+\inputleannode{ctds:eq:two-neuron-Hopfield-lognorm}
+\inputleannode{ctds:eq:two-neuron-Hopfield-osL}
+\inputleannode{ctds:eq:two-neuron-Hopfield-optimal}
