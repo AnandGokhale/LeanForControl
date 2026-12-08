@@ -1,15 +1,17 @@
-import LeanForControl.Analysis.AbsolutelyContinuous
-import LeanForControl.Analysis.Brouwer
-import LeanForControl.Analysis.DiniDeriv
-import LeanForControl.Analysis.LieDerivative
-import LeanForControl.Analysis.IntegralCurves
-import LeanForControl.Analysis.Jacobian
-import LeanForControl.Analysis.TangentCone
-import LeanForControl.MatrixAlgebra.Metzler
-import LeanForControl.ODEs.PicardLindelof
-import Mathlib.Analysis.ODE.Gronwall
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import Architect
+module
+
+public import LeanForControl.Analysis.AbsolutelyContinuous
+public import LeanForControl.Analysis.Brouwer
+public import LeanForControl.Analysis.DiniDeriv
+public import LeanForControl.Analysis.LieDerivative
+public import LeanForControl.Analysis.IntegralCurves
+public import LeanForControl.Analysis.Jacobian
+public import LeanForControl.Analysis.TangentCone
+public import LeanForControl.MatrixAlgebra.Metzler
+public import LeanForControl.ODEs.PicardLindelof
+public import Mathlib.Analysis.ODE.Gronwall
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+public import Architect
 
 /-!
 # `Systems.Continuous` — the general continuous-time system
@@ -83,12 +85,14 @@ hybrid systems, as files of their own.
 * The API lives in the namespace `ContinuousSystem`, so dot notation resolves.
 -/
 
+@[expose] public section
+
 /-- A continuous-time system: the data `(F, h)` of
 
     ẋ(t) = F(t, x(t), u(t)),    y(t) = h(t, x(t), u(t))
 
 with states in `E`, inputs in `U` and outputs in `Y`.  The structure is only the data. -/
-@[blueprint "def:continuousSystem"
+@[ext, blueprint "def:continuousSystem"
   (title := "Continuous-time system")
   (statement := /-- A \emph{continuous-time system} with state space $E$, input space $U$ and
     output space $Y$ is the data of two maps
@@ -130,7 +134,7 @@ def IsTimeInvariant (s : ContinuousSystem E U Y) : Prop :=
   ∀ t t' : ℝ, s.F t = s.F t' ∧ s.h t = s.h t'
 
 /-- A system built by `timeInvariant` is time-invariant. -/
-@[blueprint "lem:continuousSystem-isTimeInvariant-timeInvariant"
+@[simp, blueprint "lem:continuousSystem-isTimeInvariant-timeInvariant"
   (title := "Time-invariant continuous-time systems are time-invariant")
   (latexEnv := "lemma")
   (statement := /-- The system of \cref{def:continuousSystem-timeInvariant} is time-invariant
@@ -149,11 +153,9 @@ theorem isTimeInvariant_timeInvariant (f : E → U → E) (g : E → U → Y) :
   (proof := /-- Read $f$ and $g$ off at $t = 0$; time invariance says every other time agrees with
     it. -/)]
 theorem IsTimeInvariant.exists_eq {s : ContinuousSystem E U Y} (hs : s.IsTimeInvariant) :
-    ∃ (f : E → U → E) (g : E → U → Y), s = timeInvariant f g := by
-  refine ⟨s.F 0, s.h 0, ?_⟩
-  obtain ⟨sF, sh⟩ := s
-  simp only [timeInvariant, mk.injEq]
-  exact ⟨funext fun t => (hs t 0).1, funext fun t => (hs t 0).2⟩
+    ∃ (f : E → U → E) (g : E → U → Y), s = timeInvariant f g :=
+  ⟨s.F 0, s.h 0,
+    ContinuousSystem.ext (funext fun t => (hs t 0).1) (funext fun t => (hs t 0).2)⟩
 
 /-- The autonomous (input-free) system `ẋ = f(t, x)`, `y = g(t, x)`, with input space `Unit`. -/
 @[blueprint "def:continuousSystem-autonomous"
@@ -179,7 +181,7 @@ def IsAutonomous (s : ContinuousSystem E U Y) : Prop :=
   ∀ (t : ℝ) (x : E) (u u' : U), s.F t x u = s.F t x u' ∧ s.h t x u = s.h t x u'
 
 /-- A system built by `autonomous` is autonomous. -/
-@[blueprint "lem:continuousSystem-isAutonomous-autonomous"
+@[simp, blueprint "lem:continuousSystem-isAutonomous-autonomous"
   (title := "Autonomous continuous-time systems are autonomous")
   (latexEnv := "lemma")
   (statement := /-- The system of \cref{def:continuousSystem-autonomous} is autonomous
@@ -700,6 +702,19 @@ noncomputable def lieDerivative (s : ContinuousSystem E U Y) (V : ℝ → E → 
     (u : U) : ℝ :=
   _root_.lieDerivative V (fun t x => s.F t x u) t x
 
+omit [CompleteSpace E] in
+/-- The derivative along the system is the Lie derivative along the field `F(·, ·, u)`. -/
+lemma lieDerivative_def (s : ContinuousSystem E U Y) (V : ℝ → E → ℝ) (t : ℝ) (x : E) (u : U) :
+    s.lieDerivative V t x u = _root_.lieDerivative V (fun t x => s.F t x u) t x :=
+  rfl
+
+omit [CompleteSpace E] in
+/-- For `V` independent of time, the derivative along the system is `DV(x) F(t, x, u)`. -/
+lemma lieDerivative_eq_fderiv (s : ContinuousSystem E U Y) {V : E → ℝ} {t : ℝ} {x : E} (u : U)
+    (hV : DifferentiableAt ℝ V x) :
+    s.lieDerivative (fun _ => V) t x u = fderiv ℝ V x (s.F t x u) :=
+  _root_.lieDerivative_const hV
+
 /-! ### Functions along trajectories
 
 A trajectory is absolutely continuous, so a function `V(t, x)` that is locally Lipschitz on a set
@@ -1083,7 +1098,7 @@ theorem hasUniqueSolutionsOn_of_locallyLipschitzOn {D : Set E}
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] in
 /-- A time-invariant field: if `F(t, x, u(t)) = f(x)` for all `t` and `x`, the field at every
 time is `f`. -/
-private lemma vectorField_eq_of_timeInvariant {f : E → E} (hF : ∀ t x, s.F t x (u t) = f x)
+lemma vectorField_eq_of_timeInvariant {f : E → E} (hF : ∀ t x, s.F t x (u t) = f x)
     (t : ℝ) : s.vectorField u t = f :=
   funext (hF t)
 
@@ -1371,6 +1386,19 @@ noncomputable def stateTransitionMap (s : ContinuousSystem E U Y) (u : ℝ → U
     (t t₀ : ℝ) (x₀ : E) : E :=
   if h : t ∈ s.existenceInterval u t₀ x₀ then h.2.choose t else x₀
 
+/-- In the existence interval, `φ(t; t₀, x₀)` is the value at `t` of a trajectory on `[t₀, t]`
+from `x₀`. -/
+lemma exists_isTrajectoryOn_stateTransitionMap_eq {t₀ t : ℝ} {x₀ : E}
+    (ht : t ∈ s.existenceInterval u t₀ x₀) :
+    ∃ x : ℝ → E, x t₀ = x₀ ∧ s.IsTrajectoryOn u x (Set.Icc t₀ t) ∧
+      s.stateTransitionMap u t t₀ x₀ = x t :=
+  ⟨ht.2.choose, ht.2.choose_spec.1, ht.2.choose_spec.2, dite_eq_left ht⟩
+
+/-- Outside the existence interval, `φ(t; t₀, x₀) = x₀`. -/
+lemma stateTransitionMap_of_notMem {t₀ t : ℝ} {x₀ : E} (ht : t ∉ s.existenceInterval u t₀ x₀) :
+    s.stateTransitionMap u t t₀ x₀ = x₀ :=
+  dite_eq_right ht
+
 /-- The initial time is in the existence interval: a trajectory on `[t₀, t₀]` is trivial. -/
 @[blueprint "lem:continuousSystem-mem-existenceInterval-self"
   (title := "The initial time is in the existence interval")
@@ -1407,9 +1435,9 @@ lemma mem_existenceInterval_of_le {t₀ t τ : ℝ} {x₀ : E} (ht : t ∈ s.exi
     starts at $x_0$. -/),
   simp]
 lemma stateTransitionMap_self (t₀ : ℝ) (x₀ : E) : s.stateTransitionMap u t₀ t₀ x₀ = x₀ := by
-  have h := mem_existenceInterval_self (s := s) (u := u) t₀ x₀
-  rw [stateTransitionMap, dite_eq_left h]
-  exact h.2.choose_spec.1
+  obtain ⟨x, hx₀, -, hφ⟩ :=
+    exists_isTrajectoryOn_stateTransitionMap_eq (mem_existenceInterval_self (s := s) (u := u) t₀ x₀)
+  rw [hφ, hx₀]
 
 /-- **Forward completeness means global existence**: if every trajectory extends to `[t₀, ∞)`,
 the existence interval is all of `[t₀, ∞)`. -/
@@ -1445,9 +1473,9 @@ lemma eq_stateTransitionMap (hu : s.HasUniqueSolutions u) {t₀ t₁ : ℝ} {x :
   intro t ht
   have hx_t : s.IsTrajectoryOn u x (Set.Icc t₀ t) := hx.mono (Set.Icc_subset_Icc_right ht.2)
   have hmem : t ∈ s.existenceInterval u t₀ (x t₀) := ⟨ht.1, x, rfl, hx_t⟩
-  rw [stateTransitionMap, dite_eq_left hmem]
-  obtain ⟨hy₀, hy⟩ := hmem.2.choose_spec
-  exact (hu t₀ t _ x hy hx_t (mapsTo_univ _ _) (mapsTo_univ _ _) hy₀ ⟨ht.1, le_rfl⟩).symm
+  obtain ⟨y, hy₀, hy, hφ⟩ := exists_isTrajectoryOn_stateTransitionMap_eq hmem
+  rw [hφ]
+  exact (hu t₀ t y x hy hx_t (mapsTo_univ _ _) (mapsTo_univ _ _) hy₀ ⟨ht.1, le_rfl⟩).symm
 
 /-- **The state transition map is a trajectory**: with unique solutions,
 `t ↦ φ(t; t₀, x₀)` is a trajectory on the existence interval. -/
@@ -2217,9 +2245,9 @@ private lemma eq_flow_of_mapsTo {D : Set E} (hu : s.HasUniqueSolutionsOn (fun _ 
       MapsTo y (Icc 0 h) D) :
     x h = φ[s]_h (x 0) := by
   have hmem : h ∈ s.existenceInterval (fun _ => ()) 0 (x 0) := ⟨hh, x, rfl, hx⟩
-  obtain ⟨hw₀, hw⟩ := hmem.2.choose_spec
-  rw [stateTransitionMap, dite_eq_left hmem]
-  exact hu 0 h x _ hx hw (hD x hx rfl) (hD _ hw hw₀) hw₀.symm ⟨hh, le_rfl⟩
+  obtain ⟨w, hw₀, hw, hφ⟩ := exists_isTrajectoryOn_stateTransitionMap_eq hmem
+  rw [hφ]
+  exact hu 0 h x w hx hw (hD x hx rfl) (hD w hw hw₀) hw₀.symm ⟨hh, le_rfl⟩
 
 /-- **The Dini derivative along a trajectory**: for `f` locally Lipschitz on an open set `D`, the
 upper Dini derivative of `t ↦ V(x(t))` along a trajectory is `D⁺[s] V` at the current state,
@@ -2275,8 +2303,8 @@ theorem IsTrajectoryOn.diniDerivRight_eq_diniDerivAlong
     have hzh := hz.mono (Icc_subset_Icc_right (hh.2.le.trans (min_le_right _ _)))
     simpa [add_comm] using eq_flow_of_mapsTo hu hh.1.le hzh fun w hw hw₀ =>
       hTD h (hh.2.le.trans (min_le_left _ _)) w hw (by simp [hw₀])
-  rw [diniDerivAlong, diniDerivRight, diniDerivRight]
-  refine limsup_congr ?_
+  rw [diniDerivAlong]
+  refine diniDerivRight_congr ?_
   filter_upwards [Ioo_mem_nhdsGT (lt_min hT (sub_pos.2 ht.2))] with h hh
   rw [zero_add, stateTransitionMap_self, hflow h hh]
 
@@ -2323,11 +2351,11 @@ theorem diniDerivAlong_eq_fderiv
   rw [← hzT.diniDerivRight_eq_diniDerivAlong hF hD hf h0 hx]
   -- `f` is continuous along `z`, so `z` has right derivative `f (z 0)` at `0`
   have hcurve := hzT.isIntegralCurveOn ordConnected_Icc <| by
-    simp only [vectorField, hF]
+    simp only [vectorField_apply, hF]
     exact hf.continuousOn.comp (hzT.continuousOn ordConnected_Icc)
       (hTD _ (min_le_right T₁ T₂) z hzT rfl)
   have hz' := hasDerivWithinAt_Ici_of_isIntegralCurveOn hcurve 0 h0
-  rw [vectorField, hF] at hz'
+  rw [vectorField_apply, hF] at hz'
   exact diniDerivRight_of_hasDerivWithinAt (hV.hasFDerivAt.comp_hasDerivWithinAt 0 hz')
 
 /-- **Nonpositive Dini derivative along the flow**: for `f` locally Lipschitz on an open set `D`
@@ -2995,7 +3023,7 @@ private lemma kamke_muller_integral_of_monotone
   have hJ : ∀ x ∈ univ.pi fun _ => univ, HasJacobianAt f (J x) x := fun x _ => by
     convert (hf.differentiable one_ne_zero x).hasFDerivAt
     ext v : 1
-    simp [J, Matrix.toCLM]
+    simp [J]
   have hJc : ContinuousOn J (univ.pi fun _ => univ) :=
     (((LinearMap.toMatrix' : ((n → ℝ) →ₗ[ℝ] n → ℝ) ≃ₗ[ℝ] Matrix n n ℝ).toLinearMap ∘ₗ
       ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional.comp
@@ -3240,11 +3268,11 @@ theorem stateTransitionMap_zero_mem_Icc
   -- `0 ≤ φ_t(0)`: the trajectory chosen by `φ` stays in the orthant, and outside the existence
   -- interval `φ_t(0) = 0`.
   have hzero : 0 ≤ φ[s]_t 0 := by
-    rw [stateTransitionMap]
-    split_ifs with h
-    · obtain ⟨h0, hx⟩ := h.2.choose_spec
-      exact hpos 0 t _ hx (by rw [h0]; exact mem_Ici.2 le_rfl) t ⟨ht, le_rfl⟩
-    · exact le_rfl
+    by_cases h : t ∈ s.existenceInterval (fun _ => ()) 0 0
+    · obtain ⟨x, hx₀, hx, hφ⟩ := exists_isTrajectoryOn_stateTransitionMap_eq h
+      rw [hφ]
+      exact hpos 0 t x hx (by rw [hx₀]; exact mem_Ici.2 le_rfl) t ⟨ht, le_rfl⟩
+    · exact (stateTransitionMap_of_notMem h).ge
   exact ⟨hzero, hmono t ht hx₀⟩
 
 end Monotone
@@ -3271,7 +3299,7 @@ def constInput (s : ContinuousSystem E U Y) (u₀ : U) : ContinuousSystem E Unit
     (s.constInput u₀).h t x v = s.h t x u₀ := rfl
 
 /-- The system with its input held constant is autonomous. -/
-@[blueprint "lem:continuousSystem-isAutonomous-constInput"
+@[simp, blueprint "lem:continuousSystem-isAutonomous-constInput"
   (title := "The system with its input held constant is autonomous")
   (latexEnv := "lemma")
   (statement := /-- The system of \cref{def:continuousSystem-constInput} is autonomous
@@ -3313,7 +3341,7 @@ def zeroInput (s : ContinuousSystem E U Y) : ContinuousSystem E Unit Y :=
     s.zeroInput.h t x v = s.h t x 0 := rfl
 
 /-- The unforced system is autonomous. -/
-@[blueprint "lem:continuousSystem-isAutonomous-zeroInput"
+@[simp, blueprint "lem:continuousSystem-isAutonomous-zeroInput"
   (title := "The unforced system is autonomous")
   (latexEnv := "lemma")
   (statement := /-- The unforced system (\cref{def:continuousSystem-zeroInput}) is autonomous
@@ -3344,7 +3372,7 @@ variable {E₂ Y₂ W : Type*}
 /-- The **cascade** of `s₁`, driven by the state of `s₂`, with `s₂`, driven by the external input:
 `ẋ₁ = F₁(t, x₁, x₂)`, `ẋ₂ = F₂(t, x₂, w)`, with output `(h₁(t, x₁, x₂), h₂(t, x₂, w))`.  With
 `W = Unit` this is the cascade of `s₁` with an autonomous system. -/
-@[blueprint "def:continuousSystem-cascade"
+@[simps, blueprint "def:continuousSystem-cascade"
   (title := "Cascade of continuous-time systems")
   (statement := /-- For a system $s_1$ whose input space is the state space of a system $s_2$
     with input $w$, the \emph{cascade} is the system on pairs $(x_1, x_2)$ with input $w$

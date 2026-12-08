@@ -1,5 +1,7 @@
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Architect
+module
+
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Architect
 
 /-!
 # Definitions for the Peano-Baker series
@@ -13,6 +15,8 @@ the solution of `Ż = A(t) Z`, `Z(t₀) = 1`, as a series of iterated integrals.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -39,6 +43,16 @@ Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5 (Peano-Baker s
 noncomputable def peanoBakerTerm (A : ℝ → 𝔸) : ℕ → ℝ → ℝ → 𝔸
   | 0,     _, _  => 1
   | k + 1, t, t₀ => ∫ s in t₀..t, A s * peanoBakerTerm A k s t₀
+
+/-- The zeroth Peano-Baker term is `1`. -/
+@[simp]
+theorem peanoBakerTerm_zero (A : ℝ → 𝔸) (t t₀ : ℝ) : peanoBakerTerm A 0 t t₀ = 1 :=
+  rfl
+
+/-- The `(k + 1)`-th Peano-Baker term is `∫ s in t₀..t, A s * peanoBakerTerm A k s t₀`. -/
+theorem peanoBakerTerm_succ (A : ℝ → 𝔸) (k : ℕ) (t t₀ : ℝ) :
+    peanoBakerTerm A (k + 1) t t₀ = ∫ s in t₀..t, A s * peanoBakerTerm A k s t₀ :=
+  rfl
 
 /-- The *state transition matrix* of a time-varying linear system `ẋ = A(t) x`, given by the
 Peano-Baker series `Φ(t, t₀) := ∑' k, peanoBakerTerm A k t t₀`.

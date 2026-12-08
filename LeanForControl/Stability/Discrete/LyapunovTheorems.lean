@@ -1,8 +1,10 @@
-import LeanForControl.Analysis.PositiveDefinite
-import LeanForControl.Stability.Discrete.Defs
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.MetricSpace.ProperSpace
-import Architect
+module
+
+public import LeanForControl.Analysis.PositiveDefinite
+public import LeanForControl.Stability.Discrete.Defs
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Architect
 
 /-!
 # `Stability.Discrete.LyapunovTheorems` — Lyapunov's direct method in discrete time
@@ -50,6 +52,8 @@ stability needs some.
 
 The exponent `p` only needs to be positive; the reference asks for `p ≥ 1`.
 -/
+
+@[expose] public section
 
 open Filter Topology Metric Set
 
@@ -620,26 +624,25 @@ theorem globallyAsymptoticallyStableOn_of_lyapunov [ProperSpace E]
     ((hf_cont x_eq hx_eq).mono fun x hx => hx.1) hV fun x hx hne => (hΔV x hx hne).le
   -- Step 2. Near `x_eq`, every point of `C` has `V < 1`, by continuity of `V` at `x_eq`.
   obtain ⟨η, hη, h_V_small⟩ := Metric.continuousWithinAt_iff.mp (hV.1 x_eq hx_eq) 1 one_pos
-  refine ⟨fun ε hε k₀ => ?_, fun k₀ x hx hx₀C => ?_⟩
-  · obtain ⟨δ, hδ, h⟩ := h_stable ε hε
-    refine ⟨min δ η, lt_min hδ hη, fun x hx hx₀C hx₀ =>
-      h k₀ x hx ⟨hx₀C, ?_⟩ (hx₀.trans_le (min_le_left _ _))⟩
-    have h_V₀ := h_V_small hx₀C (by rw [dist_eq_norm]; exact hx₀.trans_le (min_le_right _ _))
+  have hS : {x | x ∈ C ∧ V x ≤ 1} ∈ 𝓝[C] x_eq := by
+    refine Metric.mem_nhdsWithin_iff.mpr ⟨η, hη, fun x hx => ⟨hx.2, ?_⟩⟩
+    have h_V₀ := h_V_small hx.2 (Metric.mem_ball.1 hx.1)
     rw [hV.2.1, Real.dist_eq, sub_zero] at h_V₀
     exact ((le_abs_self _).trans_lt h_V₀).le
+  refine ⟨(h_stable.mono_of_mem_nhdsWithin hS).stableOn, fun k₀ x hx hx₀C => ?_⟩
   -- Step 3. The iterates from `x(k₀)` stay in the compact sublevel set
   -- `{x ∈ C | V x ≤ V (x k₀)}`, where the ω-limit argument applies.
-  · have hV_traj : ∀ k : ℕ, f^[k] (x k₀) ∈ {y | y ∈ C ∧ V y ≤ V (x k₀)} := by
-      intro k
-      induction k with
-      | zero => exact ⟨hx₀C, le_rfl⟩
-      | succ k ih =>
-        rw [Function.iterate_succ_apply']
-        exact ⟨hC ih.1, (h_dec _ ih.1).trans ih.2⟩
-    exact tendsto_of_iterate (fun _ hk => eq_iterate_sub hF hx hk)
-      (tendsto_of_lyapunov_strict_decrease (hV_sub (V (x k₀))) (hf_cont.mono fun y hy => hy.1)
-        (hV.1.mono fun y hy => hy.1) (fun y hy => h_dec y hy.1)
-        (fun y hy hne => by linarith [hΔV y hy.1 hne]) hV_traj)
+  have hV_traj : ∀ k : ℕ, f^[k] (x k₀) ∈ {y | y ∈ C ∧ V y ≤ V (x k₀)} := by
+    intro k
+    induction k with
+    | zero => exact ⟨hx₀C, le_rfl⟩
+    | succ k ih =>
+      rw [Function.iterate_succ_apply']
+      exact ⟨hC ih.1, (h_dec _ ih.1).trans ih.2⟩
+  exact tendsto_of_iterate (fun _ hk => eq_iterate_sub hF hx hk)
+    (tendsto_of_lyapunov_strict_decrease (hV_sub (V (x k₀))) (hf_cont.mono fun y hy => hy.1)
+      (hV.1.mono fun y hy => hy.1) (fun y hy => h_dec y hy.1)
+      (fun y hy hne => by linarith [hΔV y hy.1 hne]) hV_traj)
 
 /-- **Lyapunov's theorem for global asymptotic stability (discrete time).**  For `x⁺ = f(x)` in
 a proper space, let `f` be continuous with `f x_eq = x_eq`.  If `V` is positive definite on the

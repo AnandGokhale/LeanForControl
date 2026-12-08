@@ -1,12 +1,15 @@
-import LeanForControl.Comparison.ClassK
-import LeanForControl.Systems.Continuous
-import LeanForControl.Comparison.ClassKInfty
-import LeanForControl.Comparison.ClassKL
-import LeanForControl.Analysis.AbsolutelyContinuous
-import LeanForControl.ODEs.ComparisonLemma
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Topology.MetricSpace.Basic
-import Architect
+module
+
+public import LeanForControl.Comparison.ClassK
+public import LeanForControl.Systems.Continuous
+public import LeanForControl.Comparison.ClassKInfty
+public import LeanForControl.Comparison.ClassKL
+public import LeanForControl.Analysis.AbsolutelyContinuous
+public import LeanForControl.ODEs.ComparisonLemma
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Topology.MetricSpace.Basic
+public import Architect
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 
 
 /-!
@@ -50,6 +53,8 @@ above.
 Reference for the construction: Osgood's condition; see Khalil, Appendix C.
 -/
 
+@[expose] public section
+
 open Set Filter Topology MeasureTheory intervalIntegral
 
 private lemma ClassK.pos_on_Ioo (α : ClassK a b) {x : ℝ} (hx : x ∈ Ioo 0 a) :
@@ -80,6 +85,11 @@ private noncomputable def ClassK.etaInv (α : ClassK a b) (base : ℝ) : ℝ →
   fun t => if h : ∃ r ∈ Set.Ioo 0 a, α.eta base r = t
            then Classical.choose h
            else 0
+
+/-- Outside the range of `η` on `(0, a)`, `η⁻¹` is `0`. -/
+private lemma etaInv_eq_zero (α : ClassK a b) (base : ℝ) {t : ℝ}
+    (ht : ¬∃ r ∈ Set.Ioo 0 a, α.eta base r = t) : α.etaInv base t = 0 :=
+  dite_eq_right ht
 
 /-- The Class KL candidate: `σ(r, s) = η⁻¹(η(r) + s)`, extended by `σ(0, s) = 0`
     to avoid the singularity of η at the origin. -/
@@ -224,7 +234,7 @@ private lemma etaInv_tendsto_zero (α : ClassK a b) (base : ℝ)
     refine ⟨0, fun t _ => ?_⟩
     rcases Classical.em (∃ r ∈ Set.Ioo 0 a, α.eta base r = t) with hrange | hrange
     · linarith [(etaInv_mem_Ioo α base hrange).1]
-    · simp only [ClassK.etaInv, dite_eq_right hrange]; linarith
+    · rw [etaInv_eq_zero α base hrange]; linarith
   · -- b > 0: use threshold M = η(δ) where δ = min(b/2, a/2)
     set δ := min (b / 2) (a / 2)
     have hδ_pos  : 0 < δ := lt_min (by linarith) (by linarith [α.ha])
@@ -241,7 +251,7 @@ private lemma etaInv_tendsto_zero (α : ClassK a b) (base : ℝ)
         -- but η(etaInv(t)) = t ≥ η(δ). Contradiction.
         linarith [eta_strictAntiOn α base hbase hδ_ioo hmem h, heq]
       linarith
-    · simp only [ClassK.etaInv, dite_eq_right hrange]; linarith
+    · rw [etaInv_eq_zero α base hrange]; linarith
 
 /-- η⁻¹ is continuous at any point in the range of η.
     Proved via the order topology: for each one-sided bound on the output, IVT on a compact
@@ -548,7 +558,7 @@ private lemma ClassK.sigma_hasDerivAt {a b : ℝ} (α : ClassK a b) (base : ℝ)
     (hLip : ∀ x ∈ Set.Ioc 0 base, α.toFun x ≤ L * x)
     (r : ℝ) (hr : r ∈ Set.Ioo 0 a) (s : ℝ) (hs : 0 < s) :
     HasDerivAt (fun x => α.sigma base r x) (- α.toFun (α.sigma base r s)) s := by
-  simp only [ClassK.sigma, ite_eq_right hr.1.ne']
+  simp only [sigma_of_pos α base hr.1]
   -- Establish η(r) + s is in the range of η
   have hdiv := etaDiverges_of_le_linear α base hbase L hL_pos hLip
   have ht₀_range : ∃ r' ∈ Set.Ioo 0 a, α.eta base r' = α.eta base r + s :=
@@ -567,7 +577,7 @@ private lemma ClassK.sigma_hasDerivAt {a b : ℝ} (α : ClassK a b) (base : ℝ)
       filter_upwards [h_cont.preimage_mem_nhds (Ioo_mem_nhds hy₀_mem.1 hy₀_mem.2)] with y hy
       have h_in_range : ∃ r' ∈ Set.Ioo 0 a, α.eta base r' = y := by
         by_contra h
-        simp  [ClassK.etaInv, dite_eq_right h, Set.mem_Ioo, false_and] at hy
+        simp [etaInv_eq_zero α base h] at hy
       exact eta_etaInv α base h_in_range
     convert h_eta_der.of_local_left_inverse h_cont h_ne h_local_inv using 1
     simp only [neg_div, neg_inv, one_div, inv_inv]

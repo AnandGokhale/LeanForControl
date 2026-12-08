@@ -1,7 +1,9 @@
-import Mathlib.Data.Set.Basic
-import Mathlib.Logic.Function.Iterate
-import Mathlib.Order.Interval.Set.Basic
-import Architect
+module
+
+public import Mathlib.Data.Set.Basic
+public import Mathlib.Logic.Function.Iterate
+public import Mathlib.Order.Interval.Set.Basic
+public import Architect
 
 /-!
 # `Systems.Discrete` — the general discrete-time system
@@ -27,12 +29,14 @@ there is no derivative, so neither the choice of `I` nor regularity of the input
 subtlety, and nothing beyond the bare types is needed.
 -/
 
+@[expose] public section
+
 /-- A discrete-time system: the data `(F, h)` of
 
     x(k+1) = F(k, x(k), u(k)),    y(k) = h(k, x(k), u(k))
 
 with states in `E`, inputs in `U` and outputs in `Y`.  The structure is only the data. -/
-@[blueprint "def:discreteSystem"
+@[ext, blueprint "def:discreteSystem"
   (title := "Discrete-time system")
   (statement := /-- A \emph{discrete-time system} with state space $E$, input space $U$ and output
     space $Y$ is the data of two maps
@@ -76,7 +80,7 @@ def IsTimeInvariant (s : DiscreteSystem E U Y) : Prop :=
   ∀ k k' : ℕ, s.F k = s.F k' ∧ s.h k = s.h k'
 
 /-- A system built by `timeInvariant` is time-invariant. -/
-@[blueprint "lem:discreteSystem-isTimeInvariant-timeInvariant"
+@[simp, blueprint "lem:discreteSystem-isTimeInvariant-timeInvariant"
   (title := "Time-invariant discrete-time systems are time-invariant")
   (latexEnv := "lemma")
   (statement := /-- The system of \cref{def:discreteSystem-timeInvariant} is time-invariant
@@ -95,11 +99,9 @@ theorem isTimeInvariant_timeInvariant (f : E → U → E) (g : E → U → Y) :
   (proof := /-- Read $f$ and $g$ off at $k = 0$; time invariance says every other time agrees with
     it. -/)]
 theorem IsTimeInvariant.exists_eq {s : DiscreteSystem E U Y} (hs : s.IsTimeInvariant) :
-    ∃ (f : E → U → E) (g : E → U → Y), s = timeInvariant f g := by
-  refine ⟨s.F 0, s.h 0, ?_⟩
-  obtain ⟨sF, sh⟩ := s
-  simp only [timeInvariant, mk.injEq]
-  exact ⟨funext fun k => (hs k 0).1, funext fun k => (hs k 0).2⟩
+    ∃ (f : E → U → E) (g : E → U → Y), s = timeInvariant f g :=
+  ⟨s.F 0, s.h 0,
+    DiscreteSystem.ext (funext fun k => (hs k 0).1) (funext fun k => (hs k 0).2)⟩
 
 /-- The autonomous (input-free) system `x⁺ = f(k, x)`, `y = g(k, x)`, with input space `Unit`. -/
 @[blueprint "def:discreteSystem-autonomous"
@@ -125,7 +127,7 @@ def IsAutonomous (s : DiscreteSystem E U Y) : Prop :=
   ∀ (k : ℕ) (x : E) (u u' : U), s.F k x u = s.F k x u' ∧ s.h k x u = s.h k x u'
 
 /-- A system built by `autonomous` is autonomous. -/
-@[blueprint "lem:discreteSystem-isAutonomous-autonomous"
+@[simp, blueprint "lem:discreteSystem-isAutonomous-autonomous"
   (title := "Autonomous discrete-time systems are autonomous")
   (latexEnv := "lemma")
   (statement := /-- The system of \cref{def:discreteSystem-autonomous} is autonomous
@@ -302,6 +304,10 @@ def zeroInput (s : DiscreteSystem E U Y) : DiscreteSystem E Unit Y :=
 
 @[simp] lemma zeroInput_F (s : DiscreteSystem E U Y) (k : ℕ) (x : E) (v : Unit) :
     s.zeroInput.F k x v = s.F k x 0 := rfl
+
+/-- The output equation of the unforced system is `h(k, x, 0)`. -/
+@[simp] lemma zeroInput_h (s : DiscreteSystem E U Y) (k : ℕ) (x : E) (v : Unit) :
+    s.zeroInput.h k x v = s.h k x 0 := rfl
 
 /-- The trajectories of the unforced system are those of the system under the zero input. -/
 @[blueprint "lem:discreteSystem-zeroInput-isTrajectoryOn-iff"

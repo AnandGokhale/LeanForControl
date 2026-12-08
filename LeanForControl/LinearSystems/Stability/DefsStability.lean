@@ -1,12 +1,14 @@
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Analysis.Matrix.Normed
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.LinearSystems.Solutions.DefsCtsLTV
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Architect
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.LinearSystems.Solutions.DefsCtsLTV
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Architect
 
 /-!
 # Stability definitions for linear systems
@@ -30,6 +32,8 @@ eigenvector.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Theorem 8.1.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

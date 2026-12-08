@@ -1,7 +1,9 @@
-import LeanForControl.Stability.Continuous.ISS
-import LeanForControl.Stability.Continuous.KLCharacterization
-import LeanForControl.Analysis.Norm
-import Architect
+module
+
+public import LeanForControl.Stability.Continuous.ISS
+public import LeanForControl.Stability.Continuous.KLCharacterization
+public import LeanForControl.Analysis.Norm
+public import Architect
 
 /-!
 # `Stability.Continuous.Cascade` — cascades of input-to-state stable systems
@@ -34,6 +36,8 @@ Both lemmas bound the cascade by
 `c = 1`; with an input, `c = 2` leaves room to split off the input's contribution
 (`f(a + b) ≤ f(2a) + f(2b)`).
 -/
+
+@[expose] public section
 
 open Set Filter Topology
 
@@ -143,8 +147,7 @@ theorem cascade_globallyUniformlyAsymptoticallyStable {s₁ : ContinuousSystem E
   have hβ : ∀ r σ, β.toFun r σ =
       β₁.toFun (β₁.toFun r (σ / 2) + γ₁.toFun (β₂.toFun r 0)) (σ / 2) +
         γ₁.toFun (β₂.toFun r (σ / 2)) + β₂.toFun r σ := fun r σ => by
-      simp [β, cascadeKL, ClassKLGlobal.add, ClassKLGlobal.smul, ClassKLGlobal.timeScale,
-        ClassKLGlobal.compLeft, ClassKLGlobal.compAntitone]
+      simp [β, cascadeKL]
   refine (globallyUniformlyAsymptoticallyStable_iff_classKL _ _).2 ⟨β, ?_⟩
   -- The estimate along a trajectory.
   intro t₀ ht₀ t₁ x hx t ht
@@ -259,10 +262,7 @@ theorem cascade_inputToStateStable {W : Type*} [NormedAddCommGroup W]
             γ₁.toFun (2 * g))) + (β₂.toFun r (t - t₀) + g) :=
         add_le_add (add_le_add h_term₁ (h_split _ _ (hβ₂r s hs) hg)) le_rfl
     _ = (cascadeKL β₁ γ₁ β₂ two_pos).toFun r (t - t₀) + γ.toFun M := by
-        simp only [γ, δ, cascadeKL, ClassKLGlobal.add, ClassKLGlobal.smul,
-          ClassKLGlobal.timeScale, ClassKLGlobal.compLeft, ClassKLGlobal.compAntitone,
-          ClassKInfty.addMonotone_apply, ClassKInfty.add,
-          ClassKInfty.comp, ClassKInfty.smul, ClassKInfty.ofStrictMono, Function.comp_apply, s, g]
+        simp [γ, δ, cascadeKL, s, g]
         ring
 
 end ContinuousSystem

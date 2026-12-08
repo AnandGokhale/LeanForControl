@@ -1,7 +1,9 @@
-import Mathlib.Analysis.Normed.Module.Basic
-import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Topology.MetricSpace.Contracting
-import Architect
+module
+
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import Mathlib.Topology.MetricSpace.Contracting
+public import Architect
 
 /-!
 # The minimal Lipschitz constant
@@ -19,6 +21,8 @@ is submultiplicative under composition.  After `open scoped Lipschitz`:
 The file also holds the strict grade between nonexpansive and contraction
 (`StrictlyContractingOn`).
 -/
+
+@[expose] public section
 
 open Set
 open scoped NNReal ENNReal

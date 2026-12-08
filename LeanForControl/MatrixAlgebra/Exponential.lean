@@ -1,16 +1,19 @@
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Normed.Algebra.GelfandFormula
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+module
 
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.MatrixAlgebra.Spectrum
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.LinearAlgebra.Eigenspace.Matrix
+public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
-import Architect
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.MatrixAlgebra.Spectrum
+
+public import Architect
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # The matrix exponential as an algebraic object
@@ -37,6 +40,8 @@ out on eigenpairs instead.
 Reference: standard properties of the matrix exponential.
 -/
 
+@[expose] public section
+
 namespace Matrix
 
 open Matrix NormedSpace
@@ -48,7 +53,7 @@ variable {n : ℕ}
 -- shadow `Polynomial.X` in `section FinitePolynomial` below.
 
 /-- Entrywise complexification commutes with the matrix exponential. -/
-@[blueprint "lem:complexification-exp"
+@[simp, blueprint "lem:complexification-exp"
   (title := "Complexification commutes with the matrix exponential")
   (latexEnv := "lemma")
   (statement := /-- Entrywise complexification commutes with the matrix exponential: for a real

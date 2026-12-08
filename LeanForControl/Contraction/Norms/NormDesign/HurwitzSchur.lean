@@ -1,5 +1,7 @@
-import LeanForControl.Contraction.Norms.NormDesign.Perron
-import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
+module
+
+public import LeanForControl.Contraction.Norms.NormDesign.Perron
+public import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
 
 /-!
 # Induced-norm characterizations of Hurwitz and Schur matrices
@@ -8,6 +10,8 @@ Diagonally stable, totally and majorant Hurwitz and Schur matrices; the inclusio
 classes; the spectral abscissa as an infimum of weighted log norms; and the characterizations of
 each class by a negative weighted log norm, including for Metzler matrices.
 -/
+
+@[expose] public section
 
 open Matrix
 
@@ -175,9 +179,8 @@ theorem IsMajorantHurwitz.isHurwitzDiagonallyStable {A : Matrix n n ℝ}
     A.IsHurwitzDiagonallyStable := by
   rcases isEmpty_or_nonempty n with hn | hn
   · exact ⟨1, isEmptyElim, by convert PosDef.one (n := n) (R := ℝ); exact Subsingleton.elim _ _⟩
-  have hM : (metzlerMajorant A).IsMetzler := fun i j hij => by
-    simp [metzlerMajorant, hij]
-  obtain ⟨p, hp, hneg⟩ := (IsMetzler.isHurwitz_iff_exists_pos_diagonal_lyapunov hM).1 hA
+  obtain ⟨p, hp, hneg⟩ :=
+    (IsMetzler.isHurwitz_iff_exists_pos_diagonal_lyapunov (isMetzler_metzlerMajorant A)).1 hA
   have hP : (diagonal p).PosDef := PosDef.diagonal hp
   -- `μ(A) ≤ μ(⌈A⌉) < 0` in the monotonic norm `√(xᵀ [p] x)`
   refine ⟨p, hp, (logNorm_weightedEuclidean_neg_iff_posDef hP A).1 ?_⟩
@@ -309,8 +312,7 @@ theorem IsMajorantSchur.isSchurDiagonallyStable {A : Matrix n n ℝ}
   -- `‖A‖_{2,[η]} ≤ ‖|A|‖_{2,[η]} ≤ ρ(|A|) + ε < 1`, as the norm is monotonic
   have hmono := VectorNorm.isMonotone_weighted_lpNorm_diagonal 2 hηu
   have hlt : ((lpNorm ℝ 2).weighted hηu).opNorm A < 1 := by
-    have h := (hopt v w hv hw hBv hwB hηu).2
-    simp only [Algebra.algebraMap_self, RingHom.coe_id, map_id] at h
+    have h := (VectorNorm.isEpsilonOptimal_iff_opNorm_mem_Icc.1 (hopt v w hv hw hBv hwB hηu)).2
     exact (opNorm_le_opNorm_map_abs hmono A).trans_lt (by linarith)
   rw [VectorNorm.weighted_lpNorm_two_eq_weightedEuclidean] at hlt
   -- the Stein LMI with `b = ‖A‖_{2,P^½} < 1`, `P = [η]ᵀ [η]`: `Aᵀ P A ⪯ b² P ≺ P`
@@ -401,17 +403,6 @@ private lemma bddBelow_range_logNorm {ι : Sort*} (N : ι → VectorNorm ℝ (n 
     BddBelow (Set.range fun i => (N i).logNorm A) :=
   ⟨A.spectralAbscissa, by rintro _ ⟨i, rfl⟩; exact spectralAbscissa_le_logNorm _ A⟩
 
-/-- On `ℝ⁰`, `μ(A) = 0 = α(A)`. -/
-private lemma logNorm_eq_spectralAbscissa_of_isEmpty [IsEmpty n] (N : VectorNorm ℝ (n → ℝ))
-    (A : Matrix n n ℝ) :
-    N.logNorm A = A.spectralAbscissa := by
-  have : Subsingleton (WithVectorNorm N) := (WithVectorNorm.equivE N).subsingleton
-  have h0 : (fun h : ℝ => ‖1 + h • N.toContinuousLinearMap A‖) = fun _ => 0 :=
-    funext fun h => by rw [Subsingleton.elim (1 + h • N.toContinuousLinearMap A) 0, norm_zero]
-  rw [spectralAbscissa, spectrum.of_subsingleton, Set.image_empty, Real.sSup_empty,
-    VectorNorm.logNorm, _root_.logNorm, h0]
-  exact congrFun (derivWithin_const (𝕜 := ℝ) _ (0 : ℝ)) 0
-
 /-- Shifting `A` by `-c I` with `c > α(A)` gives a Hurwitz matrix. -/
 private lemma isHurwitz_add_smul_one_of_spectralAbscissa_lt (A : Matrix n n ℝ) {c : ℝ}
     (hc : A.spectralAbscissa < c) :
@@ -424,7 +415,7 @@ omit [Fintype n] in
 /-- A shift of the Metzler majorant is Metzler. -/
 private lemma isMetzler_metzlerMajorant_add_smul_one (A : Matrix n n ℝ) (c : ℝ) :
     (metzlerMajorant A + c • 1).IsMetzler :=
-  fun i j hij => by simp [metzlerMajorant, hij]
+  fun i j hij => by simp [hij]
 
 /-- Relabelling the indices by `e` preserves the log norm, read in the relabelled norm. -/
 private lemma logNorm_comap_funCongrLeft {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
@@ -625,8 +616,7 @@ theorem iInf_logNorm_weightedEuclidean_diagonal_le_spectralAbscissa_metzlerMajor
   rcases isEmpty_or_nonempty n with hn | hn
   · -- `n = 0`: every log norm and spectral abscissa is `0`
     have : Nonempty {η : n → ℝ // (diagonal η).PosDef} := ⟨⟨1, by simpa using PosDef.one⟩⟩
-    simp only [logNorm_eq_spectralAbscissa_of_isEmpty, ciInf_const]
-    exact (congrArg spectralAbscissa (Subsingleton.elim _ _)).le
+    simp
   refine le_of_forall_pos_le_add fun ε hε => ?_
   set c := (metzlerMajorant A).spectralAbscissa + ε
   -- `⌈A⌉ - c I` is Metzler and Hurwitz, so it has a diagonal Lyapunov matrix `[η]`
@@ -674,8 +664,7 @@ theorem spectralAbscissa_metzlerMajorant_eq_iInf_logNorm_weightedL1 (A : Matrix 
   have : Nonempty {η : n → ℝ // ∀ i, 0 < η i} := ⟨⟨1, fun _ => one_pos⟩⟩
   rcases isEmpty_or_nonempty n with hn | hn
   · -- `n = 0`: every log norm and spectral abscissa is `0`
-    simp only [logNorm_eq_spectralAbscissa_of_isEmpty, ciInf_const]
-    exact congrArg spectralAbscissa (Subsingleton.elim _ _)
+    simp
   refine le_antisymm (le_ciInf fun η => ?_) (le_of_forall_pos_le_add fun ε hε => ?_)
   · rw [logNorm_l1_diagonal_eq_logNorm_metzlerMajorant]
     exact spectralAbscissa_le_logNorm _ _
@@ -717,8 +706,7 @@ theorem spectralAbscissa_metzlerMajorant_eq_iInf_logNorm_weightedLinfty (A : Mat
   have : Nonempty {η : n → ℝ // ∀ i, 0 < η i} := ⟨⟨1, fun _ => one_pos⟩⟩
   rcases isEmpty_or_nonempty n with hn | hn
   · -- `n = 0`: every log norm and spectral abscissa is `0`
-    simp only [logNorm_eq_spectralAbscissa_of_isEmpty, ciInf_const]
-    exact congrArg spectralAbscissa (Subsingleton.elim _ _)
+    simp
   refine le_antisymm (le_ciInf fun η => ?_) (le_of_forall_pos_le_add fun ε hε => ?_)
   · rw [logNorm_linfty_diagonal_eq_logNorm_metzlerMajorant]
     exact spectralAbscissa_le_logNorm _ _
@@ -833,7 +821,7 @@ theorem isMajorantHurwitz_iff_exists_logNorm_weighted_lpNorm_neg [Nonempty n]
       ((lpNorm ℝ p).weighted hη).logNorm (metzlerMajorant A) < 0 := by
   refine ⟨fun hA => ?_, fun ⟨_, _, _, h⟩ => isHurwitz_of_logNorm_neg _ h⟩
   set M := metzlerMajorant A
-  have hM : M.IsMetzler := fun i j hij => by simp [M, metzlerMajorant, hij]
+  have hM : M.IsMetzler := isMetzler_metzlerMajorant A
   -- `⌈A⌉ ξ < 0` for some `ξ > 0`, and then `(⌈A⌉ + δ 𝟙 𝟙ᵀ) ξ < 0` for some `δ > 0`
   obtain ⟨ξ, hξ, hMξ⟩ := hM.isHurwitz_iff_exists_pos_mulVec_neg.1 hA
   have hev : ∀ᶠ δ in nhds (0 : ℝ), ∀ i, ((M + δ • vecMulVec 1 1) *ᵥ ξ) i < 0 := by

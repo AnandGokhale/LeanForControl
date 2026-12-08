@@ -60,6 +60,29 @@ See `README.md` for how to build the project and the three ways to browse it
 These aren't CI-enforced, but deviating from them without a reason makes review harder
 and the codebase less consistent.
 
+- **Every file is a Lean module.** A file starts with `module`, then its imports, the module
+  docstring, and `@[expose] public section`:
+  ```lean
+  module
+
+  public import Mathlib.Analysis.ODE.Gronwall   -- needed by statements or definitions
+  import Mathlib.Analysis.Calculus.Deriv.Comp   -- needed only inside proofs
+
+  /-! # Title … -/
+
+  @[expose] public section
+  ```
+  Importers see statements and definitions, not proofs, so editing a proof rebuilds only its
+  own file. Two consequences: a `private` declaration cannot be used in the body or signature
+  of a public definition (make the helper public or keep the use inside a proof), and a proof
+  cannot rely on unfolding Mathlib internals that Mathlib does not expose (state the step with
+  a lemma instead of leaving it to definitional unfolding).
+- **Give a definition its lemmas.** A definition comes with the lemmas proofs need to use it
+  without unfolding it: `@[ext]` and `@[simps]` on structures and their constructors,
+  `foo_apply` / `foo_def` / `mem_foo_iff` lemmas after a definition, `@[simp]`, `@[fun_prop]`,
+  `@[gcongr]` where they fit. Attributes go on their own line above the declaration or in front
+  inside the blueprint attribute (`@[simp, blueprint "lem:…"`).
+
 - **Definitions live apart from theorems.** Structures and predicates go in a dedicated
   `Defs*.lean` (e.g. `DefsAutonomous.lean`, `DefsNonAutonomous.lean`); theorems proved
   from them go in files grouped by result, not by definition (e.g. `Autonomous.lean`,

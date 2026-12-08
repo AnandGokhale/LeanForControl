@@ -1,14 +1,16 @@
-import LeanForControl.MatrixAlgebra.Metzler
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Complex.Trigonometric
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.MetricSpace.Antilipschitz
-import Architect
+module
+
+public import LeanForControl.MatrixAlgebra.Metzler
+public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Topology.Instances.Matrix
+public import Mathlib.Topology.MetricSpace.Antilipschitz
+public import Architect
 
 /-!
 # Hilbert's projective metric and Birkhoff's contraction theorem
@@ -25,6 +27,8 @@ import Architect
   Mathlib's `Real.tanh_lt_one`.  The simplex itself is stated as the two hypotheses
   `∀ i, 0 ≤ x i` and `∑ i, x i = 1` (Mathlib's `stdSimplex` is deprecated).
 -/
+
+@[expose] public section
 
 section HilbertMetric
 
@@ -51,6 +55,27 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
 noncomputable def hilbertDist (x y : ι → ℝ) : ℝ :=
   log ((⨆ i, x i / y i) / ⨅ j, x j / y j)
 
+/-- Hilbert's distance over an empty index type is `0`. -/
+@[simp]
+theorem hilbertDist_of_isEmpty [IsEmpty ι] (x y : ι → ℝ) : hilbertDist x y = 0 := by
+  simp [hilbertDist]
+
+/-- Hilbert's distance from a vector to itself is `0`, for every vector. -/
+@[simp]
+theorem hilbertDist_self (x : ι → ℝ) : hilbertDist x x = 0 := by
+  by_cases h : ∀ i, x i ≠ 0
+  · rcases isEmpty_or_nonempty ι with hι | hι
+    · simp
+    · simp [hilbertDist, h]
+  -- a zero entry makes the smallest ratio `0`, and `log (a / 0) = 0`
+  push Not at h
+  obtain ⟨i, hi⟩ := h
+  have hr : ∀ j, 0 ≤ x j / x j := fun j => by rcases eq_or_ne (x j) 0 with h | h <;> simp [h]
+  have h0 : ⨅ j, x j / x j = 0 := le_antisymm
+    ((ciInf_le ⟨0, Set.forall_mem_range.2 hr⟩ i).trans_eq (by simp [hi]))
+    (have : Nonempty ι := ⟨i⟩; le_ciInf hr)
+  simp [hilbertDist, h0]
+
 /-- Hilbert's distance between positive vectors is the oscillation `max - min` of the log-ratios
 `log (xᵢ / yᵢ)`. -/
 @[blueprint "lem:hilbertDist-eq-iSup-sub-iInf"
@@ -66,7 +91,7 @@ theorem hilbertDist_eq_iSup_sub_iInf [Finite ι] {x y : ι → ℝ}
     (hy : ∀ i, 0 < y i) :
     hilbertDist x y = (⨆ i, log (x i / y i)) - ⨅ i, log (x i / y i) := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [hilbertDist]
+  · simp
   have hr : ∀ i, 0 < x i / y i := fun i => div_pos (hx i) (hy i)
   obtain ⟨i₀, hi₀⟩ := exists_eq_ciSup_of_finite (f := fun i => x i / y i)
   obtain ⟨j₀, hj₀⟩ := exists_eq_ciInf_of_finite (f := fun i => x i / y i)
@@ -181,15 +206,13 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 1.
     Theorem~1.17(i). -/)]
 noncomputable instance [Fintype ι] : MetricSpace (OpenSimplex ι) where
   dist x y := hilbertDist x.val y.val
-  -- every ratio `xᵢ / xᵢ` is `1`
-  dist_self x := by
-    simp [hilbertDist_eq_iSup_sub_iInf x.pos x.pos, div_self (x.pos _).ne']
+  dist_self x := hilbertDist_self x.val
   -- `log (yᵢ / xᵢ) = -log (xᵢ / yᵢ)` exchanges the largest and the smallest log-ratio
   dist_comm x y := hilbertDist_comm x.pos y.pos
   -- `d_H(x, y)` is the oscillation `max - min` of `log x - log y`, which is subadditive
   dist_triangle x y z := by
     rcases isEmpty_or_nonempty ι with hι | hι
-    · simpa using x.sum_eq_one
+    · simp
     have h : ∀ i, log (x.val i / z.val i) = log (x.val i / y.val i) + log (y.val i / z.val i) :=
       fun i => by
         rw [← log_mul (div_pos (x.pos i) (y.pos i)).ne' (div_pos (y.pos i) (z.pos i)).ne',
@@ -632,6 +655,19 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
 noncomputable def maxCrossRatio (A : Matrix m n ℝ) : ℝ :=
   ⨆ i, ⨆ j, ⨆ k, ⨆ l, A i k * A j l / (A j k * A i l)
 
+omit [Fintype n] in
+/-- A nonnegative bound on every cross-ratio of the entries of `A` bounds `Φ(A)`. -/
+theorem maxCrossRatio_le {A : Matrix m n ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ i j k l, A i k * A j l / (A j k * A i l) ≤ c) : maxCrossRatio A ≤ c :=
+  Real.iSup_le (fun i => Real.iSup_le (fun j => Real.iSup_le (fun k => Real.iSup_le (h i j k) hc)
+    hc) hc) hc
+
+omit [Fintype n] in
+/-- For a matrix with positive entries, `Φ(A) ≥ 0`. -/
+theorem maxCrossRatio_nonneg {A : Matrix m n ℝ} (hA : A.IsPositive) : 0 ≤ maxCrossRatio A :=
+  Real.iSup_nonneg fun i => Real.iSup_nonneg fun j => Real.iSup_nonneg fun k =>
+    Real.iSup_nonneg fun l => (div_pos (mul_pos (hA i k) (hA j l)) (mul_pos (hA j k) (hA i l))).le
+
 /-- The **projective diameter** of the image of a matrix with positive entries: the supremum of
 the Hilbert distances `hilbertDist (A x) (A y)` over positive vectors `x, y`.
 
@@ -690,6 +726,19 @@ theorem one_le_maxCrossRatio [Finite m] [Nonempty m] [Nonempty n] {A : Matrix m 
   obtain ⟨k⟩ := ‹Nonempty n›
   simpa [div_self (mul_pos (hA i k) (hA i k)).ne'] using le_maxCrossRatio A i i k k
 
+omit [Fintype n] in
+/-- For a matrix with positive entries, `Φ(Aᵀ) = Φ(A)`: transposition exchanges the row and the
+column indices of the cross-ratios. -/
+theorem maxCrossRatio_transpose [Finite m] [Finite n] {A : Matrix m n ℝ} (hA : A.IsPositive) :
+    maxCrossRatio Aᵀ = maxCrossRatio A := by
+  cases nonempty_fintype m
+  cases nonempty_fintype n
+  apply le_antisymm
+  · refine maxCrossRatio_le (maxCrossRatio_nonneg hA) fun i j k l => ?_
+    simpa only [transpose_apply, mul_comm (A k j)] using le_maxCrossRatio A k l i j
+  · refine maxCrossRatio_le (maxCrossRatio_nonneg fun k i => hA i k) fun i j k l => ?_
+    simpa only [transpose_apply, mul_comm (A j k)] using le_maxCrossRatio Aᵀ k l i j
+
 /-- **Birkhoff's contraction theorem**, the diameter: the projective diameter of the image of a
 positive matrix is `log Φ(A)`.
 
@@ -713,12 +762,11 @@ theorem projectiveDiam_eq_log_maxCrossRatio [Finite m] {A : Matrix m n ℝ}
     projectiveDiam A = log (maxCrossRatio A) := by
   classical
   rcases isEmpty_or_nonempty m with hm | hm
-  · simp [projectiveDiam, maxCrossRatio, hilbertDist]
+  · simp [projectiveDiam, maxCrossRatio]
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [projectiveDiam, maxCrossRatio, hilbertDist, mulVec, dotProduct]
   have hΦ := one_le_maxCrossRatio hA
-  have hpos : ∀ x : n → ℝ, (∀ k, 0 < x k) → ∀ i, 0 < (A *ᵥ x) i := fun x hx i =>
-    Finset.sum_pos (fun k _ => mul_pos (hA i k) (hx k)) Finset.univ_nonempty
+  have hpos : ∀ x : n → ℝ, (∀ k, 0 < x k) → ∀ i, 0 < (A *ᵥ x) i := fun _ hx => hA.mulVec_pos hx
   -- `d_H(Ax, Ay) = max_{i,j} log Q_{ij}(x, y) ≤ log Φ(A)`: a quotient of positive double sums is
   -- at most the largest quotient of corresponding summands
   have hub : ∀ x : n → ℝ, (∀ k, 0 < x k) → ∀ y : n → ℝ, (∀ k, 0 < y k) →
@@ -755,7 +803,7 @@ theorem projectiveDiam_eq_log_maxCrossRatio [Finite m] {A : Matrix m n ℝ}
   refine le_antisymm hdiam_le ?_
   -- conversely, `Q_{ij}(e_k + ε 1, e_l + ε 1) → a_ik a_jl / (a_jk a_il)` as `ε → 0⁺`
   rw [log_le_iff_le_exp (by linarith)]
-  refine ciSup_le fun i => ciSup_le fun j => ciSup_le fun k => ciSup_le fun l => ?_
+  refine maxCrossRatio_le (exp_pos _).le fun i j k l => ?_
   let x : ℝ → n → ℝ := fun ε => Pi.single k 1 + fun _ => ε
   let y : ℝ → n → ℝ := fun ε => Pi.single l 1 + fun _ => ε
   let Q : ℝ → ℝ := fun ε =>
@@ -801,6 +849,23 @@ theorem projectiveDiam_eq_log_maxCrossRatio [Finite m] {A : Matrix m n ℝ}
         exact hd
     _ ≤ exp (projectiveDiam A) := exp_le_exp.2 (hle_diam _ hxε _ hyε)
 
+/-- For a matrix with positive entries, `κ(A) = tanh (log Φ(A) / 4)`. -/
+theorem birkhoffCoeff_eq_tanh_log_maxCrossRatio [Finite m] {A : Matrix m n ℝ}
+    (hA : A.IsPositive) :
+    birkhoffCoeff A = tanh (log (maxCrossRatio A) / 4) := by
+  rw [birkhoffCoeff, projectiveDiam_eq_log_maxCrossRatio hA]
+
+/-- For a matrix with positive entries, `κ(A) ≥ 0`. -/
+theorem birkhoffCoeff_nonneg [Finite m] {A : Matrix m n ℝ} (hA : A.IsPositive) :
+    0 ≤ birkhoffCoeff A := by
+  rw [birkhoffCoeff_eq_tanh_log_maxCrossRatio hA, ← tanh_zero]
+  rcases isEmpty_or_nonempty m with hm | hm
+  · simp [maxCrossRatio]
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [maxCrossRatio]
+  exact Real.tanh_strictMono.monotone
+    (div_nonneg (log_nonneg (one_le_maxCrossRatio hA)) four_pos.le)
+
 /-- **Birkhoff's contraction theorem**, the diameter is attained on columns: the projective
 diameter of the image of a positive matrix is the largest Hilbert distance between two columns.
 
@@ -820,7 +885,7 @@ theorem projectiveDiam_eq_iSup_hilbertDist_columns [Finite m] [DecidableEq n] {A
     projectiveDiam A = ⨆ k, ⨆ l, hilbertDist (A *ᵥ Pi.single k 1) (A *ᵥ Pi.single l 1) := by
   rw [projectiveDiam_eq_log_maxCrossRatio hA]
   rcases isEmpty_or_nonempty m with hm | hm
-  · simp [maxCrossRatio, hilbertDist]
+  · simp [maxCrossRatio]
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [maxCrossRatio]
   -- `A e_k` is the `k`-th column
@@ -832,7 +897,7 @@ theorem projectiveDiam_eq_iSup_hilbertDist_columns [Finite m] [DecidableEq n] {A
   apply le_antisymm
   · -- every cross-ratio is `(a_ik / a_il) / (a_jk / a_jl) ≤ exp d_H(A e_k, A e_l)`
     rw [log_le_iff_le_exp hΦ]
-    refine ciSup_le fun i => ciSup_le fun j => ciSup_le fun k => ciSup_le fun l => ?_
+    refine maxCrossRatio_le (exp_pos _).le fun i j k l => ?_
     have h : A i k * A j l / (A j k * A i l) = A i k / A i l / (A j k / A j l) := by
       rw [div_div_div_eq, mul_comm (A i l)]
     rw [h, ← exp_log (div_pos (div_pos (hA i k) (hA i l)) (div_pos (hA j k) (hA j l))),
@@ -869,24 +934,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 1.
 theorem birkhoffCoeff_transpose [Fintype m] {A : Matrix m n ℝ}
     (hA : A.IsPositive) :
     birkhoffCoeff Aᵀ = birkhoffCoeff A := by
-  have h0 : ∀ i j k l, 0 ≤ A i k * A j l / (A j k * A i l) := fun i j k l =>
-    (div_pos (mul_pos (hA i k) (hA j l)) (mul_pos (hA j k) (hA i l))).le
-  have hA0 : 0 ≤ maxCrossRatio A := Real.iSup_nonneg fun i => Real.iSup_nonneg fun j =>
-    Real.iSup_nonneg fun k => Real.iSup_nonneg fun l => h0 i j k l
-  have hAT0 : 0 ≤ maxCrossRatio Aᵀ := Real.iSup_nonneg fun i => Real.iSup_nonneg fun j =>
-    Real.iSup_nonneg fun k => Real.iSup_nonneg fun l => by
-      simpa only [transpose_apply, mul_comm (A l i)] using h0 k l i j
-  rw [birkhoffCoeff, birkhoffCoeff, projectiveDiam_eq_log_maxCrossRatio (A := Aᵀ) fun k i => hA i k,
-    projectiveDiam_eq_log_maxCrossRatio hA]
-  -- transposition exchanges the row and the column indices of the cross-ratios
-  congr 3
-  apply le_antisymm
-  · refine Real.iSup_le (fun i => Real.iSup_le (fun j => Real.iSup_le (fun k => Real.iSup_le
-      (fun l => ?_) hA0) hA0) hA0) hA0
-    simpa only [transpose_apply, mul_comm (A k j)] using le_maxCrossRatio A k l i j
-  · refine Real.iSup_le (fun i => Real.iSup_le (fun j => Real.iSup_le (fun k => Real.iSup_le
-      (fun l => ?_) hAT0) hAT0) hAT0) hAT0
-    simpa only [transpose_apply, mul_comm (A j k)] using le_maxCrossRatio Aᵀ k l i j
+  rw [birkhoffCoeff_eq_tanh_log_maxCrossRatio (A := Aᵀ) fun k i => hA i k,
+    birkhoffCoeff_eq_tanh_log_maxCrossRatio hA, maxCrossRatio_transpose hA]
 
 /-- **Birkhoff's contraction theorem**, the coefficient bound: if the entries of `A` lie in
 `[aₘᵢₙ, aₘₐₓ]` with `aₘᵢₙ > 0`, then `κ(A) ≤ (aₘₐₓ - aₘᵢₙ) / (aₘₐₓ + aₘᵢₙ)`.
@@ -917,7 +966,7 @@ theorem birkhoffCoeff_le [Finite m] [Nonempty m] [Nonempty n] {A : Matrix m n �
   -- `1 ≤ Φ(A) ≤ (aₘₐₓ / aₘᵢₙ)²`, the lower bound from `i = j`
   have hΦ := one_le_maxCrossRatio hA
   have hΦR : maxCrossRatio A ≤ (aₘₐₓ / aₘᵢₙ) ^ 2 := by
-    refine ciSup_le fun i => ciSup_le fun j => ciSup_le fun k => ciSup_le fun l => ?_
+    refine maxCrossRatio_le (by positivity) fun i j k l => ?_
     have h₁ : A i k * A j l ≤ aₘₐₓ ^ 2 := by
       rw [sq]
       exact mul_le_mul (hupper i k) (hupper j l) (hA j l).le haₘₐₓ.le
@@ -928,7 +977,7 @@ theorem birkhoffCoeff_le [Finite m] [Nonempty m] [Nonempty n] {A : Matrix m n �
     nlinarith [mul_le_mul_of_nonneg_right h₁ (sq_nonneg aₘᵢₙ),
       mul_le_mul_of_nonneg_left h₂ (sq_nonneg aₘₐₓ)]
   -- with `p = exp (log Φ(A) / 4)`, `κ(A) = (p - p⁻¹) / (p + p⁻¹)` and `p⁴ = Φ(A)`
-  rw [birkhoffCoeff, projectiveDiam_eq_log_maxCrossRatio (fun i k => hA i k), tanh_eq, exp_neg]
+  rw [birkhoffCoeff_eq_tanh_log_maxCrossRatio hA, tanh_eq, exp_neg]
   set p := exp (log (maxCrossRatio A) / 4) with hp
   have hp0 : 0 < p := exp_pos _
   have hp4 : p ^ 4 = maxCrossRatio A := by
@@ -974,14 +1023,12 @@ theorem birkhoff_contraction [Finite m] {A : Matrix m n ℝ} {x y : n → ℝ}
     hilbertDist (A *ᵥ x) (A *ᵥ y) ≤ birkhoffCoeff A * hilbertDist x y := by
   classical
   rcases isEmpty_or_nonempty m with hm | hm
-  · simp [hilbertDist, birkhoffCoeff, projectiveDiam_eq_log_maxCrossRatio hA, maxCrossRatio]
+  · simp [birkhoffCoeff_eq_tanh_log_maxCrossRatio hA, maxCrossRatio]
   rcases isEmpty_or_nonempty n with hn | hn
-  · simp [hilbertDist, mulVec, dotProduct]
-  have hpos : ∀ v : n → ℝ, (∀ k, 0 < v k) → ∀ i, 0 < (A *ᵥ v) i := fun v hv i =>
-    Finset.sum_pos (fun k _ => mul_pos (hA i k) (hv k)) Finset.univ_nonempty
+  · simp [Subsingleton.elim x y]
   -- `d_H(Ax, Ay) = L_{w⁽ⁱ⁾}(z) - L_{w⁽ʲ⁾}(z)` for the extreme rows `i, j`, with
   -- `zₖ = log (xₖ / yₖ)` and the row weights `w⁽ⁱ⁾ₖ = a_ik yₖ`
-  rw [hilbertDist_eq_iSup_sub_iInf (hpos x hx) (hpos y hy)]
+  rw [hilbertDist_eq_iSup_sub_iInf (hA.mulVec_pos hx) (hA.mulVec_pos hy)]
   obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i => log ((A *ᵥ x) i / (A *ᵥ y) i))
   obtain ⟨j, hj⟩ := exists_eq_ciInf_of_finite (f := fun i => log ((A *ᵥ x) i / (A *ᵥ y) i))
   have hL : ∀ i, (A *ᵥ x) i / (A *ᵥ y) i =

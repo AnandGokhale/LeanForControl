@@ -1,6 +1,8 @@
-import LeanForControl.Contraction.Norms.Lp
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.Lp
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
+public import Architect
 
 /-!
 # Hurwitz matrices and weighted Euclidean log norms
@@ -22,6 +24,8 @@ weighted Euclidean norm `weightedEuclidean hP` (`√(xᵀ P x)`, `P ≻ 0`):
 
 Reference: standard Lyapunov theory.
 -/
+
+@[expose] public section
 
 open scoped LogNorm
 
@@ -109,11 +113,9 @@ theorem isHurwitz_iff_spectralAbscissa_neg [Nonempty n] (A : Matrix n n ℝ) :
     LinearSystems.IsHurwitz A ↔ A.spectralAbscissa < 0 := by
   refine ⟨fun hA => ?_, fun hα ν v hv hAv => ?_⟩
   · -- the spectrum is nonempty, so `α(A)` is the real part of an eigenvalue `ν`
-    have h : (spectrum ℂ A.complexify).Nonempty := open scoped Matrix.Norms.Operator in
-      spectrum.nonempty A.complexify
-    obtain ⟨ν, hν, hα⟩ := (h.image Complex.re).csSup_mem ((finite_spectrum _).image _)
+    obtain ⟨ν, hν, hα⟩ := A.exists_mem_spectrum_re_eq_spectralAbscissa
     obtain ⟨v, hv, hAv⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1 hν
-    rw [spectralAbscissa, ← hα]
+    rw [← hα]
     exact hA ν v hv hAv
   · -- every eigenvalue has real part at most `α(A)`
     exact (re_le_spectralAbscissa A

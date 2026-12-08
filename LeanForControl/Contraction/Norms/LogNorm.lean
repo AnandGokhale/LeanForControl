@@ -1,10 +1,12 @@
-import LeanForControl.Contraction.Norms.CurveNormDerivative
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.InnerProductSpace.Rayleigh
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.CurveNormDerivative
+public import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.Rayleigh
+public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Architect
 
 /-!
 # `Contraction.Norms.LogNorm` — the logarithmic norm and Lumer's property
@@ -44,11 +46,18 @@ Nonquadratic Lyapunov Functions and Contraction Analysis*, SIAM J. Control Optim
 (2026), doi:10.1137/24M1689685, Definitions 2.1 and 3.1 and Theorem 3.5.
 -/
 
+@[expose] public section
+
 open Set Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 open scoped LogNorm
+
+/-- The log norm is the right derivative of `h ↦ ‖I + h A‖` at `0`, and that derivative exists. -/
+lemma hasDerivWithinAt_norm_one_add_smul (A : E →L[ℝ] E) :
+    HasDerivWithinAt (fun h : ℝ => ‖1 + h • A‖) (μ A) (Ioi 0) 0 :=
+  hasDerivWithinAt_norm_add_smul A 1
 
 namespace RegularPairing
 
@@ -71,7 +80,7 @@ theorem pairing_le_logNorm (p : RegularPairing E) (A : E →L[ℝ] E) (x : E) :
   have : Nontrivial E := ⟨⟨x, 0, hx⟩⟩
   -- `‖x + h A x‖ ≤ ‖I + h A‖ ‖x‖`, with equality at `h = 0`
   have hle := (hasDerivWithinAt_norm_add_smul (A x) x).le_of_le_of_eq
-    ((hasDerivWithinAt_norm_add_smul A 1).mul_const ‖x‖) (by simp)
+    ((hasDerivWithinAt_norm_one_add_smul A).mul_const ‖x‖) (by simp)
     (Eventually.of_forall fun h => by simpa using ((1 : E →L[ℝ] E) + h • A).le_opNorm x)
   calc p (A x) x ≤ ofNorm E (A x) x := p.le_ofNorm _ _
     _ ≤ ‖x‖ * (μ A * ‖x‖) := by
@@ -108,7 +117,7 @@ theorem logNorm_le [Nontrivial E] (p : RegularPairing E) {A : E →L[ℝ] E} {c 
       |>.congr_deriv (by simp)
   have hsmall : ∀ᶠ h in 𝓝[>] (0 : ℝ), h * c < 1 := nhdsWithin_le_nhds
     (((continuous_id.mul continuous_const).tendsto' 0 0 (by simp)).eventually (gt_mem_nhds one_pos))
-  refine (hasDerivWithinAt_norm_add_smul A 1).le_of_le_of_eq hg (by simp) ?_
+  refine (hasDerivWithinAt_norm_one_add_smul A).le_of_le_of_eq hg (by simp) ?_
   filter_upwards [self_mem_nhdsWithin, hsmall] with h (hh : 0 < h) hhc
   refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg (by positivity) (by linarith))
     fun x => ?_
@@ -393,6 +402,12 @@ namespace VectorNorm
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- The log norm in `N` is the right derivative of `h ↦ ‖I + h A‖` at `0`, the induced norm. -/
+lemma hasDerivWithinAt_opNorm_one_add_smul (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
+    HasDerivWithinAt (fun h : ℝ => N.opNorm (1 + h • A)) (N.logNorm A) (Ioi 0) 0 := by
+  simpa only [logNorm, opNorm, map_add, map_one, map_smul] using
+    hasDerivWithinAt_norm_one_add_smul (N.toContinuousLinearMap A)
+
 /-- **The translation property of the matrix log norm**, `μ(A + γ I) = μ(A) + γ` in a norm `N` on
 `ℝⁿ`. -/
 @[blueprint "lem:vectorNorm-logNorm-add-smul-one"
@@ -465,6 +480,7 @@ theorem opNorm_inv_le_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matri
 end VectorNorm
 
 /-- The log norm is continuous. -/
+@[fun_prop]
 lemma continuous_logNorm : Continuous (logNorm : (E →L[ℝ] E) → ℝ) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · exact continuous_of_const fun A B => by
@@ -570,7 +586,7 @@ private lemma hasDerivWithinAt_congr_exp_remainder [CompleteSpace E] (A : E →L
 theorem hasDerivWithinAt_norm_exp_smul [CompleteSpace E] (A : E →L[ℝ] E) :
     HasDerivWithinAt (fun h : ℝ => ‖exp (h • A)‖) (μ A) (Ioi 0) 0 := by
   -- `‖I + h A‖` has right derivative `μ A`, and `|‖e^{hA}‖ - ‖I + h A‖| ≤ ‖e^{hA} - I - h A‖`
-  refine hasDerivWithinAt_congr_exp_remainder A (C := 1) (hasDerivWithinAt_norm_add_smul A 1)
+  refine hasDerivWithinAt_congr_exp_remainder A (C := 1) (hasDerivWithinAt_norm_one_add_smul A)
     (by simp) fun h => ?_
   rw [one_mul, sub_sub]
   exact abs_norm_sub_norm_le _ _

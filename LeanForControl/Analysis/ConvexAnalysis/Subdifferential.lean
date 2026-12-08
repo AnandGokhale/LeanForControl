@@ -1,10 +1,12 @@
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Topology.Order.Basic
-import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.Analysis.Calculus.Gradient.Basic
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.Data.EReal.Basic
+module
+
+public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Topology.Order.Basic
+public import Mathlib.Topology.Semicontinuity.Basic
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import Mathlib.Data.EReal.Basic
 
 /-!
 # `Analysis.ConvexAnalysis.Subdifferential` — closed convex proper functions and subgradients
@@ -30,6 +32,8 @@ defined here through the epigraph; on the effective domain of a proper function 
   — the composite Fermat rule: necessity, and the characterisation for convex `E`.
 -/
 
+@[expose] public section
+
 open Set
 open scoped RealInnerProductSpace Gradient
 
@@ -39,6 +43,11 @@ variable {X : Type*}
 
 /-- The *effective domain* of `R : X → EReal`: the points where `R < ⊤`. -/
 def effectiveDomain (R : X → EReal) : Set X := {x | R x < ⊤}
+
+/-- `x` is in the effective domain of `R` exactly when `R x < ⊤`. -/
+@[simp]
+theorem mem_effectiveDomain {R : X → EReal} {x : X} : x ∈ effectiveDomain R ↔ R x < ⊤ :=
+  Iff.rfl
 
 /-- Off its effective domain, `R = ⊤`. -/
 theorem notMem_effectiveDomain_iff {R : X → EReal} {x : X} :
@@ -59,6 +68,23 @@ theorem IsProper.coe_toReal {R : X → EReal} (hR : IsProper R) {x : X}
 /-- The *indicator function* `ι_C` of convex analysis: `0` on `C` and `⊤` off it.  It is
 Mathlib's `Set.indicator` of the constant `⊤` on the complement of `C`. -/
 noncomputable def Set.convexIndicator (C : Set X) : X → EReal := Cᶜ.indicator fun _ => ⊤
+
+/-- The indicator function of `C` is `0` on `C`. -/
+@[simp]
+theorem Set.convexIndicator_of_mem {C : Set X} {x : X} (hx : x ∈ C) : C.convexIndicator x = 0 :=
+  indicator_of_notMem (notMem_compl_iff.2 hx) _
+
+/-- The indicator function of `C` is `⊤` off `C`. -/
+@[simp]
+theorem Set.convexIndicator_of_notMem {C : Set X} {x : X} (hx : x ∉ C) :
+    C.convexIndicator x = ⊤ :=
+  indicator_of_mem hx _
+
+/-- The effective domain of the indicator function of `C` is `C`. -/
+@[simp]
+theorem effectiveDomain_convexIndicator (C : Set X) : effectiveDomain C.convexIndicator = C := by
+  ext x
+  by_cases hx : x ∈ C <;> simp [hx]
 
 end Proper
 
@@ -100,12 +126,12 @@ structure IsClosedConvexProper (R : X → EReal) : Prop where
 /-- The indicator function of a nonempty closed convex set is closed, convex and proper. -/
 theorem isClosedConvexProper_convexIndicator {C : Set X} (hne : C.Nonempty) (hconv : Convex ℝ C)
     (hcl : IsClosed C) : IsClosedConvexProper C.convexIndicator where
-  isProper := ⟨hne.mono fun x hx => by simp [effectiveDomain, Set.convexIndicator, hx],
-    fun x => by by_cases hx : x ∈ C <;> simp [Set.convexIndicator, hx]⟩
+  isProper := ⟨by rwa [effectiveDomain_convexIndicator],
+    fun x => by by_cases hx : x ∈ C <;> simp [hx]⟩
   isConvex := by
     have h : {p : X × ℝ | C.convexIndicator p.1 ≤ p.2} = C ×ˢ Ici 0 := by
       ext ⟨x, t⟩
-      by_cases hx : x ∈ C <;> simp [Set.convexIndicator, hx]
+      by_cases hx : x ∈ C <;> simp [hx]
     rw [IsConvex, h]
     exact hconv.prod (convex_Ici 0)
   lowerSemicontinuous := hcl.isOpen_compl.lowerSemicontinuous_indicator le_top

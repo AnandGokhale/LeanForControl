@@ -1,7 +1,9 @@
-import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.Topology.MetricSpace.ProperSpace
-import Mathlib.Order.Filter.AtTopBot.Basic
-import Architect
+module
+
+public import Mathlib.Analysis.Normed.Group.Bounded
+public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Architect
 
 /-!
 # Sublevel sets of radially unbounded functions
@@ -13,6 +15,8 @@ hypothesis; this lemma supplies it from radial unboundedness.
 `HasCompactSublevelsOn V C` says that every sublevel set `{x ∈ C | V x ≤ b}` is compact: `V` is
 *proper on `C`*.  Radial unboundedness is Mathlib's `Tendsto V (cobounded E) atTop`.
 -/
+
+@[expose] public section
 
 open Set Filter Bornology
 

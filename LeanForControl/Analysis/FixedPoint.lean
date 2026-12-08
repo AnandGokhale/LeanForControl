@@ -1,13 +1,15 @@
-import Architect
-import LeanForControl.Analysis.Lipschitz
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Topology.MetricSpace.Closeds
-import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Topology.UniformSpace.UniformConvergence
+module
+
+public import Architect
+public import LeanForControl.Analysis.Lipschitz
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Topology.MetricSpace.Closeds
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import Mathlib.Topology.UniformSpace.UniformConvergence
 
 /-!
 # Fixed points
@@ -22,6 +24,8 @@ and theorems built on these and Mathlib: Banach's theorem with its error estimat
 and local contractions, strict contractions on compact spaces, pseudocontractions and the
 incremental small gain theorem.  Picard iterates are `T^[k] x₀`.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric Function
 open scoped NNReal ENNReal Pointwise Lipschitz

@@ -1,8 +1,10 @@
-import LeanForControl.Analysis.PositiveDefinite
-import LeanForControl.Stability.Continuous.Defs
-import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Architect
+module
+
+public import LeanForControl.Analysis.PositiveDefinite
+public import LeanForControl.Stability.Continuous.Defs
+public import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Architect
 
 /-!
 # `Stability.Continuous.LyapunovFunctions` — Lyapunov certificates
@@ -52,6 +54,8 @@ The certificates of LaSalle's invariance principle are not here: they rely on in
 * The Chetaev theorem uses a state-only certificate and a time-independent state equation,
   without an equilibrium or forward-completeness premise.
 -/
+
+@[expose] public section
 
 open Set Filter Topology
 

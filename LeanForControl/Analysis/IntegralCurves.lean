@@ -1,12 +1,17 @@
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.ODE.Basic
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.ODE.Transform
-import Mathlib.Order.Interval.Set.UnorderedInterval
-import LeanForControl.Analysis.Integrals
-import LeanForControl.Analysis.OrderTopology
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.ODE.Transform
+public import Mathlib.Order.Interval.Set.UnorderedInterval
+public import LeanForControl.Analysis.Integrals
+public import LeanForControl.Analysis.OrderTopology
+public import Architect
+
+
+@[expose] public section
 
 open MeasureTheory Metric Set Filter TopologicalSpace
 open scoped Real Interval Pointwise Topology

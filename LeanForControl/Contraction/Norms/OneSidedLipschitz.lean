@@ -1,8 +1,10 @@
-import LeanForControl.Contraction.Norms.Lp
-import LeanForControl.Contraction.Norms.LpPairings
-import LeanForControl.Analysis.FrechetDerivative
-import Mathlib.Basic.Real.Sign
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.Lp
+public import LeanForControl.Contraction.Norms.LpPairings
+public import LeanForControl.Analysis.FrechetDerivative
+public import Mathlib.Basic.Real.Sign
+public import Architect
 
 /-!
 # `Contraction.Norms.OneSidedLipschitz` — one-sided Lipschitz constants
@@ -49,6 +51,8 @@ extends the log norm from linear to nonlinear maps,
 Reference: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions
 and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026), doi:10.1137/24M1689685.
 -/
+
+@[expose] public section
 
 open Set Filter Topology
 open scoped LogNorm Lipschitz ENNReal NNReal RealInnerProductSpace
@@ -909,6 +913,27 @@ open Matrix WithVectorNorm
 variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n] {C : Set (n → ℝ)}
   {F : (n → ℝ) → n → ℝ} {J : (n → ℝ) → Matrix n n ℝ}
 
+omit [Fintype n] [DecidableEq n] [Nonempty n] in
+/-- The one-sided Lipschitz constant on `ℝⁿ` for a pairing `p` of `ℝⁿ` carrying `N` is the
+supremum of `⟦F x - F y; x - y⟧_p / N(x - y)²` over distinct `x, y ∈ C`. -/
+theorem _root_.RegularPairing.oneSidedLipschitzVec_eq_iSup {N : VectorNorm ℝ (n → ℝ)}
+    (p : RegularPairing (WithVectorNorm N)) :
+    p.oneSidedLipschitzVec C F =
+      ⨆ (x ∈ C) (y ∈ C) (_ : x ≠ y),
+        ((⟦of N (F x - F y); of N (x - y)⟧_p / N (x - y) ^ 2 : ℝ) : EReal) := by
+  simp only [RegularPairing.oneSidedLipschitzVec, RegularPairing.oneSidedLipschitz, iSup_image,
+    ne_eq, WithVectorNorm.of.injEq, ← of_sub, norm_of]
+
+omit [Fintype n] [DecidableEq n] [Nonempty n] in
+/-- The one-sided Lipschitz constant on `ℝⁿ` for a pairing `p` of `ℝⁿ` carrying `N` is at most
+`b` iff `⟦F x - F y; x - y⟧_p ≤ b N(x - y)²` for all `x, y ∈ C`. -/
+theorem _root_.RegularPairing.oneSidedLipschitzVec_le_iff {N : VectorNorm ℝ (n → ℝ)}
+    (p : RegularPairing (WithVectorNorm N)) (b : ℝ) :
+    p.oneSidedLipschitzVec C F ≤ b ↔
+      ∀ x ∈ C, ∀ y ∈ C, ⟦of N (F x - F y); of N (x - y)⟧_p ≤ b * N (x - y) ^ 2 := by
+  rw [RegularPairing.oneSidedLipschitzVec, RegularPairing.oneSidedLipschitz_le_iff]
+  simp only [forall_mem_image, ← of_sub, norm_of]
+
 /-- **The Jacobian test in a norm of `ℝⁿ`**: on an open convex set, for `F` differentiable with
 Jacobian matrix `J`, the one-sided Lipschitz constant of `F` on `C` in the norm `N` is
 `sup_{x ∈ C} μ(J x)`, with `μ` the log norm in `N`. -/
@@ -1470,12 +1495,7 @@ theorem RegularPairing.oneSidedLipschitzVec_eq_iSup_ordered_of_isMetzler
       ⨆ (x ∈ univ.pi I) (y ∈ univ.pi I) (_ : y ≤ x) (_ : x ≠ y),
         ((⟦of N (F x - F y); of N (x - y)⟧_p / N (x - y) ^ 2 : ℝ) : EReal) := by
   -- `osL` as a supremum over the pairs `x ≠ y` of `C`
-  have hosL : p.oneSidedLipschitzVec (univ.pi I) F =
-      ⨆ (x ∈ univ.pi I) (y ∈ univ.pi I) (_ : x ≠ y),
-        ((⟦of N (F x - F y); of N (x - y)⟧_p / N (x - y) ^ 2 : ℝ) : EReal) := by
-    simp only [oneSidedLipschitzVec, RegularPairing.oneSidedLipschitz, iSup_image, ne_eq,
-      WithVectorNorm.of.injEq, ← of_sub, norm_of]
-  rw [hosL]
+  rw [p.oneSidedLipschitzVec_eq_iSup]
   -- the supremum over ordered pairs is at most `osL`
   refine le_antisymm ?_ (iSup₂_le fun x hx => iSup₂_le fun y hy => iSup₂_le fun _ hxy =>
     le_iSup₂_of_le x hx (le_iSup₂_of_le y hy (le_iSup_of_le hxy le_rfl)))
@@ -1752,9 +1772,7 @@ theorem RegularPairing.oneSidedLipschitzVec_weightedL1_eq_iSup_of_isMetzler
         ((η ⬝ᵥ (F x - F y) / η ⬝ᵥ (x - y) : ℝ) : EReal) := by
   rcases isEmpty_or_nonempty n with hn | hn
   · -- on `ℝ⁰` there are no two distinct points: both sides are `⊥`
-    have hxy (x y : n → ℝ) : x = y := Subsingleton.elim x y
-    have hxy' (x y : WithVectorNorm (weightedL1 hη)) : x = y := WithVectorNorm.ext (hxy _ _)
-    simpa [oneSidedLipschitzVec, RegularPairing.oneSidedLipschitz, hxy] using hxy'
+    simp [p.oneSidedLipschitzVec_eq_iSup]
   have hCc : Convex ℝ (univ.pi I) := convex_pi fun i _ => (hI i).convex
   have hCi : (interior (univ.pi I)).Nonempty := interior_univ_pi_nonempty hI_int
   have htfae := demidovich_weightedL1_tfae_of_isMetzler hI hI_int hJ hJc hM hη
@@ -1821,9 +1839,7 @@ theorem RegularPairing.oneSidedLipschitzVec_weightedLinfty_eq_iSup_of_isMetzler
         (((F (y + β • η) i - F y i) / (β * η i) : ℝ) : EReal) := by
   rcases isEmpty_or_nonempty n with hn | hn
   · -- on `ℝ⁰` there is no index `i` and no two distinct points: both sides are `⊥`
-    have hxy (x y : n → ℝ) : x = y := Subsingleton.elim x y
-    have hxy' (x y : WithVectorNorm (weightedLinfty hη)) : x = y := WithVectorNorm.ext (hxy _ _)
-    simpa [oneSidedLipschitzVec, RegularPairing.oneSidedLipschitz, hxy] using hxy'
+    simp [p.oneSidedLipschitzVec_eq_iSup]
   have hCc : Convex ℝ (univ.pi I) := convex_pi fun i _ => (hI i).convex
   have hCi : (interior (univ.pi I)).Nonempty := interior_univ_pi_nonempty hI_int
   have htfae := demidovich_weightedLinfty_tfae_of_isMetzler hI hI_int hJ hJc hM hη
@@ -1904,9 +1920,9 @@ theorem demidovich_l1_tfae [Nonempty n]
     simp only [RegularPairing.sign_apply, hsign, lpNorm_apply]
   -- so `⟦u; w⟧₁ ≤ b ‖w‖₁²` iff `Σᵢ sign(wᵢ) uᵢ ≤ b ‖w‖₁`: divide by `‖w‖₁`; at `w = 0` both
   -- sides vanish
-  have hdiv (u w : n → ℝ) : ⟦of _ u; of _ w⟧_q ≤ b * ‖of (lpNorm ℝ 1) w‖ ^ 2 ↔
+  have hdiv (u w : n → ℝ) : ⟦of _ u; of _ w⟧_q ≤ b * lpNorm ℝ 1 w ^ 2 ↔
       ∑ i, Real.sign (w i) * u i ≤ b * lpNorm ℝ 1 w := by
-    rw [hq, norm_of]
+    rw [hq]
     rcases eq_or_ne w 0 with rfl | hw
     · simp [Real.sign_zero]
     have hpos : 0 < lpNorm ℝ 1 w := by
@@ -1924,8 +1940,8 @@ theorem demidovich_l1_tfae [Nonempty n]
     have h := q.oneSidedLipschitzVec_eq_iSup_logNorm hCc hCi hJ hJc
     have hle : q.oneSidedLipschitzVec C F ≤ b ↔ ∀ x ∈ C, (lpNorm ℝ 1).logNorm (J x) ≤ b := by
       simp only [h, iSup₂_le_iff, EReal.coe_le_coe_iff]
-    rw [← hle, RegularPairing.oneSidedLipschitzVec, RegularPairing.oneSidedLipschitz_le_iff]
-    simp only [forall_mem_image, ← of_sub, hdiv, Pi.sub_apply]
+    rw [← hle, q.oneSidedLipschitzVec_le_iff]
+    simp only [hdiv, Pi.sub_apply]
   tfae_finish
 
 /-- **The ℓ∞ log norm, Demidovich and one-sided Lipschitz conditions**: on a convex set `C` with
@@ -1981,12 +1997,12 @@ theorem demidovich_linfty_tfae [Nonempty n]
     { (WithVectorNorm.equiv (lpNorm ℝ ⊤)).symm.trans (WithLp.linearEquiv ⊤ ℝ (n → ℝ)).symm with
       norm_map' := fun _ => rfl : WithVectorNorm (lpNorm ℝ ⊤) ≃ₗᵢ[ℝ] WithLp ⊤ (n → ℝ) }
   -- `⟦u; w⟧∞ ≤ b ‖w‖∞²` iff `wᵢ uᵢ ≤ b ‖w‖∞²` at every `i` with `|wᵢ| = ‖w‖∞`
-  have hq (u w : n → ℝ) : ⟦of _ u; of _ w⟧_q ≤ b * ‖of (lpNorm ℝ ⊤) w‖ ^ 2 ↔
+  have hq (u w : n → ℝ) : ⟦of _ u; of _ w⟧_q ≤ b * lpNorm ℝ ⊤ w ^ 2 ↔
       ∀ i, |w i| = lpNorm ℝ ⊤ w → w i * u i ≤ b * lpNorm ℝ ⊤ w ^ 2 := by
     change RegularPairing.max n (WithLp.toLp ⊤ u) (WithLp.toLp ⊤ w) ≤
       b * ‖WithLp.toLp ⊤ w‖ ^ 2 ↔ _
-    simp only [RegularPairing.max_apply, Finset.sup'_le_iff, RegularPairing.maxIndices,
-      Finset.mem_filter, Finset.mem_univ, true_and, lpNorm_apply]
+    simp only [RegularPairing.max_apply, Finset.sup'_le_iff, RegularPairing.mem_maxIndices,
+      lpNorm_apply]
   tfae_have 1 ↔ 2 := forall₂_congr fun x hx => by
     -- Lumer's equality for the max pairing, at `J x`; for `|vᵢ| = ‖v‖∞`,
     -- `vᵢ = sign(vᵢ) ‖v‖∞`, so `vᵢ (J v)ᵢ ≤ b ‖v‖∞²` iff `sign(vᵢ) (J v)ᵢ ≤ b ‖v‖∞`
@@ -2018,8 +2034,8 @@ theorem demidovich_linfty_tfae [Nonempty n]
     have h := q.oneSidedLipschitzVec_eq_iSup_logNorm hCc hCi hJ hJc
     have hle : q.oneSidedLipschitzVec C F ≤ b ↔ ∀ x ∈ C, (lpNorm ℝ ⊤).logNorm (J x) ≤ b := by
       simp only [h, iSup₂_le_iff, EReal.coe_le_coe_iff]
-    rw [← hle, RegularPairing.oneSidedLipschitzVec, RegularPairing.oneSidedLipschitz_le_iff]
-    simp only [forall_mem_image, ← of_sub, hq, Pi.sub_apply]
+    rw [← hle, q.oneSidedLipschitzVec_le_iff]
+    simp only [hq, Pi.sub_apply]
   tfae_finish
 
 end Monotone

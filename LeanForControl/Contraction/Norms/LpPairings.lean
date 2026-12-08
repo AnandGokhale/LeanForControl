@@ -1,5 +1,7 @@
-import LeanForControl.Contraction.Norms.Lp
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.Lp
+public import Architect
 
 /-!
 # `Contraction.Norms.LpPairings` — the regular pairings of the weighted ℓ¹, ℓ², ℓ∞ norms
@@ -29,6 +31,8 @@ References:
 A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions and
 Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026), doi:10.1137/24M1689685.
 -/
+
+@[expose] public section
 
 open scoped LogNorm ENNReal
 
@@ -71,7 +75,7 @@ theorem apply_eq_dotProduct_mulVec {P : Matrix n n ℝ} (hP : P.PosDef)
 /-! ### The sign pairing -/
 
 /-- `|sign(y) x| ≤ |x|`. -/
-private lemma sign_mul_le_abs (y x : ℝ) : (SignType.sign y : ℝ) * x ≤ |x| := by
+lemma sign_mul_le_abs (y x : ℝ) : (SignType.sign y : ℝ) * x ≤ |x| := by
   rcases lt_trichotomy y 0 with h | rfl | h
   · simp [sign_neg h, neg_le_abs]
   · simp
@@ -125,6 +129,7 @@ noncomputable def weightedSign {η : n → ℝ} (hη : ∀ i, 0 < η i) :
     exact Finset.sum_congr rfl fun i _ => by
       rw [vec_neg, Pi.neg_apply, mul_neg, mul_neg, mul_left_comm, sign_mul_self]
 
+@[simp]
 lemma weightedSign_apply {η : n → ℝ} (hη : ∀ i, 0 < η i) (x y : WithVectorNorm (weightedL1 hη)) :
     weightedSign hη x y = ‖y‖ * ∑ i, (SignType.sign (y.vec i) : ℝ) * (η i * x.vec i) := rfl
 
@@ -145,9 +150,10 @@ noncomputable def sign : RegularPairing (WithLp 1 (n → ℝ)) :=
     { (WithLp.linearEquiv 1 ℝ (n → ℝ)).trans (WithVectorNorm.equiv _) with
       norm_map' := fun x => by simp [norm_def, PiLp.norm_eq_of_L1] }
 
+@[simp]
 lemma sign_apply (x y : WithLp 1 (n → ℝ)) :
     sign n x y = ‖y‖ * ∑ i, (SignType.sign (y i) : ℝ) * x i := by
-  simp [sign, weightedSign_apply, norm_def, PiLp.norm_eq_of_L1]
+  simp [sign, norm_def, PiLp.norm_eq_of_L1]
 
 /-- **The squared weighted ℓ¹ norm along a curve**: if `x` has right derivative `v` at `t`, the
 right derivative of `‖x‖²_{1,[η]}` at `t` is `2 (⟦v; x(t)⟧ + ‖x(t)‖ Σ_{i : xᵢ(t) = 0} ηᵢ |vᵢ|)`,
@@ -219,9 +225,15 @@ noncomputable def weightedMaxIndices {η : n → ℝ} (hη : ∀ i, 0 < η i)
     (y : WithVectorNorm (weightedLinfty hη)) : Finset n :=
   Finset.univ.filter fun i => |y.vec i| / η i = ‖y‖
 
+/-- `i` is an active coordinate of `y` iff `|yᵢ| / ηᵢ = ‖y‖_{∞,[η]⁻¹}`. -/
+@[simp] lemma mem_weightedMaxIndices {η : n → ℝ} {hη : ∀ i, 0 < η i}
+    {y : WithVectorNorm (weightedLinfty hη)} {i : n} :
+    i ∈ weightedMaxIndices hη y ↔ |y.vec i| / η i = ‖y‖ := by
+  simp [weightedMaxIndices]
+
 omit [DecidableEq n] in
 /-- `|yᵢ| / ηᵢ ≤ ‖y‖_{∞,[η]⁻¹}`. -/
-private lemma abs_div_le_norm_weightedLinfty [DecidableEq n] {η : n → ℝ} (hη : ∀ i, 0 < η i)
+lemma abs_div_le_norm_weightedLinfty [DecidableEq n] {η : n → ℝ} (hη : ∀ i, 0 < η i)
     (y : WithVectorNorm (weightedLinfty hη)) (i : n) : |y.vec i| / η i ≤ ‖y‖ := by
   rw [norm_def, weightedLinfty_apply]
   exact le_ciSup (f := fun i => |y.vec i| / η i) (Finite.bddAbove_range _) i
@@ -229,23 +241,22 @@ private lemma abs_div_le_norm_weightedLinfty [DecidableEq n] {η : n → ℝ} (h
 lemma weightedMaxIndices_nonempty [Nonempty n] {η : n → ℝ} (hη : ∀ i, 0 < η i)
     (y : WithVectorNorm (weightedLinfty hη)) : (weightedMaxIndices hη y).Nonempty := by
   obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i => |y.vec i| / η i)
-  exact ⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ i, by rw [norm_def, weightedLinfty_apply, hi]⟩⟩
+  exact ⟨i, mem_weightedMaxIndices.2 (by rw [norm_def, weightedLinfty_apply, hi])⟩
 
 /-- The active coordinates do not change when `y` is scaled by `a > 0`. -/
-private lemma weightedMaxIndices_smul {η : n → ℝ} (hη : ∀ i, 0 < η i) {a : ℝ} (ha : 0 < a)
+lemma weightedMaxIndices_smul {η : n → ℝ} (hη : ∀ i, 0 < η i) {a : ℝ} (ha : 0 < a)
     (y : WithVectorNorm (weightedLinfty hη)) :
     weightedMaxIndices hη (a • y) = weightedMaxIndices hη y := by
   ext i
-  simp only [weightedMaxIndices, Finset.mem_filter, Finset.mem_univ, true_and, vec_smul,
-    Pi.smul_apply, smul_eq_mul, norm_smul, Real.norm_of_nonneg ha.le, abs_mul, abs_of_pos ha,
-    mul_div_assoc]
+  simp only [mem_weightedMaxIndices, vec_smul, Pi.smul_apply, smul_eq_mul, norm_smul,
+    Real.norm_of_nonneg ha.le, abs_mul, abs_of_pos ha, mul_div_assoc]
   exact mul_right_inj' ha.ne'
 
-private lemma weightedMaxIndices_neg {η : n → ℝ} (hη : ∀ i, 0 < η i)
+lemma weightedMaxIndices_neg {η : n → ℝ} (hη : ∀ i, 0 < η i)
     (y : WithVectorNorm (weightedLinfty hη)) :
     weightedMaxIndices hη (-y) = weightedMaxIndices hη y := by
   ext i
-  simp [weightedMaxIndices]
+  simp
 
 variable [Nonempty n]
 
@@ -303,7 +314,7 @@ noncomputable def weightedMax {η : n → ℝ} (hη : ∀ i, 0 < η i) :
   self x := by
     rw [← Finset.sup'_const (weightedMaxIndices_nonempty hη x) (‖x‖ ^ 2)]
     exact Finset.sup'_congr _ rfl fun i hi => by
-      rw [← (Finset.mem_filter.1 hi).2, div_pow, sq_abs, sq (x.vec i)]
+      rw [← mem_weightedMaxIndices.1 hi, div_pow, sq_abs, sq (x.vec i)]
   le_norm_mul_norm x y := Finset.sup'_le _ _ fun i _ => by
     have hi := (hη i).ne'
     calc y.vec i * x.vec i / η i ^ 2 = (y.vec i / η i) * (x.vec i / η i) := by
@@ -317,9 +328,10 @@ noncomputable def weightedMax {η : n → ℝ} (hη : ∀ i, 0 < η i) :
   neg_self x := by
     rw [← Finset.sup'_const (weightedMaxIndices_nonempty hη x) (-‖x‖ ^ 2)]
     exact Finset.sup'_congr _ rfl fun i hi => by
-      rw [← (Finset.mem_filter.1 hi).2, vec_neg, Pi.neg_apply, mul_neg, neg_div, div_pow, sq_abs,
+      rw [← mem_weightedMaxIndices.1 hi, vec_neg, Pi.neg_apply, mul_neg, neg_div, div_pow, sq_abs,
         sq (x.vec i)]
 
+@[simp]
 lemma weightedMax_apply {η : n → ℝ} (hη : ∀ i, 0 < η i) (x y : WithVectorNorm (weightedLinfty hη)) :
     weightedMax hη x y = (weightedMaxIndices hη y).sup' (weightedMaxIndices_nonempty hη y)
       fun i => y.vec i * x.vec i / η i ^ 2 := rfl
@@ -355,56 +367,51 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
     $\|y\|_{\infty,[\eta]^{-1}}$ gives the bound. -/)]
 theorem ofNorm_eq_weightedMax {η : n → ℝ} (hη : ∀ i, 0 < η i) :
     ofNorm (WithVectorNorm (weightedLinfty hη)) = weightedMax hη := by
-  have hfun : (ofNorm (WithVectorNorm (weightedLinfty hη))).toFun = (weightedMax hη).toFun := by
-    ext x y
-    -- `≥` is Deimling's inequality; `≤` bounds the right derivative of the norm by Danskin's lemma
-    refine le_antisymm ?_ ((weightedMax hη).le_ofNorm x y)
-    rcases eq_or_ne y 0 with rfl | hy
-    · simp [normPairing]
-    have hy' : 0 < ‖y‖ := norm_pos_iff.2 hy
-    have hsign (s : SignType) (a : ℝ) : (s : ℝ) * a ≤ |a| := by
-      rcases s with _ | _ | _ <;> simp [le_abs_self, neg_le_abs]
-    -- `‖y + h x‖` is the largest of the affine functions `h ↦ s (yᵢ + h xᵢ) / ηᵢ`, `s` a sign
-    set f : n × SignType → ℝ → ℝ := fun p h => p.2 * (y.vec p.1 + h * x.vec p.1) / η p.1
-    have hf (h : ℝ) : ‖y + h • x‖ = ⨆ p, f p h := by
-      rw [norm_def, weightedLinfty_apply]
-      refine le_antisymm (ciSup_le fun i => ?_) (ciSup_le fun p => ?_)
-      · refine le_ciSup_of_le (Finite.bddAbove_range _) (i, SignType.sign (y.vec i + h * x.vec i))
-          (le_of_eq ?_)
-        simp [f, sign_mul_self]
-      · refine le_ciSup_of_le (Finite.bddAbove_range _) p.1 ?_
-        exact div_le_div_of_nonneg_right (hsign _ _) (hη _).le
-    have hD := (diniDeriv_iSup_eq (f := f) (f' := fun p => p.2 * x.vec p.1 / η p.1) (t := 0)
-      fun p => ((((hasDerivAt_id 0).mul_const (x.vec p.1)).const_add (y.vec p.1)).const_mul
-        (p.2 : ℝ)).div_const (η p.1) |>.congr_deriv (by simp)).1
-    rw [← funext hf, diniDerivRight_of_hasDerivWithinAt
-      (hasDerivWithinAt_Ioi_iff_Ici.1 (hasDerivWithinAt_norm_add_smul x y))] at hD
-    -- each active pair `(i, s)` has `s yᵢ / ηᵢ = ‖y‖`, so `i ∈ I(y)` and `yᵢ = s ηᵢ ‖y‖`
-    have hle : derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0 ≤ weightedMax hη x y / ‖y‖ := by
-      rw [← EReal.coe_le_coe_iff, hD]
-      refine iSup₂_le fun ⟨i, s⟩ hp => EReal.coe_le_coe_iff.2 ?_
-      have hp' : (s : ℝ) * y.vec i / η i = ‖y‖ := by
-        have h0 : ⨆ j, f j 0 = ‖y‖ := by rw [← hf 0, zero_smul, add_zero]
-        simpa [f] using (show f (i, s) 0 = _ from hp).trans h0
-      have hmem : i ∈ weightedMaxIndices hη y := Finset.mem_filter.2 ⟨Finset.mem_univ i,
-        le_antisymm (abs_div_le_norm_weightedLinfty hη y i)
-          (hp' ▸ div_le_div_of_nonneg_right (hsign s _) (hη i).le)⟩
-      rw [le_div_iff₀ hy']
-      refine le_trans (le_of_eq ?_) (Finset.le_sup' (fun i => y.vec i * x.vec i / η i ^ 2) hmem)
-      -- `s = ±1`, as `s yᵢ / ηᵢ = ‖y‖ ≠ 0`
-      rw [← hp']
-      rcases s with _ | _ | _
-      · simp [hy'.ne] at hp'
-      all_goals
-        simp only [SignType.neg_eq_neg_one, SignType.pos_eq_one, SignType.coe_neg,
-          SignType.coe_one]
-        field_simp
-    rw [ofNorm_apply, ← le_div_iff₀' hy']
-    exact hle
-  cases h : ofNorm (WithVectorNorm (weightedLinfty hη))
-  cases h' : weightedMax hη
-  rw [h, h'] at hfun
-  simpa using hfun
+  ext x y
+  -- `≥` is Deimling's inequality; `≤` bounds the right derivative of the norm by Danskin's lemma
+  refine le_antisymm ?_ ((weightedMax hη).le_ofNorm x y)
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  have hy' : 0 < ‖y‖ := norm_pos_iff.2 hy
+  have hsign (s : SignType) (a : ℝ) : (s : ℝ) * a ≤ |a| := by
+    rcases s with _ | _ | _ <;> simp [le_abs_self, neg_le_abs]
+  -- `‖y + h x‖` is the largest of the affine functions `h ↦ s (yᵢ + h xᵢ) / ηᵢ`, `s` a sign
+  set f : n × SignType → ℝ → ℝ := fun p h => p.2 * (y.vec p.1 + h * x.vec p.1) / η p.1
+  have hf (h : ℝ) : ‖y + h • x‖ = ⨆ p, f p h := by
+    rw [norm_def, weightedLinfty_apply]
+    refine le_antisymm (ciSup_le fun i => ?_) (ciSup_le fun p => ?_)
+    · refine le_ciSup_of_le (Finite.bddAbove_range _) (i, SignType.sign (y.vec i + h * x.vec i))
+        (le_of_eq ?_)
+      simp [f, sign_mul_self]
+    · refine le_ciSup_of_le (Finite.bddAbove_range _) p.1 ?_
+      exact div_le_div_of_nonneg_right (hsign _ _) (hη _).le
+  have hD := (diniDeriv_iSup_eq (f := f) (f' := fun p => p.2 * x.vec p.1 / η p.1) (t := 0)
+    fun p => ((((hasDerivAt_id 0).mul_const (x.vec p.1)).const_add (y.vec p.1)).const_mul
+      (p.2 : ℝ)).div_const (η p.1) |>.congr_deriv (by simp)).1
+  rw [← funext hf, diniDerivRight_of_hasDerivWithinAt
+    (hasDerivWithinAt_Ioi_iff_Ici.1 (hasDerivWithinAt_norm_add_smul x y))] at hD
+  -- each active pair `(i, s)` has `s yᵢ / ηᵢ = ‖y‖`, so `i ∈ I(y)` and `yᵢ = s ηᵢ ‖y‖`
+  have hle : derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0 ≤ weightedMax hη x y / ‖y‖ := by
+    rw [← EReal.coe_le_coe_iff, hD]
+    refine iSup₂_le fun ⟨i, s⟩ hp => EReal.coe_le_coe_iff.2 ?_
+    have hp' : (s : ℝ) * y.vec i / η i = ‖y‖ := by
+      have h0 : ⨆ j, f j 0 = ‖y‖ := by rw [← hf 0, zero_smul, add_zero]
+      simpa [f] using (show f (i, s) 0 = _ from hp).trans h0
+    have hmem : i ∈ weightedMaxIndices hη y := mem_weightedMaxIndices.2 <|
+      le_antisymm (abs_div_le_norm_weightedLinfty hη y i)
+        (hp' ▸ div_le_div_of_nonneg_right (hsign s _) (hη i).le)
+    rw [le_div_iff₀ hy']
+    refine le_trans (le_of_eq ?_) (Finset.le_sup' (fun i => y.vec i * x.vec i / η i ^ 2) hmem)
+    -- `s = ±1`, as `s yᵢ / ηᵢ = ‖y‖ ≠ 0`
+    rw [← hp']
+    rcases s with _ | _ | _
+    · simp [hy'.ne] at hp'
+    all_goals
+      simp only [SignType.neg_eq_neg_one, SignType.pos_eq_one, SignType.coe_neg,
+        SignType.coe_one]
+      field_simp
+  rw [ofNorm_apply, ← le_div_iff₀' hy']
+  exact hle
 
 /-- **The squared weighted ℓ∞ norm along a curve**: if `x` has right derivative `v` at `t`, the
 right derivative of `‖x‖²_{∞,[η]⁻¹}` at `t` is twice the max pairing `⟦v; x(t)⟧`.
@@ -442,17 +449,21 @@ noncomputable def maxIndices (y : WithLp ∞ (n → ℝ)) : Finset n :=
   Finset.univ.filter fun i => |y i| = ‖y‖
 
 omit [DecidableEq n] [Nonempty n] in
+/-- `i` is an active coordinate of `y` iff `|yᵢ| = ‖y‖∞`. -/
+@[simp] lemma mem_maxIndices {y : WithLp ∞ (n → ℝ)} {i : n} : i ∈ maxIndices n y ↔ |y i| = ‖y‖ := by
+  simp [maxIndices]
+
+omit [DecidableEq n] [Nonempty n] in
 lemma abs_le_norm_of_top (y : WithLp ∞ (n → ℝ)) (i : n) : |y i| ≤ ‖y‖ := by
   simpa using PiLp.norm_apply_le y i
 
 omit [DecidableEq n] in
 lemma maxIndices_nonempty (y : WithLp ∞ (n → ℝ)) : (maxIndices n y).Nonempty := by
   obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i => ‖y i‖)
-  exact ⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ i, by
-    rw [PiLp.norm_eq_ciSup]; simpa using hi⟩⟩
+  exact ⟨i, mem_maxIndices.2 (by rw [PiLp.norm_eq_ciSup]; simpa using hi)⟩
 
 /-- The identity of `ℝⁿ`, from Mathlib's ℓ∞ space onto `ℝⁿ` carrying `maxᵢ |xᵢ| / 1`. -/
-private noncomputable def linftyLinearIsometryEquiv :
+noncomputable def linftyLinearIsometryEquiv :
     WithLp ∞ (n → ℝ) ≃ₗᵢ[ℝ] WithVectorNorm (weightedLinfty fun _ : n => one_pos) :=
   { (WithLp.linearEquiv ∞ ℝ (n → ℝ)).trans (WithVectorNorm.equiv _) with
     norm_map' := fun x => by simp [norm_def, PiLp.norm_eq_ciSup] }
@@ -473,6 +484,7 @@ weighted max pairing with `η = 1`, read on Mathlib's ℓ∞ space. -/
 noncomputable def max : RegularPairing (WithLp ∞ (n → ℝ)) :=
   (weightedMax fun _ : n => one_pos).comap linftyLinearIsometryEquiv
 
+@[simp]
 lemma max_apply (x y : WithLp ∞ (n → ℝ)) :
     max n x y = (maxIndices n y).sup' (maxIndices_nonempty y) fun i => y i * x i := by
   -- the active coordinates of `y` for the weight `η = 1` are those for the sup norm
@@ -483,8 +495,7 @@ lemma max_apply (x y : WithLp ∞ (n → ℝ)) :
     simp
   refine h _ (weightedMaxIndices_nonempty _ _) ?_
   ext i
-  simp only [weightedMaxIndices, maxIndices, Finset.mem_filter, Finset.mem_univ, true_and,
-    LinearIsometryEquiv.norm_map, div_one]
+  simp only [mem_weightedMaxIndices, mem_maxIndices, LinearIsometryEquiv.norm_map, div_one]
   rfl
 
 /-! ### The invariance property -/
@@ -543,7 +554,7 @@ theorem weightedMax_isSignInvariant {η : n → ℝ} (hη : ∀ i, 0 < η i) :
     simp [norm_def, abs_mul, habs]
   have hI : weightedMaxIndices hη (of _ (s * y.vec)) = weightedMaxIndices hη y := by
     ext i
-    simp [weightedMaxIndices, hnorm, abs_mul, habs]
+    simp [hnorm, abs_mul, habs]
   -- generalize the index set, as in `weightedMax`, rather than cast the nonemptiness proof
   have h : ∀ (I : Finset n) (H : I.Nonempty), I = weightedMaxIndices hη y →
       I.sup' H (fun i => (s * y.vec) i * (s * x.vec) i / η i ^ 2) =

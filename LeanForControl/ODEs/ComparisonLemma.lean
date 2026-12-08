@@ -1,14 +1,16 @@
-import LeanForControl.Analysis.DiniDeriv
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Order.Filter.Basic
-import Mathlib.Analysis.Calculus.Deriv.Add
-import LeanForControl.ODEs.ODE_properties
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.ContinuousOn
-import LeanForControl.Analysis.Continuity
-import LeanForControl.Analysis.AbsolutelyContinuous
-import Architect
+module
+
+public import LeanForControl.Analysis.DiniDeriv
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import Mathlib.Order.Filter.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import LeanForControl.ODEs.ODE_properties
+public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.ContinuousOn
+public import LeanForControl.Analysis.Continuity
+public import LeanForControl.Analysis.AbsolutelyContinuous
+public import Architect
 
 /-!
 # `ODEs.ComparisonLemma`
@@ -43,6 +45,8 @@ The comparison lemma for scalar ODEs: if `u` is an exact solution of `u̇ = f(t,
 
 `comparison_claim_1` is a private step of the proof of `comparison_lemma`.
 -/
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory
 

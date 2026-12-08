@@ -1,14 +1,16 @@
-import LeanForControl.Contraction.Norms.WeightedNorm
-import LeanForControl.Analysis.Jacobian
-import LeanForControl.MatrixAlgebra.Spectrum
-import LeanForControl.MatrixAlgebra.Metzler
-import Mathlib.Analysis.Matrix.Normed
-import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.Algebra.Group.Pi.Units
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Matrix.Order
-import Mathlib.Analysis.Convex.Quasiconvex
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.WeightedNorm
+public import LeanForControl.Analysis.Jacobian
+public import LeanForControl.MatrixAlgebra.Spectrum
+public import LeanForControl.MatrixAlgebra.Metzler
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Algebra.Group.Pi.Units
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.Analysis.Convex.Quasiconvex
+public import Architect
 
 /-!
 # `Contraction.Norms.Lp` — induced norms and log norms of matrices for the ℓᵖ norms
@@ -63,6 +65,8 @@ majorant `|A|_M` is in `MatrixAlgebra/Metzler.lean`, and `|A|` is `A.map fun a =
 References: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Section 2.4.3,
 Table 2.1 and Lemma 2.11.
 -/
+
+@[expose] public section
 
 open Set Filter Topology
 open scoped LogNorm ENNReal
@@ -174,7 +178,7 @@ theorem logNorm_toCLM (A : Matrix n n ℝ) :
       nlinarith [neg_abs_le (A i i)]
     rw [← linfty_opNorm_toMatrix]
     simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
-      map_smul, Matrix.toCLM, LinearMap.coe_toContinuousLinearMap, LinearMap.toMatrix'_toLin']
+      map_smul, LinearMap.toMatrix'_toCLM]
     rw [show LinearMap.toMatrix' ((1 : (n → ℝ) →L[ℝ] (n → ℝ)) : (n → ℝ) →ₗ[ℝ] (n → ℝ)) = 1 from
       LinearMap.toMatrix'_id, linfty_opNorm_eq_sup']
     refine le_antisymm (Finset.sup'_le _ _ fun i _ => ?_) ?_
@@ -211,8 +215,7 @@ theorem opNorm_linfty (A : Matrix n n ℝ) :
   let e := (WithVectorNorm.continuousLinearEquiv (lpNorm ℝ ⊤ : VectorNorm ℝ (n → ℝ))).symm
   rw [VectorNorm.opNorm, ← opNorm_conj e fun x => (PiLp.norm_toLp x.vec).symm]
   change ‖A.toCLM‖ = _
-  rw [← linfty_opNorm_toMatrix, Matrix.toCLM, LinearMap.coe_toContinuousLinearMap,
-    LinearMap.toMatrix'_toLin', linfty_opNorm_eq_sup']
+  rw [← linfty_opNorm_toMatrix, LinearMap.toMatrix'_toCLM, linfty_opNorm_eq_sup']
 
 /-- **The ℓ∞ log norm**, `μ_∞(A) = maxᵢ (aᵢᵢ + ∑_{j ≠ i} |aᵢⱼ|)`. -/
 @[blueprint "thm:logNorm-linfty"
@@ -312,17 +315,13 @@ theorem logNorm_l1 (A : Matrix n n ℝ) :
         fun j => A j j + ∑ i ∈ Finset.univ.erase j, |A i j| := by
   have h := logNorm_toCLM Aᵀ
   simp only [transpose_apply] at h
-  rw [← h, VectorNorm.logNorm]
+  rw [← h, VectorNorm.logNorm_eq_derivWithin]
   unfold logNorm
   congr 1
   ext h
-  -- `I + h A` acting on `ℝⁿ` carrying the ℓ¹ norm is the matrix `I + h A` as an operator
-  rw [← map_smul, ← map_one (lpNorm ℝ 1).toContinuousLinearMap, ← map_add]
-  change (lpNorm ℝ 1).opNorm _ = _
   rw [l1_opNorm_eq_linfty_transpose, ← linfty_opNorm_toMatrix]
   simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
-    map_smul, Matrix.toCLM, LinearMap.coe_toContinuousLinearMap, LinearMap.toMatrix'_toLin',
-    transpose_add, transpose_smul, transpose_one]
+    map_smul, LinearMap.toMatrix'_toCLM, transpose_add, transpose_smul, transpose_one]
   rw [show LinearMap.toMatrix' ((1 : (n → ℝ) →L[ℝ] (n → ℝ)) : (n → ℝ) →ₗ[ℝ] (n → ℝ)) = 1 from
     LinearMap.toMatrix'_id]
 
@@ -409,7 +408,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.
 theorem opNorm_l1_diagonal {η : n → ℝ} (hη : ∀ i, 0 < η i) (A : Matrix n n ℝ) :
     (weightedL1 hη).opNorm A = Finset.univ.sup' Finset.univ_nonempty
       fun j => ∑ i, η i / η j * |A i j| := by
-  rw [VectorNorm.weightedL1, VectorNorm.opNorm_weighted,
+  rw [VectorNorm.weightedL1_eq_weighted, VectorNorm.opNorm_weighted,
     inv_diagonal_of_ne fun i => (hη i).ne', opNorm_l1]
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun j _ =>
     Finset.sum_congr rfl fun i _ => ?_
@@ -435,8 +434,8 @@ theorem opNorm_l1_diagonal {η : n → ℝ} (hη : ∀ i, 0 < η i) (A : Matrix 
 theorem logNorm_l1_diagonal {η : n → ℝ} (hη : ∀ i, 0 < η i) (A : Matrix n n ℝ) :
     (weightedL1 hη).logNorm A = Finset.univ.sup' Finset.univ_nonempty
       fun j => A j j + ∑ i ∈ Finset.univ.erase j, |A i j| * η i / η j := by
-  rw [VectorNorm.weightedL1, VectorNorm.logNorm_weighted, inv_diagonal_of_ne fun i => (hη i).ne',
-    logNorm_l1]
+  rw [VectorNorm.weightedL1_eq_weighted, VectorNorm.logNorm_weighted,
+    inv_diagonal_of_ne fun i => (hη i).ne', logNorm_l1]
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun j _ => ?_
   simp only [mul_diagonal, diagonal_mul]
   have hj := (hη j).ne'
@@ -468,7 +467,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.
 theorem opNorm_linfty_diagonal {η : n → ℝ} (hη : ∀ i, 0 < η i) (A : Matrix n n ℝ) :
     (weightedLinfty hη).opNorm A = Finset.univ.sup' Finset.univ_nonempty
       fun i => ∑ j, η j / η i * |A i j| := by
-  rw [VectorNorm.weightedLinfty, VectorNorm.opNorm_weighted,
+  rw [VectorNorm.weightedLinfty_eq_weighted, VectorNorm.opNorm_weighted,
     inv_diagonal_of_ne fun i => inv_ne_zero (hη i).ne', opNorm_linfty]
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun i _ =>
     Finset.sum_congr rfl fun j _ => ?_
@@ -494,7 +493,7 @@ theorem opNorm_linfty_diagonal {η : n → ℝ} (hη : ∀ i, 0 < η i) (A : Mat
 theorem logNorm_linfty_diagonal {η : n → ℝ} (hη : ∀ i, 0 < η i) (A : Matrix n n ℝ) :
     (weightedLinfty hη).logNorm A = Finset.univ.sup' Finset.univ_nonempty
       fun i => A i i + ∑ j ∈ Finset.univ.erase i, |A i j| * η j / η i := by
-  rw [VectorNorm.weightedLinfty, VectorNorm.logNorm_weighted,
+  rw [VectorNorm.weightedLinfty_eq_weighted, VectorNorm.logNorm_weighted,
     inv_diagonal_of_ne fun i => inv_ne_zero (hη i).ne', logNorm_linfty]
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun i _ => ?_
   simp only [mul_diagonal, diagonal_mul, inv_inv]
@@ -530,10 +529,10 @@ theorem logNorm_l1_diagonal_le_iff {η : n → ℝ} (hη : ∀ i, 0 < η i) (A :
       η j * (A j j + ∑ i ∈ Finset.univ.erase j, |A i j| * η i / η j) := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), mul_add, Finset.mul_sum]
     congr 1
-    · simp [metzlerMajorant]
+    · simp
     · refine Finset.sum_congr rfl fun i hi => ?_
       have := (hη j).ne'
-      simp only [metzlerMajorant, ite_eq_right (Finset.ne_of_mem_erase hi)]
+      rw [metzlerMajorant_apply_ne A (Finset.ne_of_mem_erase hi)]
       field_simp
   simp only [Finset.mem_univ, true_implies, hsum]
   rw [mul_comm b, mul_le_mul_iff_right₀ (hη j)]
@@ -555,11 +554,7 @@ theorem logNorm_linfty_diagonal_le_iff {η : n → ℝ} (hη : ∀ i, 0 < η i) 
     (weightedLinfty hη).logNorm A ≤ b ↔ ∀ i, ∑ j, metzlerMajorant A i j * η j ≤ b * η i := by
   rw [logNorm_linfty_diagonal_eq_l1_transpose, logNorm_l1_diagonal_le_iff]
   -- `|Aᵀ|_M = |A|_Mᵀ`
-  have hT (i j : n) : metzlerMajorant Aᵀ j i = metzlerMajorant A i j := by
-    by_cases hij : i = j
-    · subst hij; rfl
-    · simp [metzlerMajorant, hij, Ne.symm hij]
-  simp only [hT, mul_comm (η _)]
+  simp only [metzlerMajorant_transpose, transpose_apply, mul_comm (η _)]
 
 /-! ### Induced norms through `|A|`, log norms through the Metzler majorant
 
@@ -693,9 +688,9 @@ theorem logNorm_l1_diagonal_eq_logNorm_metzlerMajorant {η : n → ℝ} (hη : �
   rw [logNorm_l1_diagonal hη, logNorm_l1_diagonal hη]
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun j _ => ?_
   congr 1
-  · simp [metzlerMajorant]
+  · simp
   · exact Finset.sum_congr rfl fun i hi => by
-      simp [metzlerMajorant, Finset.ne_of_mem_erase hi]
+      simp [Finset.ne_of_mem_erase hi]
 
 /-- **The diagonally weighted ℓ¹ log norm as the largest entry of a row vector**:
 `μ_{1,[η]}(A) = max (ηᵀ |A|_M [η]⁻¹)`.
@@ -722,9 +717,9 @@ theorem logNorm_l1_diagonal_eq_sup'_vecMul {η : n → ℝ} (hη : ∀ i, 0 < η
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun j _ => ?_
   rw [vecMul_mul_inv_diagonal_apply hη, ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
   congr 1
-  · simp [metzlerMajorant, (hη j).ne']
+  · simp [(hη j).ne']
   · exact Finset.sum_congr rfl fun i hi => by
-      simp only [metzlerMajorant, Finset.ne_of_mem_erase hi, ↓reduceIte]; ring
+      rw [metzlerMajorant_apply_ne A (Finset.ne_of_mem_erase hi)]; ring
 
 /-- **The diagonally weighted ℓ∞ log norm sees only the Metzler majorant**:
 `μ_{∞,[η]⁻¹}(A) = μ_{∞,[η]⁻¹}(|A|_M)`.
@@ -749,9 +744,9 @@ theorem logNorm_linfty_diagonal_eq_logNorm_metzlerMajorant {η : n → ℝ} (hη
   rw [logNorm_linfty_diagonal hη, logNorm_linfty_diagonal hη]
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun i _ => ?_
   congr 1
-  · simp [metzlerMajorant]
+  · simp
   · exact Finset.sum_congr rfl fun j hj => by
-      simp [metzlerMajorant, (Finset.ne_of_mem_erase hj).symm]
+      simp [(Finset.ne_of_mem_erase hj).symm]
 
 /-- **The diagonally weighted ℓ∞ log norm as the largest entry of a vector**:
 `μ_{∞,[η]⁻¹}(A) = max ([η]⁻¹ |A|_M η)`.
@@ -781,9 +776,9 @@ theorem logNorm_linfty_diagonal_eq_sup'_mulVec {η : n → ℝ} (hη : ∀ i, 0 
   rw [inv_diagonal_mul_mulVec_apply hη, Finset.sum_div,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
   congr 1
-  · simp [metzlerMajorant, (hη i).ne']
+  · simp [(hη i).ne']
   · exact Finset.sum_congr rfl fun j hj => by
-      simp [metzlerMajorant, (Finset.ne_of_mem_erase hj).symm]
+      simp [(Finset.ne_of_mem_erase hj).symm]
 
 /-- **The sublevel sets of the diagonally weighted ℓ¹ log norm are convex in the weight**: the set
 of `η > 0` with `μ_{1,[η]}(A) ≤ b` is cut out by linear inequalities.  This is the
@@ -889,8 +884,8 @@ theorem logNorm_l1_diagonal_isLUB_sign {η : n → ℝ} (hη : ∀ i, 0 < η i) 
           · subst hij
             rw [show (SignType.sign (x i) : ℝ) * (η i * (A i i * x i)) =
               η i * A i i * (SignType.sign (x i) * x i) by ring, sign_mul_self]
-            simp [metzlerMajorant]
-          · simp only [metzlerMajorant, hij, ite_false]
+            simp
+          · rw [metzlerMajorant_apply_ne A hij]
             have hy := le_abs_self (η i * (A i j * x j))
             have hy' := neg_abs_le (η i * (A i j * x j))
             rw [abs_mul, abs_mul, abs_of_pos (hη i)] at hy hy'
@@ -917,10 +912,10 @@ theorem logNorm_l1_diagonal_isLUB_sign {η : n → ℝ} (hη : ∀ i, 0 < η i) 
         congr 1
         refine (Finset.sum_congr rfl fun i _ => ?_).trans hj
         by_cases hij : i = j
-        · subst hij; simp [s, metzlerMajorant]
+        · subst hij; simp [s]
         by_cases hA : 0 ≤ A i j
-        · simp [s, metzlerMajorant, hij, hA, abs_of_nonneg hA]
-        · simp [s, metzlerMajorant, hij, hA, abs_of_neg (not_le.1 hA)]
+        · simp [s, hij, hA, abs_of_nonneg hA]
+        · simp [s, hij, hA, abs_of_neg (not_le.1 hA)]
       have hnv : weightedL1 hη v = η j + ε * weightedL1 hη w := by
         simp only [VectorNorm.weightedL1_apply, Finset.mul_sum]
         rw [show η j = ∑ i, Pi.single j (η j) i by simp, ← Finset.sum_add_distrib]
@@ -1019,10 +1014,10 @@ theorem logNorm_linfty_diagonal_isGreatest_max {η : n → ℝ} (hη : ∀ i, 0 
     rw [div_eq_iff (hη i).ne', ← hi]
     refine Finset.sum_congr rfl fun j _ => ?_
     by_cases hji : j = i
-    · subst hji; simp [metzlerMajorant, hsi]
+    · subst hji; simp [hsi]
     by_cases hA : 0 ≤ A i j
-    · simp [s, metzlerMajorant, hji, Ne.symm hji, hA, abs_of_nonneg hA, mul_comm]
-    · simp [s, metzlerMajorant, hji, Ne.symm hji, hA, abs_of_neg (not_le.1 hA), mul_comm]
+    · simp [s, hji, Ne.symm hji, hA, abs_of_nonneg hA, mul_comm]
+    · simp [s, hji, Ne.symm hji, hA, abs_of_neg (not_le.1 hA), mul_comm]
   · rintro _ hy
     simp only [mem_iUnion, mem_ofPred_eq, mem_image, exists_prop] at hy
     obtain ⟨x, hx, i, hi, rfl⟩ := hy
@@ -1039,8 +1034,8 @@ theorem logNorm_linfty_diagonal_isGreatest_max {η : n → ℝ} (hη : ∀ i, 0 
       have hsq : x j * x j = η j * η j := by rw [← abs_mul_abs_self, hxi]
       rw [show x j / η j * (A j j * x j) = A j j * (x j * x j) / η j by ring, hsq, ← mul_assoc,
         mul_div_cancel_right₀ _ (hη j).ne']
-      simp [metzlerMajorant]
-    · simp only [metzlerMajorant, Ne.symm hji, ite_false]
+      simp
+    · rw [metzlerMajorant_apply_ne A (Ne.symm hji)]
       calc _ ≤ |x i / η i * (A i j * x j)| := le_abs_self _
         _ = |A i j| * |x j| := by
           rw [abs_mul, abs_mul, abs_div, hxi, abs_of_pos (hη i), div_self (hη i).ne', one_mul]
@@ -1340,18 +1335,17 @@ theorem opNorm_euclidean_eq_sqrt_lambdaMax (A : Matrix n n ℝ) :
     (logNorm_euclidean_isGreatest_of_transpose_eq
       (by rw [transpose_mul, transpose_transpose])).csSup_eq
   rw [hμ]
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x => ?_) ?_
+  refine le_antisymm ((lpNorm ℝ 2).opNorm_le_bound A (Real.sqrt_nonneg _) fun x => ?_) ?_
   -- `‖A x‖₂² = xᵀ Aᵀ A x ≤ μ₂(Aᵀ A) ‖x‖₂²`
-  · have h := (logNorm_euclidean_le_iff (Aᵀ * A) _).1 le_rfl x.vec
+  · have h := (logNorm_euclidean_le_iff (Aᵀ * A) _).1 le_rfl x
     rw [← hA, ← hn] at h
-    change lpNorm ℝ 2 (A *ᵥ x.vec) ≤ _ * lpNorm ℝ 2 x.vec
-    rw [← Real.sqrt_sq (by positivity : 0 ≤ lpNorm ℝ 2 x.vec), ← Real.sqrt_mul' _ (sq_nonneg _)]
+    rw [← Real.sqrt_sq (by positivity : 0 ≤ lpNorm ℝ 2 x), ← Real.sqrt_mul' _ (sq_nonneg _)]
     exact Real.le_sqrt_of_sq_le h
   -- `xᵀ Aᵀ A x = ‖A x‖₂² ≤ ‖A‖₂² ‖x‖₂²`
-  · refine Real.sqrt_le_iff.2 ⟨norm_nonneg _, (logNorm_euclidean_le_iff _ _).2 fun x => ?_⟩
+  · refine Real.sqrt_le_iff.2 ⟨(lpNorm ℝ 2).opNorm_nonneg A,
+      (logNorm_euclidean_le_iff _ _).2 fun x => ?_⟩
     rw [← hA, ← hn, ← mul_pow]
-    exact pow_le_pow_left₀ (by positivity)
-      (((lpNorm ℝ 2).toContinuousLinearMap A).le_opNorm (WithVectorNorm.of _ x)) 2
+    exact pow_le_pow_left₀ (by positivity) ((lpNorm ℝ 2).le_opNorm A x) 2
 
 /-- **The weighted Euclidean induced norm**: for `P ≻ 0`, the induced norm of `A` in `√(xᵀ P x)`
 is `√(λ_max(P⁻¹ Aᵀ P A))`.  The matrix `P⁻¹ Aᵀ P A` is not symmetric, but it is similar to the
@@ -1524,14 +1518,10 @@ theorem opNorm_weightedEuclidean_isLeast_lmi {P : Matrix n n ℝ} (hP : P.PosDef
     have hherm : (b ^ 2 • P - Aᵀ * P * A).IsHermitian :=
       (hP.isHermitian.smul (.all _)).sub
         (by simpa using (hP.posSemidef.conjTranspose_mul_mul_same A).isHermitian)
-    rw [VectorNorm.opNorm, ContinuousLinearMap.opNorm_le_iff hb, Matrix.le_iff,
-      posSemidef_iff_dotProduct_mulVec]
+    rw [VectorNorm.opNorm_le_iff _ _ hb, Matrix.le_iff, posSemidef_iff_dotProduct_mulVec]
     simp only [hherm, true_and, star_trivial, sub_mulVec, smul_mulVec, dotProduct_sub,
       dotProduct_smul, smul_eq_mul, sub_nonneg]
-    refine (WithVectorNorm.equivE _).forall_congr fun x => ?_
-    rcases x with ⟨x⟩
-    change weightedEuclidean hP (A *ᵥ x) ≤ b * weightedEuclidean hP x ↔
-      x ⬝ᵥ ((Aᵀ * P * A) *ᵥ x) ≤ b ^ 2 * (x ⬝ᵥ (P *ᵥ x))
+    refine forall_congr' fun x => ?_
     rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow,
       weightedEuclidean_mulVec_sq, VectorNorm.weightedEuclidean_sq]
   exact ⟨⟨norm_nonneg _, (key _ (norm_nonneg _)).1 le_rfl⟩, fun b hb => (key b hb.1).2 hb.2⟩

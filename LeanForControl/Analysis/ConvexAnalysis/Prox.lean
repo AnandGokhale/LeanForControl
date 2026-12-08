@@ -1,14 +1,16 @@
-import LeanForControl.Analysis.ConvexAnalysis.Subdifferential
-import Mathlib.Order.Filter.Extr
-import Mathlib.Topology.Instances.EReal.Lemmas
-import Mathlib.Analysis.Convex.Mul
-import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Basic.Real.Sign
-import LeanForControl.Analysis.Lipschitz
-import Architect
+module
+
+public import LeanForControl.Analysis.ConvexAnalysis.Subdifferential
+public import Mathlib.Order.Filter.Extr
+public import Mathlib.Topology.Instances.EReal.Lemmas
+public import Mathlib.Analysis.Convex.Mul
+public import Mathlib.Analysis.Normed.Module.Convex
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import Mathlib.Basic.Real.Sign
+public import LeanForControl.Analysis.Lipschitz
+public import Architect
 
 /-!
 # `Analysis.ConvexAnalysis.Prox` — the proximal operator
@@ -39,6 +41,8 @@ The Euclidean projection onto a nonempty closed convex `C` is `prox` of the indi
 * `eq_prox_convexIndicator_iff_isMinOn` — it is the unique nearest point of `C`.
 * `eq_prox_convexIndicator_iff` — the variational characterization `⟪x - p, y - p⟫ ≤ 0`.
 -/
+
+@[expose] public section
 
 open Set Filter Metric
 open scoped RealInnerProductSpace Gradient
@@ -322,18 +326,16 @@ theorem eq_prox_convexIndicator_iff_isMinOn {x p : X}
   · intro hpx
     -- the proximal point lies in the effective domain `C` of `ι_C`
     have hp : p ∈ C := by
-      have hdom : p ∈ effectiveDomain C.convexIndicator := hpx ▸ prox_mem hR hγ x
-      by_contra hp
-      simp [effectiveDomain, Set.convexIndicator, hp] at hdom
+      simpa [hpx] using prox_mem hR hγ x
     -- and minimizes the prox objective
     have hmin := hpx ▸ isMinOn_prox hR hγ x
     refine ⟨hp, fun y hy => (hq _ _).2 ?_⟩
-    simpa [Set.convexIndicator, hp, hy] using hmin (mem_univ y)
+    simpa [hp, hy] using hmin (mem_univ y)
   · rintro ⟨hp, hmin⟩
     refine eq_prox_of_isMinOn hR hγ fun y _ => ?_
     by_cases hy : y ∈ C
-    · simpa [Set.convexIndicator, hp, hy] using (hq p y).1 (hmin hy)
-    · simp [Set.convexIndicator, hy]
+    · simpa [hp, hy] using (hq p y).1 (hmin hy)
+    · simp [hy]
 
 /-- **Projection characterization.**  For a nonempty closed convex `C` and `γ > 0`,
 `p = prox γ ι_C x` if and only if `p ∈ C` and `⟪x - p, y - p⟫ ≤ 0` for every `y ∈ C`. -/
@@ -359,20 +361,18 @@ theorem eq_prox_convexIndicator_iff {x p : X}
   have hineq : ∀ y ∈ C, p ∈ C → (C.convexIndicator p + ((⟪γ⁻¹ • (x - p), y - p⟫ : ℝ) : EReal)
       ≤ C.convexIndicator y ↔ ⟪x - p, y - p⟫ ≤ 0) := by
     intro y hy hp
-    simp only [Set.convexIndicator, indicator_of_notMem (notMem_compl_iff.2 hp),
-      indicator_of_notMem (notMem_compl_iff.2 hy), zero_add, EReal.coe_nonpos]
+    simp only [Set.convexIndicator_of_mem hp, Set.convexIndicator_of_mem hy, zero_add,
+      EReal.coe_nonpos]
     rw [real_inner_smul_left, inv_mul_le_iff₀ hγ, mul_zero]
   constructor
   · intro h
     -- a proper function has subgradients only on its effective domain `C`
     have hp : p ∈ C := by
-      by_contra hp
-      simpa [effectiveDomain, Set.convexIndicator, hp] using
-        mem_effectiveDomain_of_mem_subdifferential hR.isProper h
+      simpa using mem_effectiveDomain_of_mem_subdifferential hR.isProper h
     exact ⟨hp, fun y hy => (hineq y hy hp).1 (h y)⟩
   · rintro ⟨hp, h⟩ y
     by_cases hy : y ∈ C
     · exact (hineq y hy hp).2 (h y hy)
-    · simp [Set.convexIndicator, hy]
+    · simp [hy]
 
 end Projection

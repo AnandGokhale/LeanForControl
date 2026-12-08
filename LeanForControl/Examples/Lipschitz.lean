@@ -1,8 +1,10 @@
-import LeanForControl.Contraction.Systems.ContractionBound
-import LeanForControl.Analysis.Metric.HilbertMetric
-import LeanForControl.MatrixAlgebra.PerronFrobenius
-import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
-import Mathlib.Analysis.Calculus.LHopital
+module
+
+public import LeanForControl.Contraction.Systems.ContractionBound
+public import LeanForControl.Analysis.Metric.HilbertMetric
+public import LeanForControl.MatrixAlgebra.PerronFrobenius
+public import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
+public import Mathlib.Analysis.Calculus.LHopital
 
 /-!
 # Examples: Lipschitz and one-sided Lipschitz dynamical systems
@@ -21,6 +23,8 @@ Jacobian matrix and its weighted ℓ∞ log norm are named declarations with blu
 the ReLU Hopfield network reuses them; so are the `tanh` Jacobian and the exact weighted ℓ∞
 one-sided Lipschitz constant, which the regime examples use.
 -/
+
+@[expose] public section
 
 open Set
 open scoped LogNorm
@@ -348,12 +352,12 @@ example {Y : Type*} {s : ContinuousSystem ℝ Unit Y}
     s.IsInfinitesimallyContractingOn (fun _ => ()) univ 0 ∧
       ¬ s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ := by
   refine ⟨ContinuousSystem.IsInfinitesimallyContractingOn.of_affine 0 (fun _ => 0)
-    (fun t x => by simp [ContinuousSystem.vectorField, hF]) ((logNorm_le_norm 0).trans (by simp)),
+    (fun t x => by simp [hF]) ((logNorm_le_norm 0).trans (by simp)),
     fun ⟨_, h⟩ => ?_⟩
   -- the pairing `⟦0 - 0; 1 - 0⟧` is `0`, not negative
   have := h 0 1 (mem_univ _) 0 (mem_univ _) one_ne_zero
   rw [RegularPairing.normPairing_eq_inner] at this
-  simp [ContinuousSystem.vectorField, hF] at this
+  simp [hF] at this
 
 -- `q = 1`, `b = 0`: the identity map is nonexpansive but not strictly contracting.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.18.
@@ -365,7 +369,7 @@ example {Y : Type*} {s : DiscreteSystem ℝ Unit Y}
   · rw [hv, _root_.lipschitzConstant_le_iff]
     exact LipschitzWith.id.lipschitzOnWith
   · -- `dist 1 0 < dist 1 0` is false
-    simpa [DiscreteSystem.vectorField, hF] using h 0 1 (mem_univ _) 0 (mem_univ _) one_ne_zero
+    simpa [hF] using h 0 1 (mem_univ _) 0 (mem_univ _) one_ne_zero
 
 /-- For `b > 0` and distinct `x, y`, `(-b x³ + b y³)(x - y) < 0`. -/
 private lemma neg_mul_cube_pairing_neg {b : ℝ} (hb : 0 < b) {x y : ℝ} (hxy : x ≠ y) :
@@ -392,7 +396,7 @@ example {b : ℝ} (hb : 0 < b) {Y : Type*} {s : ContinuousSystem ℝ Unit Y}
     s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ ∧
       ∀ c > 0, ¬ s.IsInfinitesimallyContractingOn (fun _ => ()) univ c := by
   have hv (t : ℝ) : s.vectorField (fun _ => ()) t = fun x => -0 * x - b * x ^ 3 :=
-    funext fun x => by simp [ContinuousSystem.vectorField, hF]
+    funext fun x => by simp [hF]
   refine ⟨⟨fun x hx => DifferentiableAt.norm ℝ differentiableAt_id hx,
     fun t x _ y _ hxy => ?_⟩, fun c hc h => ?_⟩
   · -- strict: `(-b x³ + b y³)(x - y) < 0`
@@ -596,11 +600,8 @@ example {n : Type*} [Fintype n] [DecidableEq n] (T : Matrix n n ℝ) (e : n → 
   have hTS : (weightedEuclidean hS).opNorm T < 1 := by
     rcases isEmpty_or_nonempty n with hn | hn
     · -- on `ℝ⁰` every operator is `0`
-      have h0 : (weightedEuclidean hS).opNorm T ≤ 0 :=
-        ContinuousLinearMap.opNorm_le_bound _ le_rfl fun x => by
-          rw [show x = 0 from WithVectorNorm.ext (Subsingleton.elim _ _)]
-          simp
-      linarith
+      rw [VectorNorm.opNorm_of_isEmpty]
+      exact one_pos
     -- it is attained at some `x` with `xᵀ S x = 1`, where `xᵀ Tᵀ S T x < xᵀ S x = 1`
     obtain ⟨⟨x, hx1, hxT⟩, -⟩ := opNorm_weightedEuclidean_isGreatest_quadratic hS T
     have hx : x ≠ 0 := by
@@ -615,7 +616,7 @@ example {n : Type*} [Fintype n] [DecidableEq n] (T : Matrix n n ℝ) (e : n → 
   refine lt_of_le_of_lt ((weightedEuclidean hS).lipschitzConstant_le_iff
     (ℓ := ⟨(weightedEuclidean hS).opNorm T, norm_nonneg _⟩) |>.2 fun x _ y _ => ?_) ?_
   · rw [show T *ᵥ x + e - (T *ᵥ y + e) = T *ᵥ (x - y) by rw [mulVec_sub]; abel]
-    exact ((weightedEuclidean hS).toContinuousLinearMap T).le_opNorm (WithVectorNorm.of _ (x - y))
+    exact (weightedEuclidean hS).le_opNorm T (x - y)
   · exact ENNReal.coe_lt_one_iff.2 hTS
 
 /-- For a Schur `N`, `N - I` is Hurwitz: an eigenvalue `ν` of `N - I` has
@@ -853,7 +854,7 @@ example (κ : ℝ) {Y : Type*}
     have := h.2 0 (WithVectorNorm.of _ ![1, 0]) (mem_univ _) 0 (mem_univ _)
       (fun h0 => by simpa using congrArg (fun z => z.vec 0) h0)
     rw [RegularPairing.normPairing_eq_inner, WithVectorNorm.inner_weightedEuclidean] at this
-    simp [ContinuousSystem.vectorField, hF, dotProduct, Fin.sum_univ_two] at this
+    simp [hF, dotProduct, Fin.sum_univ_two] at this
 
 /-- `tanh` is increasing: `(u - w)(tanh u - tanh w) ≥ 0`. -/
 private lemma mul_tanh_sub_tanh_nonneg (u w : ℝ) :
@@ -921,7 +922,7 @@ example (κ : ℝ) {b : ℝ} (hb : 0 < b) {Y : Type*}
     intro s hF
     refine ⟨fun z hz => differentiableAt_id.norm ℝ hz, fun t z _ zbar _ hz => ?_⟩
     rw [RegularPairing.normPairing_eq_inner, WithVectorNorm.inner_weightedEuclidean]
-    simp only [ContinuousSystem.vectorField, WithVectorNorm.vec_sub, hF, one_mulVec]
+    simp only [ContinuousSystem.vectorField_apply, WithVectorNorm.vec_sub, hF, one_mulVec]
     rw [dotProduct_comm]
     exact dotProduct_sub_tanh_field_neg κ hb fun h => hz (WithVectorNorm.ext h)
   · -- not strong: at `z = (T, 0)`, `z̄ = (-T, 0)` with `T = b / c` the rate `c` would force
@@ -1002,6 +1003,12 @@ equation (4.56). -/
 def twoNeuronHopfieldJacobian (a b : ℝ) (d : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   -1 + !![0, a; b, 0] * diagonal d
 
+/-- The two-neuron Hopfield Jacobian entrywise: `[[-1, a d₂], [b d₁, -1]]`. -/
+theorem twoNeuronHopfieldJacobian_eq (a b : ℝ) (d : Fin 2 → ℝ) :
+    twoNeuronHopfieldJacobian a b d = !![-1, a * d 1; b * d 0, -1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [twoNeuronHopfieldJacobian, vecMul_diagonal]
+
 /-- **The Jacobian of the Hopfield field**: if the activation `φ` has derivative `dᵢ` at `xᵢ` for
 each `i`, the Hopfield field has at `x` the two-neuron Hopfield Jacobian with the slopes `d`. -/
 @[blueprint "lem:hasJacobianAt-twoNeuronHopfield"
@@ -1031,7 +1038,7 @@ theorem hasJacobianAt_twoNeuronHopfield (a b : ℝ) {φ : ℝ → ℝ} {d : Fin 
     ((!![0, a; b, 0] : Matrix (Fin 2) (Fin 2) ℝ).toCLM.hasFDerivAt.comp x hΦ)).add_const
       u).congr_fderiv ?_
   ext v i
-  fin_cases i <;> simp [twoNeuronHopfieldJacobian, mulVec, dotProduct,
+  fin_cases i <;> simp [twoNeuronHopfieldJacobian_eq, mulVec, dotProduct,
     Fin.sum_univ_two, vecMul_diagonal, add_comm]
 
 /-- **The Jacobian of the `tanh` Hopfield field**: at `x`, the two-neuron Hopfield Jacobian with
@@ -1090,7 +1097,7 @@ theorem logNorm_weightedLinfty_twoNeuronHopfieldJacobian {a b : ℝ} (ha : 0 ≤
       max (-1 + a * d 1 * (η 1 / η 0)) (-1 + b * d 0 * (η 0 / η 1)) := by
   -- row `i` contributes `Mᵢᵢ + ∑_{j ≠ i} |Mᵢⱼ| ηⱼ / ηᵢ`, and the off-diagonal entries are `≥ 0`
   rw [logNorm_linfty_diagonal hη]
-  simp [Fin.univ_succ, twoNeuronHopfieldJacobian, vecMul_diagonal,
+  simp [Fin.univ_succ, twoNeuronHopfieldJacobian_eq,
     abs_of_nonneg (mul_nonneg ha (hd 1)), abs_of_nonneg (mul_nonneg hb (hd 0))]
   ring_nf
 
@@ -1134,7 +1141,7 @@ theorem RegularPairing.oneSidedLipschitzVec_twoNeuronHopfield_tanh {a b : ℝ} (
     continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
   rw [p.oneSidedLipschitzVec_eq_iSup_logNorm convex_univ (by simp)
     (fun x _ => hasJacobianAt_twoNeuronHopfield_tanh a b u x)
-    (by unfold twoNeuronHopfieldJacobian; fun_prop)]
+    (by simp only [twoNeuronHopfieldJacobian_eq]; fun_prop)]
   -- each log norm is `max {-1 + a d₂ η₂ / η₁, -1 + b d₁ η₁ / η₂}` with `0 ≤ dᵢ ≤ 1`, and `d = 1`
   -- at `x = 0`
   rw [← max_add_add_left]
@@ -1152,7 +1159,7 @@ theorem RegularPairing.oneSidedLipschitzVec_twoNeuronHopfield_tanh {a b : ℝ} (
 private lemma twoNeuronHopfieldJacobian_one_mulVec_sqrt {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     twoNeuronHopfieldJacobian a b 1 *ᵥ ![√a, √b] = (-1 + √(a * b)) • ![√a, √b] := by
   ext i
-  fin_cases i <;> simp [twoNeuronHopfieldJacobian, mulVec, dotProduct, Fin.sum_univ_two,
+  fin_cases i <;> simp [twoNeuronHopfieldJacobian_eq, mulVec, dotProduct, Fin.sum_univ_two,
     Real.sqrt_mul ha.le]
   · linear_combination (-√b) * Real.mul_self_sqrt ha.le
   · linear_combination (-√a) * Real.mul_self_sqrt hb.le
@@ -1530,7 +1537,7 @@ theorem isForwardInvariant_biochemical {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ 
       · nlinarith [min_le_left (yₘₐₓ - x t 1) 0, min_le_right (yₘₐₓ - x t 1) 0]
   · -- the rate bound, at the point `x(τ)` of norm at most `B`
     have hτ' := Ioo_subset_Icc_self hτ
-    rw [ContinuousSystem.lieDerivative, lieDerivative_const (hW (x τ)).differentiableAt,
+    rw [ContinuousSystem.lieDerivative_eq_fderiv _ _ (hW (x τ)).differentiableAt,
       (hW (x τ)).fderiv, hF, neg_neg]
     convert hrate (x τ) (by simpa using (norm_le_pi_norm (x τ) 0).trans (hB τ hτ'))
       (by simpa using (norm_le_pi_norm (x τ) 1).trans (hB τ hτ')) (w τ) (hw τ) using 1
@@ -1905,8 +1912,8 @@ theorem RegularPairing.oneSidedLipschitzVec_twoNeuronHopfield_relu {a b : ℝ} (
         (weightedLinfty hη).toContinuousLinearMap (twoNeuronHopfieldJacobian a b δ)
           (WithVectorNorm.of _ x - WithVectorNorm.of _ y) := by
       ext i
-      fin_cases i <;> simp [twoNeuronHopfield, twoNeuronHopfieldJacobian, dotProduct,
-        Fin.sum_univ_two, vecMul_diagonal, vecHead, vecTail]
+      fin_cases i <;> simp [twoNeuronHopfield, twoNeuronHopfieldJacobian_eq, dotProduct,
+        Fin.sum_univ_two, vecHead, vecTail]
       · linear_combination a * hδeq 1
       · linear_combination b * hδeq 0
     rw [hfxy]

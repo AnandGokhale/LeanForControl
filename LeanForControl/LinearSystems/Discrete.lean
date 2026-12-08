@@ -1,6 +1,8 @@
-import LeanForControl.Systems.Discrete
-import Mathlib.Data.Matrix.Mul
-import Architect
+module
+
+public import LeanForControl.Systems.Discrete
+public import Mathlib.Data.Matrix.Mul
+public import Architect
 
 /-!
 # `LinearSystems.Discrete` — discrete-time linear systems
@@ -19,6 +21,8 @@ transition matrix is an ordered product over `[t₀, t)`.  Trajectories need no 
 are stated over any `𝕜`.
 -/
 
+@[expose] public section
+
 namespace LinearSystems
 
 open Matrix
@@ -31,7 +35,7 @@ open Matrix
 
 on the time domain `ℕ`.  The structure is only the data; the system it describes is
 `toDiscreteSystem`. -/
-@[blueprint "def:discreteLTV"
+@[ext, blueprint "def:discreteLTV"
   (title := "Discrete-time linear time-varying system")
   (statement := /-- A \emph{discrete-time linear time-varying (LTV) system} is the same data as
     \cref{def:continuousLTV} with the coefficients indexed by $\mathbb{N}$ instead of
@@ -175,7 +179,7 @@ end DiscreteLTV
 /-- A discrete-time linear time-invariant system: the constant coefficient data `(A, B, C, D)` of
 
     x(k+1) = A x(k) + B u(k),    y(k) = C x(k) + D u(k). -/
-@[blueprint "def:discreteLTI"
+@[ext, blueprint "def:discreteLTI"
   (title := "Discrete-time linear time-invariant system")
   (statement := /-- A \emph{discrete-time linear time-invariant (LTI) system} is the data of four
     matrices $A$, $B$, $C$, $D$, describing the discrete-time LTV system
@@ -232,9 +236,7 @@ theorem _root_.LinearSystems.DiscreteLTV.IsTimeInvariant.exists_eq
     {s : DiscreteLTV X U Y 𝕜} (h : s.IsTimeInvariant) :
     ∃ sys : DiscreteLTI X U Y 𝕜, s = sys.toLTV := by
   refine ⟨⟨s.A 0, s.B 0, s.C 0, s.D 0⟩, ?_⟩
-  obtain ⟨sA, sB, sC, sD⟩ := s
-  simp only [toLTV, DiscreteLTV.mk.injEq]
-  refine ⟨funext fun k => ?_, funext fun k => ?_, funext fun k => ?_, funext fun k => ?_⟩
+  ext1 <;> funext k
   exacts [(h k 0).1, (h k 0).2.1, (h k 0).2.2.1, (h k 0).2.2.2]
 
 section Semantics

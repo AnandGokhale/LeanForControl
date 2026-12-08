@@ -1,6 +1,8 @@
-import LeanForControl.Stability.Continuous.Boundedness
-import LeanForControl.Stability.Continuous.Converse
-import Architect
+module
+
+public import LeanForControl.Stability.Continuous.Boundedness
+public import LeanForControl.Stability.Continuous.Converse
+public import Architect
 
 /-!
 # `Stability.Continuous.ISS` — input-to-state stability
@@ -56,6 +58,8 @@ so the same `β` serves every input.
 * As for every bound in this library, trajectories are quantified on segments: solutions are not
   required to exist for all time (see the forward-completeness item in `Stability/plan.md`).
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric
 
@@ -352,8 +356,7 @@ theorem inputToStateStable_of_globallyExponentiallyStable {H : Type*} [NormedAdd
   -- `e = f(t, y, w) - f(t, y, u_eq)`; the gain `ρ` makes the second term at most half the first.
   obtain ⟨-, -, h_lie⟩ := hV_bd t ht y (mem_univ y)
   rw [Real.rpow_two] at h_lie
-  have hw' : k * ‖w - u_eq‖ ≤ ‖y - x_c‖ := by simpa [ρ, ClassKInfty.smul, ClassKInfty.power,
-    ClassKInfty.ofStrictMono, Real.rpow_one] using hw
+  have hw' : k * ‖w - u_eq‖ ≤ ‖y - x_c‖ := by simpa [ρ] using hw
   calc _root_.lieDerivative V (fun t y => s.F t y w) t y
       ≤ (s.constInput u_eq).lieDerivative V t y () +
           ‖fderiv ℝ (V t) y‖ * ‖s.F t y w - s.F t y u_eq‖ :=

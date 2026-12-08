@@ -1,8 +1,10 @@
-import LeanForControl.Systems.Continuous
-import LeanForControl.Systems.Discrete
-import LeanForControl.Contraction.Norms.RegularPairing
-import LeanForControl.Contraction.Norms.OneSidedLipschitz
-import Architect
+module
+
+public import LeanForControl.Systems.Continuous
+public import LeanForControl.Systems.Discrete
+public import LeanForControl.Contraction.Norms.RegularPairing
+public import LeanForControl.Contraction.Norms.OneSidedLipschitz
+public import Architect
 
 /-!
 # `Contraction.Systems.Defs` — contracting systems
@@ -34,6 +36,8 @@ contraction in the norm, `IsContractingOn s u C (fun x y => ‖x - y‖) c`, is 
 Trajectories are Carathéodory solutions (`IsTrajectoryOn`), so fields discontinuous in time and
 measurable inputs are included.
 -/
+
+@[expose] public section
 
 open Set Real
 open scoped LogNorm
@@ -79,6 +83,15 @@ with `-c` on `C`, `osL(F(t, ·, u(t))) ≤ -c`, for almost every `t`.  The rate 
 def IsInfinitesimallyContractingOn (s : ContinuousSystem E U Y) (u : ℝ → U) (C : Set E)
     (c : ℝ) : Prop :=
   ∀ᵐ t, osL (s.vectorField u t) on C ≤ ((-c : ℝ) : EReal)
+
+omit [CompleteSpace E] in
+/-- Infinitesimal contractivity with rate `c` on `C` is the bound `osL(F(t, ·, u(t))) ≤ -c` on `C`
+for almost every `t`. -/
+theorem isInfinitesimallyContractingOn_iff {s : ContinuousSystem E U Y} {u : ℝ → U} {C : Set E}
+    {c : ℝ} :
+    s.IsInfinitesimallyContractingOn u C c ↔
+      ∀ᵐ t, osL (s.vectorField u t) on C ≤ ((-c : ℝ) : EReal) :=
+  Iff.rfl
 
 end ContinuousSystem
 
@@ -187,7 +200,7 @@ theorem isInfinitesimallyContractingOn_iff_vectorNorm {n : Type*} {N : VectorNor
   -- in coordinates the vector field at time `t` is `x ↦ f(x, u(t))`
   have hv (t : ℝ) : s.vectorField u t = fun x => WithVectorNorm.of N (f x.vec (u t)) :=
     funext fun x => WithVectorNorm.ext (hF t x (u t))
-  simp only [IsInfinitesimallyContractingOn, hv]
+  simp only [isInfinitesimallyContractingOn_iff, hv]
   rfl
 
 /-- **Strong implies strict**: if the norm is differentiable at every nonzero point and the vector
@@ -255,9 +268,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.1
 theorem IsStrictlyInfinitesimallyContractingOn.isInfinitesimallyContractingOn
     (hs : s.IsStrictlyInfinitesimallyContractingOn u C) :
     s.IsInfinitesimallyContractingOn u C 0 := by
-  refine Filter.Eventually.of_forall fun t => (oneSidedLipschitz_le_iff 0).2 fun x hx y hy => ?_
+  refine Filter.Eventually.of_forall fun t => ?_
+  rw [neg_zero]
+  refine (oneSidedLipschitz_le_iff 0).2 fun x hx y hy => ?_
   rcases eq_or_ne x y with rfl | hxy
-  · simp [normPairing]
+  · simp
   · simpa using (hs.2 t x hx y hy hxy).le
 
 /-- **A smaller rate**: a system infinitesimally contracting with rate `c` on `C` is

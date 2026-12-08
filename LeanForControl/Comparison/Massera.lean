@@ -1,9 +1,11 @@
-import LeanForControl.Comparison.ClassKInfty
-import LeanForControl.Analysis.MonotoneFunctions
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Architect
+module
+
+public import LeanForControl.Comparison.ClassKInfty
+public import LeanForControl.Analysis.MonotoneFunctions
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Architect
 
 /-!
 # `Comparison.Massera` — Massera's lemma
@@ -22,6 +24,8 @@ Khalil's `η` is a strictly decreasing function above `g` that blows up at `0⁺
 `G'(s) = e^{-θ(s)} / h(θ(s))`, so that `G'(u(t)) ≤ e^{-t} / h(t)` whenever `u(t) ≤ g(t)`, and
 `G(r) = ∫_0^r G'`.  Both integrals are then dominated by multiples of `e^{-t}`.
 -/
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory
 

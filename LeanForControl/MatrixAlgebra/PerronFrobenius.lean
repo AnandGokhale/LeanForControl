@@ -1,17 +1,20 @@
-import LeanForControl.Analysis.FixedPoint
-import LeanForControl.Analysis.Metric.HilbertMetric
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.LinearSystems.Stability.Discrete.Schur
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.MatrixAlgebra.Metzler
-import LeanForControl.MatrixAlgebra.Spectrum
-import Mathlib.LinearAlgebra.Eigenspace.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Architect
+module
+
+public import LeanForControl.Analysis.FixedPoint
+public import LeanForControl.Analysis.Metric.HilbertMetric
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.LinearSystems.Stability.Discrete.Schur
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.MatrixAlgebra.Metzler
+public import LeanForControl.MatrixAlgebra.Spectrum
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Architect
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 /-!
 # Perron–Frobenius theory
@@ -45,6 +48,8 @@ nonnegative matrices come from the positive case by a limit and by positive powe
 results from the nonnegative ones by a shift `M + γ • 1`.
 -/
 
+@[expose] public section
+
 section Perron
 
 open Filter Topology
@@ -67,6 +72,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
     Exercise~E1.9. -/)]
 noncomputable def powerIteration (A : Matrix ι ι ℝ) (x : ι → ℝ) : ι → ℝ :=
   (∑ i, |(A *ᵥ x) i|)⁻¹ • (A *ᵥ x)
+
+/-- The entries of the power iteration: `T(x)ᵢ = (A x)ᵢ / ‖A x‖₁`. -/
+theorem powerIteration_apply (A : Matrix ι ι ℝ) (x : ι → ℝ) (i : ι) :
+    A.powerIteration x i = (∑ j, |(A *ᵥ x) j|)⁻¹ * (A *ᵥ x) i :=
+  rfl
 
 variable {A : Matrix ι ι ℝ}
 
@@ -133,7 +143,7 @@ theorem sum_powerIteration {x : ι → ℝ}
     (hx_sum : ∑ i, x i = 1) :
     ∑ i, A.powerIteration x i = 1 := by
   have h := mulVec_pos hA hx hx_sum
-  simp only [powerIteration, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, abs_of_pos (h _)]
+  simp only [powerIteration_apply, ← Finset.mul_sum, abs_of_pos (h _)]
   exact inv_mul_cancel₀ (Finset.sum_pos (fun j _ => h j) (Finset.nonempty_of_sum_ne_zero
     (by rw [hx_sum]; exact one_ne_zero))).ne'
 
@@ -164,6 +174,8 @@ noncomputable def powerIteration (A : Matrix ι ι ℝ) (hA : A.IsPositive)
     (x : OpenSimplex ι) : OpenSimplex ι :=
   ⟨A.powerIteration x.val, A.powerIteration_pos hA (fun i => (x.pos i).le) x.sum_eq_one,
     A.sum_powerIteration hA (fun i => (x.pos i).le) x.sum_eq_one⟩
+
+attribute [simps -fullyApplied] powerIteration
 
 end OpenSimplex
 
@@ -223,7 +235,7 @@ theorem isFixedPt_powerIteration {xstar : OpenSimplex ι} {lamstar : ℝ}
     rw [hxstar, Pi.smul_apply, smul_eq_mul] at h
     exact pos_of_mul_pos_left h (xstar.pos i).le
   refine OpenSimplex.ext ?_
-  simp only [OpenSimplex.powerIteration, powerIteration, hxstar, Pi.smul_apply, smul_eq_mul,
+  simp only [OpenSimplex.powerIteration_val, powerIteration, hxstar, Pi.smul_apply, smul_eq_mul,
     abs_mul, abs_of_pos hlam, abs_of_pos (xstar.pos _), ← Finset.mul_sum, xstar.sum_eq_one,
     mul_one, smul_smul, inv_mul_cancel₀ hlam.ne', one_smul]
 
@@ -728,9 +740,7 @@ theorem perron_frobenius_exists_nonneg_left_eigenvector [Nonempty ι]
     ∃ w ≠ 0, (∀ i, 0 ≤ w i) ∧ w ᵥ* A = A.realSpectralRadius • w := by
   obtain ⟨w, hw, hw0, hAw⟩ := perron_frobenius_exists_nonneg_eigenvector (A := Aᵀ) fun i j => hA j i
   -- `Aᵀ` has the same spectrum, hence the same spectral radius, as `A`
-  have hρ : Aᵀ.realSpectralRadius = A.realSpectralRadius := by
-    simp only [realSpectralRadius, complexify_transpose, spectrum_transpose]
-  exact ⟨w, hw, hw0, by rw [← mulVec_transpose, hAw, hρ]⟩
+  exact ⟨w, hw, hw0, by rw [← mulVec_transpose, hAw, realSpectralRadius_transpose]⟩
 
 /-- An eigenvector of a square matrix `B` for `c` is an eigenvector of `B ^ k` for `c ^ k`. -/
 private theorem pow_mulVec_eq_smul {R : Type*} [CommRing R] {B : Matrix ι ι R} {u : ι → R}
@@ -845,8 +855,7 @@ theorem perron_frobenius_eigenspace_transpose
       Module.End.eigenspace (toLin' Aᵀ) A.realSpectralRadius = Submodule.span ℝ {w} := by
   obtain ⟨w, hw, h⟩ := perron_frobenius_eigenspace hA.transpose
   refine ⟨w, hw, ?_⟩
-  rwa [show Aᵀ.realSpectralRadius = A.realSpectralRadius by
-    simp only [realSpectralRadius, complexify_transpose, spectrum_transpose]] at h
+  rwa [realSpectralRadius_transpose] at h
 
 /-- **Perron–Frobenius Theorem**, positivity: the spectral radius of a nonempty irreducible
 nonnegative matrix is positive.
@@ -868,9 +877,7 @@ theorem perron_frobenius_pos [Nonempty ι]
     (hA : A.IsIrreducible) :
     0 < A.realSpectralRadius := by
   obtain ⟨v, hv, h⟩ := perron_frobenius_eigenspace hA
-  have hρ : 0 ≤ A.realSpectralRadius :=
-    Real.sSup_nonneg (by rintro _ ⟨ν, -, rfl⟩; exact norm_nonneg ν)
-  refine hρ.lt_of_ne fun h0 => ?_
+  refine A.realSpectralRadius_nonneg.lt_of_ne fun h0 => ?_
   -- if `ρ(A) = 0`, then `A v = 0` with `v > 0` forces `A = 0`
   have hAv : A *ᵥ v = 0 := by
     have hmem : v ∈ Module.End.eigenspace (toLin' A) A.realSpectralRadius :=
@@ -1068,10 +1075,7 @@ theorem realSpectralRadius_add_smul_one [Nonempty ι] {γ : ℝ}
     simp only [Complex.add_re, Complex.ofReal_re] at this
     linarith
   · -- `α(M)` is the real part of an eigenvalue `ν` of `M`, and `ν + γ` is one of `M + γ I`
-    obtain ⟨ν, hν, hmax⟩ := Set.exists_max_image _ Complex.re (finite_spectrum M.complexify)
-      ⟨ν₀, hν₀⟩
-    have hα : M.spectralAbscissa = ν.re :=
-      IsGreatest.csSup_eq ⟨Set.mem_image_of_mem _ hν, by rintro _ ⟨μ, hμ, rfl⟩; exact hmax μ hμ⟩
+    obtain ⟨ν, hν, hα⟩ := M.exists_mem_spectrum_re_eq_spectralAbscissa
     have hle := norm_le_realSpectralRadius _ (hσ ▸ Set.mem_image_of_mem (· + (γ : ℂ)) hν)
     have := Complex.re_le_norm (ν + γ)
     simp only [Complex.add_re, Complex.ofReal_re] at this
@@ -1143,10 +1147,6 @@ theorem perron_frobenius_metzler_exists_nonneg_eigenvector [Nonempty ι]
   obtain ⟨v, hv, hv0, hMv⟩ := perron_frobenius_exists_nonneg_eigenvector hγ
   rw [realSpectralRadius_add_smul_one hγ, mulVec_add_smul_one_eq_smul_iff] at hMv
   exact ⟨v, hv, hv0, hMv⟩
-
-/-- The spectral abscissa of the transpose is that of the matrix. -/
-private lemma spectralAbscissa_transpose : Mᵀ.spectralAbscissa = M.spectralAbscissa := by
-  simp only [spectralAbscissa, complexify_transpose, spectrum_transpose]
 
 /-- **Perron–Frobenius Theorem for Metzler matrices**, nonnegative left eigenvector: a nonempty
 Metzler matrix has a left eigenvector with nonnegative entries for its spectral abscissa.
@@ -1585,11 +1585,6 @@ theorem IsMetzler.isHurwitz_iff_exists_pos_diagonal_lyapunov
     exact (isHurwitz_iff_exists_posDef_lyapunovResidual M).2
       ⟨diagonal p, posDef_diagonal_iff.2 hp, by rwa [add_comm]⟩
 
-omit [Fintype ι] in
-/-- The Metzler majorant is Metzler. -/
-private lemma isMetzler_metzlerMajorant (A : Matrix ι ι ℝ) : (metzlerMajorant A).IsMetzler :=
-  fun i j hij => by simp [metzlerMajorant, hij]
-
 /-- **The spectral abscissa of `A` is at most that of its Metzler majorant**, `α(A) ≤ α(⌈A⌉)`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 3.11,
@@ -1613,18 +1608,17 @@ equation (3.40a). -/
 theorem spectralAbscissa_le_spectralAbscissa_metzlerMajorant (A : Matrix ι ι ℝ) :
     A.spectralAbscissa ≤ (metzlerMajorant A).spectralAbscissa := by
   rcases isEmpty_or_nonempty ι with _ | _
-  · exact (congrArg spectralAbscissa (Subsingleton.elim A _)).le
+  · simp
   obtain ⟨γ, hγ, hdiag⟩ := exists_add_smul_one_nonneg (isMetzler_metzlerMajorant A)
   -- `|A + γ I| = |A|_M + γ I`, the diagonal of `A + γ I` being positive
   have habs : (A + γ • 1).map (fun a => |a|) = metzlerMajorant A + γ • 1 := by
     ext i j
     by_cases hij : i = j
     · subst hij
-      simpa [metzlerMajorant] using (hdiag i).le
-    · simp [metzlerMajorant, hij]
+      simpa using (hdiag i).le
+    · simp [hij]
   -- every eigenvalue `ν` of `A` has `Re ν + γ ≤ |ν + γ| ≤ ρ(A + γ I) ≤ ρ(|A + γ I|)`
-  refine csSup_le ((open scoped Matrix.Norms.Operator in spectrum.nonempty A.complexify).image _) ?_
-  rintro _ ⟨ν, hν, rfl⟩
+  refine (spectralAbscissa_le_iff A).2 fun ν hν => ?_
   calc ν.re = (ν + γ).re - γ := by simp
     _ ≤ ‖ν + γ‖ - γ := by gcongr; exact Complex.re_le_norm _
     _ ≤ (A + γ • 1).realSpectralRadius - γ := by
@@ -1662,7 +1656,7 @@ theorem spectralAbscissa_metzlerMajorant_le_spectralAbscissa_add (A : Matrix ι 
     {B : Matrix ι ι ℝ} (hB : B.IsNonnegative) :
     (metzlerMajorant A).spectralAbscissa ≤ (metzlerMajorant A + B).spectralAbscissa := by
   rcases isEmpty_or_nonempty ι with _ | _
-  · exact (congrArg spectralAbscissa (Subsingleton.elim (metzlerMajorant A) _)).le
+  · simp
   obtain ⟨γ, hγ, -⟩ := exists_add_smul_one_nonneg (isMetzler_metzlerMajorant A)
   -- `|A|_M + γ I` is nonnegative, so it is its own absolute value
   have habs : (metzlerMajorant A + γ • 1).map (fun a => |a|) = metzlerMajorant A + γ • 1 :=

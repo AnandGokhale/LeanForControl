@@ -1,9 +1,11 @@
-import LeanForControl.Contraction.Norms.Defs
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import LeanForControl.Analysis.Norm
-import LeanForControl.Analysis.DiniDeriv
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.Defs
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import LeanForControl.Analysis.Norm
+public import LeanForControl.Analysis.DiniDeriv
+public import Architect
 
 /-!
 # `Contraction.Norms.RegularPairing` — the algebra of regular pairings, and constructions
@@ -33,6 +35,8 @@ References: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic 
 Functions and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026),
 doi:10.1137/24M1689685, Lemma 2.6, Definitions 2.3 and 3.3, Theorem 3.5 and Corollary 3.9.
 -/
+
+@[expose] public section
 
 open Set Filter Topology
 open scoped RealInnerProductSpace LogNorm
@@ -99,6 +103,8 @@ lemma continuous_left (y : E) : Continuous fun x => ⟦x; y⟧_p :=
     rw [Real.dist_eq, dist_eq_norm, mul_comm]
     exact p.abs_sub_le x₁ x₂ y).continuous
 
+attribute [fun_prop] continuous_left
+
 /-- `⟦a y; y⟧ = a ‖y‖²` for every real `a`: for `a ≥ 0` by homogeneity, for `a < 0` by the
 straight-angle property. -/
 lemma smul_self (a : ℝ) (y : E) : ⟦a • y; y⟧_p = a * ‖y‖ ^ 2 := by
@@ -164,7 +170,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 local notation "∂⁺‖" y "‖[" x "]" => derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0
 
 /-- The chain rule for `h ↦ a h`: `h ↦ ‖y + (a h) x‖` has right derivative `a ∂⁺‖y‖[x]`. -/
-private lemma hasDerivWithinAt_norm_add_mul_smul {a : ℝ} (ha : 0 < a) (x y : E) :
+lemma hasDerivWithinAt_norm_add_mul_smul {a : ℝ} (ha : 0 < a) (x y : E) :
     HasDerivWithinAt (fun h : ℝ => ‖y + (a * h) • x‖) (a * ∂⁺‖y‖[x]) (Ioi 0) 0 := by
   have := HasDerivWithinAt.scomp (g₁ := fun h : ℝ => ‖y + h • x‖) 0
     (by simp only [mul_zero]; exact hasDerivWithinAt_norm_add_smul x y)
@@ -401,9 +407,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     $\langle y, x \rangle / \|y\|$, so
     $\pair{x}{y} = \|y\| \cdot \langle y, x \rangle / \|y\|$. -/)]
 lemma normPairing_eq_inner (x y : E) : ⟦x; y⟧ = ⟪x, y⟫ := by
-  change normPairing x y = _
+  rw [ofNorm_eq_normPairing]
   rcases eq_or_ne y 0 with rfl | hy
-  · simp [normPairing]
+  · simp
   have hd : HasDerivAt (fun h : ℝ => ‖y + h • x‖) (⟪y, x⟫ / ‖y‖) 0 := by
     have h1 : HasDerivAt (fun h : ℝ => y + h • x) x 0 := by
       simpa using ((hasDerivAt_id (0 : ℝ)).smul_const x).const_add y
@@ -500,11 +506,11 @@ structure Core (V : Type*) [AddCommGroup V] [Module ℝ V] where
 instance : CoeFun (Core V) (fun _ => V → V → ℝ) := ⟨Core.toFun⟩
 
 /-- `⟦0; y⟧ = 0`. -/
-private lemma Core.zero_left (c : Core V) (y : V) : c 0 y = 0 := by
+lemma Core.zero_left (c : Core V) (y : V) : c 0 y = 0 := by
   simpa using c.smul_left 0 le_rfl 0 y
 
 /-- `⟦x; x⟧ ≥ 0`. -/
-private lemma Core.self_nonneg (c : Core V) (x : V) : 0 ≤ c x x := by
+lemma Core.self_nonneg (c : Core V) (x : V) : 0 ≤ c x x := by
   rcases eq_or_ne x 0 with rfl | hx
   · exact (c.zero_left 0).ge
   · exact (c.self_pos x hx).le
@@ -598,7 +604,7 @@ namespace LogNorm
 
 /-- Print the pairing of the norm as `⟦x; y⟧`, and any other pairing as `⟦x; y⟧_p`. -/
 @[scoped app_unexpander RegularPairing.toFun]
-def unexpandPairing : Lean.PrettyPrinter.Unexpander
+meta def unexpandPairing : Lean.PrettyPrinter.Unexpander
   | `($_ (RegularPairing.ofNorm $_) $x $y) => `(⟦$x; $y⟧)
   | `($_ $p:ident $x $y) => `(⟦$x; $y⟧_$p)
   | `($_ $p $x $y) => `(⟦$x; $y⟧_($p))

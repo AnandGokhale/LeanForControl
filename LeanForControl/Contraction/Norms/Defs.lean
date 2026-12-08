@@ -1,13 +1,15 @@
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Normed.Lp.Matrix
-import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.Analysis.Normed.Module.Seminorm.Basic
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Algebra.Module.TransferInstance
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import LeanForControl.Analysis.Jacobian
-import LeanForControl.Analysis.Lipschitz
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Normed.Lp.Matrix
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Algebra.Module.TransferInstance
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import LeanForControl.Analysis.Jacobian
+public import LeanForControl.Analysis.Lipschitz
+public import Architect
 
 /-!
 # `Contraction.Norms.Defs` — definitions and notation
@@ -59,6 +61,8 @@ Reference: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic L
 and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026), doi:10.1137/24M1689685,
 Definitions 2.5 and 3.8 and Theorem 3.5.
 -/
+
+@[expose] public section
 
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -114,6 +118,14 @@ variable {E}
 
 instance : CoeFun (RegularPairing E) (fun _ => E → E → ℝ) := ⟨RegularPairing.toFun⟩
 
+/-- Two regular pairings with the same values are equal. -/
+@[ext] lemma ext {p q : RegularPairing E} (h : ∀ x y, p x y = q x y) : p = q := by
+  cases p
+  cases q
+  congr
+  funext x y
+  exact h x y
+
 end RegularPairing
 
 namespace LogNorm
@@ -166,6 +178,10 @@ variable {E}
 a regular pairing, `RegularPairing.ofNorm`, whose axioms are proved in `RegularPairing.lean`. -/
 noncomputable def normPairing (x y : E) : ℝ :=
   ‖y‖ * derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0
+
+/-- The pairing of the norm vanishes at `y = 0`: `⟦x; 0⟧ = 0`. -/
+@[simp] lemma normPairing_zero_right (x : E) : normPairing x 0 = 0 := by
+  simp [normPairing]
 
 /-- **The one-sided Lipschitz constant for a regular pairing** `p` of `F` on `C`,
 `osL(F) = sup_{x ≠ y ∈ C} ⟦F x - F y; x - y⟧_p / ‖x - y‖²`, in `EReal`; on a set with fewer than
@@ -398,6 +414,26 @@ omit [DecidableEq n] in
 @[simp] lemma lpNorm_apply (p : ENNReal) [Fact (1 ≤ p)] (x : n → 𝕜) :
     lpNorm 𝕜 p x = ‖WithLp.toLp p x‖ := rfl
 
+omit [DecidableEq n] in
+/-- The ℓ¹ norm is the sum of the moduli of the entries. -/
+lemma lpNorm_one_apply (x : n → 𝕜) : lpNorm 𝕜 1 x = ∑ i, ‖x i‖ := by
+  simp [PiLp.norm_eq_of_L1]
+
+omit [DecidableEq n] in
+/-- The ℓ∞ norm is the largest modulus of an entry. -/
+lemma lpNorm_top_apply (x : n → 𝕜) : lpNorm 𝕜 ⊤ x = ⨆ i, ‖x i‖ := by
+  simp [PiLp.norm_eq_ciSup]
+
+omit [DecidableEq n] in
+/-- The ℓ² norm is the square root of the sum of the squared moduli of the entries. -/
+lemma lpNorm_two_apply (x : n → 𝕜) : lpNorm 𝕜 2 x = √(∑ i, ‖x i‖ ^ 2) := by
+  simp [EuclideanSpace.norm_eq]
+
+omit [DecidableEq n] in
+/-- The square of the ℓ² norm is the sum of the squared moduli of the entries. -/
+lemma lpNorm_two_sq (x : n → 𝕜) : lpNorm 𝕜 2 x ^ 2 = ∑ i, ‖x i‖ ^ 2 := by
+  simp [PiLp.norm_sq_eq_of_L2]
+
 /-- **The weighted norm** `x ↦ N (R x)`, for an invertible matrix `R`. -/
 @[blueprint "def:vectorNorm-weighted"
   (title := "Weighted norm")
@@ -453,6 +489,64 @@ noncomputable def toContinuousLinearMap (N : VectorNorm 𝕜 (n → 𝕜)) :
 noncomputable def opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) : ℝ :=
   ‖N.toContinuousLinearMap A‖
 
+/-- The induced norm is nonnegative. -/
+lemma opNorm_nonneg (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) : 0 ≤ N.opNorm A :=
+  norm_nonneg _
+
+/-- The induced norm of the identity matrix is `1`. -/
+@[simp]
+lemma opNorm_one [Nonempty n] (N : VectorNorm 𝕜 (n → 𝕜)) : N.opNorm 1 = 1 := by
+  rw [opNorm, map_one, norm_one]
+
+/-- The induced norm bounds the matrix: `N (A x) ≤ ‖A‖ N x`. -/
+lemma le_opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) (x : n → 𝕜) :
+    N (A *ᵥ x) ≤ N.opNorm A * N x :=
+  (N.toContinuousLinearMap A).le_opNorm (WithVectorNorm.of N x)
+
+/-- If `N (A x) ≤ b N x` for all `x`, with `b ≥ 0`, then the induced norm of `A` is at most `b`. -/
+lemma opNorm_le_bound (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) {b : ℝ} (hb : 0 ≤ b)
+    (h : ∀ x, N (A *ᵥ x) ≤ b * N x) : N.opNorm A ≤ b :=
+  ContinuousLinearMap.opNorm_le_bound _ hb fun x => h x.vec
+
+/-- For `b ≥ 0`, the induced norm of `A` is at most `b` iff `N (A x) ≤ b N x` for all `x`. -/
+lemma opNorm_le_iff (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) {b : ℝ} (hb : 0 ≤ b) :
+    N.opNorm A ≤ b ↔ ∀ x, N (A *ᵥ x) ≤ b * N x :=
+  ⟨fun h x => (N.le_opNorm A x).trans (by gcongr), N.opNorm_le_bound A hb⟩
+
+/-- The induced norm is absolutely homogeneous: `‖c A‖ = |c| ‖A‖`. -/
+lemma opNorm_smul (N : VectorNorm 𝕜 (n → 𝕜)) (c : 𝕜) (A : Matrix n n 𝕜) :
+    N.opNorm (c • A) = ‖c‖ * N.opNorm A := by
+  rw [opNorm, opNorm, map_smul, norm_smul]
+
+/-- The triangle inequality for the induced norm. -/
+lemma opNorm_add_le (N : VectorNorm 𝕜 (n → 𝕜)) (A B : Matrix n n 𝕜) :
+    N.opNorm (A + B) ≤ N.opNorm A + N.opNorm B := by
+  rw [opNorm, opNorm, opNorm, map_add]
+  exact norm_add_le _ _
+
+/-- The induced norm is submultiplicative. -/
+lemma opNorm_mul_le (N : VectorNorm 𝕜 (n → 𝕜)) (A B : Matrix n n 𝕜) :
+    N.opNorm (A * B) ≤ N.opNorm A * N.opNorm B := by
+  rw [opNorm, opNorm, opNorm, map_mul]
+  exact norm_mul_le _ _
+
+/-- The induced norm of a power is at most the power of the induced norm. -/
+lemma opNorm_pow_le (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) (k : ℕ) :
+    N.opNorm (A ^ k) ≤ N.opNorm A ^ k := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero, opNorm, map_one]
+    exact ContinuousLinearMap.norm_id_le
+  | succ k ih =>
+    rw [pow_succ, pow_succ]
+    exact (N.opNorm_mul_le _ _).trans (by gcongr; exact N.opNorm_nonneg A)
+
+/-- On `𝕜⁰` every induced norm is `0`. -/
+@[simp] lemma opNorm_of_isEmpty [IsEmpty n] (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) :
+    N.opNorm A = 0 :=
+  le_antisymm (N.opNorm_le_bound A le_rfl fun x => by simp [Subsingleton.elim x 0])
+    (N.opNorm_nonneg A)
+
 /-- **The log norm** of a real matrix in the norm `N`. -/
 @[blueprint "def:vectorNorm-logNorm"
   (title := "Log norm")
@@ -460,6 +554,16 @@ noncomputable def opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜
     (\cref{def:logNorm}) of $A$ on $\mathbb{R}^n$ carrying $N$. -/)]
 noncomputable def logNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) : ℝ :=
   _root_.logNorm (N.toContinuousLinearMap A)
+
+/-- The log norm in `N` is the right derivative at `0` of `h ↦ ‖I + h A‖`, the induced norm. -/
+lemma logNorm_eq_derivWithin (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
+    N.logNorm A = derivWithin (fun h : ℝ => N.opNorm (1 + h • A)) (Set.Ioi 0) 0 := by
+  simp only [logNorm, _root_.logNorm, opNorm, map_add, map_one, map_smul]
+
+/-- On `ℝ⁰` every log norm is `0`. -/
+@[simp] lemma logNorm_of_isEmpty [IsEmpty n] (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
+    N.logNorm A = 0 := by
+  simp [logNorm_eq_derivWithin]
 
 /-- **The minimal Lipschitz constant** on `C` of a map `F` of `ℝⁿ`, in the norm `N`. -/
 @[blueprint "def:vectorNorm-lipschitzConstant"

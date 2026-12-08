@@ -1,4 +1,6 @@
-import LeanForControl.Contraction.Norms.NormDesign.NormalForms
+module
+
+public import LeanForControl.Contraction.Norms.NormDesign.NormalForms
 
 /-!
 # Optimal norms via quasiconvex optimization
@@ -8,6 +10,8 @@ The sublevel sets of the weighted log norms, as functions of the weight, are cut
 Lyapunov inequality `Aᵀ P + P A ⪯ 2 b P` characterizes the weighted Euclidean norms with log norm at
 most `b`, above and at the spectral abscissa.
 -/
+
+@[expose] public section
 
 open Matrix
 
@@ -145,8 +149,7 @@ private lemma logNorm_weightedEuclidean_le_of_lyapunovInequality {A P : Matrix n
     (hPA : Aᵀ * P + P * A ≤ (2 * b) • P) :
     (weightedEuclidean hP).logNorm A ≤ b := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · simpa [Subsingleton.elim A 0, VectorNorm.logNorm, spectralAbscissa, spectrum.of_subsingleton]
-      using hb
+  · simpa using hb
   exact (logNorm_weightedEuclidean_le_iff_lmi hP A b).2 hPA
 
 open scoped MatrixOrder in

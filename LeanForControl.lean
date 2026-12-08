@@ -1,116 +1,118 @@
-import LeanForControl.Analysis.AbsolutelyContinuous
-import LeanForControl.Analysis.Brouwer
-import LeanForControl.Analysis.Continuity
-import LeanForControl.Analysis.ConvexAnalysis.BaillonHaddad
-import LeanForControl.Analysis.ConvexAnalysis.Prox
-import LeanForControl.Analysis.ConvexAnalysis.Subdifferential
-import LeanForControl.Analysis.DiniDeriv
-import LeanForControl.Analysis.FixedPoint
-import LeanForControl.Analysis.FrechetDerivative
-import LeanForControl.Analysis.IntegralCurves
-import LeanForControl.Analysis.Integrals
-import LeanForControl.Analysis.Jacobian
-import LeanForControl.Analysis.LieDerivative
-import LeanForControl.Analysis.Lipschitz
-import LeanForControl.Analysis.Metric.HilbertMetric
-import LeanForControl.Analysis.MonotoneFunctions
-import LeanForControl.Analysis.Norm
-import LeanForControl.Analysis.OmegaLimit
-import LeanForControl.Analysis.OrderTopology
-import LeanForControl.Analysis.PositiveDefinite
-import LeanForControl.Analysis.SpectralRadius
-import LeanForControl.Analysis.SublevelSet
-import LeanForControl.Analysis.TangentCone
-import LeanForControl.Comparison.ClassK
-import LeanForControl.Comparison.ClassKInfty
-import LeanForControl.Comparison.ClassKL
-import LeanForControl.Comparison.ClassL
-import LeanForControl.Comparison.ComparisonFunctions
-import LeanForControl.Comparison.DecaySystem
-import LeanForControl.Comparison.Massera
-import LeanForControl.Comparison.PositiveDefiniteBounds
-import LeanForControl.Contraction.Norms.CurveNormDerivative
-import LeanForControl.Contraction.Norms.Defs
-import LeanForControl.Contraction.Norms.LipschitzAlmostEverywhere
-import LeanForControl.Contraction.Norms.LogNorm
-import LeanForControl.Contraction.Norms.Lp
-import LeanForControl.Contraction.Norms.ComplexNorms
-import LeanForControl.Contraction.Norms.NormDesign.NormalForms
-import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
-import LeanForControl.Contraction.Norms.NormDesign.Perron
-import LeanForControl.Contraction.Norms.NormDesign.HurwitzSchur
-import LeanForControl.Contraction.Norms.LpPairings
-import LeanForControl.Contraction.Norms.OneSidedLipschitz
-import LeanForControl.Contraction.Norms.RegularPairing
-import LeanForControl.Contraction.Norms.WeightedNorm
-import LeanForControl.Contraction.Systems.ContractionBound
-import LeanForControl.Contraction.Systems.Defs
-import LeanForControl.Examples.FixedPoint
-import LeanForControl.Examples.HilbertMetric
-import LeanForControl.Examples.Lipschitz
-import LeanForControl.Examples.NonlinearSystems
-import LeanForControl.Examples.Norms
-import LeanForControl.Examples.Thompson
-import LeanForControl.LinearSystems.Continuous
-import LeanForControl.LinearSystems.Controllability.Controllability
-import LeanForControl.LinearSystems.Controllability.Defs
-import LeanForControl.LinearSystems.Controllability.Hautus
-import LeanForControl.LinearSystems.Controllability.Reachability
-import LeanForControl.LinearSystems.Discrete
-import LeanForControl.LinearSystems.KalmanDecomposition.Decomposition
-import LeanForControl.LinearSystems.KalmanDecomposition.DecompositionExamples
-import LeanForControl.LinearSystems.KalmanDecomposition.Defs
-import LeanForControl.LinearSystems.Observability.Defs
-import LeanForControl.LinearSystems.Observability.Hautus
-import LeanForControl.LinearSystems.Observability.Observability
-import LeanForControl.LinearSystems.Solutions.CtsLTI
-import LeanForControl.LinearSystems.Solutions.CtsLTV
-import LeanForControl.LinearSystems.Solutions.DefsCtsLTV
-import LeanForControl.LinearSystems.Solutions.DefsDiscLTV
-import LeanForControl.LinearSystems.Solutions.DiscLTV
-import LeanForControl.LinearSystems.Solutions.LogNormBounds
-import LeanForControl.LinearSystems.Stability.Continuous.DifferentialLyapunovEquation
-import LeanForControl.LinearSystems.Stability.Continuous.Hurwitz
-import LeanForControl.LinearSystems.Stability.Continuous.HurwitzLogNorm
-import LeanForControl.LinearSystems.Stability.Continuous.InstabilityCertificate
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTI
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTV
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
-import LeanForControl.LinearSystems.Stability.Discrete.LyapunovLTI
-import LeanForControl.LinearSystems.Stability.Discrete.LyapunovLTV
-import LeanForControl.LinearSystems.Stability.Discrete.Schur
-import LeanForControl.MatrixAlgebra.CayleyHamilton
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.MatrixAlgebra.EuclideanCLM
-import LeanForControl.MatrixAlgebra.Exponential
-import LeanForControl.MatrixAlgebra.Jordan
-import LeanForControl.MatrixAlgebra.Metzler
-import LeanForControl.MatrixAlgebra.PerronFrobenius
-import LeanForControl.MatrixAlgebra.PosDef
-import LeanForControl.MatrixAlgebra.QuadraticForm
-import LeanForControl.MatrixAlgebra.Rank
-import LeanForControl.MatrixAlgebra.Spectrum
-import LeanForControl.MatrixAlgebra.Triangularization
-import LeanForControl.ODEs.ComparisonLemma
-import LeanForControl.ODEs.DefsPeanoBaker
-import LeanForControl.ODEs.GronwallBellman
-import LeanForControl.ODEs.ODE_properties
-import LeanForControl.ODEs.PeanoBaker
-import LeanForControl.ODEs.PicardLindelof
-import LeanForControl.Stability.Continuous.Boundedness
-import LeanForControl.Stability.Continuous.Cascade
-import LeanForControl.Stability.Continuous.Chetaev
-import LeanForControl.Stability.Continuous.Converse
-import LeanForControl.Stability.Continuous.Defs
-import LeanForControl.Stability.Continuous.ISS
-import LeanForControl.Stability.Continuous.KLCharacterization
-import LeanForControl.Stability.Continuous.LaSalle
-import LeanForControl.Stability.Continuous.Linearization
-import LeanForControl.Stability.Continuous.LyapunovFunctions
-import LeanForControl.Stability.Continuous.LyapunovTheorems
-import LeanForControl.Stability.Discrete.Defs
-import LeanForControl.Stability.Discrete.LyapunovTheorems
-import LeanForControl.Systems.Continuous
-import LeanForControl.Systems.Discrete
+module
+
+public import LeanForControl.Analysis.AbsolutelyContinuous
+public import LeanForControl.Analysis.Brouwer
+public import LeanForControl.Analysis.Continuity
+public import LeanForControl.Analysis.ConvexAnalysis.BaillonHaddad
+public import LeanForControl.Analysis.ConvexAnalysis.Prox
+public import LeanForControl.Analysis.ConvexAnalysis.Subdifferential
+public import LeanForControl.Analysis.DiniDeriv
+public import LeanForControl.Analysis.FixedPoint
+public import LeanForControl.Analysis.FrechetDerivative
+public import LeanForControl.Analysis.IntegralCurves
+public import LeanForControl.Analysis.Integrals
+public import LeanForControl.Analysis.Jacobian
+public import LeanForControl.Analysis.LieDerivative
+public import LeanForControl.Analysis.Lipschitz
+public import LeanForControl.Analysis.Metric.HilbertMetric
+public import LeanForControl.Analysis.MonotoneFunctions
+public import LeanForControl.Analysis.Norm
+public import LeanForControl.Analysis.OmegaLimit
+public import LeanForControl.Analysis.OrderTopology
+public import LeanForControl.Analysis.PositiveDefinite
+public import LeanForControl.Analysis.SpectralRadius
+public import LeanForControl.Analysis.SublevelSet
+public import LeanForControl.Analysis.TangentCone
+public import LeanForControl.Comparison.ClassK
+public import LeanForControl.Comparison.ClassKInfty
+public import LeanForControl.Comparison.ClassKL
+public import LeanForControl.Comparison.ClassL
+public import LeanForControl.Comparison.ComparisonFunctions
+public import LeanForControl.Comparison.DecaySystem
+public import LeanForControl.Comparison.Massera
+public import LeanForControl.Comparison.PositiveDefiniteBounds
+public import LeanForControl.Contraction.Norms.CurveNormDerivative
+public import LeanForControl.Contraction.Norms.Defs
+public import LeanForControl.Contraction.Norms.LipschitzAlmostEverywhere
+public import LeanForControl.Contraction.Norms.LogNorm
+public import LeanForControl.Contraction.Norms.Lp
+public import LeanForControl.Contraction.Norms.ComplexNorms
+public import LeanForControl.Contraction.Norms.NormDesign.NormalForms
+public import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
+public import LeanForControl.Contraction.Norms.NormDesign.Perron
+public import LeanForControl.Contraction.Norms.NormDesign.HurwitzSchur
+public import LeanForControl.Contraction.Norms.LpPairings
+public import LeanForControl.Contraction.Norms.OneSidedLipschitz
+public import LeanForControl.Contraction.Norms.RegularPairing
+public import LeanForControl.Contraction.Norms.WeightedNorm
+public import LeanForControl.Contraction.Systems.ContractionBound
+public import LeanForControl.Contraction.Systems.Defs
+public import LeanForControl.Examples.FixedPoint
+public import LeanForControl.Examples.HilbertMetric
+public import LeanForControl.Examples.Lipschitz
+public import LeanForControl.Examples.NonlinearSystems
+public import LeanForControl.Examples.Norms
+public import LeanForControl.Examples.Thompson
+public import LeanForControl.LinearSystems.Continuous
+public import LeanForControl.LinearSystems.Controllability.Controllability
+public import LeanForControl.LinearSystems.Controllability.Defs
+public import LeanForControl.LinearSystems.Controllability.Hautus
+public import LeanForControl.LinearSystems.Controllability.Reachability
+public import LeanForControl.LinearSystems.Discrete
+public import LeanForControl.LinearSystems.KalmanDecomposition.Decomposition
+public import LeanForControl.LinearSystems.KalmanDecomposition.DecompositionExamples
+public import LeanForControl.LinearSystems.KalmanDecomposition.Defs
+public import LeanForControl.LinearSystems.Observability.Defs
+public import LeanForControl.LinearSystems.Observability.Hautus
+public import LeanForControl.LinearSystems.Observability.Observability
+public import LeanForControl.LinearSystems.Solutions.CtsLTI
+public import LeanForControl.LinearSystems.Solutions.CtsLTV
+public import LeanForControl.LinearSystems.Solutions.DefsCtsLTV
+public import LeanForControl.LinearSystems.Solutions.DefsDiscLTV
+public import LeanForControl.LinearSystems.Solutions.DiscLTV
+public import LeanForControl.LinearSystems.Solutions.LogNormBounds
+public import LeanForControl.LinearSystems.Stability.Continuous.DifferentialLyapunovEquation
+public import LeanForControl.LinearSystems.Stability.Continuous.Hurwitz
+public import LeanForControl.LinearSystems.Stability.Continuous.HurwitzLogNorm
+public import LeanForControl.LinearSystems.Stability.Continuous.InstabilityCertificate
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTI
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTV
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
+public import LeanForControl.LinearSystems.Stability.Discrete.LyapunovLTI
+public import LeanForControl.LinearSystems.Stability.Discrete.LyapunovLTV
+public import LeanForControl.LinearSystems.Stability.Discrete.Schur
+public import LeanForControl.MatrixAlgebra.CayleyHamilton
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.MatrixAlgebra.EuclideanCLM
+public import LeanForControl.MatrixAlgebra.Exponential
+public import LeanForControl.MatrixAlgebra.Jordan
+public import LeanForControl.MatrixAlgebra.Metzler
+public import LeanForControl.MatrixAlgebra.PerronFrobenius
+public import LeanForControl.MatrixAlgebra.PosDef
+public import LeanForControl.MatrixAlgebra.QuadraticForm
+public import LeanForControl.MatrixAlgebra.Rank
+public import LeanForControl.MatrixAlgebra.Spectrum
+public import LeanForControl.MatrixAlgebra.Triangularization
+public import LeanForControl.ODEs.ComparisonLemma
+public import LeanForControl.ODEs.DefsPeanoBaker
+public import LeanForControl.ODEs.GronwallBellman
+public import LeanForControl.ODEs.ODE_properties
+public import LeanForControl.ODEs.PeanoBaker
+public import LeanForControl.ODEs.PicardLindelof
+public import LeanForControl.Stability.Continuous.Boundedness
+public import LeanForControl.Stability.Continuous.Cascade
+public import LeanForControl.Stability.Continuous.Chetaev
+public import LeanForControl.Stability.Continuous.Converse
+public import LeanForControl.Stability.Continuous.Defs
+public import LeanForControl.Stability.Continuous.ISS
+public import LeanForControl.Stability.Continuous.KLCharacterization
+public import LeanForControl.Stability.Continuous.LaSalle
+public import LeanForControl.Stability.Continuous.Linearization
+public import LeanForControl.Stability.Continuous.LyapunovFunctions
+public import LeanForControl.Stability.Continuous.LyapunovTheorems
+public import LeanForControl.Stability.Discrete.Defs
+public import LeanForControl.Stability.Discrete.LyapunovTheorems
+public import LeanForControl.Systems.Continuous
+public import LeanForControl.Systems.Discrete

@@ -1,5 +1,7 @@
-import Mathlib.Topology.Order.OrderClosed
-import Architect
+module
+
+public import Mathlib.Topology.Order.OrderClosed
+public import Architect
 
 /-!
 # Order topology
@@ -10,6 +12,8 @@ Mathlib does not state.
 * `exists_Icc_mem_nhdsWithin` — a point of a set sits in a segment, with endpoints in the set,
   that is a neighbourhood of the point within the set.
 -/
+
+@[expose] public section
 
 open Set Filter Topology
 

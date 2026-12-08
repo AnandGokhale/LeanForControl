@@ -1,12 +1,14 @@
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.LinearAlgebra.QuadraticForm.Basic
-import Mathlib.Topology.Order.Compact
-import LeanForControl.MatrixAlgebra.EuclideanCLM
-import Architect
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import Mathlib.Topology.Order.Compact
+public import LeanForControl.MatrixAlgebra.EuclideanCLM
+public import Architect
 
 /-!
 # Quadratic forms represented by a matrix
@@ -25,6 +27,8 @@ than reproved from scratch.
 
 Reference: standard quadratic Lyapunov-function construction; Khalil, *Nonlinear Systems*.
 -/
+
+@[expose] public section
 
 namespace Matrix
 
@@ -49,6 +53,17 @@ noncomputable def quadraticForm
     (P : Matrix (Fin n) (Fin n) ℝ) (x : ℝⁿ) : ℝ :=
   inner ℝ x (P • x)
 
+/-- A matrix quadratic form is `xᵀ P x`, written with `dotProduct` and `mulVec` on the
+coordinates of `x`. -/
+theorem quadraticForm_eq_dotProduct (P : Matrix (Fin n) (Fin n) ℝ) (x : ℝⁿ) :
+    quadraticForm P x = WithLp.ofLp x ⬝ᵥ P *ᵥ WithLp.ofLp x := by
+  rw [quadraticForm, smul_euclidean_def, inner_toEuclideanCLM]
+
+/-- The quadratic form of the identity matrix is the squared Euclidean norm. -/
+@[simp]
+theorem quadraticForm_one (x : ℝⁿ) : quadraticForm 1 x = ‖x‖ ^ 2 := by
+  rw [quadraticForm, one_smul, real_inner_self_eq_norm_sq]
+
 /-- The quadratic form associated to `P`, centered at an equilibrium `x_eq`.
 
 Reference: standard quadratic Lyapunov-function construction. -/
@@ -71,10 +86,8 @@ instead of reproving it.
 Reference: `Matrix.toQuadraticForm'` and `LinearMap.BilinMap.toQuadraticMap`. -/
 lemma quadraticForm_eq_toQuadraticMap' (P : Matrix (Fin n) (Fin n) ℝ) (x : ℝⁿ) :
     quadraticForm P x = P.toQuadraticForm' (WithLp.ofLp x) := by
-  rw [quadraticForm, Matrix.toQuadraticForm', LinearMap.BilinMap.toQuadraticMap_apply,
+  rw [quadraticForm_eq_dotProduct, Matrix.toQuadraticForm', LinearMap.BilinMap.toQuadraticMap_apply,
     Matrix.toLinearMap₂'_apply']
-  simp only [PiLp.inner_apply, dotProduct]
-  exact Finset.sum_congr rfl (fun i _ => mul_comm _ _)
 
 /-- A positive-definite matrix has a positive quadratic form away from zero.
 
@@ -87,6 +100,7 @@ lemma quadraticForm_pos (P : Matrix (Fin n) (Fin n) ℝ) (hP : P.PosDef)
 /-- A matrix quadratic form is homogeneous of degree two.
 
 Original: normalization infrastructure for positive-definite quadratic forms. -/
+@[simp]
 lemma quadraticForm_smul (P : Matrix (Fin n) (Fin n) ℝ) (a : ℝ) (x : ℝⁿ) :
     quadraticForm P (a • x) = a ^ 2 * quadraticForm P x := by
   simp only [quadraticForm, smul_comm P a, real_inner_smul_left, real_inner_smul_right,
@@ -109,12 +123,13 @@ lemma abs_quadraticForm_le
     _ ≤ ‖x‖ *
         (‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P‖ * ‖x‖) := by
       gcongr
-      exact ContinuousLinearMap.le_opNorm _ _
+      exact (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P).le_opNorm x
     _ = ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P‖ * ‖x‖ ^ 2 := by ring
 
 /-- A matrix quadratic form is additive in its representing matrix.
 
 Reference: linearity of `Matrix.toQuadraticForm'` (via `Matrix.toLinearMap₂'`). -/
+@[simp]
 lemma quadraticForm_matrix_add
     (P Q : Matrix (Fin n) (Fin n) ℝ) (x : ℝⁿ) :
     quadraticForm (P + Q) x = quadraticForm P x + quadraticForm Q x := by
@@ -124,6 +139,7 @@ lemma quadraticForm_matrix_add
 /-- A matrix quadratic form is homogeneous in its representing matrix.
 
 Reference: linearity of `Matrix.toQuadraticForm'` (via `Matrix.toLinearMap₂'`). -/
+@[simp]
 lemma quadraticForm_matrix_smul
     (c : ℝ) (P : Matrix (Fin n) (Fin n) ℝ) (x : ℝⁿ) :
     quadraticForm (c • P) x = c * quadraticForm P x := by

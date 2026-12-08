@@ -1,12 +1,14 @@
-import LeanForControl.Analysis.SpectralRadius
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.MatrixAlgebra.Spectrum
-import LeanForControl.Contraction.Norms.Defs
-import Mathlib.Analysis.Matrix.Normed
-import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Architect
+module
+
+public import LeanForControl.Analysis.SpectralRadius
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.MatrixAlgebra.Spectrum
+public import LeanForControl.Contraction.Norms.Defs
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.SpecificLimits.Normed
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Discrete.Schur`
@@ -26,6 +28,8 @@ Norms are the `L∞` operator norm, as on the continuous side.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Theorem 8.3.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -262,12 +266,12 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.
 theorem isSchur_iff_realSpectralRadius_lt_one (A : Matrix n n ℝ) :
     LinearSystems.IsSchur A ↔ A.realSpectralRadius < 1 := by
   refine ⟨fun hA => ?_, fun hρ ν v hv hAv => ?_⟩
-  · -- `ρ(A)` is `0` for an empty spectrum, and otherwise the modulus of an eigenvalue `ν`
-    rcases (spectrum ℂ A.complexify).eq_empty_or_nonempty with h | h
-    · simp [realSpectralRadius, h]
-    obtain ⟨ν, hν, hρ⟩ := (h.image fun ν : ℂ => ‖ν‖).csSup_mem ((finite_spectrum _).image _)
+  · -- `ρ(A)` is `0` on an empty state space, and otherwise the modulus of an eigenvalue `ν`
+    cases isEmpty_or_nonempty n
+    · simp
+    obtain ⟨ν, hν, hρ⟩ := A.exists_mem_spectrum_norm_eq_realSpectralRadius
     obtain ⟨v, hv, hAv⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1 hν
-    rw [realSpectralRadius, ← hρ]
+    rw [← hρ]
     exact hA ν v hv hAv
   · -- every eigenvalue has modulus at most `ρ(A)`
     exact (norm_le_realSpectralRadius A

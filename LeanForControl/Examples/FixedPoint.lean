@@ -1,15 +1,17 @@
-import LeanForControl.Analysis.ConvexAnalysis.Prox
-import LeanForControl.Analysis.FixedPoint
-import LeanForControl.Contraction.Norms.LipschitzAlmostEverywhere
-import Mathlib.Analysis.Calculus.Rademacher
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.NumberTheory.Real.Irrational
-import Mathlib.Topology.Instances.Rat
+module
+
+public import LeanForControl.Analysis.ConvexAnalysis.Prox
+public import LeanForControl.Analysis.FixedPoint
+public import LeanForControl.Contraction.Norms.LipschitzAlmostEverywhere
+public import Mathlib.Analysis.Calculus.Rademacher
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.NumberTheory.Real.Irrational
+public import Mathlib.Topology.Instances.Rat
 
 /-!
 # Examples: fixed points
@@ -21,6 +23,8 @@ Euclidean projections and the saturation, expansive maps, the Newton–Raphson m
 contraction, Ćirić's quasi-contractions, and minimal invariant sets of a contraction with a
 compact disturbance.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric Function InnerProductGeometry
 open scoped NNReal ENNReal Pointwise Lipschitz RealInnerProductSpace
@@ -470,6 +474,11 @@ finite; otherwise it is an unspecified real number. -/
 noncomputable def saturation {ι : Type*} (a b : ι → EReal) (x : ι → ℝ) : ι → ℝ :=
   fun i => (min (b i) (max (a i) (x i : EReal))).toReal
 
+/-- The components of the saturation: `min (b i) (max (a i) (x i))`. -/
+theorem saturation_apply {ι : Type*} (a b : ι → EReal) (x : ι → ℝ) (i : ι) :
+    saturation a b x i = (min (b i) (max (a i) (x i : EReal))).toReal :=
+  rfl
+
 /- Proof sketch: $\operatorname{Lip} \le 1$ since the projection, the proximal operator of the
 indicator of $C$, is nonexpansive; the projection fixes the points of $C$, so the quotient at two
 distinct points of $C$ is $1$. -/
@@ -539,7 +548,7 @@ theorem proj_box_eq_saturation {n : ℕ} {a b : Fin n → EReal}
   -- the squared distance to `x` is a sum over the components
   rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
   gcongr with i
-  simpa [saturation] using (hclip i (x i)).2 (y i) (hy i).1 (hy i).2
+  simpa [saturation_apply] using (hclip i (x i)).2 (y i) (hy i).1 (hy i).2
 
 /- Proof sketch: Each component $x_i \mapsto \min\{b_i, \max\{a_i, x_i\}\}$ is a composition of two
 $1$-Lipschitz maps, so $|\operatorname{sat}(x)_i - \operatorname{sat}(z)_i| \le |x_i - z_i|$ for
@@ -568,7 +577,7 @@ theorem norm_saturation_sub_le {n : ℕ} {a b : Fin n → EReal} {p : ℝ≥0∞
           ← EReal.coe_strictMono.monotone.map_min, EReal.toReal_coe]
       exacts [LipschitzWith.id.const_min _, LipschitzWith.id,
         (LipschitzWith.id.const_max _).const_min _, LipschitzWith.id.const_max _]
-    simpa [saturation, ← dist_eq_norm] using hL.dist_le_mul (x i) (z i)
+    simpa [saturation_apply, ← dist_eq_norm] using hL.dist_le_mul (x i) (z i)
   -- every `p`-norm is monotone in the absolute values of the entries
   rw [← WithLp.toLp_sub, ← WithLp.toLp_sub]
   rcases eq_or_ne p ⊤ with rfl | hp_top
@@ -588,7 +597,7 @@ theorem saturation_symmetric {n : ℕ} {δ : ℝ}
     (i : Fin n) :
     saturation (fun _ => ((-δ : ℝ) : EReal)) (fun _ => (δ : EReal)) x i =
       Real.sign (x i) * min |x i| δ := by
-  rw [saturation, ← EReal.coe_strictMono.monotone.map_max,
+  rw [saturation_apply, ← EReal.coe_strictMono.monotone.map_max,
     ← EReal.coe_strictMono.monotone.map_min, EReal.toReal_coe]
   rcases lt_trichotomy (x i) 0 with h | h | h
   · rw [Real.sign_of_neg h, abs_of_neg h, min_def, max_def, min_def]
@@ -603,7 +612,7 @@ theorem saturation_symmetric {n : ℕ} {δ : ℝ}
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4(iv). -/
 theorem saturation_zero_top {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
     saturation 0 (fun _ => ⊤) x i = max 0 (x i) := by
-  rw [saturation, Pi.zero_apply, ← EReal.coe_zero, ← EReal.coe_strictMono.monotone.map_max,
+  rw [saturation_apply, Pi.zero_apply, ← EReal.coe_zero, ← EReal.coe_strictMono.monotone.map_max,
     min_top_left, EReal.toReal_coe]
 
 /- Proof sketch: $\operatorname{proj}_C$ is nonexpansive (it is the proximal operator of the

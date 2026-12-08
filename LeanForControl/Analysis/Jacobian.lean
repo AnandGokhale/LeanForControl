@@ -1,10 +1,13 @@
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import LeanForControl.MatrixAlgebra.Metzler
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import LeanForControl.MatrixAlgebra.Metzler
+public import Architect
+import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!
 # Jacobian matrices
@@ -18,6 +21,8 @@ A map `F : ℝⁿ → ℝⁿ`, on `n → ℝ`, has Jacobian matrix `A` at `x` wh
   the Kamke–Müller condition: `y ≤ x` and `yᵢ = xᵢ` give `F(y)ᵢ ≤ F(x)ᵢ`.
 -/
 
+@[expose] public section
+
 open Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
@@ -27,6 +32,12 @@ noncomputable def Matrix.toCLM (A : Matrix n n ℝ) : (n → ℝ) →L[ℝ] (n �
   LinearMap.toContinuousLinearMap (Matrix.toLin' A)
 
 @[simp] lemma Matrix.toCLM_apply (A : Matrix n n ℝ) (x : n → ℝ) : A.toCLM x = A *ᵥ x := rfl
+
+/-- The matrix of `A.toCLM`, as a linear map, is `A`. -/
+@[simp]
+theorem LinearMap.toMatrix'_toCLM (A : Matrix n n ℝ) :
+    LinearMap.toMatrix' (A.toCLM : (n → ℝ) →ₗ[ℝ] n → ℝ) = A := by
+  rw [Matrix.toCLM, LinearMap.coe_toContinuousLinearMap, LinearMap.toMatrix'_toLin']
 
 /-- **Jacobian matrix**: `F` is differentiable at `x` with Jacobian matrix `A`, that is,
 with derivative `v ↦ A v`. -/

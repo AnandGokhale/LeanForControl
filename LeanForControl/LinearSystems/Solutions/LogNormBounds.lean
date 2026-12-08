@@ -1,8 +1,10 @@
-import LeanForControl.LinearSystems.Discrete
-import LeanForControl.LinearSystems.Solutions.CtsLTV
-import LeanForControl.Contraction.Norms.LogNorm
-import LeanForControl.Analysis.DiniDeriv
-import Architect
+module
+
+public import LeanForControl.LinearSystems.Discrete
+public import LeanForControl.LinearSystems.Solutions.CtsLTV
+public import LeanForControl.Contraction.Norms.LogNorm
+public import LeanForControl.Analysis.DiniDeriv
+public import Architect
 
 /-!
 # Log-norm bounds on the solutions of linear systems
@@ -31,6 +33,8 @@ same role (`DiscreteLTI.norm_trajectory_succ_le`, `norm_trajectory_le`,
 References: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Section 2.4;
 W. A. Coppel, *Stability and Asymptotic Behavior of Differential Equations* (1965), Chapter III.
 -/
+
+@[expose] public section
 
 open Set Real MeasureTheory Filter
 open scoped LogNorm
@@ -89,7 +93,7 @@ theorem norm_stateTransition_le (s : ContinuousLTV E U Y) (hA : Continuous s.A) 
     $N(r) = \int_{t_0}^r \mu(-A(\tau)) d\tau$. -/)]
 theorem le_norm_stateTransition [Nontrivial E] (s : ContinuousLTV E U Y) (hA : Continuous s.A)
     {t₀ t : ℝ} (ht : t₀ ≤ t) : exp (-∫ τ in t₀..t, μ (-s.A τ)) ≤ ‖s.stateTransition t t₀‖ := by
-  have hμ : Continuous fun τ => μ (-s.A τ) := continuous_logNorm.comp hA.neg
+  have hμ : Continuous fun τ => μ (-s.A τ) := by fun_prop
   set N : ℝ → ℝ := fun r => ∫ τ in t₀..r, μ (-s.A τ)
   obtain ⟨x₀, hx₀⟩ := exists_ne (0 : E)
   set x : ℝ → E := fun r => s.stateTransition r t₀ x₀
@@ -146,7 +150,7 @@ theorem norm_forcedResponse_le (s : ContinuousLTV E U Y) (hA : Continuous s.A)
     (hB : Continuous s.B) {u : ℝ → U} (hu : Continuous u) {t₀ t : ℝ} (ht : t₀ ≤ t) (x₀ : E) :
     ‖s.forcedResponse u t₀ x₀ t‖ ≤ exp (∫ τ in t₀..t, μ (s.A τ)) * ‖x₀‖ +
       ∫ τ in t₀..t, exp (∫ σ in τ..t, μ (s.A σ)) * ‖s.B τ (u τ)‖ := by
-  have hμ : Continuous fun τ => μ (s.A τ) := continuous_logNorm.comp hA
+  have hμ : Continuous fun τ => μ (s.A τ) := by fun_prop
   -- `τ ↦ ∫_τ^t μ(A)` is continuous
   have hI : Continuous fun τ => ∫ σ in τ..t, μ (s.A σ) := by
     rw [show (fun τ => ∫ σ in τ..t, μ (s.A σ)) = fun τ => -∫ σ in t..τ, μ (s.A σ) from
@@ -165,8 +169,7 @@ theorem norm_forcedResponse_le (s : ContinuousLTV E U Y) (hA : Continuous s.A)
 theorem norm_stateTransition_le_of_const (s : ContinuousLTV E U Y) {A : E →L[ℝ] E}
     (hA : ∀ τ, s.A τ = A) {t₀ t : ℝ} (ht : t₀ ≤ t) :
     ‖s.stateTransition t t₀‖ ≤ exp (μ A * (t - t₀)) := by
-  have hc : Continuous s.A := by rw [show s.A = fun _ => A from funext hA]; exact continuous_const
-  have h := s.norm_stateTransition_le hc ht
+  have h := s.norm_stateTransition_le (continuous_const.congr fun τ => (hA τ).symm) ht
   simpa [hA, mul_comm] using h
 
 /-- **The forced response for a constant `A` with `μ(A) < 0`**: if `‖B(τ) u(τ)‖ ≤ β` on
@@ -186,8 +189,7 @@ theorem norm_forcedResponse_le_of_const (s : ContinuousLTV E U Y) {A : E →L[�
     (hA : ∀ τ, s.A τ = A) (hμ : μ A < 0) (hB : Continuous s.B) {u : ℝ → U} (hu : Continuous u)
     {β : ℝ} {t₀ t : ℝ} (ht : t₀ ≤ t) (hβ : ∀ τ ∈ Icc t₀ t, ‖s.B τ (u τ)‖ ≤ β) (x₀ : E) :
     ‖s.forcedResponse u t₀ x₀ t‖ ≤ exp (μ A * (t - t₀)) * ‖x₀‖ + β / (-μ A) := by
-  have hc : Continuous s.A := by rw [show s.A = fun _ => A from funext hA]; exact continuous_const
-  have h := s.norm_forcedResponse_le hc hB hu ht x₀
+  have h := s.norm_forcedResponse_le (continuous_const.congr fun τ => (hA τ).symm) hB hu ht x₀
   simp only [hA, intervalIntegral.integral_const, smul_eq_mul] at h
   refine h.trans (add_le_add (by rw [mul_comm (t - t₀)]) ?_)
   -- `∫_{t₀}^t e^{μ (t - τ)} ‖B u‖ ≤ β ∫_{t₀}^t e^{μ (t - τ)} = β (1 - e^{μ (t - t₀)}) / (-μ)`
@@ -253,8 +255,8 @@ theorem diniDerivRight_norm_le (s : ContinuousLTV E U Y) (hA : Continuous s.A) {
   -- `(‖I + h A(t)‖ - ‖I‖) / h → μ(A(t))` as `h → 0⁺`: the definition of the log norm
   have hμ : Tendsto (fun h : ℝ => h⁻¹ * (‖(1 : E →L[ℝ] E) + h • s.A t‖ - ‖(1 : E →L[ℝ] E)‖))
       (nhdsWithin 0 (Ioi 0)) (nhds (μ (s.A t))) := by
-    simpa [logNorm] using (hasDerivWithinAt_Ioi_iff_Ici.1
-      (hasDerivWithinAt_norm_add_smul (s.A t) 1)).tendsto_slope_zero_right
+    simpa using (hasDerivWithinAt_Ioi_iff_Ici.1
+      (hasDerivWithinAt_norm_one_add_smul (s.A t))).tendsto_slope_zero_right
   rw [diniDerivRight_le_iff]
   intro ε hε
   have hlim := ((hμ.mul_const ‖x t‖).add_const ‖s.B t (u t)‖).add
@@ -412,7 +414,7 @@ theorem norm_trajectory_succ_le (sys : DiscreteLTI X U Y 𝕜) (N : VectorNorm �
         map_add_le_add N _ _
     _ ≤ N.opNorm sys.A * N (x k) + N (sys.B *ᵥ u k) := by
         gcongr
-        exact (N.toContinuousLinearMap sys.A).le_opNorm (WithVectorNorm.of N (x k))
+        exact N.le_opNorm sys.A (x k)
 
 /-- **The trajectory bound for a discrete-time linear system**:
 `‖x(k)‖ ≤ ‖A‖ᵏ ‖x(0)‖ + ∑_{s < k} ‖A‖^(k - s - 1) ‖B u(s)‖`.
@@ -469,8 +471,8 @@ theorem norm_trajectory_le_of_norm_input_le (sys : DiscreteLTI X U Y 𝕜)
     (hx : sys.IsTrajectory u x)
     (k : ℕ) :
     N (x k) ≤ N.opNorm sys.A ^ k * N (x 0) + β / (1 - N.opNorm sys.A) :=
-  discrete_gronwall_sup (fun _ => apply_nonneg N _) hβ ⟨norm_nonneg _, hA⟩
-    (sys.norm_trajectory_succ_le N hx) k
+  discrete_gronwall_sup (p := fun k => N (x k)) (θ := N.opNorm sys.A)
+    (fun _ => apply_nonneg N _) hβ ⟨norm_nonneg _, hA⟩ (sys.norm_trajectory_succ_le N hx) k
 
 /-- **The asymptotic bound for a discrete-time linear system with `‖A‖ < 1`**:
 `limsup ‖x(k)‖ ≤ limsup ‖B u(k)‖ / (1 - ‖A‖)` for a bounded input term.

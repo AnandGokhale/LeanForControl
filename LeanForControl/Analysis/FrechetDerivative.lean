@@ -1,16 +1,18 @@
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.Analysis.Asymptotics.Defs
-import Mathlib.Topology.MetricSpace.Basic
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.MetricSpace.Thickening
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Calculus.Gradient.Basic
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Equiv
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Normed.Module.Convex
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Topology.MetricSpace.Thickening
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Architect
 
 /-!
 # The Fréchet derivative
@@ -21,6 +23,8 @@ Lipschitz derivative.  Also the partial derivative of a function of `(t, x)` in 
 derivative of a map read in other coordinates (`HasFDerivAt.conj`), and the smoothness of the
 gradient (`ContDiff.gradient`).
 -/
+
+@[expose] public section
 
 open Filter Asymptotics Set
 open scoped Topology

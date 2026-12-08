@@ -1,10 +1,12 @@
-import LeanForControl.Contraction.Norms.RegularPairing
-import LeanForControl.Analysis.AbsolutelyContinuous
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.Rademacher
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.RegularPairing
+public import LeanForControl.Analysis.AbsolutelyContinuous
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.Rademacher
+public import Architect
 
 /-!
 # `Contraction.Norms.CurveNormDerivative` — differentiating the norm along a curve
@@ -32,6 +34,8 @@ References: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic 
 Functions and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026),
 doi:10.1137/24M1689685, Theorem 3.5 (iii) and (v), and Lemma A.1.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Asymptotics
 open scoped LogNorm
@@ -145,14 +149,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.3
     the second argument.  A regular pairing is determined by its values. -/)]
 theorem eq_of_differentiableAt_norm (p q : RegularPairing E)
     (h : ∀ y : E, y ≠ 0 → DifferentiableAt ℝ (‖·‖) y) : p = q := by
-  have hfun : p.toFun = q.toFun := by
-    ext x y
-    rcases eq_or_ne y 0 with rfl | hy
-    · exact (p.zero_right x).trans (q.zero_right x).symm
-    · exact apply_eq_apply_of_differentiableAt p q (h y hy) x
-  cases p
-  cases q
-  simpa using hfun
+  ext x y
+  rcases eq_or_ne y 0 with rfl | hy
+  · exact (p.zero_right x).trans (q.zero_right x).symm
+  · exact apply_eq_apply_of_differentiableAt p q (h y hy) x
 
 /-- **The right derivative of the squared norm along a curve** is twice the regular pairing of the
 norm: if `x` has right derivative `v` at `t`, then `‖x(·)‖²` has right derivative
@@ -218,7 +218,7 @@ theorem norm_mul_diniDerivRight_norm_eq {x : ℝ → E} {v : E} {t : ℝ}
     (hx : HasDerivWithinAt x v (Ioi t) t) :
     (‖x t‖ : EReal) * D⁺ (fun s => ‖x s‖) t = (⟦v; x t⟧ : EReal) := by
   rcases eq_or_ne (x t) 0 with h0 | h0
-  · simp [h0, normPairing]
+  · simp [h0]
   -- `‖x‖ = √‖x‖²` has right derivative `2 ⟦v; x(t)⟧ / (2 ‖x(t)‖)` at `t`
   have hd := (hasDerivWithinAt_norm_sq hx).sqrt (pow_ne_zero 2 (norm_ne_zero_iff.2 h0))
   simp only [Real.sqrt_sq (norm_nonneg _)] at hd

@@ -1,12 +1,14 @@
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.ODE.Gronwall
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.ContDiff.RCLike
+public import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import Mathlib.Analysis.ODE.Gronwall
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+public import Architect
 
 /-!
 # Absolutely continuous curves
@@ -43,6 +45,8 @@ hypotheses are stated on the open interval `Ioo a b`, the weakest form.
 * `AbsolutelyContinuousOnInterval.prodMk`, `.graph`, `.norm`, `.pow` — closure properties; e.g.
   `((hx.sub hy).norm.pow 2)` makes `t ↦ ‖x t - y t‖ ^ 2` absolutely continuous.
 -/
+
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 

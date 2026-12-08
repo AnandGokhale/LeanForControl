@@ -1,8 +1,10 @@
-import LeanForControl.ODEs.PeanoBaker
-import LeanForControl.LinearSystems.Solutions.DefsCtsLTV
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Architect
+module
+
+public import LeanForControl.ODEs.PeanoBaker
+public import LeanForControl.LinearSystems.Solutions.DefsCtsLTV
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Architect
 
 /-!
 # Continuous-time solutions of linear time-varying systems
@@ -22,6 +24,8 @@ Uniqueness is the integrating factor: along a trajectory, `Φ(t₀, r) x(r)` has
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5.
 -/
 
+@[expose] public section
+
 namespace LinearSystems
 
 open Matrix MeasureTheory
@@ -35,6 +39,19 @@ omit [CompleteSpace E] in
 @[simp] lemma stateTransition_self (s : ContinuousLTV E U Y) (t : ℝ) (x : E) :
     s.stateTransition t t x = x := by
   simp [stateTransition, stateTransitionMatrix_self]
+
+omit [CompleteSpace E] in
+/-- At equal times the state transition operator is the identity, `Φ(t, t) = 1`. -/
+lemma stateTransition_self_eq_one (s : ContinuousLTV E U Y) (t : ℝ) :
+    s.stateTransition t t = 1 :=
+  ContinuousLinearMap.ext (s.stateTransition_self t)
+
+/-- For a constant state operator `A` the state transition operator is the exponential,
+`Φ(t, t₀) = e^{(t - t₀) A}`. -/
+lemma stateTransition_eq_exp_of_const (s : ContinuousLTV E U Y) {A : E →L[ℝ] E}
+    (hA : ∀ τ, s.A τ = A) (t t₀ : ℝ) :
+    s.stateTransition t t₀ = NormedSpace.exp ((t - t₀) • A) := by
+  rw [stateTransition, show s.A = fun _ => A from funext hA, stateTransitionMatrix_const]
 
 /-- **The state transition operator solves `Φ̇ = A Φ`**, at every time, read on the system. -/
 lemma hasDerivAt_stateTransition (s : ContinuousLTV E U Y) (hA : Continuous s.A) (t t₀ : ℝ) :
@@ -59,10 +76,8 @@ order. -/
   (proof := /-- \cref{thm:stateTransitionMatrix-mul} in the algebra of operators. -/)]
 lemma stateTransition_comp (s : ContinuousLTV E U Y) (hA : Continuous s.A) (t σ τ : ℝ)
     (x : E) :
-    s.stateTransition t σ (s.stateTransition σ τ x) = s.stateTransition t τ x := by
-  rw [stateTransition, stateTransition, stateTransition,
-    ← stateTransitionMatrix_mul hA t σ τ]
-  rfl
+    s.stateTransition t σ (s.stateTransition σ τ x) = s.stateTransition t τ x :=
+  DFunLike.congr_fun (stateTransitionMatrix_mul hA t σ τ) x
 
 /-- The semigroup property as a product of operators: `Φ(t, σ) Φ(σ, τ) = Φ(t, τ)`. -/
 lemma stateTransition_mul (s : ContinuousLTV E U Y) (hA : Continuous s.A) (t σ τ : ℝ) :

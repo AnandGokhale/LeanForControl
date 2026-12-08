@@ -1,9 +1,11 @@
-import LeanForControl.Analysis.FixedPoint
-import LeanForControl.MatrixAlgebra.PosDef
-import LeanForControl.MatrixAlgebra.Spectrum
-import Mathlib.Analysis.Matrix.Order
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.Topology.MetricSpace.Contracting
+module
+
+public import LeanForControl.Analysis.FixedPoint
+public import LeanForControl.MatrixAlgebra.PosDef
+public import LeanForControl.MatrixAlgebra.Spectrum
+public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.Topology.MetricSpace.Contracting
 
 /-!
 # Examples: the Thompson metric on positive definite matrices
@@ -26,6 +28,8 @@ unique positive definite solution, the limit of the Riccati iteration from any p
 start.  The Riccati map `riccatiMap M Q₀ Q₁` asks only `Q₀ ⪰ 0` and `Q₁ ≻ 0`, so the same map
 serves the discrete algebraic Riccati equation, where `Q₀ = B R⁻¹ Bᵀ` may be singular.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Function
 open scoped NNReal MatrixOrder
@@ -113,7 +117,7 @@ theorem le_lambdaMax_smul_one {S : Matrix n n ℝ}
     (hS : S.IsHermitian) :
     S ≤ lambdaMax S • 1 := by
   rw [← Algebra.algebraMap_eq_smul_one, le_algebraMap_iff_spectrum_le hS.isSelfAdjoint]
-  exact fun μ hμ => le_csSup S.finite_real_spectrum.bddAbove hμ
+  exact fun μ hμ => S.le_lambdaMax hμ
 
 /- Proof sketch: $S \preceq \lambda_{\max}(S) I \preceq c I$ (`le_lambdaMax_smul_one`). -/
 /-- A symmetric matrix lies below every upper bound of its largest eigenvalue:
@@ -196,7 +200,7 @@ theorem lambdaMax_inv_mul_le_iff [Nonempty n] {X Y : Matrix n n ℝ} {t : ℝ}
     (hX : X.PosDef)
     (hY : Y.PosDef) :
     lambdaMax (Y⁻¹ * X) ≤ t ↔ X ≤ t • Y := by
-  rw [lambdaMax, csSup_le_iff finite_real_spectrum.bddAbove (spectrum_inv_mul_nonempty hX hY),
+  rw [lambdaMax_le_iff (spectrum_inv_mul_nonempty hX hY),
     forall_mem_spectrum_inv_mul_le_iff hX.isHermitian hY]
 
 /-! ## The Thompson distance -/
@@ -210,7 +214,7 @@ noncomputable def thompsonDist (X Y : Matrix n n ℝ) : ℝ :=
 /-- For `n` empty the Thompson distance is zero. -/
 theorem thompsonDist_of_isEmpty [IsEmpty n] (X Y : Matrix n n ℝ) :
     thompsonDist X Y = 0 := by
-  simp [thompsonDist, lambdaMax, spectrum.of_subsingleton]
+  simp [thompsonDist]
 
 /- Proof sketch: $\lambda_{\max}(X^{-1} Y)$ is positive (`pos_of_mem_spectrum_inv_mul`), so
 $d_{T}(X, Y) \le r$ if and only if both largest eigenvalues are at most $e^{r}$; apply
@@ -223,7 +227,7 @@ theorem thompsonDist_le_iff_le_exp_smul [Nonempty n] {X Y : Matrix n n ℝ}
     thompsonDist X Y ≤ r ↔ Y ≤ Real.exp r • X ∧ X ≤ Real.exp r • Y := by
   obtain ⟨μ, hμ⟩ := spectrum_inv_mul_nonempty hY hX
   have hpos : 0 < lambdaMax (X⁻¹ * Y) :=
-    (pos_of_mem_spectrum_inv_mul hY hX hμ).trans_le (le_csSup finite_real_spectrum.bddAbove hμ)
+    (pos_of_mem_spectrum_inv_mul hY hX hμ).trans_le (le_lambdaMax _ hμ)
   rw [thompsonDist, Real.log_le_iff_le_exp (lt_max_of_lt_left hpos), max_le_iff,
     lambdaMax_inv_mul_le_iff hY hX, lambdaMax_inv_mul_le_iff hX hY]
 
@@ -762,7 +766,7 @@ theorem riccati_contractingWith {ρ₁ : ℝ≥0}
   · -- `ρ₁ < 1`: `λ_min(Q₁) > 0`, or `n` is empty and `a = 0`
     rw [← NNReal.coe_lt_coe, hρ₁, NNReal.coe_one]
     rcases isEmpty_or_nonempty n with hn | hn
-    · simp [a, lambdaMax, spectrum.of_subsingleton]
+    · simp [a]
     · exact (div_lt_one (by linarith [lambdaMin_pos hQ₁])).2 (by linarith [lambdaMin_pos hQ₁])
   -- the estimate `thompsonDist_riccati_le` with `a = λ_max(M Q₀⁻¹ Mᵀ)` and `θ₂ ≤ 1`
   set b := max (lambdaMax P.val⁻¹) (lambdaMax P'.val⁻¹)

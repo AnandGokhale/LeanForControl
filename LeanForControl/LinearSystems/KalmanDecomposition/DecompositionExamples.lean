@@ -1,4 +1,6 @@
-import LeanForControl.LinearSystems.KalmanDecomposition.Decomposition
+module
+
+public import LeanForControl.LinearSystems.KalmanDecomposition.Decomposition
 
 /-!
 # Regression examples for the Kalman decomposition
@@ -10,6 +12,8 @@ complements.
 
 Original: regression examples for LeanForControl.
 -/
+
+@[expose] public section
 
 namespace LinearSystems.DecompositionExamples
 

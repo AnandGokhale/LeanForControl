@@ -1,8 +1,10 @@
-import LeanForControl.Contraction.Systems.Defs
-import LeanForControl.Systems.Discrete
-import LeanForControl.Contraction.Norms.OneSidedLipschitz
-import LeanForControl.LinearSystems.Stability.Continuous.HurwitzLogNorm
-import Architect
+module
+
+public import LeanForControl.Contraction.Systems.Defs
+public import LeanForControl.Systems.Discrete
+public import LeanForControl.Contraction.Norms.OneSidedLipschitz
+public import LeanForControl.LinearSystems.Stability.Continuous.HurwitzLogNorm
+public import Architect
 
 /-!
 # The contraction bound for one-sided Lipschitz systems
@@ -64,6 +66,8 @@ coordinates with `ContinuousSystem.IsContractingOn.of_oneSidedLipschitz_conj`:
 * `ContinuousSystem.exists_isContractingOn_of_isHurwitz` — an affine system `ẋ = A x + b(t)` with
   `A` Hurwitz is contracting, with a positive rate, in `weightedEuclidean hP` for some `P ≻ 0`.
 -/
+
+@[expose] public section
 
 open Set Real
 open scoped LogNorm
@@ -154,7 +158,6 @@ theorem IsInfinitesimallyContractingOn.of_logNorm [Nontrivial E] {DF : ℝ → E
     (hμ : ∀ᵐ t, ∀ x ∈ C, μ (DF t x) ≤ -c) :
     s.IsInfinitesimallyContractingOn u C c := by
   -- the Jacobian test turns the log-norm bound into the one-sided Lipschitz bound
-  unfold IsInfinitesimallyContractingOn
   filter_upwards [hF, hμ] with t hFt hμt
   exact (oneSidedLipschitz_le_iff_logNorm_le hCo hCc hFt _).2 hμt
 

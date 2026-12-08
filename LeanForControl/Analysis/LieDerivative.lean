@@ -1,10 +1,12 @@
-import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.ODE.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import LeanForControl.Analysis.FrechetDerivative
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import LeanForControl.Analysis.FrechetDerivative
+public import Architect
 
 /-!
 # The Lie derivative of a function along a vector field
@@ -35,6 +37,8 @@ Along an integral curve `γ` of `v` it is the rate of change of `t ↦ V(t, γ(t
   is continuous.
 -/
 
+@[expose] public section
+
 open Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -56,6 +60,13 @@ This is the Lie derivative of `V` on `ℝ × E` along the autonomous field `(t, 
 noncomputable def lieDerivative (V : ℝ → E → ℝ) (v : ℝ → E → E) (t : ℝ) (x : E) : ℝ :=
   fderiv ℝ (Function.uncurry V) (t, x) (1, v t x)
 
+/-- If `V` has derivative `L` at `(t, x)`, the Lie derivative of `V` along `v` there is
+`L (1, v t x)`. -/
+theorem HasFDerivAt.lieDerivative_eq {V : ℝ → E → ℝ} {v : ℝ → E → E} {t : ℝ} {x : E}
+    {L : ℝ × E →L[ℝ] ℝ} (h : HasFDerivAt (Function.uncurry V) L (t, x)) :
+    lieDerivative V v t x = L (1, v t x) := by
+  rw [lieDerivative, h.fderiv]
+
 /-- For `V` independent of time, the Lie derivative along `v` is the directional derivative
 `DV(x) (v t x)`. -/
 @[blueprint "lem:lieDerivative-const"
@@ -69,7 +80,7 @@ lemma lieDerivative_const {V : E → ℝ} {v : ℝ → E → E} {t : ℝ} {x : E
   have h : HasFDerivAt (Function.uncurry fun (_ : ℝ) => V)
       ((fderiv ℝ V x).comp (ContinuousLinearMap.snd ℝ ℝ E)) (t, x) :=
     hV.hasFDerivAt.comp (t, x) hasFDerivAt_snd
-  simp [lieDerivative, h.fderiv]
+  simp [h.lieDerivative_eq]
 
 /-- Adding the linear time term `c t` to a time-invariant `V` adds `c` to its Lie derivative.  This
 is how a bound `L_v V ≤ -c` on a rate becomes monotonicity of `V + c t`. -/
@@ -85,7 +96,7 @@ lemma lieDerivative_add_mul {V : E → ℝ} {v : ℝ → E → E} {t : ℝ} {x :
       ((fderiv ℝ V x).comp (ContinuousLinearMap.snd ℝ ℝ E) +
         c • ContinuousLinearMap.fst ℝ ℝ E) (t, x) :=
     (hV.hasFDerivAt.comp (t, x) hasFDerivAt_snd).add (hasFDerivAt_fst.const_mul c)
-  simp [lieDerivative, h.fderiv]
+  simp [h.lieDerivative_eq]
 
 /-- **Chain rule at a point**: if `γ` has derivative `v(t, γ(t))` at `t` within a set `s` — for
 instance a one-sided derivative — then `τ ↦ V(τ, γ(τ))` has derivative `L_v V(t, γ(t))` there,

@@ -1,14 +1,16 @@
-import LeanForControl.Stability.Continuous.Defs
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.Order.IntermediateValue
-import LeanForControl.Comparison.ClassK
-import LeanForControl.Comparison.ClassKInfty
-import LeanForControl.Comparison.ClassKL
-import LeanForControl.Comparison.ComparisonFunctions
-import LeanForControl.Analysis.Integrals
-import LeanForControl.Analysis.MonotoneFunctions
-import Architect
+module
+
+public import LeanForControl.Stability.Continuous.Defs
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.Topology.Order.IntermediateValue
+public import LeanForControl.Comparison.ClassK
+public import LeanForControl.Comparison.ClassKInfty
+public import LeanForControl.Comparison.ClassKL
+public import LeanForControl.Comparison.ComparisonFunctions
+public import LeanForControl.Analysis.Integrals
+public import LeanForControl.Analysis.MonotoneFunctions
+public import Architect
 
 /-!
 # `Stability.Continuous.KLCharacterization` — comparison-function characterizations
@@ -59,6 +61,8 @@ the average strictly antitone rather than merely antitone, and forces the blow-u
 Nothing here uses the dynamics: trajectories enter only as the family of curves the
 hypotheses and conclusions quantify over.
 -/
+
+@[expose] public section
 
 open MeasureTheory intervalIntegral Set Filter Topology
 
@@ -907,7 +911,7 @@ theorem uniformlyAsymptoticallyStable_iff_classKL (s : ContinuousSystem E Unit Y
     refine ⟨a, ClassKL.mkSingularCap α_res U, fun t₀ ht₀ t₁ x hx h_init t ht => ?_⟩
     have h_α : ‖x t - x_eq‖ ≤ α_res.toFun ‖x t₀ - x_eq‖ :=
       hα_bound t₀ ht₀ t₁ x hx (h_init.trans ha_lt_aα) t ht
-    simp only [ClassKL.mkSingularCap]
+    simp only [ClassKL.mkSingularCap_toFun]
     rcases ht.1.eq_or_lt with rfl | ht_strict
     · simp [h_α]
     · rw [ite_eq_right (sub_pos.mpr ht_strict).ne']

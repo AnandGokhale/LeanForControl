@@ -1,19 +1,24 @@
-import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.ODE.Basic
-import Mathlib.Analysis.ODE.ExistUnique
-import Mathlib.Analysis.ODE.PicardLindelof
-import Mathlib.Analysis.ODE.Transform
-import Mathlib.Order.Interval.Set.UnorderedInterval
-import LeanForControl.ODEs.GronwallBellman
-import LeanForControl.Analysis.AbsolutelyContinuous
-import LeanForControl.Analysis.Integrals
-import LeanForControl.Analysis.IntegralCurves
-import LeanForControl.Analysis.LieDerivative
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Analysis.ODE.ExistUnique
+public import Mathlib.Analysis.ODE.PicardLindelof
+public import Mathlib.Analysis.ODE.Transform
+public import Mathlib.Order.Interval.Set.UnorderedInterval
+public import LeanForControl.ODEs.GronwallBellman
+public import LeanForControl.Analysis.AbsolutelyContinuous
+public import LeanForControl.Analysis.Integrals
+public import LeanForControl.Analysis.IntegralCurves
+public import LeanForControl.Analysis.LieDerivative
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Architect
+
+
+@[expose] public section
 
 open MeasureTheory Metric Set Filter TopologicalSpace
 open scoped Real Interval Pointwise Topology NNReal

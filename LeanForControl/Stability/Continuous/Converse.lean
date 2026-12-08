@@ -1,17 +1,19 @@
-import LeanForControl.Stability.Continuous.LyapunovFunctions
-import LeanForControl.ODEs.PicardLindelof
-import LeanForControl.Analysis.Continuity
-import Mathlib.Analysis.Calculus.MeanValue
-import LeanForControl.Comparison.Massera
-import LeanForControl.Comparison.ClassKL
-import LeanForControl.Analysis.FrechetDerivative
-import LeanForControl.Analysis.Norm
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Architect
+module
+
+public import LeanForControl.Stability.Continuous.LyapunovFunctions
+public import LeanForControl.ODEs.PicardLindelof
+public import LeanForControl.Analysis.Continuity
+public import Mathlib.Analysis.Calculus.MeanValue
+public import LeanForControl.Comparison.Massera
+public import LeanForControl.Comparison.ClassKL
+public import LeanForControl.Analysis.FrechetDerivative
+public import LeanForControl.Analysis.Norm
+public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+public import Mathlib.Analysis.Calculus.ContDiff.RCLike
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Architect
 
 /-!
 # `Stability.Continuous.Converse` — converse Lyapunov theorems
@@ -56,6 +58,8 @@ uniform asymptotic stability.
 * Khalil's last clause, that `V` can be taken independent of `t` for a time-invariant system, is
   not stated yet.
 -/
+
+@[expose] public section
 
 open Set Metric Filter
 open scoped Interval NNReal
@@ -572,7 +576,7 @@ theorem lieDerivative_integral_stateTransitionMap [CompleteSpace E]
   have h_lie := hφ.lieDerivative_eq_of_hasDerivWithinAt (V := V)
     (by rw [hφ0']; exact h_diff) h_W'
   rw [hφ0'] at h_lie
-  rw [ContinuousSystem.lieDerivative, h_lie]
+  rw [lieDerivative_def, h_lie]
   simp [w, hφ0', max_eq_left hδ]
 
 omit [FiniteDimensional ℝ E] in
@@ -703,7 +707,7 @@ private lemma exists_quadraticLyapunov_of_estimateOn {s : ContinuousSystem E Uni
                 have h := (IsTrajectoryOn.norm_exp_bounds (s := s) (u := fun _ => ()) (t := t + σ)
                   (x_c := x_eq) ((hφ (t, x)).mono Icc_subset_Ici_self)
                   (Filter.Eventually.of_forall fun r _ => by
-                    simpa [ContinuousSystem.vectorField, h_eq r, dist_eq_norm] using
+                    simpa [h_eq r, dist_eq_norm] using
                       (hf_lip r).dist_le_mul (flow s (t, x) r) x_eq)
                   ⟨by linarith [hσ.1], le_rfl⟩).1
                 rw [show flow s (t, x) t = x from hφ0 (t, x), neg_mul] at h
@@ -1527,7 +1531,7 @@ private lemma le_integral_comp_flow [CompleteSpace E] {s : ContinuousSystem E Un
       have h := (IsTrajectoryOn.norm_exp_bounds (s := s) (u := fun _ => ()) (t := t + σ)
         (x_c := x_eq) ((hφ (t, x)).mono Icc_subset_Ici_self)
         (Filter.Eventually.of_forall fun r _ => by
-          simpa [ContinuousSystem.vectorField, h_eq r, dist_eq_norm] using
+          simpa [h_eq r, dist_eq_norm] using
             (hf_lip r).dist_le_mul (flow s (t, x) r) x_eq)
         ⟨by linarith [hσ.1], le_rfl⟩).1
       rw [show flow s (t, x) t = x from hφ0 (t, x), add_sub_cancel_left, neg_mul] at h
@@ -1621,7 +1625,7 @@ theorem lieDerivative_integral_Ioi_stateTransitionMap [CompleteSpace E]
       rw [h_along τ hτ, intervalIntegral.integral_neg, intervalIntegral.integral_comp_sub_right,
         sub_self, sub_eq_add_neg]
   rw [hy0] at h
-  rw [ContinuousSystem.lieDerivative, h]
+  rw [lieDerivative_def, h]
   simp [w, hy0]
 
 /-- **The construction for uniform asymptotic stability**, for a `C¹` field, globally Lipschitz in

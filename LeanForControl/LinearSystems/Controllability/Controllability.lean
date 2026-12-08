@@ -1,6 +1,8 @@
-import LeanForControl.LinearSystems.Controllability.Defs
-import LeanForControl.MatrixAlgebra.Rank
-import Architect
+module
+
+public import LeanForControl.LinearSystems.Controllability.Defs
+public import LeanForControl.MatrixAlgebra.Rank
+public import Architect
 
 /-!
 # Controllability of a finite-dimensional linear system
@@ -12,6 +14,8 @@ rank-form characterization of controllability.
 This file deliberately stays at the *shape lemma + rank characterization* level: the
 reachable-subspace theory lives in `Reachability.lean`, and the eigenvector/PBH
 characterization lives in `Hautus.lean`. -/
+
+@[expose] public section
 
 namespace LinearSystems
 

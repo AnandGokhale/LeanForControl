@@ -1,8 +1,13 @@
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+module
 
-import Architect
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+
+public import Architect
+
+
+@[expose] public section
 
 open MeasureTheory intervalIntegral Set Filter Topology
 

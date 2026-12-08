@@ -1,9 +1,11 @@
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Matrix.Normed
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.LinearAlgebra.UnitaryGroup
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Architect
+module
+
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Architect
 
 /-!
 # Triangularization over `ℂ`
@@ -27,6 +29,8 @@ matrix. Those steps are private.
 
 Reference: standard linear algebra.
 -/
+
+@[expose] public section
 
 namespace Matrix
 

@@ -1,18 +1,20 @@
-import Architect
-import LeanForControl.Analysis.ConvexAnalysis.Prox
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
-import Mathlib.Analysis.Normed.Ring.Units
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Geometry.Manifold.PartitionOfUnity
-import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.LinearAlgebra.Matrix.Polynomial
-import Mathlib.MeasureTheory.Function.Jacobian
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.Topology.Algebra.Module.Determinant
-import Mathlib.Topology.MetricSpace.Contracting
-import Mathlib.Topology.Order.IntermediateValue
+module
+
+public import Architect
+public import LeanForControl.Analysis.ConvexAnalysis.Prox
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+public import Mathlib.Analysis.Normed.Ring.Units
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Geometry.Manifold.PartitionOfUnity
+public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.LinearAlgebra.Matrix.Polynomial
+public import Mathlib.MeasureTheory.Function.Jacobian
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.Topology.Algebra.Module.Determinant
+public import Mathlib.Topology.MetricSpace.Contracting
+public import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Brouwer's fixed-point theorem
@@ -32,6 +34,8 @@ normed space has a fixed point.  The proof is analytic, in three steps.
 * `brouwer`: transfer to Euclidean space, scale so a ball contains `S`, and compose with the
   nearest-point projection onto `S`.
 -/
+
+@[expose] public section
 
 open Set Metric MeasureTheory Function Polynomial Filter
 open scoped NNReal Topology

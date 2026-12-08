@@ -1,5 +1,7 @@
-import LeanForControl.Stability.Continuous.LyapunovTheorems
-import Architect
+module
+
+public import LeanForControl.Stability.Continuous.LyapunovTheorems
+public import Architect
 
 /-!
 # `Stability.Continuous.Boundedness` — ultimate bounds from Lyapunov-like functions
@@ -57,6 +59,8 @@ The sandwich turns this into the bound on the state.
   (`ClassKLGlobal.exists_ge_min_of_decay`).
 * The point `x_c` is general; Khalil places it at the origin.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric
 

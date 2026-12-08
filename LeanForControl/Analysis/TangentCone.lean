@@ -1,7 +1,9 @@
-import Mathlib.Analysis.Calculus.TangentCone.Basic
-import Mathlib.Analysis.Normed.Module.Basic
-import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Architect
+module
+
+public import Mathlib.Analysis.Calculus.TangentCone.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import Architect
 
 /-!
 # Tangent cones
@@ -12,6 +14,8 @@ the set of `z` with `liminf_{h → 0⁺} dist(x + h z, S) / h = 0`.  This file c
 orthants `{x | a ≤ x}` and boxes `{x | a ≤ x ≤ b}` of `n → ℝ`: the product of the
 one-dimensional cones, one sign condition for each active face.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric
 

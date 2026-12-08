@@ -1,11 +1,13 @@
-import LeanForControl.LinearSystems.Observability.Defs
-import LeanForControl.LinearSystems.Observability.Observability
-import LeanForControl.MatrixAlgebra.CayleyHamilton
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Architect
+module
+
+public import LeanForControl.LinearSystems.Observability.Defs
+public import LeanForControl.LinearSystems.Observability.Observability
+public import LeanForControl.MatrixAlgebra.CayleyHamilton
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Architect
 
 /-!
 # Hautus observability lemma
@@ -39,12 +41,15 @@ The dual controllability Hautus lemma lives in
 through the transpose rather than repeating the eigenvector argument.
 -/
 
+@[expose] public section
+
 namespace LinearSystems
 
 open Matrix
 
 variable {n p : ℕ}
 
+@[simp]
 lemma mem_unobservableSubspace_iff
     {A : Matrix (Fin n) (Fin n) ℂ} {C : Matrix (Fin p) (Fin n) ℂ}
     (v : Fin n → ℂ) :

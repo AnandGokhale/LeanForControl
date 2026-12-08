@@ -1,12 +1,16 @@
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
-import LeanForControl.MatrixAlgebra.Exponential
-import Architect
+module
+
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+public import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+public import LeanForControl.MatrixAlgebra.Exponential
+public import Architect
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Jordan normal form
@@ -33,6 +37,8 @@ Reference: standard. This file is general linear algebra and carries no control-
 citation.
 -/
 
+@[expose] public section
+
 namespace Matrix
 
 open Polynomial Filter Topology
@@ -53,6 +59,18 @@ elsewhere. -/
 def jordanBlock [Zero R] [One R] (k : ℕ) (μ : R) : Matrix (Fin k) (Fin k) R :=
   Matrix.of fun i j => if i = j then μ else if (j : ℕ) = (i : ℕ) + 1 then 1 else 0
 
+/-- The entries of the Jordan block: `μ` on the diagonal, `1` on the superdiagonal, `0`
+elsewhere. -/
+theorem jordanBlock_apply [Zero R] [One R] (k : ℕ) (μ : R) (i j : Fin k) :
+    jordanBlock k μ i j = if i = j then μ else if (j : ℕ) = (i : ℕ) + 1 then 1 else 0 :=
+  rfl
+
+/-- The diagonal entries of the Jordan block `J_k(μ)` are `μ`. -/
+@[simp]
+theorem jordanBlock_apply_eq [Zero R] [One R] (k : ℕ) (μ : R) (i : Fin k) :
+    jordanBlock k μ i i = μ :=
+  ite_eq_left rfl
+
 /-- The **Jordan matrix** with blocks `J_{k b}(μ b)`, `b = 0, …, q - 1`: the block diagonal matrix
 `diag(J_{k 0}(μ 0), …, J_{k (q-1)}(μ (q-1)))`, laid out on `n` by the equivalence `e`. -/
 @[blueprint "def:jordanMatrix"
@@ -66,6 +84,15 @@ def jordanMatrix [Zero R] [One R] {n : Type*} {q : ℕ} (μ : Fin q → R) (k : 
     (e : (Σ b, Fin (k b)) ≃ n) : Matrix n n R :=
   Matrix.reindex e e (Matrix.blockDiagonal' fun b => jordanBlock (k b) (μ b))
 
+/-- The entries of the Jordan matrix are those of the block diagonal matrix of its Jordan blocks,
+read through `e`. -/
+@[simp]
+theorem jordanMatrix_apply [Zero R] [One R] {n : Type*} {q : ℕ} (μ : Fin q → R)
+    (k : Fin q → ℕ) (e : (Σ b, Fin (k b)) ≃ n) (s t : n) :
+    jordanMatrix μ k e s t =
+      Matrix.blockDiagonal' (fun b => jordanBlock (k b) (μ b)) (e.symm s) (e.symm t) :=
+  rfl
+
 /-- Powers of the nilpotent Jordan block are shifts, `(J_k(0)ʲ)_{rc} = 1` iff `c = r + j`. -/
 private theorem jordanBlock_zero_pow {R : Type*} [CommRing R] (k j : ℕ) :
     (jordanBlock k (0 : R)) ^ j =
@@ -77,7 +104,7 @@ private theorem jordanBlock_zero_pow {R : Type*} [CommRing R] (k j : ℕ) :
   | succ j ih =>
     ext r c
     rw [pow_succ, ih, Matrix.mul_apply]
-    simp only [of_apply, jordanBlock, ite_mul, one_mul, zero_mul]
+    simp only [of_apply, jordanBlock_apply, ite_mul, one_mul, zero_mul]
     by_cases hc : (c : ℕ) = r + (j + 1)
     · rw [ite_eq_left hc, Finset.sum_eq_single ⟨r + j, by have := c.isLt; omega⟩]
       · simp [Fin.ext_iff, hc, add_assoc]
@@ -94,8 +121,8 @@ private theorem jordanBlock_zero_pow {R : Type*} [CommRing R] (k j : ℕ) :
 private theorem jordanBlock_eq_smul_one_add {R : Type*} [CommRing R] (k : ℕ) (μ : R) :
     jordanBlock k μ = μ • (1 : Matrix (Fin k) (Fin k) R) + jordanBlock k 0 := by
   ext i j
-  simp only [jordanBlock, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, of_apply,
-      smul_eq_mul]
+  simp only [jordanBlock_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    smul_eq_mul]
   split_ifs <;> simp_all
 
 /-- `J_k(0)ʲ = 0` for `j ≥ k`. -/
@@ -382,7 +409,7 @@ private theorem jordan_chain (A : Matrix (Fin n) (Fin n) ℂ) (μ : ℂ) {k : �
     have hsplit : ∀ l : Fin k, x l r * jordanBlock k μ l j =
         (if l = j then x l r * μ else 0) + (if (j : ℕ) = (l : ℕ) + 1 then x l r else 0) := by
       intro l
-      simp only [jordanBlock, Matrix.of_apply]
+      rw [jordanBlock_apply]
       by_cases h1 : l = j
       · subst h1
         simp
@@ -602,12 +629,11 @@ theorem _root_.Module.End.nilpotent_chain_basis {K W : Type*} [Field K] [AddComm
   refine ⟨p, k, B, fun b => (hk b).1, ?_⟩
   ext ⟨b', j'⟩ ⟨b, j⟩
   rw [LinearMap.toMatrix_apply, hNB]
-  simp only [jordanMatrix, Matrix.reindex_apply, Equiv.refl_symm, Equiv.coe_refl,
-    Matrix.submatrix_id_id]
+  simp only [jordanMatrix_apply, Equiv.refl_symm, Equiv.refl_apply]
   by_cases hb : b' = b
   · subst hb
     rw [Matrix.blockDiagonal'_apply_eq]
-    simp only [jordanBlock, Matrix.of_apply, Pi.zero_apply]
+    simp only [jordanBlock_apply, Pi.zero_apply]
     split_ifs <;>
       simp_all [Module.Basis.repr_self, Finsupp.single_apply, Fin.ext_iff] <;> omega
   · rw [Matrix.blockDiagonal'_apply_ne _ _ _ hb]
@@ -683,9 +709,9 @@ private theorem exists_factor_jordanBlock_pow (K j : ℕ) (a : ℂ) :
   · rw [ite_eq_right ha]
     have hdet : IsUnit (jordanBlock K a ^ j).det := by
       rw [det_pow, det_of_isUpperTriangular]
-      · simp [jordanBlock, ha]
+      · simp [ha]
       · intro r c hrc
-        simp only [jordanBlock, of_apply]
+        rw [jordanBlock_apply]
         rw [ite_eq_right (by rintro rfl; exact lt_irrefl _ hrc), ite_eq_right (by
           intro h; have : (r : ℕ) < c := by omega
           exact absurd hrc (not_lt.2 (Fin.le_iff_val_le_val.2 this.le)))]
@@ -696,8 +722,8 @@ private theorem exists_factor_jordanBlock_pow (K j : ℕ) (a : ℂ) :
 private theorem jordanBlock_sub_smul_one (K : ℕ) (a c : ℂ) :
     jordanBlock K a - c • (1 : Matrix (Fin K) (Fin K) ℂ) = jordanBlock K (a - c) := by
   ext r t
-  simp only [jordanBlock, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, of_apply,
-      smul_eq_mul]
+  simp only [jordanBlock_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
+    smul_eq_mul]
   split_ifs <;> simp_all
 
 /-- `(J - cI)^j` is the block diagonal matrix of the `J_{k b}(μ b - c)^j`, reindexed. -/
@@ -841,10 +867,10 @@ private theorem exists_jordanMatrix_conj_of_chains (A : Matrix (Fin n) (Fin n) �
     simp only [hMe]
     rw [Fintype.sum_sigma, Finset.sum_eq_single b]
     · refine Finset.sum_congr rfl fun j' _ => ?_
-      simp [jordanMatrix, e, blockDiagonal'_apply]
+      simp [e, blockDiagonal'_apply]
     · intro b' _ hb'
       refine Finset.sum_eq_zero fun j' _ => ?_
-      simp [jordanMatrix, e, blockDiagonal'_apply, hb']
+      simp [e, blockDiagonal'_apply, hb']
     · simp
   refine ⟨M, hdet, ?_⟩
   rw [Matrix.mul_assoc, hAM, ← Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.one_mul]
@@ -989,7 +1015,7 @@ theorem jordan_form (A : Matrix n n ℂ) :
     rw [hinv, hA, Matrix.reindex_apply, Matrix.reindex_apply, Matrix.reindex_apply,
       Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv, hJ]
     ext i j
-    simp [jordanMatrix]
+    simp
 
 open JordanFormProof in
 /-- **Uniqueness of the Jordan form.** Two Jordan forms of the same matrix, with blocks of
@@ -1067,6 +1093,14 @@ def realJordanBlock (k : ℕ) (a b : ℝ) : Matrix (Fin k × Fin 2) (Fin k × Fi
     if p.1 = r.1 then !![a, b; -b, a] p.2 r.2
     else if (r.1 : ℕ) = (p.1 : ℕ) + 1 then (1 : Matrix (Fin 2) (Fin 2) ℝ) p.2 r.2 else 0
 
+/-- The entries of the real Jordan block: the `2 × 2` block `[a b; -b a]` on the block diagonal,
+`I₂` on the block superdiagonal, `0` elsewhere. -/
+theorem realJordanBlock_apply (k : ℕ) (a b : ℝ) (p r : Fin k × Fin 2) :
+    realJordanBlock k a b p r =
+      if p.1 = r.1 then !![a, b; -b, a] p.2 r.2
+      else if (r.1 : ℕ) = (p.1 : ℕ) + 1 then (1 : Matrix (Fin 2) (Fin 2) ℝ) p.2 r.2 else 0 :=
+  rfl
+
 /-- The **real Jordan matrix**: the block diagonal matrix of the Jordan blocks `J_{k i}(ν i)` of
 the real eigenvalues `ν i`, followed by the real Jordan blocks of the pairs `a i ± i b i`, laid
 out on `n` by the equivalence `e`. -/
@@ -1088,6 +1122,16 @@ def realJordanMatrix {p q : ℕ} (ν : Fin p → ℝ) (k : Fin p → ℕ) (a b :
     (Matrix.fromBlocks (Matrix.blockDiagonal' fun i => jordanBlock (k i) (ν i)) 0 0
       (Matrix.blockDiagonal' fun i => realJordanBlock (m i) (a i) (b i)))
 
+omit [Fintype n] [DecidableEq n] in
+/-- The entries of the real Jordan matrix are those of its block matrix, read through `e`. -/
+@[simp]
+theorem realJordanMatrix_apply {p q : ℕ} (ν : Fin p → ℝ) (k : Fin p → ℕ) (a b : Fin q → ℝ)
+    (m : Fin q → ℕ) (e : (Σ i, Fin (k i)) ⊕ (Σ i, Fin (m i) × Fin 2) ≃ n) (s t : n) :
+    realJordanMatrix ν k a b m e s t =
+      Matrix.fromBlocks (Matrix.blockDiagonal' fun i => jordanBlock (k i) (ν i)) 0 0
+        (Matrix.blockDiagonal' fun i => realJordanBlock (m i) (a i) (b i)) (e.symm s) (e.symm t) :=
+  rfl
+
 /-- The columns of the real Jordan matrix, in its own labelling: on a block `J_k(ν)`,
 `J e_j = ν e_j + e_{j-1}` (`e_{-1} = 0`). -/
 private theorem realJordanMatrix_mulVec_single_inl {p q : ℕ} (ν : Fin p → ℝ) (k : Fin p → ℕ)
@@ -1100,13 +1144,13 @@ private theorem realJordanMatrix_mulVec_single_inl {p q : ℕ} (ν : Fin p → �
   rcases t with ⟨i', j'⟩ | ⟨i', j', l'⟩
   · by_cases hi : i' = i
     · subst hi
-      simp only [realJordanMatrix, jordanBlock, reindex_apply, Equiv.refl_symm, Equiv.coe_refl,
-        submatrix_id_id, col_apply, fromBlocks_apply₁₁, blockDiagonal'_apply_eq, of_apply,
-        Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      simp only [realJordanMatrix_apply, jordanBlock_apply, Equiv.refl_symm, Equiv.refl_apply,
+        col_apply, fromBlocks_apply₁₁, blockDiagonal'_apply_eq, Pi.add_apply, Pi.smul_apply,
+        smul_eq_mul]
       split_ifs <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
-    · simp [realJordanMatrix, blockDiagonal'_apply_ne _ _ _ hi]
+    · simp [blockDiagonal'_apply_ne _ _ _ hi]
       split_ifs <;> simp [hi]
-  · simp [realJordanMatrix]
+  · simp
     split_ifs <;> simp
 
 /-- The columns of the real Jordan matrix on a block `C_m(a, b)`, first vector of each pair:
@@ -1120,17 +1164,17 @@ private theorem realJordanMatrix_mulVec_single_inr_zero {p q : ℕ} (ν : Fin p 
   ext t
   rw [mulVec_single_one]
   rcases t with ⟨i', j'⟩ | ⟨i', j', l'⟩
-  · simp [realJordanMatrix]
+  · simp
     split_ifs <;> simp
   · by_cases hi : i' = i
     · subst hi
-      simp only [realJordanMatrix, realJordanBlock, reindex_apply, Equiv.refl_symm,
-        Equiv.coe_refl, submatrix_id_id, col_apply, fromBlocks_apply₂₂, blockDiagonal'_apply_eq,
-        of_apply, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      simp only [realJordanMatrix_apply, realJordanBlock_apply, Equiv.refl_symm,
+        Equiv.refl_apply, col_apply, fromBlocks_apply₂₂, blockDiagonal'_apply_eq, Pi.add_apply,
+        Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
       revert l'
       refine Fin.forall_fin_two.2 ⟨?_, ?_⟩ <;>
         split_ifs <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
-    · simp [realJordanMatrix, blockDiagonal'_apply_ne _ _ _ hi]
+    · simp [blockDiagonal'_apply_ne _ _ _ hi]
       split_ifs <;> simp [hi]
 
 /-- The columns of the real Jordan matrix on a block `C_m(a, b)`, second vector of each pair:
@@ -1144,17 +1188,17 @@ private theorem realJordanMatrix_mulVec_single_inr_one {p q : ℕ} (ν : Fin p �
   ext t
   rw [mulVec_single_one]
   rcases t with ⟨i', j'⟩ | ⟨i', j', l'⟩
-  · simp [realJordanMatrix]
+  · simp
     split_ifs <;> simp
   · by_cases hi : i' = i
     · subst hi
-      simp only [realJordanMatrix, realJordanBlock, reindex_apply, Equiv.refl_symm,
-        Equiv.coe_refl, submatrix_id_id, col_apply, fromBlocks_apply₂₂, blockDiagonal'_apply_eq,
-        of_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      simp only [realJordanMatrix_apply, realJordanBlock_apply, Equiv.refl_symm,
+        Equiv.refl_apply, col_apply, fromBlocks_apply₂₂, blockDiagonal'_apply_eq, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul]
       revert l'
       refine Fin.forall_fin_two.2 ⟨?_, ?_⟩ <;>
         split_ifs <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
-    · simp [realJordanMatrix, blockDiagonal'_apply_ne _ _ _ hi]
+    · simp [blockDiagonal'_apply_ne _ _ _ hi]
       split_ifs <;> simp [hi]
 
 /-- `T A T⁻¹` is the real Jordan matrix exactly when the columns of `T⁻¹`, labelled through
@@ -1168,7 +1212,7 @@ private theorem conj_eq_realJordanMatrix_iff {A : Matrix n n ℝ} {T : GL n ℝ}
   have hJ : (realJordanMatrix ν k a b m e).submatrix e e =
       realJordanMatrix ν k a b m (Equiv.refl _) := by
     ext s t
-    simp [realJordanMatrix]
+    simp
   calc _ ↔ A * (↑T⁻¹ : Matrix n n ℝ) = ↑T⁻¹ * realJordanMatrix ν k a b m e := by
         constructor
         · intro h

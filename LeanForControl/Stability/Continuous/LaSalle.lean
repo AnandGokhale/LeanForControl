@@ -1,8 +1,10 @@
-import LeanForControl.Analysis.OmegaLimit
-import LeanForControl.Stability.Continuous.LyapunovTheorems
-import LeanForControl.Stability.Continuous.Linearization
-import Mathlib.Analysis.Calculus.Gradient.Basic
-import Architect
+module
+
+public import LeanForControl.Analysis.OmegaLimit
+public import LeanForControl.Stability.Continuous.LyapunovTheorems
+public import LeanForControl.Stability.Continuous.Linearization
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Architect
 
 /-!
 # `Stability.Continuous.LaSalle` — LaSalle's invariance principle
@@ -58,6 +60,8 @@ largest invariant subset of `{x ∈ Ω | ∇V(x) · f(x) = 0}`; here it is the l
 invariant subset, the union `⋃₀` of all of them, which may be larger.  The stability corollaries
 ask `{x_eq}` to contain every forward invariant subset, a correspondingly stronger hypothesis.
 -/
+
+@[expose] public section
 
 open Filter Set Topology Metric
 open scoped Pointwise
@@ -553,15 +557,14 @@ theorem locallyAsymptoticallyStableOn_of_lasalle {s : ContinuousSystem E Unit Y}
     self_mem_nhdsWithin hV_c1 hV_pos fun t _ x hx => by
       rw [hF]
       exact h_nonpos x hx).uniformlyStableOn hΩ_inv hΩ.isClosed
+  have hS : {x ∈ C | V x ≤ c} ∈ 𝓝[C] x_eq :=
+    Metric.mem_nhdsWithin_iff.mpr ⟨δ, hδ, fun x hx => h_mem x hx.2 (mem_ball_iff_norm.1 hx.1)⟩
   have h_fc := isForwardCompleteOn_of_isCompact hF hΩ hΩ_inv hD hf
-  refine ⟨fun ε hε t₀ ht₀ => ?_, fun t₀ _ => ⟨δ, hδ, fun t₁ x ht hx hx₀ =>
+  refine ⟨(h_us.mono_of_mem_nhdsWithin hS).stableOn, fun t₀ _ => ⟨δ, hδ, fun t₁ x ht hx hx₀ =>
     h_fc t₀ t₁ x ht hx (h_mem _ hx₀.2 (mem_ball_iff_norm.1 hx₀.1)), fun x hx hxC hx₀ => ?_⟩⟩
-  · obtain ⟨δ', hδ', h_bound⟩ := h_us ε hε
-    exact ⟨min δ δ', lt_min hδ hδ', fun t₁ x hx hxC hx₀ => h_bound t₀ ht₀ t₁ x hx
-      (h_mem _ hxC (hx₀.trans_le (min_le_left _ _))) (hx₀.trans_le (min_le_right _ _))⟩
-  · obtain ⟨b, h_lim⟩ := lasalle_invariance_principle hF (hf.mono (subset_of_mem_nhdsSet hD))
-      hV_c1 hΩ hΩ_inv h_nonpos hx (h_mem _ hxC hx₀)
-    exact tendsto_equilibrium_of_lasalle hE h_lim
+  obtain ⟨b, h_lim⟩ := lasalle_invariance_principle hF (hf.mono (subset_of_mem_nhdsSet hD))
+    hV_c1 hΩ hΩ_inv h_nonpos hx (h_mem _ hxC hx₀)
+  exact tendsto_equilibrium_of_lasalle hE h_lim
 
 /-- **Barbashin's theorem**: local asymptotic stability by LaSalle.  `V` is `C¹` and positive
 definite on a neighbourhood `D` of `x_eq` with `∇V · f ≤ 0` there; some sublevel set
@@ -932,7 +935,7 @@ theorem isForwardInvariant_sublevel_of_neg_gradient [CompleteSpace H]
   have hanti := hx.antitoneOn_of_fderiv_nonpos hV.locallyLipschitz.locallyLipschitzOn
     (fun t _ => mem_univ (x t)) (.of_forall fun t _ => hV.differentiable one_ne_zero (x t))
     (.of_forall fun τ _ => by
-      simp [vectorField, hF, fderiv_apply_neg_gradient])
+      simp [hF, fderiv_apply_neg_gradient])
   exact (hanti ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1).trans hx₀
 
 variable [FiniteDimensional ℝ H]

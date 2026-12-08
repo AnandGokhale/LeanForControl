@@ -1,15 +1,17 @@
-import LeanForControl.Analysis.FrechetDerivative
-import LeanForControl.MatrixAlgebra.QuadraticForm
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
-import LeanForControl.LinearSystems.Stability.Continuous.InstabilityCertificate
-import LeanForControl.Stability.Continuous.LyapunovTheorems
-import LeanForControl.Stability.Continuous.Chetaev
-import LeanForControl.Stability.Continuous.Converse
-import LeanForControl.LinearSystems.Stability.Continuous.DifferentialLyapunovEquation
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Architect
+module
+
+public import LeanForControl.Analysis.FrechetDerivative
+public import LeanForControl.MatrixAlgebra.QuadraticForm
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
+public import LeanForControl.LinearSystems.Stability.Continuous.InstabilityCertificate
+public import LeanForControl.Stability.Continuous.LyapunovTheorems
+public import LeanForControl.Stability.Continuous.Chetaev
+public import LeanForControl.Stability.Continuous.Converse
+public import LeanForControl.LinearSystems.Stability.Continuous.DifferentialLyapunovEquation
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Architect
 
 /-!
 # `Stability.Continuous.Linearization` — Lyapunov's indirect method
@@ -51,6 +53,8 @@ In both time-varying directions the two fields differ by `O(‖x - x_eq‖²)`, 
 for one serves for the other near `x_eq`
 (`IsExponentialLyapunovFunction.of_norm_sub_le_sq`).
 -/
+
+@[expose] public section
 
 variable {n : ℕ}
 
@@ -520,8 +524,7 @@ theorem ContinuousSystem.locallyExponentiallyStable_of_linearization_zero {Y : T
       (continuous_id.prodMk continuous_const) h_mem).clm_comp continuous_const
   set sl : ContinuousLTV ℝⁿ ℝⁿ ℝⁿ := ⟨J, 0, 0, 0⟩
   have hF : ∀ t y, sl.toContinuousSystem.zeroInput.F t y () = J t y := fun t y => by
-    change J t y + (0 : ℝ → ℝⁿ →L[ℝ] ℝⁿ) t 0 = J t y
-    simp
+    simp [sl]
   have h_sl : sl.toContinuousSystem.zeroInput.LocallyExponentiallyStable 0 :=
     h_lin.of_semiconj (x_eq := (0 : ℝⁿ)) (ContinuousLinearMap.id ℝ ℝⁿ) one_pos one_pos
       (fun v => by simp) (fun v => by simp) fun t v => by

@@ -1,6 +1,11 @@
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Topology.Order.IntermediateValue
-import Architect
+module
+
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.Order.IntermediateValue
+public import Architect
+
+
+@[expose] public section
 
 open MeasureTheory intervalIntegral Real Set Filter
 

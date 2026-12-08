@@ -1,8 +1,10 @@
-import LeanForControl.Stability.Continuous.Defs
-import LeanForControl.Stability.Continuous.LyapunovTheorems
-import LeanForControl.Stability.Continuous.Linearization
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import LeanForControl.MatrixAlgebra.Metzler
+module
+
+public import LeanForControl.Stability.Continuous.Defs
+public import LeanForControl.Stability.Continuous.LyapunovTheorems
+public import LeanForControl.Stability.Continuous.Linearization
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import LeanForControl.MatrixAlgebra.Metzler
 
 /-!
 # Examples: equilibria, invariance and stability of nonlinear systems
@@ -15,6 +17,8 @@ as a nonsmooth Lyapunov function; and monotone and positive systems: a monotone 
 equilibrium at `0` is positive, and the affine system `ẋ = Mx + b` is monotone exactly when `M`
 is Metzler, positive when also `b ≥ 0`.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric
 open scoped ContinuousSystem Matrix
@@ -36,7 +40,7 @@ example {s : ContinuousSystem (EuclideanSpace ℝ (Fin 2)) Unit Unit}
     have hV_rot : ∀ τ y, fderiv ℝ (fun z : EuclideanSpace ℝ (Fin 2) => ‖z‖ ^ 2) y
         (s.vectorField (fun _ => ()) τ y) = 0 := by
       intro τ y
-      rw [ContinuousSystem.vectorField, hF, (hasStrictFDerivAt_norm_sq y).hasFDerivAt.fderiv]
+      rw [ContinuousSystem.vectorField_apply, hF, (hasStrictFDerivAt_norm_sq y).hasFDerivAt.fderiv]
       simp [PiLp.inner_apply, Fin.sum_univ_two]
       ring
     have h_le := hx.antitoneOn_of_fderiv_nonpos hV.locallyLipschitz.locallyLipschitzOn
@@ -113,7 +117,7 @@ example {s : ContinuousSystem ℝ Unit Unit} (hF : ∀ t x, s.F t x () = -x / (1
       (show ContDiff ℝ 1 fun z : ℝ => z ^ 2 by fun_prop).locallyLipschitz.locallyLipschitzOn
       (fun τ _ => mem_univ (x τ)) (.of_forall fun τ _ => by fun_prop)
       (.of_forall fun τ _ => ?_) ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1
-    rw [ContinuousSystem.vectorField, hF, fderiv_eq_smul_deriv, (hasDerivAt_pow 2 _).deriv,
+    rw [ContinuousSystem.vectorField_apply, hF, fderiv_eq_smul_deriv, (hasDerivAt_pow 2 _).deriv,
       smul_eq_mul]
     calc _ = -(2 * x τ ^ 2 / (1 + x τ ^ 2)) := by simp; ring
       _ ≤ 0 := neg_nonpos.2 (by positivity)
@@ -145,7 +149,7 @@ example {s : ContinuousSystem ℝ Unit Unit} (hF : ∀ t x, s.F t x () = -x / (1
     (show ContDiff ℝ 1 fun z : ℝ => -z ^ 2 by fun_prop).locallyLipschitz.locallyLipschitzOn
     (fun τ _ => mem_univ _) (.of_forall fun τ _ => by fun_prop) intervalIntegrable_const
     (h := fun _ => 2) (.of_forall fun τ _ => by
-      rw [ContinuousSystem.vectorField, hF, fderiv_eq_smul_deriv, smul_eq_mul]
+      rw [ContinuousSystem.vectorField_apply, hF, fderiv_eq_smul_deriv, smul_eq_mul]
       calc _ = 2 * (y τ ^ 2 / (1 + y τ ^ 2)) := by simp; ring
         _ ≤ 2 := mul_le_of_le_one_right zero_le_two ((div_le_one (by positivity)).2 (by linarith)))
   simp only [intervalIntegral.integral_const, smul_eq_mul, hy₀] at hlow

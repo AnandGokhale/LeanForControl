@@ -1,18 +1,20 @@
-import LeanForControl.Analysis.Metric.HilbertMetric
-import LeanForControl.MatrixAlgebra.PerronFrobenius
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Complex.Trigonometric
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Eigenspace.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.MetricSpace.Antilipschitz
-import Mathlib.Topology.MetricSpace.Contracting
+module
+
+public import LeanForControl.Analysis.Metric.HilbertMetric
+public import LeanForControl.MatrixAlgebra.PerronFrobenius
+public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.Topology.Instances.Matrix
+public import Mathlib.Topology.MetricSpace.Antilipschitz
+public import Mathlib.Topology.MetricSpace.Contracting
 
 /-!
 # Examples: Hilbert's projective metric
@@ -33,6 +35,8 @@ matrices in `MatrixAlgebra/PerronFrobenius.lean`.
   factor `birkhoffCoeff A ^ 2`.  For the Gibbs kernel `exp (-C / ε)` (`gibbsKernel`) the factor is
   `tanh² (maxCrossDiff C / (4ε))`.
 -/
+
+@[expose] public section
 
 section Perron
 
@@ -144,6 +148,12 @@ structure IsMatrixScaling [Fintype m] [DecidableEq m] [DecidableEq n] (A : Matri
 noncomputable def sinkhornHalfStep (A : Matrix m n ℝ) (r : m → ℝ) (v : n → ℝ) : m → ℝ :=
   r / (A *ᵥ v)
 
+/-- The entries of a Sinkhorn half-step: `(r ⊘ (A v))ᵢ = rᵢ / (A v)ᵢ`. -/
+@[simp]
+theorem sinkhornHalfStep_apply (A : Matrix m n ℝ) (r : m → ℝ) (v : n → ℝ) (i : m) :
+    sinkhornHalfStep A r v i = r i / (A *ᵥ v) i :=
+  rfl
+
 /- Proof sketch: Each $(A v)_i = \sum_k a_{ik} v_k$ is a nonempty sum of positive terms. -/
 /-- A Sinkhorn half-step maps positive vectors to positive vectors. -/
 theorem sinkhornHalfStep_pos [Nonempty n] {A : Matrix m n ℝ} {r : m → ℝ} {v : n → ℝ}
@@ -152,7 +162,7 @@ theorem sinkhornHalfStep_pos [Nonempty n] {A : Matrix m n ℝ} {r : m → ℝ} {
     (hv : ∀ k, 0 < v k)
     (i : m) :
     0 < sinkhornHalfStep A r v i :=
-  div_pos (hr i) (Finset.sum_pos (fun k _ => mul_pos (hA i k) (hv k)) Finset.univ_nonempty)
+  div_pos (hr i) (Matrix.IsPositive.mulVec_pos hA hv i)
 
 /- Proof sketch: The map $z \mapsto r \oslash z$ is an isometry of $d_{H}$ (`hilbertDist_div`), so
 $d_{H}(r \oslash (A v), r \oslash (A w)) = d_{H}(A v, A w)$, and Birkhoff's contraction estimate
@@ -170,8 +180,8 @@ theorem hilbertDist_sinkhornHalfStep_le [Finite m] [Nonempty n] {A : Matrix m n 
     (hw : ∀ k, 0 < w k) :
     hilbertDist (sinkhornHalfStep A r v) (sinkhornHalfStep A r w) ≤
       A.birkhoffCoeff * hilbertDist v w := by
-  have hpos : ∀ z : n → ℝ, (∀ k, 0 < z k) → ∀ i, 0 < (A *ᵥ z) i := fun z hz i =>
-    Finset.sum_pos (fun k _ => mul_pos (hA i k) (hz k)) Finset.univ_nonempty
+  have hpos : ∀ z : n → ℝ, (∀ k, 0 < z k) → ∀ i, 0 < (A *ᵥ z) i := fun _ hz =>
+    Matrix.IsPositive.mulVec_pos hA hz
   -- the isometry `hilbertDist_div`, then `Matrix.birkhoff_contraction`
   rw [sinkhornHalfStep, sinkhornHalfStep, hilbertDist_div hr (hpos v hv) (hpos w hw)]
   exact birkhoff_contraction hA hv hw
@@ -226,11 +236,6 @@ theorem dist_normalizedSinkhornSweep_le {A : Matrix m n ℝ} {r : m → ℝ} {c 
   have hsum : ∀ z : OpenSimplex n, 0 < ∑ k, sinkhornSweep A r c z.val k := fun z =>
     Finset.sum_pos (fun k _ => sinkhornHalfStep_pos (fun k i => hA i k) hc
       (sinkhornHalfStep_pos hA hr z.pos) k) Finset.univ_nonempty
-  -- `κ(A) ≥ tanh 0 = 0`: `diam_H(A) = log Φ(A) ≥ 0`, since `Φ(A) ≥ 1`
-  have hκ : 0 ≤ A.birkhoffCoeff := by
-    rw [birkhoffCoeff, projectiveDiam_eq_log_maxCrossRatio hA]
-    exact tanh_zero.symm.trans_le <|
-      Real.tanh_strictMono.monotone (div_nonneg (log_nonneg (one_le_maxCrossRatio hA)) four_pos.le)
   calc dist (normalizedSinkhornSweep A r c hA hr hc v) (normalizedSinkhornSweep A r c hA hr hc w)
       = hilbertDist (sinkhornSweep A r c v.val) (sinkhornSweep A r c w.val) :=
         hilbertDist_smul_smul (inv_pos.2 (hsum v)) (inv_pos.2 (hsum w)) _ _
@@ -239,7 +244,7 @@ theorem dist_normalizedSinkhornSweep_le {A : Matrix m n ℝ} {r : m → ℝ} {c 
           (sinkhornHalfStep_pos hA hr w.pos)
     _ ≤ Aᵀ.birkhoffCoeff * (A.birkhoffCoeff * hilbertDist v.val w.val) :=
         mul_le_mul_of_nonneg_left (hilbertDist_sinkhornHalfStep_le hA hr v.pos w.pos)
-          ((birkhoffCoeff_transpose hA).symm ▸ hκ)
+          (birkhoffCoeff_nonneg fun k i => hA i k)
     _ = A.birkhoffCoeff ^ 2 * dist v w := by
         rw [birkhoffCoeff_transpose hA, OpenSimplex.dist_eq]
         ring
@@ -327,7 +332,7 @@ theorem isMatrixScaling_sinkhorn {A : Matrix m n ℝ} {r : m → ℝ} {c : n →
   have hrow : ∀ i, ∑ k, u i * A i k * v k = r i := fun i => by
     simp_rw [mul_assoc, ← Finset.mul_sum]
     exact div_mul_cancel₀ (r i)
-      (Finset.sum_pos (fun k _ => mul_pos (hA i k) (vstar.pos k)) Finset.univ_nonempty).ne'
+      (Matrix.IsPositive.mulVec_pos hA vstar.pos i).ne'
   -- the fixed ray `S(v⋆) = λ v⋆`, with `λ = ‖S(v⋆)‖₁ > 0`
   set lam := ∑ k, sinkhornSweep A r c v k
   have hlam : 0 < lam :=
@@ -378,21 +383,21 @@ theorem IsMatrixScaling.eq_sinkhorn {A : Matrix m n ℝ} {r : m → ℝ} {c : n 
     diagonal u * A * diagonal v =
       diagonal (sinkhornHalfStep A r vstar.val) * A * diagonal vstar.val := by
   obtain ⟨hu, hv, hrow, hcol⟩ := huv
-  have hpos : ∀ z : n → ℝ, (∀ k, 0 < z k) → ∀ i, 0 < (A *ᵥ z) i := fun z hz i =>
-    Finset.sum_pos (fun k _ => mul_pos (hA i k) (hz k)) Finset.univ_nonempty
+  have hpos : ∀ z : n → ℝ, (∀ k, 0 < z k) → ∀ i, 0 < (A *ᵥ z) i := fun _ hz =>
+    Matrix.IsPositive.mulVec_pos hA hz
   have hP : ∀ (x : m → ℝ) (y : n → ℝ) i k, (diagonal x * A * diagonal y) i k = x i * A i k * y k :=
     fun x y i k => by rw [mul_diagonal, diagonal_mul]
   -- the row equations give `u = r ⊘ (A v)`
   have hu_eq : u = sinkhornHalfStep A r v := funext fun i => by
     have h := congrFun hrow i
     simp only [mulVec, dotProduct, hP, Pi.one_apply, mul_one] at h
-    rw [sinkhornHalfStep, Pi.div_apply, ← h, eq_div_iff (hpos v hv i).ne']
+    rw [sinkhornHalfStep_apply, ← h, eq_div_iff (hpos v hv i).ne']
     simp only [mulVec, dotProduct, Finset.mul_sum, mul_assoc]
   -- the column equations give `v = c ⊘ (Aᵀ u)`, that is, `v = S(v)`
   have hv_eq : v = sinkhornHalfStep Aᵀ c u := funext fun k => by
     have h := congrFun hcol k
     simp only [vecMul, dotProduct, hP, Pi.one_apply, one_mul] at h
-    rw [sinkhornHalfStep, Pi.div_apply, ← h, eq_div_iff (show (Aᵀ *ᵥ u) k ≠ 0 from
+    rw [sinkhornHalfStep_apply, ← h, eq_div_iff (show (Aᵀ *ᵥ u) k ≠ 0 from
       (Finset.sum_pos (fun i _ => mul_pos (hA i k) (hu i)) Finset.univ_nonempty).ne')]
     simp only [mulVec, dotProduct, transpose_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by ring
@@ -403,13 +408,13 @@ theorem IsMatrixScaling.eq_sinkhorn {A : Matrix m n ℝ} {r : m → ℝ} {c : n 
     have h : r / (A *ᵥ (α⁻¹ • v)) = α • u := by
       rw [mulVec_smul, hu_eq]
       ext i
-      simp only [sinkhornHalfStep, Pi.div_apply, Pi.smul_apply, smul_eq_mul]
+      simp only [sinkhornHalfStep_apply, Pi.div_apply, Pi.smul_apply, smul_eq_mul]
       field_simp [hα.ne', (hpos v hv i).ne']
     simp only [sinkhornSweep, sinkhornHalfStep]
     rw [h, mulVec_smul]
     conv_rhs => rw [hv_eq]
     ext k
-    simp only [sinkhornHalfStep, Pi.div_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [sinkhornHalfStep_apply, Pi.div_apply, Pi.smul_apply, smul_eq_mul]
     field_simp [hα.ne',
       (Finset.sum_pos (fun i _ => mul_pos (hA i k) (hu i)) Finset.univ_nonempty).ne']
   have hsum : ∑ k, (α⁻¹ • v) k = 1 := by
@@ -427,7 +432,7 @@ theorem IsMatrixScaling.eq_sinkhorn {A : Matrix m n ℝ} {r : m → ℝ} {c : n 
     rw [← h, smul_smul, mul_inv_cancel₀ hα.ne', one_smul]
   ext i k
   rw [hP, hP, hu_eq, hv']
-  simp only [sinkhornHalfStep, mulVec_smul, Pi.div_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [sinkhornHalfStep_apply, mulVec_smul, Pi.smul_apply, smul_eq_mul]
   field_simp [hα.ne', (hpos _ vstar.pos i).ne']
 
 end MatrixScaling
@@ -496,7 +501,7 @@ theorem projectiveDiam_gibbsKernel (C : Matrix m n ℝ) {ε : ℝ}
   rw [projectiveDiam_eq_log_maxCrossRatio (gibbsKernel_pos C ε)]
   apply le_antisymm
   · rw [log_le_iff_le_exp hΦ0]
-    refine ciSup_le fun i => ciSup_le fun j => ciSup_le fun k => ciSup_le fun l => ?_
+    refine maxCrossRatio_le (exp_pos _).le fun i j k l => ?_
     rw [hratio]
     exact exp_le_exp.2 (div_le_div_of_nonneg_right (hD i j k l) hε.le)
   · rw [div_le_iff₀ hε]

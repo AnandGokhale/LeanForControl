@@ -1,11 +1,13 @@
-import LeanForControl.Analysis.Continuity
-import LeanForControl.Stability.Continuous.Defs
-import LeanForControl.Stability.Continuous.LyapunovFunctions
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import LeanForControl.ODEs.PicardLindelof
-import Architect
+module
+
+public import LeanForControl.Analysis.Continuity
+public import LeanForControl.Stability.Continuous.Defs
+public import LeanForControl.Stability.Continuous.LyapunovFunctions
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import Mathlib.Analysis.Calculus.ContDiff.RCLike
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import LeanForControl.ODEs.PicardLindelof
+public import Architect
 
 /-!
 # Chetaev instability on finite forward solution segments
@@ -22,6 +24,8 @@ The state equation is time-invariant (`s.F t x () = f x`); no condition on outpu
 Reference: Khalil, *Nonlinear Systems*, 3rd ed. (Prentice Hall, 2002), Chetaev's theorem,
 for the positive-superlevel escape method.
 -/
+
+@[expose] public section
 
 open Filter Function Metric Set Topology
 open scoped ContDiff NNReal Topology
@@ -346,8 +350,8 @@ theorem unstable_of_geometric_chetaev {Y : Type*} {s : ContinuousSystem E Unit Y
       0 < fderiv ℝ V x (f x) := by
     intro x hxD hx_ball
     have hpositive := hC.hLie_pos 0 le_rfl x hxD hx_ball
-    simpa only [ContinuousSystem.lieDerivative,
-      lieDerivative_const (hC.hV_c1.differentiable one_ne_zero x), hF] using hpositive
+    simpa only [s.lieDerivative_eq_fderiv _ (hC.hV_c1.differentiable one_ne_zero x), hF]
+      using hpositive
   obtain ⟨T, φ, t, hφ0, hφcont, hφderiv, ht, hfar⟩ :=
     exists_cutoff_segment_reaching_radius_of_geometric_chetaev hf hC.hV_c1
       hC.hD_open hC.hradius hx₀D hx₀ρ hVx₀ hC.hboundary_zero hLie_pos
@@ -421,7 +425,7 @@ theorem unstable_of_exponential_chetaev {Y : Type*} {s : ContinuousSystem E Unit
     hLie_pos := ?_
   }
   intro t _ x hx hball
-  rw [ContinuousSystem.lieDerivative, lieDerivative_const (hV.differentiable one_ne_zero x), hF]
+  rw [s.lieDerivative_eq_fderiv _ (hV.differentiable one_ne_zero x), hF]
   exact (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 2) hα) hx).trans_le (hgrowth x hball)
 
 end ContinuousSystem

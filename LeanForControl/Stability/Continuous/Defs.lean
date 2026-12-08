@@ -1,6 +1,8 @@
-import LeanForControl.Systems.Continuous
-import Mathlib.Analysis.SpecialFunctions.Exp
-import Architect
+module
+
+public import LeanForControl.Systems.Continuous
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Architect
 
 /-!
 # `Stability.Continuous.Defs` — stability of continuous-time systems
@@ -68,6 +70,8 @@ is the stronger reading when solutions are not unique.  Theorems that need uniqu
 * The output space `Y` plays no role.
 -/
 
+@[expose] public section
+
 open Set Filter Topology
 
 namespace ContinuousSystem
@@ -124,6 +128,11 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), stability definitions (*unstab
 def UnstableOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E) : Prop :=
   ¬ s.StableOn C x_eq
 
+/-- Instability relative to `C` is the negation of stability relative to `C`. -/
+lemma unstableOn_iff_not_stableOn {s : ContinuousSystem E Unit Y} {C : Set E} {x_eq : E} :
+    s.UnstableOn C x_eq ↔ ¬ s.StableOn C x_eq :=
+  Iff.rfl
+
 /-- The equilibrium `x_eq` is **unstable**: unstable relative to all of `E`, that is, not
 stable. -/
 @[blueprint "def:continuousSystem-unstable"
@@ -132,6 +141,11 @@ stable. -/
     $E$ (\cref{def:continuousSystem-unstableOn}). -/)]
 abbrev Unstable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
   s.UnstableOn univ x_eq
+
+/-- Instability is the negation of stability. -/
+lemma unstable_iff_not_stable {s : ContinuousSystem E Unit Y} {x_eq : E} :
+    s.Unstable x_eq ↔ ¬ s.Stable x_eq :=
+  Iff.rfl
 
 /-- The equilibrium `x_eq` is **uniformly stable relative to** `C`: `δ` in `StableOn` can be
 chosen independently of the initial time, for initial states in `C`.
@@ -634,6 +648,17 @@ lemma UniformlyStableOn.stableOn {C : Set E} (h : s.UniformlyStableOn C x_eq) : 
 lemma UniformlyStable.stable (h : s.UniformlyStable x_eq) : s.Stable x_eq :=
   UniformlyStableOn.stableOn h
 
+/-- Uniform stability relative to `S` gives uniform stability relative to `C` when `S` contains
+the points of `C` near `x_eq`. -/
+lemma UniformlyStableOn.mono_of_mem_nhdsWithin {C S : Set E} (h : s.UniformlyStableOn S x_eq)
+    (hS : S ∈ 𝓝[C] x_eq) : s.UniformlyStableOn C x_eq := by
+  obtain ⟨η, hη, hηS⟩ := Metric.mem_nhdsWithin_iff.mp hS
+  intro ε hε
+  obtain ⟨δ, hδ, h_bound⟩ := h ε hε
+  refine ⟨min δ η, lt_min hδ hη, fun t₀ ht₀ t₁ x hx hxC hx₀ =>
+    h_bound t₀ ht₀ t₁ x hx ?_ (hx₀.trans_le (min_le_left _ _))⟩
+  exact hηS ⟨mem_ball_iff_norm.mpr (hx₀.trans_le (min_le_right _ _)), hxC⟩
+
 /-- Global uniform stability relative to `C` implies uniform stability relative to `C`. -/
 lemma GloballyUniformlyStableOn.uniformlyStableOn {C : Set E}
     (h : s.GloballyUniformlyStableOn C x_eq) :
@@ -897,9 +922,9 @@ private lemma hasUniformConvergenceTime_of_exp_estimate {c k γ : ℝ} (hk : 0 <
     $\eta > 0$ for $T$ large, independently of $t_0$. -/)]
 lemma LocallyExponentiallyStableOn.uniformlyAsymptoticallyStableOn {C : Set E}
     (h : s.LocallyExponentiallyStableOn C x_eq) : s.UniformlyAsymptoticallyStableOn C x_eq := by
+  refine ⟨h.uniformlyStableOn, ?_⟩
   obtain ⟨c, hc, k, hk, γ, hγ, h_est⟩ := h
-  exact ⟨LocallyExponentiallyStableOn.uniformlyStableOn ⟨c, hc, k, hk, γ, hγ, h_est⟩, c, hc,
-    hasUniformConvergenceTimeOn_of_exp_estimate hk hγ h_est⟩
+  exact ⟨c, hc, hasUniformConvergenceTimeOn_of_exp_estimate hk hγ h_est⟩
 
 /-- Local exponential stability implies uniform asymptotic stability: the exponential estimate
 gives a uniform convergence time from the same ball. -/

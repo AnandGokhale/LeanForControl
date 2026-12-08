@@ -1,8 +1,10 @@
-import LeanForControl.Contraction.Systems.Defs
-import Mathlib.Analysis.Calculus.Rademacher
-import Mathlib.MeasureTheory.Function.EssSup
-import Mathlib.Analysis.Convex.Integral
-import Architect
+module
+
+public import LeanForControl.Contraction.Systems.Defs
+public import Mathlib.Analysis.Calculus.Rademacher
+public import Mathlib.MeasureTheory.Function.EssSup
+public import Mathlib.Analysis.Convex.Integral
+public import Architect
 
 /-!
 # `Contraction.Norms.LipschitzAlmostEverywhere` — Lipschitz constants of locally Lipschitz maps
@@ -30,6 +32,8 @@ differentiable almost everywhere.  Its Lipschitz and one-sided Lipschitz constan
 * Ordered increments on `ℝⁿ` from almost-everywhere sign conditions on the Jacobian.
 * The grades of contractivity in their almost-everywhere Jacobian form.
 -/
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory
 open scoped LogNorm Lipschitz ENNReal NNReal

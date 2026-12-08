@@ -1,6 +1,8 @@
-import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
-import LeanForControl.MatrixAlgebra.PerronFrobenius
-import LeanForControl.Contraction.Norms.OneSidedLipschitz
+module
+
+public import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
+public import LeanForControl.MatrixAlgebra.PerronFrobenius
+public import LeanForControl.Contraction.Norms.OneSidedLipschitz
 
 /-!
 # Optimal norms via Perron eigenvectors
@@ -9,6 +11,8 @@ Positive right and left Perron eigenvectors give `ε`-optimal, and for irreducib
 diagonally weighted ℓₚ norms of nonnegative matrices and log norms of Metzler matrices, with closed
 forms for `p = 1, 2, ∞`.
 -/
+
+@[expose] public section
 
 open Matrix
 
@@ -20,21 +24,6 @@ open Filter Topology
 open VectorNorm (lpNorm weightedEuclidean weightedL1 weightedLinfty)
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The spectral radius is nonnegative. -/
-private lemma realSpectralRadius_nonneg (A : Matrix n n ℝ) : 0 ≤ A.realSpectralRadius :=
-  Real.sSup_nonneg fun _ ⟨ν, _, h⟩ => h ▸ norm_nonneg ν
-
-/-- On `ℝ⁰`, `μ(A) = 0 = α(A)`. -/
-private lemma logNorm_eq_spectralAbscissa_of_isEmpty [IsEmpty n] (N : VectorNorm ℝ (n → ℝ))
-    (A : Matrix n n ℝ) :
-    N.logNorm A = A.spectralAbscissa := by
-  have : Subsingleton (WithVectorNorm N) := (WithVectorNorm.equivE N).subsingleton
-  have h0 : (fun h : ℝ => ‖1 + h • N.toContinuousLinearMap A‖) = fun _ => 0 :=
-    funext fun h => by rw [Subsingleton.elim (1 + h • N.toContinuousLinearMap A) 0, norm_zero]
-  rw [spectralAbscissa, spectrum.of_subsingleton, Set.image_empty, Real.sSup_empty,
-    VectorNorm.logNorm, _root_.logNorm, h0]
-  exact congrFun (derivWithin_const (𝕜 := ℝ) _ (0 : ℝ)) 0
 
 /-- A Metzler matrix has a nonnegative shift `M + γ • 1`. -/
 private lemma exists_add_smul_one_nonneg {M : Matrix n n ℝ} (hM : M.IsMetzler) :
@@ -107,10 +96,7 @@ private lemma opNorm_weighted_lpNorm_diagonal_le {A : Matrix n n ℝ} (hA : A.Is
     rw [← ENNReal.HolderConjugate.one_sub_inv p q,
       ENNReal.toReal_sub_of_le (ENNReal.inv_le_one.2 Fact.out) ENNReal.one_ne_top,
       ENNReal.toReal_one, ENNReal.toReal_inv]
-  rw [VectorNorm.opNorm]
-  refine ContinuousLinearMap.opNorm_le_bound _ hρ fun x => ?_
-  rw [VectorNorm.toContinuousLinearMap_apply, WithVectorNorm.norm_of, WithVectorNorm.norm_def]
-  generalize x.vec = y
+  refine VectorNorm.opNorm_le_bound _ A hρ fun y => ?_
   rw [VectorNorm.weighted_apply, VectorNorm.weighted_apply, VectorNorm.lpNorm_apply,
     VectorNorm.lpNorm_apply]
   -- the triangle inequality, row by row: `|(A y)ᵢ| ≤ ∑ⱼ aᵢⱼ vⱼ uⱼ` with `uⱼ = |yⱼ| / vⱼ`
@@ -214,7 +200,7 @@ private lemma logNorm_weighted_lpNorm_diagonal_le {M : Matrix n n ℝ} (hM : M.I
     (hη : IsUnit (diagonal fun i => w i ^ (p⁻¹).toReal / v i ^ (q⁻¹).toReal)) :
     ((lpNorm ℝ p).weighted hη).logNorm M ≤ M.spectralAbscissa := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact (logNorm_eq_spectralAbscissa_of_isEmpty _ M).le
+  · simp
   -- `B = M + γ I ≥ 0` has the eigenvectors `v`, `w` for `ρ(B) = α(M) + γ`
   obtain ⟨γ, hγ⟩ := exists_add_smul_one_nonneg hM
   have hρ := realSpectralRadius_add_smul_one hγ
@@ -281,8 +267,7 @@ theorem eventually_isEpsilonOptimal_weighted_lpNorm_diagonal {A : Matrix n n ℝ
     (eventually_realSpectralRadius_add_smul_le A (vecMulVec 1 1) hε)]
     with δ (hδ : 0 < δ) hρδ v w hv hw hAv hwA hη
   have hB := isNonnegative_smul_vecMulVec_one (n := n) hδ.le
-  rw [VectorNorm.IsEpsilonOptimal, show A.map (algebraMap ℝ ℝ) = A from A.map_id]
-  refine ⟨realSpectralRadius_le_opNorm _ A, ?_⟩
+  refine VectorNorm.isEpsilonOptimal_iff_opNorm_mem_Icc.2 ⟨realSpectralRadius_le_opNorm _ A, ?_⟩
   -- `0 ≤ A ≤ A + δ 𝟙𝟙ᵀ` in the monotonic norm, and `‖A + δ 𝟙𝟙ᵀ‖ ≤ ρ(A + δ 𝟙𝟙ᵀ)`
   calc ((lpNorm ℝ p).weighted hη).opNorm A
         ≤ ((lpNorm ℝ p).weighted hη).opNorm (A + δ • vecMulVec 1 1) := by
@@ -343,7 +328,7 @@ theorem eventually_isLogEpsilonOptimal_weighted_lpNorm_diagonal {M : Matrix n n 
         ((lpNorm ℝ p).weighted hη).IsLogEpsilonOptimal M ε := by
   rcases isEmpty_or_nonempty n with hn | hn
   · filter_upwards with δ v w hv hw hMv hwM hη
-    rw [VectorNorm.IsLogEpsilonOptimal, logNorm_eq_spectralAbscissa_of_isEmpty]
+    rw [VectorNorm.IsLogEpsilonOptimal, VectorNorm.logNorm_of_isEmpty, spectralAbscissa_of_isEmpty]
     exact ⟨le_rfl, le_add_of_nonneg_right hε.le⟩
   -- `α(M + δ 𝟙𝟙ᵀ) = ρ(B + δ 𝟙𝟙ᵀ) - γ` for a nonnegative shift `B = M + γ I`
   obtain ⟨γ, hγ⟩ := exists_add_smul_one_nonneg hM
@@ -408,9 +393,9 @@ theorem isOptimal_weighted_lpNorm_diagonal {A : Matrix n n ℝ}
     (p q : ENNReal) [Fact (1 ≤ p)] [p.HolderConjugate q]
     (hη : IsUnit (diagonal fun i => w i ^ (p⁻¹).toReal / v i ^ (q⁻¹).toReal)) :
     ((lpNorm ℝ p).weighted hη).IsOptimal A := by
-  rw [VectorNorm.IsOptimal, show A.map (algebraMap ℝ ℝ) = A from A.map_id]
-  exact le_antisymm (realSpectralRadius_le_opNorm _ A)
-    (opNorm_weighted_lpNorm_diagonal_le hA hv hw hAv hwA p q hη)
+  rw [VectorNorm.isOptimal_iff_opNorm_eq]
+  exact le_antisymm (opNorm_weighted_lpNorm_diagonal_le hA hv hw hAv hwA p q hη)
+    (realSpectralRadius_le_opNorm _ A)
 
 /-- **Logarithmically optimal diagonally weighted ℓᵖ norms from positive Perron eigenvectors**:
 if a Metzler `M` has positive right and left eigenvectors `v`, `w` for its spectral abscissa (for
@@ -449,15 +434,6 @@ theorem isLogOptimal_weighted_lpNorm_diagonal {M : Matrix n n ℝ}
   le_antisymm (logNorm_weighted_lpNorm_diagonal_le hM hv hw hMv hwM p q hη)
     (spectralAbscissa_le_logNorm _ M)
 
-/-- On `ℝ⁰` every induced norm is `0`. -/
-private lemma opNorm_le_of_isEmpty [IsEmpty n] (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ)
-    {b : ℝ} (hb : 0 ≤ b) :
-    N.opNorm A ≤ b :=
-  ContinuousLinearMap.opNorm_le_bound _ hb fun x =>
-    calc ‖N.toContinuousLinearMap A x‖ = N (A *ᵥ x.vec) := rfl
-      _ = 0 := by rw [Subsingleton.elim (A *ᵥ x.vec) 0, map_zero]
-      _ ≤ b * ‖x‖ := mul_nonneg hb (norm_nonneg _)
-
 /-- **(3.51), ℓ¹**: if `A ≥ 0` and `w > 0` is a left eigenvector for the spectral radius, then
 `‖A‖_{1,[w]} = ρ(A)`.
 
@@ -481,8 +457,7 @@ theorem opNorm_weightedL1_eq_realSpectralRadius {A : Matrix n n ℝ}
     {w : n → ℝ} (hw : ∀ i, 0 < w i) (hwA : w ᵥ* A = A.realSpectralRadius • w) :
     (weightedL1 hw).opNorm A = A.realSpectralRadius := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact le_antisymm (opNorm_le_of_isEmpty _ A (realSpectralRadius_nonneg A))
-      (realSpectralRadius_le_opNorm _ A)
+  · simp
   -- `wᵀ |A| [w]⁻¹ = ρ(A) wᵀ [w]⁻¹ = ρ(A) 𝟙ᵀ`
   have h : w ᵥ* (A.map (fun a => |a|) * (diagonal w)⁻¹) = fun _ => A.realSpectralRadius := by
     rw [hA.map_abs_eq_self, ← vecMul_vecMul, hwA, inv_diagonal]
@@ -513,8 +488,7 @@ theorem opNorm_weightedLinfty_eq_realSpectralRadius {A : Matrix n n ℝ}
     {v : n → ℝ} (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = A.realSpectralRadius • v) :
     (weightedLinfty hv).opNorm A = A.realSpectralRadius := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact le_antisymm (opNorm_le_of_isEmpty _ A (realSpectralRadius_nonneg A))
-      (realSpectralRadius_le_opNorm _ A)
+  · simp
   -- `[v]⁻¹ |A| v = ρ(A) [v]⁻¹ v = ρ(A) 𝟙`
   have h : ((diagonal v)⁻¹ * A.map (fun a => |a|)) *ᵥ v = fun _ => A.realSpectralRadius := by
     rw [hA.map_abs_eq_self, ← mulVec_mulVec, hAv, inv_diagonal]
@@ -573,8 +547,8 @@ theorem opNorm_weightedEuclidean_diagonal_eq_realSpectralRadius {A : Matrix n n 
     (weightedEuclidean hP).opNorm A = A.realSpectralRadius := by
   have hη := isUnit_diagonal_sqrt_div hv hw
   have h := isOptimal_weighted_lpNorm_diagonal hA hv hw hAv hwA 2 2 hη
-  rw [VectorNorm.IsOptimal, show A.map (algebraMap ℝ ℝ) = A from A.map_id] at h
-  rw [weightedEuclidean_diagonal_eq_weighted_lpNorm_two hv hw hP hη, ← h]
+  rw [VectorNorm.isOptimal_iff_opNorm_eq] at h
+  rw [weightedEuclidean_diagonal_eq_weighted_lpNorm_two hv hw hP hη, h]
 
 /-- **(3.52), ℓ¹**: if `M` is Metzler and `w > 0` is a left eigenvector for the spectral abscissa,
 then `μ_{1,[w]}(M) = α(M)`.
@@ -599,7 +573,7 @@ theorem logNorm_weightedL1_eq_spectralAbscissa {M : Matrix n n ℝ}
     {w : n → ℝ} (hw : ∀ i, 0 < w i) (hwM : w ᵥ* M = M.spectralAbscissa • w) :
     (weightedL1 hw).logNorm M = M.spectralAbscissa := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact logNorm_eq_spectralAbscissa_of_isEmpty _ M
+  · simp
   -- `M` is its own Metzler majorant, and `wᵀ M [w]⁻¹ = α(M) 𝟙ᵀ`
   have h : w ᵥ* (metzlerMajorant M * (diagonal w)⁻¹) = fun _ => M.spectralAbscissa := by
     rw [metzlerMajorant_eq_self hM, ← vecMul_vecMul, hwM, inv_diagonal]
@@ -630,7 +604,7 @@ theorem logNorm_weightedLinfty_eq_spectralAbscissa {M : Matrix n n ℝ}
     {v : n → ℝ} (hv : ∀ i, 0 < v i) (hMv : M *ᵥ v = M.spectralAbscissa • v) :
     (weightedLinfty hv).logNorm M = M.spectralAbscissa := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact logNorm_eq_spectralAbscissa_of_isEmpty _ M
+  · simp
   -- `M` is its own Metzler majorant, and `[v]⁻¹ M v = α(M) 𝟙`
   have h : ((diagonal v)⁻¹ * metzlerMajorant M) *ᵥ v = fun _ => M.spectralAbscissa := by
     rw [metzlerMajorant_eq_self hM, ← mulVec_mulVec, hMv, inv_diagonal]

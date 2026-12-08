@@ -1,10 +1,13 @@
-import Mathlib.Analysis.ODE.PicardLindelof
-import Mathlib.Analysis.ODE.Gronwall
-import Mathlib.Analysis.Calculus.BumpFunction.SmoothApprox
-import Mathlib.Analysis.Complex.Tietze
-import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
-import LeanForControl.ODEs.ODE_properties
-import Architect
+module
+
+public import Mathlib.Analysis.ODE.PicardLindelof
+public import Mathlib.Analysis.ODE.Gronwall
+public import Mathlib.Analysis.Calculus.BumpFunction.SmoothApprox
+public import Mathlib.Analysis.Complex.Tietze
+public import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
+public import LeanForControl.ODEs.ODE_properties
+public import Architect
+import Mathlib.Algebra.Order.Interval.Set.Group
 
 /-!
 # `ODEs.PicardLindelof`
@@ -33,6 +36,8 @@ Lipschitz `f` on a ball gives a solution on some `[t₀, t₀ + δ]` only.
   `exists_isIntegralCurveOn_Icc_of_norm_le` is its quantitative form, with an existence time
   that depends only on the size of the cylinder and a bound for the field on it.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric
 

@@ -1,10 +1,12 @@
-import LeanForControl.Stability.Continuous.LyapunovFunctions
-import LeanForControl.Stability.Continuous.KLCharacterization
-import LeanForControl.Comparison.PositiveDefiniteBounds
-import LeanForControl.Comparison.DecaySystem
-import LeanForControl.Analysis.Continuity
-import LeanForControl.Analysis.SublevelSet
-import Architect
+module
+
+public import LeanForControl.Stability.Continuous.LyapunovFunctions
+public import LeanForControl.Stability.Continuous.KLCharacterization
+public import LeanForControl.Comparison.PositiveDefiniteBounds
+public import LeanForControl.Comparison.DecaySystem
+public import LeanForControl.Analysis.Continuity
+public import LeanForControl.Analysis.SublevelSet
+public import Architect
 
 /-!
 # `Stability.Continuous.LyapunovTheorems` — what the Lyapunov certificates certify
@@ -52,6 +54,8 @@ two arguments the state space is finite-dimensional and `C` closed near `x_eq`, 
 trapping and decay constants are minima of positive definite functions over small spheres and
 annuli within `C`, which must be compact.
 -/
+
+@[expose] public section
 
 open Set Filter Topology Metric
 
@@ -1399,11 +1403,10 @@ theorem diniDerivAlong_eq_zero_of_diniDerivAlong_neg
       exact ge_of_tendsto h_lim (eventually_of_mem (Ioc_mem_nhdsGT h_lt) h_le)
     exact (hV.2.2 _ (hεN (hz_ball hh₀)).1 hne).not_ge h_zero
   -- so `V ∘ z` is constant near `0⁺`, and `D⁺[s] V x_eq = D⁺ (V ∘ z) 0 = 0`
-  rw [← hz₀, ← hzT.diniDerivRight_eq_diniDerivAlong hF hD hf ⟨le_rfl, hT⟩ (hz₀ ▸ hCD hx_eq),
-    diniDerivRight]
-  refine (limsup_congr ?_).trans (limsup_const 0)
+  rw [← hz₀, ← hzT.diniDerivRight_eq_diniDerivAlong hF hD hf ⟨le_rfl, hT⟩ (hz₀ ▸ hCD hx_eq)]
+  refine (diniDerivRight_congr ?_).trans (diniDerivRight_const (V (z 0)) 0)
   filter_upwards [Ioc_mem_nhdsGT hT] with h hh
-  rw [zero_add, hz_eq h (Ioc_subset_Icc_self hh), hz₀, sub_self, zero_div, EReal.coe_zero]
+  rw [zero_add, hz_eq h (Ioc_subset_Icc_self hh), hz₀]
 
 /-- **Lyapunov criteria via the upper Dini derivative: stability.**  Let `f` be locally Lipschitz
 on an open set `D` and `C ⊆ D` closed and forward invariant relative to `D`, with `x_eq ∈ C`.

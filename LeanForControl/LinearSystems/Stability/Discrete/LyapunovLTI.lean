@@ -1,7 +1,9 @@
-import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
-import LeanForControl.LinearSystems.Stability.Discrete.LyapunovLTV
-import LeanForControl.LinearSystems.Stability.Discrete.Schur
-import Architect
+module
+
+public import LeanForControl.LinearSystems.Stability.Discrete.LyapunovEquation
+public import LeanForControl.LinearSystems.Stability.Discrete.LyapunovLTV
+public import LeanForControl.LinearSystems.Stability.Discrete.Schur
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Discrete.LyapunovLTI`
@@ -28,6 +30,8 @@ Theorem 8.1, they are not attempted here.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Theorems 8.3 and 8.4.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -73,7 +77,7 @@ theorem locallyAsymptoticallyStable_iff_isSchur (sys : DiscreteLTI X U Y ℝ) :
   have hhr : ∀ (t₀ : ℕ) (x₀ : X → ℝ), discHomogeneousResponse sys.toLTV.A t₀ x₀ =
       fun t => sys.A ^ (t - t₀) *ᵥ x₀ := fun t₀ x₀ => by
     funext t
-    simp [discHomogeneousResponse, discStateTransitionMatrix_toLTV]
+    simp [discStateTransitionMatrix_toLTV]
   rw [DiscreteLTV.locallyAsymptoticallyStable_iff_decayingHomogeneousResponse]
   simp only [hhr]
   constructor

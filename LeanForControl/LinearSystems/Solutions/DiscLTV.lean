@@ -1,8 +1,10 @@
-import LeanForControl.LinearSystems.Discrete
-import LeanForControl.LinearSystems.Solutions.DefsDiscLTV
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Abel
-import Architect
+module
+
+public import LeanForControl.LinearSystems.Discrete
+public import LeanForControl.LinearSystems.Solutions.DefsDiscLTV
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Tactic.Abel
+public import Architect
 
 /-!
 # Discrete-time solutions
@@ -14,6 +16,8 @@ discrete-time analogue of Theorem 5.1: the state transition matrix solves the re
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5, Section 5.3.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -37,6 +41,8 @@ Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5, Property P5.5
 theorem discStateTransitionMatrix_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) :
     discStateTransitionMatrix A t₀ t₀ = 1 := by
   simp [discStateTransitionMatrix]
+
+attribute [simp] discStateTransitionMatrix_self
 
 /-- `Φ(t+1,t₀) = A(t) Φ(t,t₀)` for `t ≥ t₀`: the discrete-time state transition matrix satisfies
 the recursion of P5.5. Combined with `discStateTransitionMatrix_self` (`Φ(t₀,t₀) = I`), this is
@@ -193,7 +199,7 @@ theorem discVariationOfConstants_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ)
     (x₀ : X → ℝ) :
     discStateTransitionMatrix A t₀ t₀ *ᵥ x₀ +
         ∑ τ ∈ Finset.Ico t₀ t₀, discStateTransitionMatrix A t₀ (τ + 1) *ᵥ (B τ *ᵥ u τ) = x₀ := by
-  simp [discStateTransitionMatrix_self]
+  simp
 
 /-- **Discrete variation of constants, existence.** `x(t) := Φ(t,t₀) *ᵥ x₀ +
 Σ_{τ=t₀}^{t-1} Φ(t,τ+1) *ᵥ (B(τ) *ᵥ u(τ))` satisfies the forced recursion
@@ -293,7 +299,7 @@ theorem discForcedResponse_succ (A : ℕ → Matrix X X ℝ) (B : ℕ → Matrix
   (proof := /-- $\Phi(t_0, t_0) = I$ (\cref{lem:discStateTransitionMatrix-self}). -/)]
 theorem discHomogeneousResponse_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) (x₀ : X → ℝ) :
     discHomogeneousResponse A t₀ x₀ t₀ = x₀ := by
-  simp [discHomogeneousResponse, discStateTransitionMatrix_self]
+  simp
 
 /-- The homogeneous response satisfies the unforced recursion forward from `t₀`. -/
 @[blueprint "lem:discHomogeneousResponse-succ"
@@ -306,7 +312,8 @@ theorem discHomogeneousResponse_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) (
 theorem discHomogeneousResponse_succ (A : ℕ → Matrix X X ℝ) (x₀ : X → ℝ) {t₀ t : ℕ}
     (ht : t₀ ≤ t) :
     discHomogeneousResponse A t₀ x₀ (t + 1) = A t *ᵥ discHomogeneousResponse A t₀ x₀ t := by
-  simp only [discHomogeneousResponse, discStateTransitionMatrix_succ A ht, Matrix.mulVec_mulVec]
+  simp only [discHomogeneousResponse_apply, discStateTransitionMatrix_succ A ht,
+    Matrix.mulVec_mulVec]
 
 /-- For a constant state matrix the discrete state transition matrix is a matrix power,
 `Φ(t, t₀) = A^(t - t₀)`.

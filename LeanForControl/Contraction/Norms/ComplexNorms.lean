@@ -1,5 +1,7 @@
-import LeanForControl.Contraction.Norms.Defs
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.Defs
+public import Architect
 
 /-!
 # Norms on `ℂⁿ` and their restriction to `ℝⁿ`
@@ -7,6 +9,8 @@ import Architect
 A norm on `𝕜ⁿ`, real or complex, restricts to a norm on `ℝⁿ`; the restriction lowers the induced
 norm of a real matrix.
 -/
+
+@[expose] public section
 
 open Matrix
 
@@ -75,17 +79,15 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.1
     over all $x \in \mathbb{K}^n \setminus \{0\}$. -/)]
 theorem opNorm_restrictToReal_le (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n ℝ) :
     N.restrictToReal.opNorm A ≤ N.opNorm (A.map (algebraMap ℝ 𝕜)) := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x => ?_
+  refine N.restrictToReal.opNorm_le_bound A (N.opNorm_nonneg _) fun x => ?_
   -- `A x`, read in `𝕜ⁿ`, is `A` acting on `x` read in `𝕜ⁿ`
-  calc ‖N.restrictToReal.toContinuousLinearMap A x‖
-        = N (A.map (algebraMap ℝ 𝕜) *ᵥ fun i => (x.vec i : 𝕜)) := by
-          change N (fun i => ((A *ᵥ x.vec) i : 𝕜)) = _
+  calc N.restrictToReal (A *ᵥ x)
+        = N (A.map (algebraMap ℝ 𝕜) *ᵥ fun i => (x i : 𝕜)) := by
+          rw [restrictToReal_apply]
           congr 1
           ext i
           simpa [RCLike.algebraMap_eq_ofReal, Function.comp_def] using
-            (algebraMap ℝ 𝕜).map_mulVec A x.vec i
-    _ = ‖N.toContinuousLinearMap (A.map (algebraMap ℝ 𝕜))
-          (WithVectorNorm.of N fun i => (x.vec i : 𝕜))‖ := rfl
-    _ ≤ N.opNorm (A.map (algebraMap ℝ 𝕜)) * ‖x‖ := ContinuousLinearMap.le_opNorm _ _
+            (algebraMap ℝ 𝕜).map_mulVec A x i
+    _ ≤ N.opNorm (A.map (algebraMap ℝ 𝕜)) * N.restrictToReal x := N.le_opNorm _ _
 
 end VectorNorm

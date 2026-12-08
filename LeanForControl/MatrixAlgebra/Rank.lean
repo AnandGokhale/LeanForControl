@@ -1,5 +1,7 @@
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Matrix.Rank
+module
+
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
 # Rank bridges
@@ -19,6 +21,8 @@ statements belong in those two files.
 The rank bridges are `Field`-scoped: `Matrix.rank` requires `[CommRing 𝕜]`, and the
 column or row independence bridges to `rank = card ...` need `[Field 𝕜]`.
 -/
+
+@[expose] public section
 
 namespace Matrix
 

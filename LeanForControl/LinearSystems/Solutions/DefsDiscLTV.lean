@@ -1,8 +1,10 @@
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Data.Matrix.Basic
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Basic.Real.Basic
-import Architect
+module
+
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Basic.Real.Basic
+public import Architect
 
 /-!
 # Definitions for discrete-time solutions
@@ -22,6 +24,8 @@ Like `DefsCtsLTV.lean`, this file is about a genuinely *time-varying* state matr
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5, Section 5.3.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -97,5 +101,10 @@ Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5, Section 5.3. 
 noncomputable def discHomogeneousResponse (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) (x₀ : X → ℝ) :
     ℕ → X → ℝ :=
   fun t => discStateTransitionMatrix A t t₀ *ᵥ x₀
+
+/-- The homogeneous response at time `t` is `Φ(t, t₀) x₀`. -/
+@[simp] lemma discHomogeneousResponse_apply (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) (x₀ : X → ℝ)
+    (t : ℕ) : discHomogeneousResponse A t₀ x₀ t = discStateTransitionMatrix A t t₀ *ᵥ x₀ :=
+  rfl
 
 end LinearSystems

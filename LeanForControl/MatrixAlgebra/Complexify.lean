@@ -1,7 +1,9 @@
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Matrix.Normed
-import Mathlib.LinearAlgebra.Matrix.PosDef
-import Architect
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Architect
 
 /-!
 # Complexification of a real matrix
@@ -21,6 +23,8 @@ real positive-definite matrix stays positive definite against *complex* vectors
 Reference: standard. This file is general linear algebra and carries no control-theoretic
 citation.
 -/
+
+@[expose] public section
 
 namespace Matrix
 

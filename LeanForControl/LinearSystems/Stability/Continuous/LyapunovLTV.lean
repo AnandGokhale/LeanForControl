@@ -1,7 +1,9 @@
-import LeanForControl.LinearSystems.Solutions.CtsLTV
-import LeanForControl.Stability.Continuous.Defs
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import Architect
+module
+
+public import LeanForControl.LinearSystems.Solutions.CtsLTV
+public import LeanForControl.Stability.Continuous.Defs
+public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Continuous.LyapunovLTV`
@@ -46,6 +48,8 @@ printings of Hespanha write the estimate with `e^{λ(t-t₀)}`, a typo for `e^{-
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Definition 8.1; Khalil,
 *Nonlinear Systems* (3rd ed.), Definitions 4.4 and 4.5, Theorem 4.11.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -596,8 +600,7 @@ theorem unstable_iff_unboundedHomogeneousResponse (s : ContinuousLTV E U Y)
     s.toContinuousSystem.zeroInput.Unstable (0 : E) ↔
       ∃ t₀ : ℝ, 0 ≤ t₀ ∧ ∃ x₀ : E, ∀ C : ℝ, ∃ t ≥ t₀,
         C < ‖s.stateTransition t t₀ x₀‖ := by
-  rw [ContinuousSystem.Unstable, ContinuousSystem.UnstableOn, ← ContinuousSystem.Stable,
-    stable_iff_boundedHomogeneousResponse s hA]
+  rw [ContinuousSystem.unstable_iff_not_stable, stable_iff_boundedHomogeneousResponse s hA]
   push Not
   rfl
 

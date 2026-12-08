@@ -1,9 +1,11 @@
-import LeanForControl.Contraction.Norms.ComplexNorms
-import LeanForControl.Contraction.Norms.Lp
-import LeanForControl.MatrixAlgebra.Triangularization
-import LeanForControl.MatrixAlgebra.Jordan
-import LeanForControl.LinearSystems.Stability.Continuous.HurwitzLogNorm
-import LeanForControl.LinearSystems.Solutions.LogNormBounds
+module
+
+public import LeanForControl.Contraction.Norms.ComplexNorms
+public import LeanForControl.Contraction.Norms.Lp
+public import LeanForControl.MatrixAlgebra.Triangularization
+public import LeanForControl.MatrixAlgebra.Jordan
+public import LeanForControl.LinearSystems.Stability.Continuous.HurwitzLogNorm
+public import LeanForControl.LinearSystems.Solutions.LogNormBounds
 
 /-!
 # Optimal norms via Jordan and Schur normal forms
@@ -21,6 +23,8 @@ gives `ε`-optimal norms on `ℂⁿ` for every monotonic norm, and optimal ones 
 (logarithmically optimal) norm exists exactly when the eigenvalues of maximal modulus (maximal real
 part) are semisimple, and a weighted Euclidean norm can then be chosen.
 -/
+
+@[expose] public section
 
 open Matrix
 
@@ -98,6 +102,19 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.
     Section~3.5. -/)]
 def IsLogOptimal (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) : Prop :=
   N.logNorm A = A.spectralAbscissa
+
+/-- A norm on `ℝⁿ` is `ε`-optimal for `A` when its induced norm of `A` lies in
+`[ρ(A), ρ(A) + ε]`. -/
+theorem isEpsilonOptimal_iff_opNorm_mem_Icc {N : VectorNorm ℝ (n → ℝ)} {A : Matrix n n ℝ}
+    {ε : ℝ} :
+    N.IsEpsilonOptimal A ε ↔
+      N.opNorm A ∈ Set.Icc A.realSpectralRadius (A.realSpectralRadius + ε) :=
+  Iff.rfl
+
+/-- A norm on `ℝⁿ` is optimal for `A` when its induced norm of `A` is the spectral radius. -/
+theorem isOptimal_iff_opNorm_eq {N : VectorNorm ℝ (n → ℝ)} {A : Matrix n n ℝ} :
+    N.IsOptimal A ↔ N.opNorm A = A.realSpectralRadius :=
+  eq_comm
 
 end Definitions
 
@@ -190,30 +207,6 @@ end Extension
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- On `𝕜⁰` every induced norm is `0`. -/
-private lemma opNorm_le_of_isEmpty {𝕜 : Type*} [RCLike 𝕜] [IsEmpty n] (N : VectorNorm 𝕜 (n → 𝕜))
-    (A : Matrix n n 𝕜) {b : ℝ} (hb : 0 ≤ b) :
-    N.opNorm A ≤ b :=
-  ContinuousLinearMap.opNorm_le_bound _ hb fun x =>
-    calc ‖N.toContinuousLinearMap A x‖ = N (A *ᵥ x.vec) := rfl
-      _ = 0 := by rw [Subsingleton.elim (A *ᵥ x.vec) 0, map_zero]
-      _ ≤ b * ‖x‖ := mul_nonneg hb (norm_nonneg _)
-
-/-- On `ℝ⁰`, `μ(A) = 0 = α(A)`. -/
-private lemma logNorm_eq_spectralAbscissa_of_isEmpty [IsEmpty n] (N : VectorNorm ℝ (n → ℝ))
-    (A : Matrix n n ℝ) :
-    N.logNorm A = A.spectralAbscissa := by
-  have : Subsingleton (WithVectorNorm N) := (WithVectorNorm.equivE N).subsingleton
-  have h0 : (fun h : ℝ => ‖1 + h • N.toContinuousLinearMap A‖) = fun _ => 0 :=
-    funext fun h => by rw [Subsingleton.elim (1 + h • N.toContinuousLinearMap A) 0, norm_zero]
-  rw [spectralAbscissa, spectrum.of_subsingleton, Set.image_empty, Real.sSup_empty,
-    VectorNorm.logNorm, _root_.logNorm, h0]
-  exact congrFun (derivWithin_const (𝕜 := ℝ) _ (0 : ℝ)) 0
-
-/-- The spectral radius is nonnegative. -/
-private lemma realSpectralRadius_nonneg (A : Matrix n n ℝ) : 0 ≤ A.realSpectralRadius :=
-  Real.sSup_nonneg fun _ ⟨ν, _, h⟩ => h ▸ norm_nonneg ν
-
 /-- A real eigenvalue of `A` is a complex eigenvalue of `A`. -/
 private lemma ofReal_mem_spectrum_complexify {A : Matrix n n ℝ} {s : ℝ}
     (hs : s ∈ spectrum ℝ A) :
@@ -245,11 +238,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.
     are $0$). -/)]
 theorem isOptimal_lpNorm_two_of_isSymm {A : Matrix n n ℝ} (hA : A.IsSymm) :
     (lpNorm ℝ 2).IsOptimal A := by
-  have hρ := realSpectralRadius_nonneg A
-  rw [IsOptimal, show A.map (algebraMap ℝ ℝ) = A from A.map_id]
-  refine le_antisymm (realSpectralRadius_le_opNorm _ A) ?_
+  have hρ := Matrix.realSpectralRadius_nonneg A
+  rw [isOptimal_iff_opNorm_eq]
+  refine le_antisymm ?_ (realSpectralRadius_le_opNorm _ A)
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact opNorm_le_of_isEmpty _ _ hρ
+  · simp
   rw [opNorm_euclidean_eq_sqrt_lambdaMax, hA.eq, ← Real.sqrt_sq hρ]
   refine Real.sqrt_le_sqrt (Real.sSup_le (fun μ hμ => ?_) (sq_nonneg _))
   rcases le_or_gt μ 0 with hμ0 | hμ0
@@ -289,7 +282,7 @@ theorem isLogOptimal_lpNorm_two_of_isSymm {A : Matrix n n ℝ} (hA : A.IsSymm) :
     (lpNorm ℝ 2).IsLogOptimal A := by
   refine le_antisymm ?_ (spectralAbscissa_le_logNorm _ A)
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact (logNorm_eq_spectralAbscissa_of_isEmpty _ A).le
+  · simp
   -- `μ₂(A)` is an eigenvalue of `(A + Aᵀ) / 2 = A`
   have h := (logNorm_euclidean_isGreatest A).1
   rw [hA.eq, ← two_smul ℝ A, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul] at h
@@ -304,7 +297,7 @@ private lemma opNorm_le_of_isDiag {𝕜 : Type*} [RCLike 𝕜] {N : VectorNorm �
     (hDb : ∀ i, ‖D i i‖ ≤ b) :
     N.opNorm D ≤ b := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact opNorm_le_of_isEmpty N D hb
+  · simpa using hb
   rw [opNorm_eq_sup'_norm_of_isDiag hN hD]
   exact Finset.sup'_le _ _ fun i _ => hDb i
 
@@ -371,7 +364,7 @@ private lemma opNorm_scaledDiagonal_mul_mul_le {m : ℕ} {N : VectorNorm ℂ (Fi
         ext i j
         simp
     _ = δ * N.opNorm (U.map fun a => (‖a‖ : ℂ)) := by
-        rw [opNorm, opNorm, map_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg hδ.1.le]
+        rw [opNorm_smul, Complex.norm_real, Real.norm_of_nonneg hδ.1.le]
 
 /-- The computation behind (3.45a) and (3.45b): with `R = sdg(δ⁻¹) S`, the matrix
 `R (a I + b A) R⁻¹` is `a I + b Λ + b U_δ`, so its induced norm is at most
@@ -410,8 +403,8 @@ private lemma opNorm_weighted_scaledDiagonal_mul_smul_add_le {m : ℕ}
   calc N.opNorm ((a • 1 + b • Λ) + b • (scaledDiagonal (δ : ℂ)⁻¹ * U * scaledDiagonal (δ : ℂ)))
       ≤ N.opNorm (a • 1 + b • Λ) +
           ‖b‖ * N.opNorm (scaledDiagonal (δ : ℂ)⁻¹ * U * scaledDiagonal (δ : ℂ)) := by
-        simp only [opNorm, map_add, map_smul, ← norm_smul]
-        exact norm_add_le _ _
+        rw [← opNorm_smul]
+        exact opNorm_add_le _ _ _
     _ ≤ _ := by
         gcongr
         exact opNorm_scaledDiagonal_mul_mul_le hN hU hδ
@@ -428,8 +421,7 @@ private lemma logNorm_restrictToReal_le {N' N : VectorNorm ℂ (n → ℂ)} (hN 
       N'.opNorm (1 + (h : ℂ) • A.complexify) ≤ N.opNorm (1 + (h : ℂ) • Λ) + h * c) :
     N'.restrictToReal.logNorm A ≤ A.spectralAbscissa + c := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · rw [logNorm_eq_spectralAbscissa_of_isEmpty]
-    linarith
+  · simpa using hc
   set α := A.spectralAbscissa
   set ρ := A.realSpectralRadius
   have key (h : ℝ) (hh : h ∈ Set.Ioo 0 (1 / (|α| + 1))) :
@@ -526,7 +518,7 @@ theorem opNorm_weighted_scaledDiagonal_mul_le {m : ℕ} {N : VectorNorm ℂ (Fin
         -- `‖Λ‖ = max |Λᵢᵢ| ≤ ρ(A)`, the `Λᵢᵢ` being eigenvalues of `A`
         simp only [zero_smul, one_smul, zero_add, norm_one, one_mul]
         gcongr
-        exact opNorm_le_of_isDiag hN hΛ (realSpectralRadius_nonneg A)
+        exact opNorm_le_of_isDiag hN hΛ (Matrix.realSpectralRadius_nonneg A)
           fun i => norm_le_realSpectralRadius A
             (diag_mem_spectrum_of_triangularizes (isUnit_of_mul_isUnit_right hW) hSA hΛ hU i)
 
@@ -617,7 +609,7 @@ theorem isOptimal_weighted_of_isDiag {N : VectorNorm ℂ (n → ℂ)} (hN : N.Is
   refine le_antisymm (realSpectralRadius_le_opNorm_complexify _ A) ?_
   -- `‖A‖_S = ‖S A S⁻¹‖ = max |(S A S⁻¹)ᵢᵢ| ≤ ρ(A)`
   rw [← complexify_eq_map, opNorm_weighted]
-  exact opNorm_le_of_isDiag hN hSA (realSpectralRadius_nonneg A)
+  exact opNorm_le_of_isDiag hN hSA (Matrix.realSpectralRadius_nonneg A)
     fun i => norm_le_realSpectralRadius A (diag_mem_spectrum_of_isDiag hS hSA i)
 
 /-- **The restrictions to `ℝⁿ` are `ε`-optimal**: in the setting of Lemma 3.19(i), the
@@ -648,11 +640,9 @@ theorem isEpsilonOptimal_restrictToReal_weighted_scaledDiagonal_mul {m : ℕ}
     (hε : δ * N.opNorm (U.map fun a => (‖a‖ : ℂ)) ≤ ε) :
     (N.weighted hW).restrictToReal.IsEpsilonOptimal A ε ∧
       (N.weighted hW).restrictToReal.IsLogEpsilonOptimal A ε := by
-  have hmap : A.map (algebraMap ℝ ℝ) = A := A.map_id
-  refine ⟨⟨by simpa [hmap] using realSpectralRadius_le_opNorm _ A, ?_⟩,
+  refine ⟨isEpsilonOptimal_iff_opNorm_mem_Icc.2 ⟨realSpectralRadius_le_opNorm _ A, ?_⟩,
     ⟨spectralAbscissa_le_logNorm _ A, ?_⟩⟩
-  · rw [hmap]
-    exact (opNorm_restrictToReal_le _ A).trans
+  · exact (opNorm_restrictToReal_le _ A).trans
       ((opNorm_weighted_scaledDiagonal_mul_le hN hSA hΛ hU hδ hW).trans (by linarith))
   · exact (logNorm_restrictToReal_weighted_scaledDiagonal_mul_le hN hSA hΛ hU hδ hW).trans
       (by linarith)
@@ -686,11 +676,10 @@ theorem isOptimal_restrictToReal_weighted_of_isDiag {N : VectorNorm ℂ (n → �
     (hSA : (S * A.complexify * S⁻¹).IsDiag) :
     (N.weighted hS).restrictToReal.IsOptimal A ∧
       (N.weighted hS).restrictToReal.IsLogOptimal A := by
-  have hmap : A.map (algebraMap ℝ ℝ) = A := A.map_id
   refine ⟨?_, le_antisymm ?_ (spectralAbscissa_le_logNorm _ A)⟩
-  · rw [IsOptimal, hmap]
-    exact le_antisymm (realSpectralRadius_le_opNorm _ A)
+  · exact isOptimal_iff_opNorm_eq.2 (le_antisymm
       ((opNorm_restrictToReal_le _ A).trans (isOptimal_weighted_of_isDiag hN hS hSA).ge)
+      (realSpectralRadius_le_opNorm _ A))
   · -- `‖I + h A‖_S = ‖S (I + h A) S⁻¹‖ = ‖I + h S A S⁻¹‖`
     refine (logNorm_restrictToReal_le hN hSA (diag_mem_spectrum_of_isDiag hS hSA) le_rfl
       fun h _ => ?_).trans_eq (add_zero _)
@@ -710,13 +699,15 @@ private theorem exists_norm_apply_le_mul_opNorm {𝕜 : Type*} [RCLike 𝕜]
   calc ‖M i j‖ = ‖(M *ᵥ Pi.single j 1) i‖ := by simp
     _ ≤ ‖M *ᵥ Pi.single j 1‖ := norm_le_pi_norm _ i
     _ ≤ c * ‖N.toContinuousLinearMap M (WithVectorNorm.of N (Pi.single j 1))‖ :=
-      ContinuousLinearMap.le_opNorm _ (WithVectorNorm.of N (M *ᵥ Pi.single j 1))
+      ((WithVectorNorm.continuousLinearEquiv N).symm : WithVectorNorm N →L[𝕜] n → 𝕜).le_opNorm
+        (WithVectorNorm.of N (M *ᵥ Pi.single j 1))
     _ ≤ c * (N.opNorm M * N (Pi.single j 1)) :=
       mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
     _ ≤ c * (N.opNorm M * ∑ k, N (Pi.single k 1)) := by
       gcongr
       · exact norm_nonneg _
-      · exact Finset.single_le_sum (fun k _ => apply_nonneg N _) (Finset.mem_univ j)
+      · exact Finset.single_le_sum (f := fun k => N (Pi.single k 1))
+          (fun k _ => apply_nonneg N _) (Finset.mem_univ j)
     _ = (c * ∑ k, N (Pi.single k 1)) * N.opNorm M := by ring
 
 /-- An eigenvalue `μ` of `A` gives the eigenvalue `cμ + d` of `cA + dI`. -/
@@ -769,7 +760,7 @@ private theorem jordanBlock_mulVec_apply (k : ℕ) (ν : ℝ) (y : Fin k → ℝ
     (jordanBlock k ν *ᵥ y) j = ν * y j + if h : (j : ℕ) + 1 < k then y ⟨j + 1, h⟩ else 0 := by
   have hsplit (j' : Fin k) : jordanBlock k ν j j' * y j' =
       (if j = j' then ν * y j' else 0) + if (j' : ℕ) = j + 1 then y j' else 0 := by
-    simp only [jordanBlock, of_apply]
+    rw [jordanBlock_apply]
     split_ifs <;> simp_all [Fin.ext_iff]
   simp only [mulVec, dotProduct, hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, sum_ite_val_eq_add_one]
@@ -784,7 +775,7 @@ private theorem realJordanBlock_mulVec_apply (m : ℕ) (a b : ℝ) (y : Fin m ×
         (if j = j' then !![a, b; -b, a] s s' * y (j', s') else 0) +
           if (j' : ℕ) = j + 1 then (if s = s' then y (j', s') else 0) else 0 := by
     fin_cases s <;> fin_cases s' <;>
-      simp only [realJordanBlock, of_apply, one_fin_two] <;> split_ifs <;> simp_all [Fin.ext_iff]
+      simp only [realJordanBlock_apply, one_fin_two] <;> split_ifs <;> simp_all [Fin.ext_iff]
   rw [mulVec, dotProduct, Fintype.sum_prod_type]
   simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_irrel, Finset.sum_const_zero,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true, sum_ite_val_eq_add_one (fun j' => y (j', s))]
@@ -1050,7 +1041,7 @@ private theorem exists_logNorm_weightedEuclidean_le_spectralAbscissa {A : Matrix
       IsSemisimpleEigenvalue A.complexify μ) :
     ∃ P : Matrix n n ℝ, ∃ hP : P.PosDef, (weightedEuclidean hP).logNorm A ≤ A.spectralAbscissa := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact ⟨1, PosDef.one, (logNorm_eq_spectralAbscissa_of_isEmpty _ A).le⟩
+  · exact ⟨1, PosDef.one, by simp⟩
   set α := A.spectralAbscissa
   obtain ⟨p, q, ν, k, a, b, m, e, T, hk, hm, -, hJ⟩ := real_jordan_form A
   -- every block eigenvalue has real part at most `α(A)`, and, for some `δ > 0`, at most
@@ -1126,7 +1117,7 @@ theorem exists_isOptimal_iff (A : Matrix n n ℝ) :
         IsSemisimpleEigenvalue A.complexify μ := by
   refine ⟨fun ⟨N, hN⟩ μ hμ hμρ => ?_, fun hA => ?_⟩
   · -- necessity: the powers of `A / ρ(A)` are bounded
-    have hNA : N.opNorm A = A.realSpectralRadius := by simpa [IsOptimal] using hN.symm
+    have hNA : N.opNorm A = A.realSpectralRadius := isOptimal_iff_opNorm_eq.1 hN
     obtain ⟨C, hC₀, hC⟩ := N.exists_norm_apply_le_mul_opNorm
     rcases (norm_nonneg μ).trans_eq hμρ |>.eq_or_lt with hρ | hρ
     · -- `ρ(A) = 0`: then `‖A‖ = 0`, so `A = 0`, whose only eigenvalue `0` is semisimple
@@ -1140,13 +1131,8 @@ theorem exists_isOptimal_iff (A : Matrix n n ℝ) :
     set ρ := A.realSpectralRadius
     have hpow (k : ℕ) : N.opNorm ((ρ⁻¹ • A) ^ k) ≤ 1 := by
       have h1 : N.opNorm (ρ⁻¹ • A) = 1 := by
-        rw [VectorNorm.opNorm, map_smul, norm_smul, ← VectorNorm.opNorm, hNA, Real.norm_eq_abs,
-          abs_inv, abs_of_pos hρ, inv_mul_cancel₀ hρ.ne']
-      rw [VectorNorm.opNorm, map_pow]
-      induction k with
-      | zero => exact ContinuousLinearMap.norm_id_le
-      | succ k ih =>
-        exact (norm_mul_le _ _).trans (by rw [← VectorNorm.opNorm, h1, mul_one]; exact ih)
+        rw [opNorm_smul, hNA, Real.norm_eq_abs, abs_inv, abs_of_pos hρ, inv_mul_cancel₀ hρ.ne']
+      exact (N.opNorm_pow_le _ k).trans (by rw [h1, one_pow])
     -- so by the growth of powers, the eigenvalue `μ / ρ(A)` of modulus `1` is semisimple
     have h := (exists_bound_pow_iff _).1
       ⟨C, fun k i j => (hC _ i j).trans (mul_le_of_le_one_right hC₀ (hpow k))⟩ |>.2 _
@@ -1182,18 +1168,15 @@ theorem exists_isOptimal_iff (A : Matrix n n ℝ) :
   have hP : ((T : Matrix n n ℝ)ᴴ * diagonal (g ∘ e.symm) * T).PosDef :=
     (PosDef.diagonal fun _ => hg _).conjTranspose_mul_mul_same
       (mulVec_injective_iff_isUnit.2 T.isUnit)
-  refine ⟨weightedEuclidean hP, le_antisymm ?_ ?_⟩
-  · simpa using realSpectralRadius_le_opNorm (weightedEuclidean hP) A
-  rw [show A.map (algebraMap ℝ ℝ) = A from A.map_id, opNorm]
-  refine ContinuousLinearMap.opNorm_le_bound _ (realSpectralRadius_nonneg A) fun x => ?_
+  refine ⟨weightedEuclidean hP, isOptimal_iff_opNorm_eq.2
+    (le_antisymm ?_ (realSpectralRadius_le_opNorm (weightedEuclidean hP) A))⟩
+  refine opNorm_le_bound _ A (Matrix.realSpectralRadius_nonneg A) fun x => ?_
   refine le_of_pow_le_pow_left₀ two_ne_zero
-    (mul_nonneg (realSpectralRadius_nonneg A) (norm_nonneg _)) ?_
-  rw [mul_pow, WithVectorNorm.norm_def, WithVectorNorm.norm_def, toContinuousLinearMap_apply]
-  dsimp only
-  rw [weightedEuclidean_sq, weightedEuclidean_sq, dotProduct_conj_diagonal_mulVec,
+    (mul_nonneg (Matrix.realSpectralRadius_nonneg A) (apply_nonneg _ _)) ?_
+  rw [mul_pow, weightedEuclidean_sq, weightedEuclidean_sq, dotProduct_conj_diagonal_mulVec,
     dotProduct_conj_diagonal_mulVec]
   simp only [mulVec_mulVec_apply_of_eq_realJordanMatrix hJ]
-  simpa only [sq, mul_assoc] using key fun t => ((T : Matrix n n ℝ) *ᵥ x.vec) (e t)
+  simpa only [sq, mul_assoc] using key fun t => ((T : Matrix n n ℝ) *ᵥ x) (e t)
 
 /-- **A weighted Euclidean norm may be chosen logarithmically optimal**: if every eigenvalue of
 `A` of real part `α(A)` is semisimple, then `μ_{2,P^½}(A) = α(A)` for some `P ≻ 0`.
@@ -1286,8 +1269,8 @@ theorem exists_isLogOptimal_iff (A : Matrix n n ℝ) :
       have h : ‖s.stateTransition t 0‖ ≤
           Real.exp (_root_.logNorm (N.toContinuousLinearMap (A + (-α) • 1)) * (t - 0)) :=
         s.norm_stateTransition_le_of_const (fun _ => rfl) ht
-      rw [LinearSystems.ContinuousLTV.stateTransition, LinearSystems.stateTransitionMatrix_const,
-        hM, zero_mul, Real.exp_zero, sub_zero] at h
+      rw [s.stateTransition_eq_exp_of_const (fun _ => rfl), hM, zero_mul, Real.exp_zero,
+        sub_zero] at h
       have e := NormedSpace.map_exp N.toContinuousLinearMap
         (LinearMap.continuous_of_finiteDimensional N.toContinuousLinearMap.toLinearMap)
         (t • (A + (-α) • 1))
@@ -1327,8 +1310,7 @@ Lemma 3.20. -/
 theorem exists_isLogEpsilonOptimal_weightedEuclidean (A : Matrix n n ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ P : Matrix n n ℝ, ∃ hP : P.PosDef, (weightedEuclidean hP).IsLogEpsilonOptimal A ε := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · exact ⟨1, PosDef.one, spectralAbscissa_le_logNorm _ A,
-      (logNorm_eq_spectralAbscissa_of_isEmpty _ A).le.trans (by linarith)⟩
+  · exact ⟨1, PosDef.one, spectralAbscissa_le_logNorm _ A, by simpa using hε.le⟩
   -- every eigenvalue has real part `≤ α(A) < α(A) + ε`
   obtain ⟨P, hP, hPA⟩ := (isHurwitzWithRate_iff_exists_logNorm_weightedEuclidean_lt A
     (A.spectralAbscissa + ε)).1 fun μ v hv hAv => by

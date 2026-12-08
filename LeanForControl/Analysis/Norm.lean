@@ -1,8 +1,10 @@
-import Mathlib.Analysis.Normed.Group.Basic
-import Mathlib.Analysis.Normed.Group.Constructions
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.Normed.Module.Convex
-import Architect
+module
+
+public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.Normed.Module.Convex
+public import Architect
 
 /-!
 # Norm inequalities
@@ -10,6 +12,8 @@ import Architect
 Elementary inequalities for norms that the stability proofs use repeatedly, and the right
 derivative of a norm along a line.
 -/
+
+@[expose] public section
 
 /-- **Squared norms differ by at most `(‖a‖ + ‖b‖) ‖a - b‖`**: a difference of squares and the
 reverse triangle inequality. -/

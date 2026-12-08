@@ -1,6 +1,8 @@
-import LeanForControl.Contraction.Norms.Lp
-import LeanForControl.Contraction.Norms.NormDesign.NormalForms
-import LeanForControl.Contraction.Norms.OneSidedLipschitz
+module
+
+public import LeanForControl.Contraction.Norms.Lp
+public import LeanForControl.Contraction.Norms.NormDesign.NormalForms
+public import LeanForControl.Contraction.Norms.OneSidedLipschitz
 
 /-!
 # Examples: induced norms and log norms of `2 × 2` matrices
@@ -18,6 +20,8 @@ one-sided Lipschitz constant of a scalar function means `sup f' < 0` and makes i
 decreasing; the identity and its negative have Lipschitz constant `1` and one-sided Lipschitz
 constants `1` and `-1`.
 -/
+
+@[expose] public section
 
 open Matrix VectorNorm
 open scoped ENNReal
@@ -248,7 +252,7 @@ example :
     metzlerMajorant (!![1, 1; -1, 1] : Matrix (Fin 2) (Fin 2) ℝ) =
       (!![1, 1; -1, 1] : Matrix (Fin 2) (Fin 2) ℝ).map fun a => |a| := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [metzlerMajorant]
+  fin_cases i <;> fin_cases j <;> simp
 
 -- The ℓ₂ log norms: `μ₂(A_*) = λ_max((A_* + A_*ᵀ) / 2) = 1 < 2 = μ₂(|A_*|_M)`.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.3.5.
@@ -272,7 +276,7 @@ example :
       ext ν
       have hχ : ((2⁻¹ : ℝ) • (metzlerMajorant A + (metzlerMajorant A)ᵀ)).charpoly.eval ν =
           (ν - 0) * (ν - 2) := by
-        simp [hA, charpoly_fin_two, trace_fin_two, det_fin_two, metzlerMajorant, -transpose_of]
+        simp [hA, charpoly_fin_two, trace_fin_two, det_fin_two, -transpose_of]
         ring
       rw [mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def, hχ]
       simp [sub_eq_zero]
@@ -527,10 +531,10 @@ example (hT : IsUnit (!![1, Complex.I; 1, -Complex.I] : Matrix (Fin 2) (Fin 2) �
       √(x 0 ^ 2 + x 1 ^ 2) := by
     fin_cases i <;>
       simp [mulVec, dotProduct, Fin.sum_univ_two, Complex.norm_def, Complex.normSq_apply, sq]
-  rw [restrictToReal_apply, weighted_apply, lpNorm_apply, PiLp.norm_eq_ciSup]
+  rw [restrictToReal_apply, weighted_apply, lpNorm_top_apply, lpNorm_two_apply]
   change (⨆ i, ‖(!![1, Complex.I; 1, -Complex.I] *ᵥ fun j => (x j : ℂ)) i‖) = _
   simp only [h, ciSup_const]
-  simp [EuclideanSpace.norm_eq, Fin.sum_univ_two]
+  simp [Fin.sum_univ_two]
 
 /-! ## The optimal diagonally weighted ℓ∞ log norm of a `2 × 2` matrix -/
 

@@ -1,5 +1,7 @@
-import LeanForControl.Analysis.ConvexAnalysis.Subdifferential
-import LeanForControl.Analysis.FrechetDerivative
+module
+
+public import LeanForControl.Analysis.ConvexAnalysis.Subdifferential
+public import LeanForControl.Analysis.FrechetDerivative
 
 /-!
 # `Analysis.ConvexAnalysis.BaillonHaddad` — cocoercivity of smooth convex gradients
@@ -13,6 +15,8 @@ The proof combines the descent lemma `Convex.norm_image_sub_sub_le_of_lipschitzO
 first-order inequality `ConvexOn.add_inner_gradient_le` into the sharpened first-order
 inequality `ConvexOn.add_inner_add_norm_sq_div_le`, and adds it at `(x, y)` and `(y, x)`.
 -/
+
+@[expose] public section
 
 open scoped RealInnerProductSpace Gradient
 

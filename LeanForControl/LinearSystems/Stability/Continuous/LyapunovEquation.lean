@@ -1,15 +1,17 @@
-import LeanForControl.Analysis.SpectralRadius
-import LeanForControl.LinearSystems.Stability.Continuous.Hurwitz
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.MatrixAlgebra.Exponential
-import LeanForControl.MatrixAlgebra.PosDef
-import LeanForControl.MatrixAlgebra.QuadraticForm
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-import Mathlib.Analysis.Normed.Operator.Mul
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Architect
+module
+
+public import LeanForControl.Analysis.SpectralRadius
+public import LeanForControl.LinearSystems.Stability.Continuous.Hurwitz
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.MatrixAlgebra.Exponential
+public import LeanForControl.MatrixAlgebra.PosDef
+public import LeanForControl.MatrixAlgebra.QuadraticForm
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Architect
 
 /-!
 # The continuous-time Lyapunov equation
@@ -23,6 +25,8 @@ linear vector field.
 
 Reference: Khalil, *Nonlinear Systems*.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -212,14 +216,13 @@ private lemma finiteLyapunovIntegral_posDef
         ∫ t in (0 : ℝ)..(m : ℝ), lyapunovKernel A Q t i j := by
     have h := (entryCLM i j).intervalIntegral_comp_comm hint
     exact h.symm
+  have hkernel (t : ℝ) : lyapunovKernel A Q t =
+      (NormedSpace.exp (t • A))ᴴ * Q * NormedSpace.exp (t • A) := by
+    rw [lyapunovKernel, ← Matrix.exp_conjTranspose]
+    congr 3
   have hkernelHermitian (t : ℝ) : (lyapunovKernel A Q t).IsHermitian := by
-    let B := NormedSpace.exp (t • A)
-    have hleft : NormedSpace.exp (t • Aᵀ) = Bᴴ := by
-      change NormedSpace.exp (t • Aᵀ) = (NormedSpace.exp (t • A))ᴴ
-      rw [← Matrix.exp_conjTranspose]
-      congr 2
-    rw [lyapunovKernel, hleft]
-    exact Matrix.isHermitian_conjTranspose_mul_mul B hQ.isHermitian
+    rw [hkernel]
+    exact Matrix.isHermitian_conjTranspose_mul_mul _ hQ.isHermitian
   apply Matrix.PosDef.of_dotProduct_mulVec_pos
   · rw [Matrix.IsHermitian]
     ext i j
@@ -247,11 +250,6 @@ private lemma finiteLyapunovIntegral_posDef
         apply hx
         apply hB_injective
         simpa using hzero
-      have hkernel : lyapunovKernel A Q t = Bᴴ * Q * B := by
-        change NormedSpace.exp (t • Aᵀ) * Q * NormedSpace.exp (t • A) = Bᴴ * Q * B
-        congr 2
-        rw [← Matrix.exp_conjTranspose]
-        congr 2
       rw [hkernel]
       simpa only [star_mulVec, dotProduct_mulVec, vecMul_vecMul] using
         hQ.dotProduct_mulVec_pos hBx
@@ -839,8 +837,7 @@ theorem fderiv_centeredQuadraticForm_linear
     fderiv ℝ (centeredQuadraticForm P x_eq) x
         (A • (x - x_eq)) =
       -‖x - x_eq‖ ^ 2 := by
-  rw [fderiv_centeredQuadraticForm_linear_general hEq]
-  simp [quadraticForm]
+  rw [fderiv_centeredQuadraticForm_linear_general hEq, quadraticForm_one]
 
 end QuadraticForm
 

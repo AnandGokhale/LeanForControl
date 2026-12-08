@@ -1,7 +1,9 @@
-import Mathlib.Dynamics.OmegaLimit
-import Mathlib.Topology.Order.Real
-import Mathlib.Topology.MetricSpace.Thickening
-import Architect
+module
+
+public import Mathlib.Dynamics.OmegaLimit
+public import Mathlib.Topology.Order.Real
+public import Mathlib.Topology.MetricSpace.Thickening
+public import Architect
 
 /-!
 # The ω-limit set of a curve or sequence
@@ -29,6 +31,8 @@ LaSalle's invariance principle uses.
   a continuous curve approaching finitely many disjoint compact sets approaches one of them, and
   one approaching a finite set converges to one of its points.
 -/
+
+@[expose] public section
 
 open Filter Set Topology
 

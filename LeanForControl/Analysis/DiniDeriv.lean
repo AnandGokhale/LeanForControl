@@ -1,10 +1,12 @@
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.ODE.Gronwall
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Topology.Instances.EReal.Lemmas
-import Mathlib.Topology.Algebra.Group.Order
+module
 
-import Architect
+public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.ODE.Gronwall
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Topology.Instances.EReal.Lemmas
+public import Mathlib.Topology.Algebra.Group.Order
+
+public import Architect
 
 /-!
 # Upper right Dini derivative
@@ -33,6 +35,8 @@ exists and needs no boundedness side conditions.  Bounds are stated against real
 difference quotients, where the arithmetic is done.
 -/
 
+@[expose] public section
+
 open Filter Set Topology
 
 noncomputable section
@@ -52,6 +56,17 @@ def diniDerivRight (f : ℝ → ℝ) (t : ℝ) : EReal :=
 
 /-- Notation `D⁺ f` for the upper right Dini derivative of `f`. -/
 notation "D⁺" => diniDerivRight
+
+/-- Two functions whose forward increments `f (t + h) - f t` and `g (s + h) - g s` agree for small
+`h > 0` have the same upper right Dini derivative, at `t` and at `s` respectively. -/
+theorem diniDerivRight_congr {f g : ℝ → ℝ} {t s : ℝ}
+    (h : ∀ᶠ h in 𝓝[>] 0, f (t + h) - f t = g (s + h) - g s) : D⁺ f t = D⁺ g s :=
+  limsup_congr (h.mono fun h hh => by rw [hh])
+
+/-- The upper right Dini derivative of a constant function is `0`. -/
+@[simp]
+theorem diniDerivRight_const (c t : ℝ) : D⁺ (fun _ => c) t = 0 := by
+  simp [diniDerivRight]
 
 /-- The **upper left Dini derivative** of `f` at `t`, in the extended reals:
 $$D^- f(t) \;=\; \limsup_{h \to 0^-} \frac{f(t+h) - f(t)}{h} \in [-\infty, +\infty].$$

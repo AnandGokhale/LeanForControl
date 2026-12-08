@@ -1,8 +1,10 @@
-import LeanForControl.Contraction.Norms.LogNorm
-import Mathlib.Analysis.Normed.Lp.Matrix
-import Mathlib.Analysis.Matrix.Order
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.LogNorm
+public import Mathlib.Analysis.Normed.Lp.Matrix
+public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Architect
 
 /-!
 # `Contraction.Norms.WeightedNorm` — weighted norms
@@ -28,6 +30,8 @@ References: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022)
 Lemma 2.11.
 -/
 
+@[expose] public section
+
 open scoped LogNorm
 
 /-! ### The weighted norms of `ℝⁿ`, as data -/
@@ -41,7 +45,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 omit [DecidableEq n] in
 /-- The inner product `⟪x, y⟫ = xᵀ P y` on `ℝⁿ`, for `P ≻ 0`: its norm is the weighted Euclidean
 norm. -/
-@[reducible] private noncomputable def weightedEuclideanCore {P : Matrix n n ℝ} (hP : P.PosDef) :
+@[reducible] noncomputable def weightedEuclideanCore {P : Matrix n n ℝ} (hP : P.PosDef) :
     InnerProductSpace.Core ℝ (n → ℝ) where
   inner x y := x ⬝ᵥ (P *ᵥ y)
   conj_inner_symm x y := by
@@ -121,7 +125,8 @@ noncomputable def weightedL1 {η : n → ℝ} (hη : ∀ i, 0 < η i) : VectorNo
 
 @[simp] lemma weightedL1_apply {η : n → ℝ} (hη : ∀ i, 0 < η i) (x : n → ℝ) :
     weightedL1 hη x = ∑ i, η i * |x i| := by
-  simp [weightedL1, PiLp.norm_eq_of_L1, mulVec_diagonal, abs_of_pos (hη _)]
+  rw [weightedL1, weighted_apply, lpNorm_one_apply]
+  simp [mulVec_diagonal, abs_of_pos (hη _)]
 
 /-- **The diagonally weighted ℓ∞ norm** `x ↦ maxᵢ |xᵢ| / ηᵢ`, for `η > 0`. -/
 @[blueprint "def:vectorNorm-weightedLinfty"
@@ -135,7 +140,7 @@ noncomputable def weightedLinfty {η : n → ℝ} (hη : ∀ i, 0 < η i) : Vect
 
 @[simp] lemma weightedLinfty_apply {η : n → ℝ} (hη : ∀ i, 0 < η i) (x : n → ℝ) :
     weightedLinfty hη x = ⨆ i, |x i| / η i := by
-  rw [weightedLinfty, weighted_apply, lpNorm_apply, PiLp.norm_eq_ciSup]
+  rw [weightedLinfty, weighted_apply, lpNorm_top_apply]
   simp [mulVec_diagonal, abs_of_pos (hη _), div_eq_inv_mul]
 
 end VectorNorm
@@ -277,7 +282,7 @@ theorem weightedEuclidean_eq_weighted_sqrt {P : Matrix n n ℝ} (hP : P.PosDef) 
     weightedEuclidean hP =
       (lpNorm ℝ 2).weighted ((CFC.isUnit_sqrt_iff P hP.posSemidef.nonneg).2 hP.isUnit) := by
   ext x
-  rw [weightedEuclidean_apply, weighted_apply, lpNorm_apply, EuclideanSpace.norm_eq]
+  rw [weightedEuclidean_apply, weighted_apply, lpNorm_two_apply]
   nth_rw 1 [← CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg,
     ← (CFC.sqrt_nonneg P).isSelfAdjoint.isHermitian.eq]
   rw [conjTranspose_eq_transpose_of_trivial, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
@@ -297,7 +302,7 @@ theorem weighted_lpNorm_two_eq_weightedEuclidean {R : Matrix n n ℝ} (hR : IsUn
     (lpNorm ℝ 2).weighted hR =
       weightedEuclidean (PosDef.conjTranspose_mul_self R (mulVec_injective_iff_isUnit.2 hR)) := by
   ext x
-  rw [weighted_apply, lpNorm_apply, EuclideanSpace.norm_eq, weightedEuclidean_apply,
+  rw [weighted_apply, lpNorm_two_apply, weightedEuclidean_apply,
     conjTranspose_eq_transpose_of_trivial, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
   simp [dotProduct, sq]
 
@@ -478,9 +483,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
   (proof := /-- $\|v\|_2^2 = \sum_i |v_i|^2 \le \bigl(\sum_i |v_i|\bigr)^2 = \|v\|_1^2$, since the
     cross terms $|v_i| |v_j|$ are nonnegative; both norms are nonnegative. -/)]
 theorem lpNorm_two_le_lpNorm_one (v : n → 𝕜) : lpNorm 𝕜 2 v ≤ lpNorm 𝕜 1 v := by
-  rw [lpNorm_apply, lpNorm_apply]
-  refine le_of_sq_le_sq ?_ (norm_nonneg _)
-  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_eq_of_L1]
+  refine le_of_sq_le_sq ?_ (apply_nonneg _ _)
+  rw [lpNorm_two_sq, lpNorm_one_apply]
   exact Finset.sum_sq_le_sq_sum_of_nonneg fun i _ => norm_nonneg _
 
 omit [DecidableEq n] in
@@ -500,8 +504,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
 theorem lpNorm_one_le_sqrt_card_mul_lpNorm_two (v : n → 𝕜) :
     lpNorm 𝕜 1 v ≤ √(Fintype.card n) * lpNorm 𝕜 2 v := by
   refine le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), lpNorm_apply, lpNorm_apply,
-    PiLp.norm_sq_eq_of_L2, PiLp.norm_eq_of_L1]
+  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), lpNorm_one_apply, lpNorm_two_sq]
   simpa using Finset.univ.sum_mul_sq_le_sq_mul_sq (fun _ => (1 : ℝ)) fun i => ‖v i‖
 
 omit [DecidableEq n] in
@@ -522,11 +525,11 @@ theorem sqrt_card_mul_lpNorm_two_le_card_mul_lpNorm_top (v : n → 𝕜) :
     √(Fintype.card n) * lpNorm 𝕜 2 v ≤ Fintype.card n * lpNorm 𝕜 ⊤ v := by
   have htwo_le_top : lpNorm 𝕜 2 v ≤ √(Fintype.card n) * lpNorm 𝕜 ⊤ v := by
     refine le_of_sq_le_sq ?_ (by positivity)
-    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), lpNorm_apply, lpNorm_apply,
-      PiLp.norm_sq_eq_of_L2]
-    calc ∑ i, ‖v i‖ ^ 2 ≤ ∑ _i : n, ‖WithLp.toLp ⊤ v‖ ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), lpNorm_two_sq]
+    calc ∑ i, ‖v i‖ ^ 2 ≤ ∑ _i : n, lpNorm 𝕜 ⊤ v ^ 2 := by
           gcongr with i
-          exact PiLp.norm_apply_le (WithLp.toLp ⊤ v) i
+          rw [lpNorm_top_apply]
+          exact le_ciSup (Finite.bddAbove_range fun i => ‖v i‖) i
       _ = _ := by simp
   calc √(Fintype.card n) * lpNorm 𝕜 2 v
       ≤ √(Fintype.card n) * (√(Fintype.card n) * lpNorm 𝕜 ⊤ v) := by gcongr

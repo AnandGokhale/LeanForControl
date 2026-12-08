@@ -1,14 +1,18 @@
-import LeanForControl.Contraction.Norms.Defs
-import LeanForControl.Analysis.Norm
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.MatrixAlgebra.Metzler
-import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.LinearAlgebra.Matrix.IsDiag
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.Analysis.Normed.Algebra.GelfandFormula
-import Architect
+module
+
+public import LeanForControl.Contraction.Norms.Defs
+public import LeanForControl.Analysis.Norm
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.MatrixAlgebra.Metzler
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.LinearAlgebra.Eigenspace.Matrix
+public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+public import Architect
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 /-!
 # Eigenpairs, the spectrum and `λ_max`
@@ -46,6 +50,8 @@ added.
 
 Reference: standard linear algebra.
 -/
+
+@[expose] public section
 
 namespace Matrix
 
@@ -167,6 +173,21 @@ has none).  For a symmetrizable `S` the spectrum is real, and this is its larges
 noncomputable def lambdaMax (S : Matrix n n ℝ) : ℝ :=
   sSup (spectrum ℝ S)
 
+/-- The empty matrix has no eigenvalue, so its `λ_max` is `0`. -/
+@[simp]
+theorem lambdaMax_of_isEmpty [IsEmpty n] (S : Matrix n n ℝ) : S.lambdaMax = 0 := by
+  simp [lambdaMax, spectrum.of_subsingleton]
+
+/-- Every real eigenvalue of `S` is at most `λ_max(S)`. -/
+theorem le_lambdaMax (S : Matrix n n ℝ) {μ : ℝ} (hμ : μ ∈ spectrum ℝ S) : μ ≤ S.lambdaMax :=
+  le_csSup S.finite_real_spectrum.bddAbove hμ
+
+/-- When `S` has a real eigenvalue, `λ_max(S) ≤ c` exactly when every real eigenvalue of `S` is
+at most `c`. -/
+theorem lambdaMax_le_iff {S : Matrix n n ℝ} (hS : (spectrum ℝ S).Nonempty) {c : ℝ} :
+    S.lambdaMax ≤ c ↔ ∀ μ ∈ spectrum ℝ S, μ ≤ c :=
+  csSup_le_iff S.finite_real_spectrum.bddAbove hS
+
 end RealSpectrum
 
 section SpectralRadius
@@ -189,6 +210,28 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.
 noncomputable def realSpectralRadius (A : Matrix n n ℝ) : ℝ :=
   sSup ((fun ν : ℂ => ‖ν‖) '' spectrum ℂ A.complexify)
 
+/-- The spectral radius of the empty matrix is `0`. -/
+@[simp]
+theorem realSpectralRadius_of_isEmpty [IsEmpty n] (A : Matrix n n ℝ) :
+    A.realSpectralRadius = 0 := by
+  simp [realSpectralRadius, spectrum.of_subsingleton]
+
+/-- The spectral radius is nonnegative. -/
+theorem realSpectralRadius_nonneg (A : Matrix n n ℝ) : 0 ≤ A.realSpectralRadius :=
+  Real.sSup_nonneg fun _ ⟨ν, _, h⟩ => h ▸ norm_nonneg ν
+
+/-- A nonempty matrix has an eigenvalue whose modulus is the spectral radius. -/
+theorem exists_mem_spectrum_norm_eq_realSpectralRadius [Nonempty n] (A : Matrix n n ℝ) :
+    ∃ ν ∈ spectrum ℂ A.complexify, ‖ν‖ = A.realSpectralRadius :=
+  ((spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A.complexify).image _).csSup_mem
+    ((finite_spectrum _).image _)
+
+/-- A matrix and its transpose have the same spectral radius. -/
+@[simp]
+theorem realSpectralRadius_transpose (A : Matrix n n ℝ) :
+    Aᵀ.realSpectralRadius = A.realSpectralRadius := by
+  simp only [realSpectralRadius, complexify_transpose, spectrum_transpose]
+
 /-- The **spectral abscissa** `α(A)` of a real square matrix: the largest real part of a complex
 eigenvalue, `max {Re ν | ν ∈ σ(A)}` over the spectrum of `A.complexify` (`0` for the empty
 matrix).
@@ -205,6 +248,24 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.
     Section~3.3.4. -/)]
 noncomputable def spectralAbscissa (A : Matrix n n ℝ) : ℝ :=
   sSup (Complex.re '' spectrum ℂ A.complexify)
+
+/-- The spectral abscissa of the empty matrix is `0`. -/
+@[simp]
+theorem spectralAbscissa_of_isEmpty [IsEmpty n] (A : Matrix n n ℝ) :
+    A.spectralAbscissa = 0 := by
+  simp [spectralAbscissa, spectrum.of_subsingleton]
+
+/-- A nonempty matrix has an eigenvalue whose real part is the spectral abscissa. -/
+theorem exists_mem_spectrum_re_eq_spectralAbscissa [Nonempty n] (A : Matrix n n ℝ) :
+    ∃ ν ∈ spectrum ℂ A.complexify, ν.re = A.spectralAbscissa :=
+  ((spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A.complexify).image _).csSup_mem
+    ((finite_spectrum _).image _)
+
+/-- A matrix and its transpose have the same spectral abscissa. -/
+@[simp]
+theorem spectralAbscissa_transpose (A : Matrix n n ℝ) :
+    Aᵀ.spectralAbscissa = A.spectralAbscissa := by
+  simp only [spectralAbscissa, complexify_transpose, spectrum_transpose]
 
 /-- The spectral radius `ρ(A)` is Mathlib's `ℝ≥0∞`-valued spectral radius of `A.complexify`. -/
 @[blueprint "lem:ofReal-realSpectralRadius"
@@ -223,10 +284,10 @@ theorem ofReal_realSpectralRadius (A : Matrix n n ℝ) :
     (finite_spectrum _).image _
   rw [spectralRadius_eq_of_unital]
   refine le_antisymm ?_ (iSup₂_le fun ν hν => ?_)
-  · rcases (spectrum ℂ A.complexify).eq_empty_or_nonempty with h | h
-    · simp [realSpectralRadius, h]
-    · obtain ⟨ν, hν, hρ⟩ := (h.image _).csSup_mem hfin
-      rw [realSpectralRadius, ← hρ, ofReal_norm, eNorm_eq_nnNorm]
+  · rcases isEmpty_or_nonempty n with hn | hn
+    · simp
+    · obtain ⟨ν, hν, hρ⟩ := A.exists_mem_spectrum_norm_eq_realSpectralRadius
+      rw [← hρ, ofReal_norm, eNorm_eq_nnNorm]
       exact le_iSup₂ (f := fun k _ => (‖k‖₊ : ENNReal)) ν hν
   · rw [← eNorm_eq_nnNorm, ← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (le_csSup hfin.bddAbove (Set.mem_image_of_mem _ hν))
@@ -258,6 +319,13 @@ theorem re_le_spectralAbscissa (A : Matrix n n ℝ) {ν : ℂ}
     (hν : ν ∈ spectrum ℂ A.complexify) :
     ν.re ≤ A.spectralAbscissa :=
   le_csSup ((finite_spectrum _).image _).bddAbove (Set.mem_image_of_mem _ hν)
+
+/-- For a nonempty matrix, `α(A) ≤ c` exactly when every eigenvalue has real part at most `c`. -/
+theorem spectralAbscissa_le_iff [Nonempty n] (A : Matrix n n ℝ) {c : ℝ} :
+    A.spectralAbscissa ≤ c ↔ ∀ ν ∈ spectrum ℂ A.complexify, ν.re ≤ c :=
+  (csSup_le_iff ((finite_spectrum _).image _).bddAbove
+    ((spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A.complexify).image _)).trans
+    Set.forall_mem_image
 
 end SpectralRadius
 
@@ -297,8 +365,7 @@ theorem norm_le_opNorm_of_mem_spectrum (N : VectorNorm 𝕜 (n → 𝕜)) {A : M
   obtain ⟨v, hv0, hv⟩ := (mem_spectrum_iff_exists_eigenpair A ν).1 hν
   refine le_of_mul_le_mul_right ?_ (map_pos_of_ne_zero N hv0)
   calc ‖ν‖ * N v = N (A *ᵥ v) := by rw [hv, map_smul_eq_mul]
-    _ = ‖N.toContinuousLinearMap A (WithVectorNorm.of N v)‖ := rfl
-    _ ≤ N.opNorm A * N v := (N.toContinuousLinearMap A).le_opNorm _
+    _ ≤ N.opNorm A * N v := N.le_opNorm A v
 
 /-- **The eigenvalues of an invertible matrix are bounded below** by `1 / ‖A⁻¹‖`, for every norm
 on `𝕜ⁿ`.
@@ -355,15 +422,13 @@ theorem opNorm_eq_sup'_norm_of_isDiag [Nonempty n] {N : VectorNorm 𝕜 (n → �
     rw [mulVec_diagonal, diag_apply]
   obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty fun i => ‖A i i‖
   rw [hj]
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x => ?_) ?_
+  refine le_antisymm (N.opNorm_le_bound A (norm_nonneg _) fun x => ?_) ?_
   · -- entrywise `|(A x)_i| = |A_ii| |x_i| ≤ |A_jj| |x_i|`
-    calc N (A *ᵥ x.vec) ≤ N ((‖A j j‖ : 𝕜) • x.vec) := hN _ _ fun i => by
+    calc N (A *ᵥ x) ≤ N ((‖A j j‖ : 𝕜) • x) := hN _ _ fun i => by
           rw [hdiag, Pi.smul_apply, norm_mul, norm_smul, RCLike.norm_ofReal, abs_norm, ← hj]
           gcongr
           exact Finset.le_sup' (fun i => ‖A i i‖) (Finset.mem_univ i)
-      _ = ‖A j j‖ * ‖x‖ := by
-          rw [map_smul_eq_mul, RCLike.norm_ofReal, abs_norm]
-          rfl
+      _ = ‖A j j‖ * N x := by rw [map_smul_eq_mul, RCLike.norm_ofReal, abs_norm]
   · -- the basis vector `e_j` is an eigenvector with eigenvalue `A_jj`
     refine N.norm_le_opNorm_of_mem_spectrum
       ((mem_spectrum_iff_exists_eigenpair A (A j j)).2 ⟨Pi.single j 1, by simp, ?_⟩)
@@ -378,26 +443,24 @@ norm: `‖A‖ ≤ ‖B‖`.  For every `x`, `|A x| ≤ B |x|` entrywise, and `�
 private lemma opNorm_le_of_norm_le {N : VectorNorm 𝕜 (n → 𝕜)} (hN : N.IsMonotone)
     {A : Matrix n n 𝕜} {B : Matrix n n ℝ} (h : ∀ i j, ‖A i j‖ ≤ B i j) :
     N.opNorm A ≤ N.opNorm (B.map (algebraMap ℝ 𝕜)) := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x => ?_
+  refine N.opNorm_le_bound A (N.opNorm_nonneg _) fun x => ?_
   -- `|x|`, the vector of the moduli of the entries of `x`, has the same norm as `x`.
-  set y : n → 𝕜 := fun j => (‖x.vec j‖ : 𝕜)
-  have hy : N y = ‖x‖ :=
+  set y : n → 𝕜 := fun j => (‖x j‖ : 𝕜)
+  have hy : N y = N x :=
     le_antisymm (hN _ _ fun j => by simp [y]) (hN _ _ fun j => by simp [y])
   -- Entrywise `|A x| ≤ B |x|`, a vector with nonnegative real entries.
-  have hBy : B.map (algebraMap ℝ 𝕜) *ᵥ y = fun i => ((∑ j, B i j * ‖x.vec j‖ : ℝ) : 𝕜) := by
+  have hBy : B.map (algebraMap ℝ 𝕜) *ᵥ y = fun i => ((∑ j, B i j * ‖x j‖ : ℝ) : 𝕜) := by
     ext i
     simp [mulVec, dotProduct, y, RCLike.algebraMap_eq_ofReal]
-  calc ‖N.toContinuousLinearMap A x‖ = N (A *ᵥ x.vec) := rfl
-    _ ≤ N (B.map (algebraMap ℝ 𝕜) *ᵥ y) := hN _ _ fun i => by
+  calc N (A *ᵥ x) ≤ N (B.map (algebraMap ℝ 𝕜) *ᵥ y) := hN _ _ fun i => by
         rw [hBy, RCLike.norm_ofReal, abs_of_nonneg (Finset.sum_nonneg fun j _ =>
           mul_nonneg ((norm_nonneg _).trans (h i j)) (norm_nonneg _))]
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
         rw [norm_mul]
         exact mul_le_mul_of_nonneg_right (h i j) (norm_nonneg _)
-    _ = ‖N.toContinuousLinearMap (B.map (algebraMap ℝ 𝕜)) (WithVectorNorm.of N y)‖ := rfl
-    _ ≤ N.opNorm (B.map (algebraMap ℝ 𝕜)) * ‖x‖ := by
+    _ ≤ N.opNorm (B.map (algebraMap ℝ 𝕜)) * N x := by
         rw [← hy]
-        exact ContinuousLinearMap.le_opNorm _ _
+        exact N.le_opNorm _ _
 
 /-- **In a monotonic norm on `𝕜ⁿ`, the induced norm of `A` is at most that of `|A|`**, the matrix
 of the moduli of the entries.
@@ -485,7 +548,7 @@ theorem realSpectralRadius_le_opNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matri
   obtain ⟨K, -, hK⟩ := N.toContinuousLinearMap.toLinearMap.exists_antilipschitzWith
     (LinearMap.ker_eq_bot.2 fun M M' h => Matrix.toLin'.injective <| LinearMap.ext fun x =>
       congrArg WithVectorNorm.vec (DFunLike.congr_fun h (WithVectorNorm.of N x)))
-  refine Real.sSup_le (fun _ ⟨ν, hν, hρ⟩ => hρ ▸ ?_) (norm_nonneg _)
+  refine Real.sSup_le (fun _ ⟨ν, hν, hρ⟩ => hρ ▸ ?_) (N.opNorm_nonneg A)
   obtain ⟨v, hv0, hv⟩ := (mem_spectrum_iff_exists_eigenpair _ ν).1 hν
   have : Nonempty n := by
     by_contra h
@@ -501,12 +564,10 @@ theorem realSpectralRadius_le_opNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matri
       _ ≤ K * N.opNorm (A ^ k) := ZeroHomClass.bound_of_antilipschitz _ hK _
       _ ≤ K * N.opNorm A ^ k := by
           gcongr
-          rw [VectorNorm.opNorm, VectorNorm.opNorm, map_pow]
-          exact norm_pow_le _ k
+          exact N.opNorm_pow_le A k
   -- take `k`-th roots: if `|ν| > ‖A‖_N`, then `(|ν| / ‖A‖_N) ^ k ≤ K` for every `k`
   by_contra! hlt
-  have hb0 : 0 ≤ N.opNorm A := norm_nonneg _
-  rcases hb0.eq_or_lt with hb | hb
+  rcases (N.opNorm_nonneg A).eq_or_lt with hb | hb
   · have h1 := hk 1
     rw [← hb] at h1 hlt
     simp only [pow_one, mul_zero] at h1
@@ -571,14 +632,9 @@ equation (3.36). -/
 theorem spectralAbscissa_le_logNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
     A.spectralAbscissa ≤ N.logNorm A := by
   rcases isEmpty_or_nonempty n with hn | hn
-  · -- `n = 0`: the spectrum is empty and `h ↦ ‖I + h A‖` is the zero function
-    have : Subsingleton (WithVectorNorm N) := (WithVectorNorm.equivE N).subsingleton
-    rw [spectralAbscissa, spectrum.of_subsingleton, Set.image_empty, Real.sSup_empty,
-      VectorNorm.logNorm, _root_.logNorm]
-    simp [norm_of_subsingleton]
-  refine csSup_le
-    ((spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A.complexify).image _) ?_
-  rintro _ ⟨ν, hν, rfl⟩
+  · -- `n = 0`: both sides are `0`
+    simp
+  refine (spectralAbscissa_le_iff A).2 fun ν hν => ?_
   obtain ⟨v, hv0, hv⟩ := (mem_spectrum_iff_exists_eigenpair _ ν).1 hν
   -- the right difference quotients of `h ↦ ‖I + h A‖` at `0` tend to `μ(A)`
   refine ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (Set.notMem_Ioi.2 le_rfl)).1
@@ -705,12 +761,11 @@ theorem logNorm_eq_sup'_of_isDiag [Nonempty n] {N : VectorNorm ℝ (n → ℝ)} 
   obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty fun i => A i i
   rw [hj]
   -- for small `h > 0`, `I + h A` is diagonal with positive entries, and `‖I + h A‖ = 1 + h A_jj`
-  have hnorm : (fun h : ℝ => ‖(1 : WithVectorNorm N →L[ℝ] WithVectorNorm N) +
-      h • N.toContinuousLinearMap A‖) =ᶠ[nhdsWithin 0 (Set.Ioi 0)] fun h => 1 + h * A j j := by
+  have hnorm : (fun h : ℝ => N.opNorm (1 + h • A)) =ᶠ[nhdsWithin 0 (Set.Ioi 0)]
+      fun h => 1 + h * A j j := by
     filter_upwards [nhdsWithin_le_nhds (eventually_one_add_mul_diag_pos A), self_mem_nhdsWithin]
       with h hh (hh0 : 0 < h)
-    rw [← map_smul, ← map_one N.toContinuousLinearMap, ← map_add,
-      ← VectorNorm.opNorm, opNorm_eq_sup'_of_isDiag hN (isDiag_one.add (hA.smul h))]
+    rw [opNorm_eq_sup'_of_isDiag hN (isDiag_one.add (hA.smul h))]
     refine le_antisymm (Finset.sup'_le _ _ fun i _ => ?_) ?_
     · rw [Matrix.add_apply, Matrix.smul_apply, one_apply_eq, smul_eq_mul, abs_of_pos (hh i)]
       gcongr
@@ -718,7 +773,7 @@ theorem logNorm_eq_sup'_of_isDiag [Nonempty n] {N : VectorNorm ℝ (n → ℝ)} 
     · refine le_trans ?_ (Finset.le_sup' _ (Finset.mem_univ j))
       rw [Matrix.add_apply, Matrix.smul_apply, one_apply_eq, smul_eq_mul, abs_of_pos (hh j)]
   -- the difference quotient defining `μ(A)` is constant, equal to `A_jj`
-  rw [VectorNorm.logNorm, _root_.logNorm, hnorm.derivWithin_eq (by simp)]
+  rw [N.logNorm_eq_derivWithin, hnorm.derivWithin_eq (by simp)]
   simpa using ((((hasDerivAt_id (0 : ℝ)).mul_const (A j j)).const_add 1).hasDerivWithinAt
     (s := Set.Ioi 0)).derivWithin (uniqueDiffWithinAt_Ioi 0)
 
@@ -755,8 +810,8 @@ private lemma realSpectralRadius_le_of_abs_le {A B : Matrix n n ℝ} (h : ∀ i 
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ => ?_)
       rw [abs_mul]
       exact mul_le_mul (ih l) (h l j) (abs_nonneg _) ((abs_nonneg _).trans (ih l))
-  have hB : 0 ≤ B.realSpectralRadius := Real.sSup_nonneg fun _ ⟨ν, _, hν⟩ => hν ▸ norm_nonneg ν
-  rw [← ENNReal.ofReal_le_ofReal_iff hB, ofReal_realSpectralRadius, ofReal_realSpectralRadius]
+  rw [← ENNReal.ofReal_le_ofReal_iff B.realSpectralRadius_nonneg, ofReal_realSpectralRadius,
+    ofReal_realSpectralRadius]
   refine le_of_tendsto_of_tendsto'
     (spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius A.complexify)
     (spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius B.complexify) fun k => ?_
@@ -878,8 +933,8 @@ private lemma eventually_map_abs_one_add_smul (A : Matrix n n ℝ) :
   ext i j
   by_cases hij : i = j
   · subst hij
-    simpa [metzlerMajorant] using (hdiag i).le
-  · simp [metzlerMajorant, hij, abs_mul, abs_of_pos (Set.mem_Ioi.1 hh)]
+    simpa using (hdiag i).le
+  · simp [hij, abs_mul, abs_of_pos (Set.mem_Ioi.1 hh)]
 
 /-- **In a monotonic norm, the log norm of `A` is at most that of its Metzler majorant**,
 `μ(A) ≤ μ(⌈A⌉)`.
