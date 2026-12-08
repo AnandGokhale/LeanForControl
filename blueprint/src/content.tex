@@ -2828,6 +2828,7 @@ other with constants depending on $n$.
 \inputleannode{ctds:fact:weighted-norm:monotonic}
 \inputleannode{ctds:fact:weighted-norm:absolute}
 \inputleannode{ctds:sec:properties-norms:weighted-lpNorm-diagonal-monotone}
+\inputleannode{lem:vectorNorm-isMonotone-lpNorm}
 \inputleannode{ctds:eq:equivalent-ellp-norms:i}
 \inputleannode{ctds:eq:equivalent-ellp-norms:ii}
 \inputleannode{ctds:eq:equivalent-ellp-norms:iii}
@@ -2898,6 +2899,13 @@ from the vanishing entries.
 
 \inputleannode{ctds:rem:curve-norm-derivative:max}
 \inputleannode{ctds:rem:curve-norm-derivative:sign}
+
+Changing the signs of the same entries of both arguments leaves the sign and max pairings
+unchanged.
+
+\inputleannode{ctds:fact:RPmon:invariance}
+\inputleannode{ctds:fact:RPmon:invariance:weightedSign}
+\inputleannode{ctds:fact:RPmon:invariance:weightedMax}
 \inputleannode{thm:vectorNorm-logNorm-weighted-le-iff-pairing}
 
 For the norm $\sqrt{x^\top P x}$ the log norm is a quadratic-form bound and an eigenvalue; the
@@ -3132,6 +3140,22 @@ in a weighted Euclidean norm it gives the Demidovich conditions.
 \inputleannode{ctds:lemma:Demidovich-ct:ii-iii}
 \inputleannode{ctds:lemma:Demidovich-dt:ii-iii}
 \inputleannode{thm:row-test-iff-ordered-increments}
+
+For a map with a Metzler Jacobian on a rectangular set, the one-sided Lipschitz constant is a
+supremum over ordered pairs, and the weighted $\ell_1$ and $\ell_\infty$ conditions are tests
+along ordered increments.
+
+\inputleannode{ctds:eq:osL-monotone}
+\inputleannode{ctds:lemma:Demidovich-Metzler:ell1}
+\inputleannode{ctds:lemma:Demidovich-Metzler:ellinfty}
+\inputleannode{ctds:eq:osL-monotone:ell1}
+\inputleannode{ctds:eq:osL-monotone:ellinfty}
+
+In the $\ell_1$ and $\ell_\infty$ norms, the sign and max pairings make the log norm, Demidovich
+and one-sided Lipschitz conditions explicit.
+
+\inputleannode{ctds:table:Demidovich:monotone:ell1}
+\inputleannode{ctds:table:Demidovich:monotone:ellinfty}
 
 \section{Contracting systems}
 
