@@ -1907,6 +1907,12 @@ depend on the input.
 
 \inputleannode{lem:continuousSystem-cascade-inputToStateStable}
 
+Incremental input-to-state stability compares two trajectories instead of a trajectory and an
+equilibrium: their distance is bounded by a decaying function of the initial distance plus a gain
+of the distance between the inputs.
+
+\inputleannode{def:continuousSystem-exponentiallyIncrementallyInputToStateStableWith}
+
 \section{LaSalle's invariance principle}
 
 When $\nabla V \cdot f \le 0$ only, $V$ may stall, and Lyapunov's theorems give stability but not
@@ -2135,6 +2141,10 @@ inside the region where $V$ is controlled.
 \inputleannode{thm:discreteSystem-globallyExponentiallyStableOn-of-lyapunov}
 
 \inputleannode{thm:discreteSystem-globallyExponentiallyStable-of-lyapunov}
+
+\section{Incremental input-to-state stability}
+
+\inputleannode{def:discreteSystem-exponentiallyIncrementallyInputToStateStableWith}
 
 \chapter{Linear systems}
 
@@ -3384,6 +3394,7 @@ $\ell^q$ gain.
 \inputleannode{ctds:thm:discrete-ISS}
 \inputleannode{ctds:cor:discrete-ISS:i}
 \inputleannode{ctds:cor:discrete-ISS:ii}
+\inputleannode{ctds:cor:discrete-ISS:ii:incremental}
 \inputleannode{ctds:cor:discrete-ISS:iii}
 \inputleannode{ctds:cor:discrete-ISS:iii:resonant}
 \inputleannode{ctds:cor:discrete-ISS:ball:invariant}
