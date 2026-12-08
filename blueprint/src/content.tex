@@ -3087,15 +3087,11 @@ The one-sided Lipschitz constant extends the log norm from linear to nonlinear m
 differentiable map it is the largest log norm of the Jacobian, which is how
 contractivity of a nonlinear system is checked in practice.
 
-For a scalar function, a one-sided Lipschitz bound is a bound on the derivative from above, read
-as an inequality between increments.
-
-\inputleannode{ctds:eq:osL:scalar-increment}
-\inputleannode{ctds:eq:osL:scalar-derivative}
-
 \inputleannode{ctds:eq:osLip}
 \inputleannode{def:oneSidedLipschitz}
 \inputleannode{lem:regularPairing-ofNorm-oneSidedLipschitz}
+\inputleannode{def:regularPairing-oneSidedLipschitzVec}
+\inputleannode{lem:regularPairing-ofNorm-oneSidedLipschitzVec}
 
 \inputleannode{thm:oneSidedLipschitz-le-iff}
 \inputleannode{thm:regularPairing-oneSidedLipschitz-le-iff}
@@ -3151,8 +3147,8 @@ along ordered increments.
 In the $\ell_1$ and $\ell_\infty$ norms, the sign and max pairings make the log norm, Demidovich
 and one-sided Lipschitz conditions explicit.
 
-\inputleannode{ctds:table:Demidovich:monotone:ell1}
-\inputleannode{ctds:table:Demidovich:monotone:ellinfty}
+\inputleannode{ctds:table:Demidovich:l1}
+\inputleannode{ctds:table:Demidovich:linfty}
 
 \section{Contracting systems}
 
@@ -3162,6 +3158,25 @@ it, as a Lyapunov function is for stability.
 
 \inputleannode{def:continuousSystem-isContractingOn}
 \inputleannode{def:continuousSystem-isInfinitesimallyContractingOn}
+
+Infinitesimal contractivity comes in three grades: nonexpansive (rate $0$), strict, and strong
+(rate $c > 0$); in discrete time, nonexpansive (factor $1$), strict, and strong (factor
+$\rho < 1$).  On a convex set the nonexpansive and strong grades are bounds on the Jacobian.
+
+\inputleannode{ctds:fact:strong-contractivity:strict}
+\inputleannode{ctds:def:strong-contractivity:jacobian}
+\inputleannode{ctds:fact:three-grades:ordering:strong-strict}
+\inputleannode{ctds:fact:three-grades:ordering:strict-nonexpansive}
+\inputleannode{ctds:fact:three-grades:ordering:strong-nonexpansive}
+\inputleannode{ctds:def:discrete-contractivity}
+\inputleannode{ctds:fact:discrete-contractivity:strict}
+\inputleannode{ctds:def:discrete-contractivity:jacobian}
+\inputleannode{ctds:fact:three-grades:ordering:discrete-strong-strict}
+\inputleannode{ctds:fact:three-grades:ordering:discrete-strict-nonexpansive}
+\inputleannode{ctds:fact:three-grades:ordering:discrete-strong-nonexpansive}
+\inputleannode{ctds:fact:three-grades:classical:nonexpansive}
+\inputleannode{ctds:fact:three-grades:classical:contraction}
+
 \inputleannode{thm:continuousSystem-isContractingOn-of-oneSidedLipschitz-conj}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-isContractingOn}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-of-logNorm}
@@ -3170,3 +3185,22 @@ it, as a Lyapunov function is for stability.
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutions}
 \inputleannode{thm:continuousSystem-isContractingOn-of-logNorm}
 \inputleannode{thm:continuousSystem-exists-isContractingOn-of-isHurwitz}
+
+A one-sided Lipschitz bound $b(t)$ on the vector field, continuous in time, bounds the distance
+between two trajectories; it makes solutions forward unique, and with the displacement bound
+they exist for all forward time.
+
+\inputleannode{ctds:thm:osL-well-posedness:i}
+\inputleannode{ctds:thm:osL-well-posedness:ii}
+\inputleannode{ctds:thm:osL-well-posedness:ii:unique}
+\inputleannode{ctds:thm:osL-well-posedness:iii:displacement}
+\inputleannode{ctds:thm:osL-well-posedness:iii:exists}
+\inputleannode{ctds:thm:osL-well-posedness:iii:unique}
+
+A Lipschitz bound on the maps of a discrete-time system is a one-step bound on the distance
+between its trajectories; a one-sided Lipschitz bound on a vector field is a bound on the upper
+right Dini derivative of that distance.
+
+\inputleannode{ctds:thm:main-equivalence:i-ii}
+\inputleannode{ctds:thm:main-equivalence:iii-iv}
+\inputleannode{ctds:thm:main-equivalence:iii-iff-iv}
