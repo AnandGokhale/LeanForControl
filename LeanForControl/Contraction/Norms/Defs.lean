@@ -6,29 +6,32 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Module.TransferInstance
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import LeanForControl.Analysis.Jacobian
+import LeanForControl.Analysis.Lipschitz
 import Architect
 
 /-!
 # `Contraction.Norms.Defs` — definitions and notation
 
-Every definition of `Contraction/Norms`, with its notation; the results about them are in the other
+The definitions of `Contraction/Norms`, with their notation; the results about them are in the other
 files.  After `open scoped LogNorm`:
 
 | Notation | Definition | Meaning |
 |---|---|---|
-| `⟦x; y⟧_p`, `⟦x; y⟧` | `RegularPairing`, `ofNorm` | a regular pairing; the norm's pairing |
+| `⟦x; y⟧_p` | `RegularPairing` | a regular pairing |
 | `μ A` | `logNorm` | log norm of a bounded operator |
-| `osL F on C` | `oneSidedLipschitz` | one-sided Lipschitz constant of a map on `C` |
 
-`osL F` takes an optional `on C`; without it, `C` is the whole space.  The Metzler majorant `|A|_M`
-is in `MatrixAlgebra/Metzler.lean`.
+`p.oneSidedLipschitz C F` is the one-sided Lipschitz constant for a regular pairing `p`.  The
+regular pairing of the norm, `RegularPairing.ofNorm` (notation `⟦x; y⟧`), is defined in
+`RegularPairing.lean`, where its axioms are proved, and so are the definitions built on it: the
+one-sided Lipschitz constant for it, `oneSidedLipschitz` (notation `osL F on C`; without `on C`,
+`C` is the whole space), and `N.oneSidedLipschitz` in a norm `N` on `ℝⁿ`.  The Metzler majorant
+`|A|_M` is in `MatrixAlgebra/Metzler.lean`.
 
 The last section, "Norms as data", is the norm API: a norm is a value `N : VectorNorm 𝕜 V`,
 `WithVectorNorm N` is `V` carrying it, and `lpNorm 𝕜 p`, `N.weighted hR`, `N.toContinuousLinearMap`,
-`N.opNorm`, `N.logNorm` and `N.oneSidedLipschitz` are defined once for every norm, as is the
-property `N.IsMonotone` of a norm on `𝕜ⁿ`.  The named
-weighted norms of `ℝⁿ` (`weightedEuclidean`, `weightedL1`, `weightedLinfty`) are in
-`WeightedNorm.lean`.
+`N.opNorm`, `N.logNorm` and `N.lipschitzConstant` are defined once for every norm, as is the
+property `N.IsMonotone` of a norm on `𝕜ⁿ`.  The named weighted norms of `ℝⁿ` (`weightedEuclidean`,
+`weightedL1`, `weightedLinfty`) are in `WeightedNorm.lean`.
 
 ## Regular pairings
 
@@ -48,14 +51,13 @@ only in the characterization of regularity, not elsewhere in the library.
 
 Differences from the references: a regular pairing is one structure rather than a weak pairing
 with an extra property; the norm of `E` is given and the pairing compatible with it, so positive
-definiteness is not an axiom; the Cauchy–Schwarz inequality is one-sided, as in Proskurnikov and
-Bullo, the two-sided form following from subadditivity; continuity in the first argument, part of
-Bullo's (WP1), is not assumed (Proskurnikov and Bullo, Lemma 2.6, show that it follows).
+definiteness is not an axiom; the Cauchy–Schwarz inequality is one-sided, as in
+Proskurnikov and Bullo, the two-sided form following from subadditivity; continuity in the first
+argument is not assumed (Proskurnikov and Bullo, Lemma 2.6, show that it follows).
 
-References: Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Definitions 2.16
-and 2.17; A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov
-Functions and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026),
-doi:10.1137/24M1689685, Definitions 2.5 and 3.8 and Theorem 3.5.
+Reference: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions
+and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026), doi:10.1137/24M1689685,
+Definitions 2.5 and 3.8 and Theorem 3.5.
 -/
 
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -64,8 +66,7 @@ variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
 `⟦x; y⟧`, subadditive and nonnegatively homogeneous in its first argument, with `⟦x; x⟧ = ‖x‖²`,
 `⟦x; y⟧ ≤ ‖x‖ ‖y‖`, and the straight-angle property `⟦-x; x⟧ = -‖x‖²`.
 
-References: Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Definitions 2.16
-and 2.17; Proskurnikov and Bullo, SIAM J. Control Optim. (2026), Definitions 2.5 and 3.8. -/
+Reference: Proskurnikov and Bullo, SIAM J. Control Optim. (2026), Definitions 2.5 and 3.8. -/
 @[blueprint "def:regularPairing"
   (title := "Regular pairing")
   (statement := /-- A \emph{regular pairing} on a real normed space $E$, compatible with its norm,
@@ -84,8 +85,7 @@ and 2.17; Proskurnikov and Bullo, SIAM J. Control Optim. (2026), Definitions 2.5
     $\tfrac12 \tfrac{d}{dt} \|x(t)\|^2 = \pair{\dot x(t)}{x(t)}$, to Lumer's equality
     $\mu(A) = \sup_{\|x\| = 1} \pair{A x}{x}$, and to Deimling's inequality.
 
-    References: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0, 2022),
-    Definitions 2.16 and 2.17; Proskurnikov and Bullo, SIAM J. Control Optim. (2026),
+    Reference: Proskurnikov and Bullo, SIAM J. Control Optim. (2026),
     Definitions 2.5 and 3.8 and Theorem 3.5.  Differences: one structure rather than a weak
     pairing with an extra property; the norm is given and the pairing compatible with it, so
     positive definiteness is not an axiom; Cauchy--Schwarz is one-sided; continuity in the first
@@ -143,10 +143,7 @@ right derivative of the operator norm at the identity in the direction `A`. -/
     space is
     \[ \mu(A) = \lim_{h \to 0^+} \frac{\|I + h A\| - 1}{h}, \]
     the right derivative of the induced norm at $I$ in the direction $A$; the limit exists by
-    \cref{lem:hasDerivWithinAt-norm-add-smul}.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0), equation (2.22)
-    and Remark 2.9. -/)]
+    \cref{lem:hasDerivWithinAt-norm-add-smul}. -/)]
 noncomputable def logNorm (A : E →L[ℝ] E) : ℝ :=
   derivWithin (fun h : ℝ => ‖(1 : E →L[ℝ] E) + h • A‖) (Ioi 0) 0
 
@@ -155,7 +152,7 @@ scoped[LogNorm] notation "μ" => logNorm
 
 end LogNorm
 
-open scoped LogNorm
+open scoped LogNorm NNReal ENNReal
 
 /-! ### One-sided Lipschitz maps -/
 
@@ -170,43 +167,29 @@ a regular pairing, `RegularPairing.ofNorm`, whose axioms are proved in `RegularP
 noncomputable def normPairing (x y : E) : ℝ :=
   ‖y‖ * derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0
 
-/-- **The one-sided Lipschitz constant** of `F` on `C`,
-`osL(F) = sup_{x ≠ y ∈ C} ⟦F x - F y; x - y⟧ / ‖x - y‖²`, for the pairing of the norm
-(`normPairing`, the regular pairing `RegularPairing.ofNorm`).  It extends the log norm from linear
-to nonlinear maps; it can be negative, and it is `+∞` when the quotients are unbounded (`F x = x³`),
-so it takes values in `EReal`.  The book takes `C` with at least two points; here the definition is
-total, and on a set with fewer than two points the supremum is empty and `osL = ⊥`.  Theorems that
-need two points assume `C.Nontrivial`. -/
-@[blueprint "def:oneSidedLipschitz"
-  (title := "One-sided Lipschitz constant")
-  (statement := /-- On a real normed space $E$, the \emph{one-sided Lipschitz constant} of a map
-    $F : E \to E$ on $C \subseteq E$ is
-    \[ \operatorname{osL}(F) = \sup_{x \ne y \in C} \frac{\pair{F(x) - F(y)}{x - y}}{\|x - y\|^2}
-      \in \mathbb{R} \cup \{+\infty\}, \]
-    for a set $C$ with at least two points (on smaller sets the supremum is empty) and the regular
-    pairing of the norm
-    (\cref{def:regularPairing-ofNorm}).  For a linear map it is the log norm
-    (\cref{def:logNorm}).
+/-- **The one-sided Lipschitz constant for a regular pairing** `p` of `F` on `C`,
+`osL(F) = sup_{x ≠ y ∈ C} ⟦F x - F y; x - y⟧_p / ‖x - y‖²`, in `EReal`; on a set with fewer than
+two points the supremum is empty and the constant is `⊥`.  For the norm's own pairing it is
+`osL F on C` (`oneSidedLipschitz`, in `RegularPairing.lean`).
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
-    Chapter 3. -/)]
-noncomputable def oneSidedLipschitz (C : Set E) (F : E → E) : EReal :=
-  ⨆ (x ∈ C) (y ∈ C) (_ : x ≠ y), ((normPairing (F x - F y) (x - y) / ‖x - y‖ ^ 2 : ℝ) : EReal)
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 4.3,
+equation (4.13). -/
+@[blueprint "ctds:eq:osLip"
+  (title := "One-sided Lipschitz constant for a regular pairing")
+  (statement := /-- Let $E$ be a real normed space and $\pair{\cdot}{\cdot}$ a regular pairing
+    compatible with its norm (\cref{def:regularPairing}).  The \emph{minimal one-sided Lipschitz
+    constant} of $F : E \to E$ on $C \subseteq E$ is
+    \[ \operatorname{osL}(F) = \sup_{x \ne y \in C}
+      \frac{\pair{F(x) - F(y)}{x - y}}{\|x - y\|^2} \in \mathbb{R} \cup \{\pm\infty\}, \]
+    which is $-\infty$ when $C$ has fewer than two points.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Definition~4.3,
+    equation~(4.13). -/)]
+noncomputable def RegularPairing.oneSidedLipschitz (p : RegularPairing E) (C : Set E)
+    (F : E → E) : EReal :=
+  ⨆ (x ∈ C) (y ∈ C) (_ : x ≠ y), ((p (F x - F y) (x - y) / ‖x - y‖ ^ 2 : ℝ) : EReal)
 
 end OneSidedLipschitz
-
-namespace LogNorm
-
-/-! #### One-sided Lipschitz constants -/
-
-/-- `osL F` and `osL F on C`: the one-sided Lipschitz constant, on all of the space or on `C`. -/
-scoped syntax:max "osL " term:max (" on " term:max)? : term
-
-scoped macro_rules
-  | `(osL $F on $C) => `(oneSidedLipschitz $C $F)
-  | `(osL $F) => `(oneSidedLipschitz Set.univ $F)
-
-end LogNorm
 
 /-! ### Norms as data
 
@@ -478,14 +461,66 @@ noncomputable def opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜
 noncomputable def logNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) : ℝ :=
   _root_.logNorm (N.toContinuousLinearMap A)
 
-/-- **The one-sided Lipschitz constant** on `C` of a map `F` of `ℝⁿ`, in the norm `N`. -/
-@[blueprint "def:vectorNorm-oneSidedLipschitz"
-  (title := "One-sided Lipschitz constant in a norm")
-  (statement := /-- The one-sided Lipschitz constant (\cref{def:oneSidedLipschitz}) of
-    $F : \mathbb{R}^n \to \mathbb{R}^n$ on $C$, in a norm $N$. -/)]
-noncomputable def oneSidedLipschitz (N : VectorNorm ℝ (n → ℝ)) (C : Set (n → ℝ))
-    (F : (n → ℝ) → n → ℝ) : EReal :=
-  _root_.oneSidedLipschitz (WithVectorNorm.equiv N '' C)
+/-- **The minimal Lipschitz constant** on `C` of a map `F` of `ℝⁿ`, in the norm `N`. -/
+@[blueprint "def:vectorNorm-lipschitzConstant"
+  (title := "Minimal Lipschitz constant in a norm")
+  (statement := /-- The minimal Lipschitz constant (\cref{def:lipschitzConstant}) of
+    $F : \mathbb{R}^n \to \mathbb{R}^n$ on $C$, in a norm $N$ (\cref{def:vectorNorm}): that of
+    $F$ on $C$ as a map of $\mathbb{R}^n$ carrying $N$ (\cref{def:withVectorNorm}). -/)]
+noncomputable def lipschitzConstant (N : VectorNorm ℝ (n → ℝ)) (C : Set (n → ℝ))
+    (F : (n → ℝ) → n → ℝ) : ℝ≥0∞ :=
+  _root_.lipschitzConstant (WithVectorNorm.equiv N '' C)
     fun x => WithVectorNorm.equiv N (F x.vec)
 
+omit [Fintype n] [DecidableEq n] in
+/-- **Bounds on the minimal Lipschitz constant in a norm**: `N.lipschitzConstant C F ≤ ℓ` iff
+`N (F x - F y) ≤ ℓ N (x - y)` for all `x, y ∈ C`. -/
+@[blueprint "lem:vectorNorm-lipschitzConstant-le-iff"
+  (title := "Bounds on the minimal Lipschitz constant in a norm")
+  (latexEnv := "lemma")
+  (statement := /-- For a norm $N$ on $\mathbb{R}^n$ (\cref{def:vectorNorm}) and $\ell \ge 0$,
+    the minimal Lipschitz constant of $F$ on $C$ in $N$
+    (\cref{def:vectorNorm-lipschitzConstant}) is at most $\ell$ if and only if
+    $N(F(x) - F(y)) \le \ell \, N(x - y)$ for all $x, y \in C$. -/)
+  (proof := /-- \cref{lem:lipschitzConstant-le-iff} on $\mathbb{R}^n$ carrying $N$, where the
+    distance between $x$ and $y$ is $N(x - y)$. -/)]
+theorem lipschitzConstant_le_iff (N : VectorNorm ℝ (n → ℝ)) {C : Set (n → ℝ)}
+    {F : (n → ℝ) → n → ℝ} {ℓ : ℝ≥0} :
+    N.lipschitzConstant C F ≤ ℓ ↔ ∀ x ∈ C, ∀ y ∈ C, N (F x - F y) ≤ ℓ * N (x - y) := by
+  rw [VectorNorm.lipschitzConstant, _root_.lipschitzConstant_le_iff,
+    lipschitzOnWith_iff_dist_le_mul, Set.forall_mem_image]
+  refine forall₂_congr fun x _ => ?_
+  rw [Set.forall_mem_image]
+  -- the distance between `x` and `y` in `ℝⁿ` carrying `N` is `N (x - y)`
+  simp [dist_eq_norm, ← WithVectorNorm.of_sub]
+
 end VectorNorm
+
+/-! ### The invariance property of a pairing on `ℝⁿ` -/
+
+namespace RegularPairing
+
+open WithVectorNorm
+
+variable {n : Type*}
+
+/-- **The invariance property** of a regular pairing on `ℝⁿ` carrying a norm `N`: changing the
+signs of the same entries of both arguments does not change the pairing,
+`⟦s x; s y⟧ = ⟦x; y⟧` for every `s` with entries in `{-1, +1}`, the products taken entrywise.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 4.2.4 (RP9). -/
+@[blueprint "ctds:fact:RPmon:invariance"
+  (title := "The invariance property")
+  (statement := /-- A regular pairing $\pair{\cdot}{\cdot}$ (\cref{def:regularPairing}) on
+    $\mathbb{R}^n$ carrying a norm $N$ (\cref{def:vectorNorm}, \cref{def:withVectorNorm}) has the
+    \emph{invariance property} if, for every diagonal matrix $\Pi$ with diagonal entries in
+    $\{-1, +1\}$,
+    \[ \pair{x}{y} = \pair{\Pi x}{\Pi y} \quad \text{for all } x, y \in \mathbb{R}^n. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~4.2.4
+    (RP9). -/)]
+def IsSignInvariant {N : VectorNorm ℝ (n → ℝ)} (p : RegularPairing (WithVectorNorm N)) : Prop :=
+  ∀ s : n → ℝ, (∀ i, s i = 1 ∨ s i = -1) →
+    ∀ x y : WithVectorNorm N, ⟦of N (s * x.vec); of N (s * y.vec)⟧_p = ⟦x; y⟧_p
+
+end RegularPairing

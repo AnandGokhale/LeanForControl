@@ -1,5 +1,6 @@
 import LeanForControl.Contraction.Norms.Lp
 import LeanForControl.Contraction.Norms.NormDesign.NormalForms
+import LeanForControl.Contraction.Norms.OneSidedLipschitz
 
 /-!
 # Examples: induced norms and log norms of `2 × 2` matrices
@@ -12,6 +13,10 @@ in the weighted norms `‖R(a) x‖_p`, `p = 1, 2, ∞`, all equal `-1`.  The sc
 rotation generator `J = [[0, 1], [-1, 0]]` has log norm at least `1` in every real-weighted ℓ₁ or
 ℓ∞ norm, while the complex weight `[[1, i], [1, -i]]` diagonalizes it.  The diagonally weighted ℓ∞
 log norm of `[[-4, 5], [1, -3]]` with weight `((√21 - 1) / 2, 1)` equals its spectral abscissa.
+The scalar map `x ↦ -x³` is one-sided Lipschitz with constant `0` but not Lipschitz; a negative
+one-sided Lipschitz constant of a scalar function means `sup f' < 0` and makes it strictly
+decreasing; the identity and its negative have Lipschitz constant `1` and one-sided Lipschitz
+constants `1` and `-1`.
 -/
 
 open Matrix VectorNorm

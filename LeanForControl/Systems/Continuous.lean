@@ -1150,6 +1150,142 @@ theorem isForwardComplete_of_lipschitz {K : NNReal}
   exact ⟨y, hy', hasUniqueSolutions_of_lipschitz hL t₀ t₁ y x (hy'.mono Icc_subset_Ici_self) hx
     (mapsTo_univ _ _) (mapsTo_univ _ _) hy₀⟩
 
+/-- **Continuation from an a priori bound**: if solutions cannot escape to infinity in finite
+time, they exist for all time.
+
+Let `(t, x) ↦ F(t, x, u(t))`, on a finite-dimensional `E`, be continuous on `[t₀, ∞) × E`.  If,
+for every `x₀ ∈ S` and every horizon `T`, the trajectory segments from `x₀` at `t₀` that end
+before `T` all stay in one compact set `K_T`, the system is forward complete from `S` at `t₀`.
+
+The compact set may grow with the horizon, so unbounded solutions are covered: `ẋ = x` has
+`x(t) = x₀ e^{t - t₀}`, which stays in the ball of radius `‖x₀‖ e^{T - t₀}` up to time `T`.  Why
+it holds: continuity gives local solutions (Peano); up to time `T` the field is bounded near
+`K_T`, so every extension step can be taken with one length `δ`, and a trajectory cannot stall
+before `T`.  No uniqueness is assumed: each segment is extended on its own. -/
+@[blueprint "thm:continuousSystem-isForwardCompleteOn-of-forall-mapsTo-isCompact"
+  (title := "Continuation of solutions from an a priori bound")
+  (statement := /-- Let $E$ be finite-dimensional and $(t, x) \mapsto F(t, x, u(t))$
+    continuous on $[t_0, \infty) \times E$.  Suppose that for every $x_0 \in S$ and every $T$
+    there is a compact $K \subseteq E$ containing every trajectory on a segment $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with $t_1 \le T$ and $x(t_0) = x_0$.  Then the
+    system is forward complete from $S$ at $t_0$
+    (\cref{def:continuousSystem-isForwardCompleteOn}). -/)
+  (proof := /-- Let $x$ be a trajectory on $[t_0, t_1]$ with $x(t_0) = x_0 \in S$.  First, for
+    $c \le T$, a trajectory from $x_0$ on $[t_0, c]$ extends to one on $[t_0, T]$.  Let $K$ be
+    the compact set for $x_0$ and $T$, and $M \ge 0$ a bound for $\|F\|$ on the compact set
+    $[t_0, T + 1] \times \{y : d(y, K) \le 1\}$; put $\delta = \min(1, 1/(M+1))$.  A
+    trajectory from $x_0$ on $[t_0, e]$ with $e \le T$ ends at a point $x(e) \in K$, so $\|F\| \le
+    M$ on $[e, e + 1] \times \bar B(x(e), 1)$, and
+    \cref{thm:exists-isIntegralCurveOn-Icc-of-norm-le} gives a solution from $x(e)$ on
+    $[e, e + \delta]$; it is a trajectory
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}), and
+    appended to the first (\cref{lem:continuousSystem-isTrajectoryOn-glue-Icc}) it extends it to
+    $[t_0, e + \delta]$.  Finitely many such steps reach $T$.
+
+    Applying this with $c = t_1 + k$ and $T = t_1 + k + 1$ for $k = 0, 1, 2, \dots$ gives
+    trajectories $y_k$ on $[t_0, t_1 + k]$, with $y_0 = x$ and each $y_{k+1}$ extending $y_k$.
+    The map equal to $y_k$ on $[t_0, t_1 + k]$ for every $k$ is a trajectory on $[t_0, \infty)$
+    (\cref{lem:continuousSystem-isTrajectoryOn-Ici-iff}) that extends $x$. -/)]
+theorem isForwardCompleteOn_of_forall_mapsTo_isCompact [FiniteDimensional ℝ E]
+    {t₀ : ℝ}
+    (hF : ContinuousOn (Function.uncurry (s.vectorField u)) (Ici t₀ ×ˢ univ))
+    {S : Set E}
+    (hbound : ∀ x₀ ∈ S, ∀ T, ∃ K, IsCompact K ∧ ∀ t₁ ≤ T, ∀ x : ℝ → E,
+      s.IsTrajectoryOn u x (Icc t₀ t₁) → x t₀ = x₀ → MapsTo x (Icc t₀ t₁) K) :
+    s.IsForwardCompleteOn u t₀ S := by
+  intro t₁ x ht₁ hx hx₀
+  -- A trajectory from `x t₀` on `[t₀, c]` with `c ≤ T` extends to one on `[t₀, T]`.
+  have hreach : ∀ c T, t₀ ≤ c → c ≤ T → ∀ y : ℝ → E, s.IsTrajectoryOn u y (Icc t₀ c) →
+      y t₀ = x t₀ → ∃ z : ℝ → E, s.IsTrajectoryOn u z (Icc t₀ T) ∧ z t₀ = x t₀ ∧
+        EqOn z y (Icc t₀ c) := by
+    intro c T htc hcT y hy hy₀
+    obtain ⟨K, hK, hKT⟩ := hbound (x t₀) hx₀ T
+    -- `‖F‖ ≤ M` on `[t₀, T + 1] × cthickening 1 K`, and the step `δ` this bound allows
+    obtain ⟨M, hM⟩ := (isCompact_Icc (a := t₀) (b := T + 1)).prod (hK.cthickening (r := 1))
+      |>.exists_bound_of_continuousOn (hF.mono (prod_mono Icc_subset_Ici_self (subset_univ _)))
+    set δ := min 1 (1 / (max M 0 + 1))
+    have hδ : 0 < δ := lt_min one_pos (by positivity)
+    -- one step: a trajectory from `x t₀` on `[t₀, e]` with `e ≤ T` extends to `[t₀, e + δ]`
+    have hstep : ∀ e, t₀ ≤ e → e ≤ T → ∀ z : ℝ → E, s.IsTrajectoryOn u z (Icc t₀ e) →
+        z t₀ = x t₀ → ∃ w : ℝ → E, s.IsTrajectoryOn u w (Icc t₀ (e + δ)) ∧
+          EqOn w z (Icc t₀ e) := by
+      intro e hte heT z hz hz₀
+      -- it ends in `K`; Peano's theorem from its endpoint, on `[e, e + 1] × B̄(z e, 1)`
+      have hzK : z e ∈ K := hKT e heT z hz hz₀ (right_mem_Icc.2 hte)
+      obtain ⟨α, hα₀, hα⟩ := exists_isIntegralCurveOn_Icc_of_norm_le (f := s.vectorField u)
+        one_pos (hF.mono (prod_mono (fun t ht => hte.trans ht.1) (subset_univ _))) fun t ht w hw =>
+          (hM (t, w) ⟨⟨hte.trans ht.1, by linarith [ht.2]⟩,
+            Metric.mem_cthickening_of_dist_le w (z e) 1 K hzK (Metric.mem_closedBall.1 hw)⟩).trans
+            (le_max_left M 0)
+      -- the solution is a trajectory: the field is continuous along it
+      have hαtraj : s.IsTrajectoryOn u α (Icc e (e + δ)) :=
+        (isTrajectoryOn_iff_isIntegralCurveOn ordConnected_Icc (hF.comp
+          (continuousOn_id.prodMk hα.continuousOn)
+          fun t ht => ⟨hte.trans ht.1, mem_univ _⟩)).2 hα
+      refine ⟨fun t => if t ≤ e then z t else α t,
+        (hz.congr fun t ht => ?_).glue_Icc (hαtraj.congr fun t ht => ?_),
+        fun t ht => by simp [ht.2]⟩
+      · simp [ht.2]
+      · rcases ht.1.eq_or_lt with rfl | het
+        · simp [hα₀]
+        · simp [not_le.2 het]
+    -- `m` steps reach `min (c + m δ) T`
+    have hchain : ∀ m : ℕ, ∃ z : ℝ → E, s.IsTrajectoryOn u z (Icc t₀ (min (c + m * δ) T)) ∧
+        z t₀ = x t₀ ∧ EqOn z y (Icc t₀ c) := by
+      intro m
+      induction m with
+      | zero => exact ⟨y, by simpa [min_eq_left hcT] using hy, hy₀, fun _ _ => rfl⟩
+      | succ m ih =>
+        obtain ⟨z, hz, hz₀, hzy⟩ := ih
+        have hc : c ≤ min (c + m * δ) T :=
+          le_min (le_add_of_nonneg_right (mul_nonneg m.cast_nonneg hδ.le)) hcT
+        obtain ⟨w, hw, hwz⟩ := hstep _ (htc.trans hc) (min_le_right _ _) z hz hz₀
+        refine ⟨w, hw.mono (Icc_subset_Icc_right ?_),
+          (hwz (left_mem_Icc.2 (htc.trans hc))).trans hz₀,
+          fun t ht => (hwz ⟨ht.1, ht.2.trans hc⟩).trans (hzy ht)⟩
+        calc min (c + (m + 1 : ℕ) * δ) T ≤ min (c + m * δ + δ) (T + δ) :=
+              min_le_min (by push_cast; linarith) (by linarith)
+          _ = min (c + m * δ) T + δ := min_add_add_right _ _ _
+    obtain ⟨m, hm⟩ := exists_nat_ge ((T - c) / δ)
+    obtain ⟨z, hz, hz₀, hzy⟩ := hchain m
+    rw [div_le_iff₀ hδ] at hm
+    rw [min_eq_right (by linarith)] at hz
+    exact ⟨z, hz, hz₀, hzy⟩
+  -- Extending `[t₀, t₁ + k]` to `[t₀, t₁ + k + 1]`, chosen once for all `k` and segments.
+  have hnext : ∀ (k : ℕ) (y : ℝ → E), ∃ z : ℝ → E, s.IsTrajectoryOn u y (Icc t₀ (t₁ + k)) →
+      y t₀ = x t₀ → s.IsTrajectoryOn u z (Icc t₀ (t₁ + (k + 1 : ℕ))) ∧ z t₀ = x t₀ ∧
+        EqOn z y (Icc t₀ (t₁ + k)) := by
+    intro k y
+    by_cases h : s.IsTrajectoryOn u y (Icc t₀ (t₁ + k)) ∧ y t₀ = x t₀
+    · obtain ⟨z, hz⟩ := hreach (t₁ + k) (t₁ + (k + 1 : ℕ)) (by linarith [k.cast_nonneg (α := ℝ)])
+        (by push_cast; linarith) y h.1 h.2
+      exact ⟨z, fun _ _ => hz⟩
+    · exact ⟨y, fun hy hy₀ => absurd ⟨hy, hy₀⟩ h⟩
+  choose next hnext using hnext
+  -- the chain of segments: `ys k` on `[t₀, t₁ + k]`, each extending the previous one
+  let ys : ℕ → ℝ → E := fun k => Nat.rec (motive := fun _ => ℝ → E) x (fun k y => next k y) k
+  have hys : ∀ k, s.IsTrajectoryOn u (ys k) (Icc t₀ (t₁ + k)) ∧ ys k t₀ = x t₀ := by
+    intro k
+    induction k with
+    | zero => exact ⟨by simpa [ys] using hx, rfl⟩
+    | succ k ih => exact ⟨(hnext k (ys k) ih.1 ih.2).1, (hnext k (ys k) ih.1 ih.2).2.1⟩
+  have hagree : ∀ m n, m ≤ n → EqOn (ys n) (ys m) (Icc t₀ (t₁ + m)) := by
+    intro m n hmn
+    induction n, hmn using Nat.le_induction with
+    | base => exact fun _ _ => rfl
+    | succ n hmn ih =>
+      exact fun t ht => ((hnext n (ys n) (hys n).1 (hys n).2).2.2
+        ⟨ht.1, ht.2.trans (by gcongr)⟩).trans (ih ht)
+  -- together they form a trajectory on `[t₀, ∞)` extending `x`
+  refine ⟨fun t => ys ⌈t - t₁⌉₊ t, isTrajectoryOn_Ici_iff.2 fun c =>
+    ((hys ⌈c - t₁⌉₊).1.mono (Icc_subset_Icc_right ?_)).congr fun t ht => ?_, fun t ht => ?_⟩
+  · linarith [Nat.le_ceil (c - t₁)]
+  · exact hagree _ _ (Nat.ceil_mono (by linarith [ht.2]))
+      ⟨ht.1, by linarith [Nat.le_ceil (t - t₁)]⟩
+  · show ys _ t = x t
+    rw [Nat.ceil_eq_zero.2 (by linarith [ht.2])]
+    rfl
+
 /-- **Exponential bounds on the distance of a trajectory to a point**: if
 `‖F(t, x(t), u(t))‖ ≤ L ‖x(t) - x_c‖` at almost every time of a trajectory on `[t₀, t₁]`, then
 `‖x(t₀) - x_c‖ e^{-L(t - t₀)} ≤ ‖x(t) - x_c‖ ≤ ‖x(t₀) - x_c‖ e^{L(t - t₀)}` there.  For a field
@@ -2605,10 +2741,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 2.
     $c > x_j$, (ii) gives $f_i(x) \le f_i(x + r (c - x_j) e_j)$, so the right derivative
     $J_{ij}(x) (c - x_j)$ of the right-hand side at $r = 0$ is nonnegative; if $c < x_j$, the
     inequality and the sign are reversed.  Either way $J_{ij}(x) \ge 0$.
-    (iii)$\Rightarrow$(ii): $X$ is convex, and along the segment from $y$ to $x$ the function
-    $g(r) = f_i(y + r(x - y))$ has derivative $\sum_{j} J_{ij}(y + r(x - y))\,(x_j - y_j)$, where
-    the term $j = i$ vanishes and the others are nonnegative.  So $g$ is nondecreasing on
-    $[0, 1]$ and $f_i(y) = g(0) \le g(1) = f_i(x)$.  (ii)$\Rightarrow$(i): let $y_0 \le x_0$ in
+    (iii)$\Rightarrow$(ii): $X$ is convex, so this is
+    \cref{lem:integral-kamke-muller-of-isMetzler}.  (ii)$\Rightarrow$(i): let $y_0 \le x_0$ in
     $X$, $t > 0$, $y(\tau) = \varphi_\tau(y_0)$, $x(\tau) = \varphi_\tau(x_0)$, and
     $m(\tau) = \max(0, \max_i (y_i(\tau) - x_i(\tau)))$.  At an index $i$ with
     $y_i - x_i = m$, put $w = \max(x, y)$ entrywise, in $X$ as $X$ is rectangular; then
@@ -2737,27 +2871,8 @@ theorem kamke_muller [DecidableEq n]
       · by_cases hk : k = j
         · subst hk; simp [hstep]; nlinarith [hr.1]
         · simp [hstep, hk]
-  tfae_have 3 → 2 := by
-    -- Along the segment from `y` to `x` (in `X`, which is convex), `g(r) = f_i(y + r (x - y))`
-    -- has derivative `∑_j J_ij (x_j - y_j) ≥ 0`: the term `j = i` vanishes and the others are
-    -- nonnegative, `J` being Metzler.  So `g` is nondecreasing and `g(0) ≤ g(1)`.
-    intro h3 x hx y hy hyx i hi
-    have hseg : ∀ r ∈ Icc (0 : ℝ) 1, y + r • (x - y) ∈ univ.pi I :=
-      fun r hr => hXc.add_smul_sub_mem hy hx hr
-    have hg : ∀ r ∈ Icc (0 : ℝ) 1, HasDerivAt (fun r : ℝ => f (y + r • (x - y)) i)
-        ((J (y + r • (x - y))).mulVec (x - y) i) r := fun r hr =>
-      hasDerivAt_pi.1 ((hJ _ (hseg r hr)).comp_hasDerivAt_of_eq r
-        (by simpa using ((hasDerivAt_id r).smul_const (x - y)).const_add y) rfl) i
-    have hmono := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc (0 : ℝ) 1)
-      (fun r hr => (hg r hr).continuousAt.continuousWithinAt)
-      (fun r hr => (hg r (interior_subset hr)).hasDerivWithinAt) fun r hr => by
-        simp only [Matrix.mulVec, dotProduct]
-        refine Finset.sum_nonneg fun j _ => ?_
-        by_cases hji : j = i
-        · subst hji; simp [hi]
-        · exact mul_nonneg (h3 _ (hseg r (interior_subset hr)) i j (Ne.symm hji))
-            (sub_nonneg.2 (hyx j))
-    simpa using hmono (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
+  -- (iii) ⇒ (ii): the integral condition follows from a Metzler Jacobian on the convex set `X`
+  tfae_have 3 → 2 := integral_kamke_muller_of_isMetzler hXc hJ
   tfae_have 2 → 1 := by
     -- Let `y₀ ≤ x₀` in `X`, `x(τ) = φ_τ(x₀)` and `y(τ) = φ_τ(y₀)`; at `t = 0` there is nothing to
     -- prove.

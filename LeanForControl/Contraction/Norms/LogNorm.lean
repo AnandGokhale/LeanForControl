@@ -393,6 +393,22 @@ namespace VectorNorm
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- **The translation property of the matrix log norm**, `μ(A + γ I) = μ(A) + γ` in a norm `N` on
+`ℝⁿ`. -/
+@[blueprint "lem:vectorNorm-logNorm-add-smul-one"
+  (title := "Translation property of the matrix log norm")
+  (latexEnv := "lemma")
+  (statement := /-- For $n \ge 1$, a norm $N$ on $\mathbb{R}^n$, $A \in \mathbb{R}^{n \times n}$
+    and $\gamma \in \mathbb{R}$, the log norm in $N$ (\cref{def:vectorNorm-logNorm}) satisfies
+    $\mu(A + \gamma I_n) = \mu(A) + \gamma$. -/)
+  (proof := /-- The matrix $A + \gamma I_n$ acts as the operator $A + \gamma I$
+    (\cref{def:vectorNorm-toContinuousLinearMap}); apply \cref{lem:logNorm-add-smul-one}. -/)]
+theorem logNorm_add_smul_one [Nonempty n] (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ)
+    (γ : ℝ) :
+    N.logNorm (A + γ • 1) = N.logNorm A + γ := by
+  rw [VectorNorm.logNorm, VectorNorm.logNorm, map_add, map_smul, map_one,
+    _root_.logNorm_add_smul_one]
+
 /-- **A matrix with negative log norm is invertible**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`, then
 `A` is invertible.
 
@@ -510,7 +526,8 @@ theorem oneSidedLipschitz_conj {F : Type*} [NormedAddCommGroup F] [NormedSpace �
     oneSidedLipschitz (e '' C) (fun z => e (G (e.symm z))) = oneSidedLipschitz C G := by
   have hp (x y : E) : normPairing (e x) (e y) = normPairing x y := by
     simp only [normPairing, ← map_smul, ← map_add, LinearIsometryEquiv.norm_map]
-  simp only [oneSidedLipschitz, iSup_image, e.symm_apply_apply, ← map_sub, hp,
+  simp only [_root_.oneSidedLipschitz, RegularPairing.oneSidedLipschitz,
+    RegularPairing.ofNorm_eq_normPairing, iSup_image, e.symm_apply_apply, ← map_sub, hp,
     LinearIsometryEquiv.norm_map, e.injective.ne_iff]
 
 /-! ### The log norm and the exponential -/

@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.MetricSpace.Contracting
 import Architect
@@ -6,8 +7,9 @@ import Architect
 # The minimal Lipschitz constant
 
 `Lip f on C` (`lipschitzConstant C f`) is the smallest Lipschitz constant of `f` on `C`, in
-`[0, +∞]`.  It is tied to Mathlib's `LipschitzOnWith` by `lipschitzConstant_le_iff`: every other
-fact about it goes through that lemma.  After `open scoped Lipschitz`:
+`[0, +∞]`.  It is tied to Mathlib's `LipschitzOnWith` by `lipschitzConstant_le_iff`.  Its basic properties are those of an operator norm: it
+vanishes exactly on constant maps, is homogeneous and subadditive for maps into a normed space, and
+is submultiplicative under composition.  After `open scoped Lipschitz`:
 
 | Notation | Definition | Meaning |
 |---|---|---|
@@ -81,6 +83,133 @@ theorem lipschitzConstant_le_iff {C : Set α} {f : α → β} {K : ℝ≥0} :
 theorem lipschitzOnWith_lipschitzConstant {C : Set α} {f : α → β} (h : Lip f on C ≠ ⊤) :
     LipschitzOnWith (Lip f on C).toNNReal f C :=
   lipschitzConstant_le_iff.1 (ENNReal.coe_toNNReal h).ge
+
+/-! ## Basic properties -/
+
+/-- Each quotient `d(f x, f y) / d(x, y)`, `x ≠ y` in `C`, is at most `Lip f on C`. -/
+private lemma edist_div_edist_le_lipschitzConstant {C : Set α} {f : α → β} {x y : α} (hx : x ∈ C)
+    (hy : y ∈ C) (hxy : x ≠ y) :
+    edist (f x) (f y) / edist x y ≤ Lip f on C :=
+  le_iSup₂_of_le x hx <| le_iSup₂_of_le y hy <| le_iSup_of_le hxy le_rfl
+
+/-- `Lip f on C ≤ K` as soon as every quotient `d(f x, f y) / d(x, y)`, `x ≠ y` in `C`, is. -/
+private lemma lipschitzConstant_le_of_edist_div_edist_le {C : Set α} {f : α → β} {K : ℝ≥0∞}
+    (h : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → edist (f x) (f y) / edist x y ≤ K) :
+    Lip f on C ≤ K :=
+  iSup₂_le fun x hx => iSup₂_le fun y hy => iSup_le (h x hx y hy)
+
+/-- **Positive definiteness of `Lip`**: `Lip f on C = 0` exactly when `f` is constant on `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (LI1). -/
+@[blueprint "ctds:eq:Lip:positive-definite"
+  (title := "Positive definiteness of the minimal Lipschitz constant")
+  (latexEnv := "lemma")
+  (statement := /-- For metric spaces $\mathcal{X}$, $\mathcal{Y}$, a map
+    $T : \mathcal{X} \to \mathcal{Y}$ and $C \subseteq \mathcal{X}$,
+    $\operatorname{Lip}(T) = 0$ on $C$ (\cref{def:lipschitzConstant}) if and only if $T$ is
+    constant on $C$: $T(x) = T(y)$ for all $x, y \in C$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~4.7
+    (LI1). -/)
+  (proof := /-- By \cref{lem:lipschitzConstant-le-iff} with $\ell = 0$,
+    $\operatorname{Lip}(T) = 0$ if and only if $d_{\mathcal{Y}}(T(x), T(y)) \le 0$ for all
+    $x, y \in C$, that is, $T(x) = T(y)$. -/)]
+theorem lipschitzConstant_eq_zero_iff {C : Set α} {f : α → β} :
+    Lip f on C = 0 ↔ ∀ x ∈ C, ∀ y ∈ C, f x = f y := by
+  rw [← nonpos_iff_eq_zero, ← ENNReal.coe_zero, lipschitzConstant_le_iff,
+    LipschitzOnWith.zero_iff]
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set α}
+
+/-- **Homogeneity of `Lip`**: `Lip (a f) on C = |a| Lip f on C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (LI2). -/
+@[blueprint "ctds:eq:Lip:homogeneity"
+  (title := "Homogeneity of the minimal Lipschitz constant")
+  (latexEnv := "lemma")
+  (statement := /-- For a metric space $\mathcal{X}$, a real normed space $E$, a map
+    $F : \mathcal{X} \to E$, $C \subseteq \mathcal{X}$ and $a \in \mathbb{R}$, the minimal
+    Lipschitz constants on $C$ (\cref{def:lipschitzConstant}) satisfy
+    $\operatorname{Lip}(a F) = |a| \operatorname{Lip}(F)$, in $[0, +\infty]$ with
+    $0 \cdot (+\infty) = 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~4.7
+    (LI2). -/)
+  (proof := /-- Each quotient scales by $|a|$:
+    $\|a F(x) - a F(y)\| = |a| \, \|F(x) - F(y)\|$; take the supremum over $x \ne y$ in $C$. -/)]
+theorem lipschitzConstant_smul (a : ℝ) (f : α → E) :
+    Lip (a • f) on C = ENNReal.ofReal |a| * Lip f on C := by
+  simp only [lipschitzConstant, Pi.smul_apply, edist_smul₀, ENNReal.smul_def, smul_eq_mul,
+    mul_div_assoc, ENNReal.mul_iSup, ← eNorm_eq_nnNorm, Real.eNorm_eq_ofReal_abs]
+
+omit [NormedSpace ℝ E] in
+/-- **Subadditivity of `Lip`**: `Lip (f + g) on C ≤ Lip f on C + Lip g on C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (LI3). -/
+@[blueprint "ctds:eq:Lip:subadditivity"
+  (title := "Subadditivity of the minimal Lipschitz constant")
+  (latexEnv := "lemma")
+  (statement := /-- For a metric space $\mathcal{X}$, a normed additive group $E$, maps
+    $F, G : \mathcal{X} \to E$ and $C \subseteq \mathcal{X}$, the minimal Lipschitz constants
+    on $C$ (\cref{def:lipschitzConstant}) satisfy
+    $\operatorname{Lip}(F + G) \le \operatorname{Lip}(F) + \operatorname{Lip}(G)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~4.7
+    (LI3). -/)
+  (proof := /-- By the triangle inequality,
+    $\|(F + G)(x) - (F + G)(y)\| \le \|F(x) - F(y)\| + \|G(x) - G(y)\|$, and each quotient on
+    the right is at most the corresponding minimal constant. -/)]
+theorem lipschitzConstant_add_le (f g : α → E) :
+    Lip (f + g) on C ≤ Lip f on C + Lip g on C := by
+  refine lipschitzConstant_le_of_edist_div_edist_le fun x hx y hy hxy => ?_
+  calc edist ((f + g) x) ((f + g) y) / edist x y
+      ≤ (edist (f x) (f y) + edist (g x) (g y)) / edist x y :=
+        ENNReal.div_le_div_right (edist_add_add_le _ _ _ _) _
+    _ = edist (f x) (f y) / edist x y + edist (g x) (g y) / edist x y := ENNReal.add_div
+    _ ≤ Lip f on C + Lip g on C :=
+        add_le_add (edist_div_edist_le_lipschitzConstant hx hy hxy)
+          (edist_div_edist_le_lipschitzConstant hx hy hxy)
+
+end Normed
+
+/-- **Submultiplicativity of `Lip`**: if `g` maps `C` into `D`, then
+`Lip (f ∘ g) on C ≤ Lip f on D * Lip g on C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (LI4). -/
+@[blueprint "ctds:eq:Lip:sub-multiplicativity"
+  (title := "Submultiplicativity of the minimal Lipschitz constant")
+  (latexEnv := "lemma")
+  (statement := /-- For metric spaces $\mathcal{X}$, $\mathcal{Y}$, $\mathcal{Z}$, maps
+    $G : \mathcal{X} \to \mathcal{Y}$ and $F : \mathcal{Y} \to \mathcal{Z}$, and sets
+    $C \subseteq \mathcal{X}$, $D \subseteq \mathcal{Y}$ with $G(C) \subseteq D$, the minimal
+    Lipschitz constants (\cref{def:lipschitzConstant}) satisfy
+    $\operatorname{Lip}(F \circ G) \le \operatorname{Lip}(F) \operatorname{Lip}(G)$, with
+    $\operatorname{Lip}(F \circ G)$ and $\operatorname{Lip}(G)$ on $C$ and
+    $\operatorname{Lip}(F)$ on $D$, in $[0, +\infty]$ with $0 \cdot (+\infty) = 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~4.7
+    (LI4). -/)
+  (proof := /-- Let $x \ne y$ in $C$.  If $G(x) = G(y)$, the quotient of $F \circ G$ at $x, y$
+    is $0$.  Otherwise $G(x) \ne G(y)$ lie in $D$, and the quotient factors through
+    $d(G(x), G(y))$, which is positive and finite:
+    \[ \frac{d(F(G(x)), F(G(y)))}{d(x, y)}
+      = \frac{d(F(G(x)), F(G(y)))}{d(G(x), G(y))} \cdot \frac{d(G(x), G(y))}{d(x, y)}
+      \le \operatorname{Lip}(F) \operatorname{Lip}(G). \]
+    Take the supremum over $x \ne y$ in $C$. -/)]
+theorem lipschitzConstant_comp_le {γ : Type*} [MetricSpace γ] {C : Set α} {D : Set β}
+    {f : β → γ} {g : α → β}
+    (hg : MapsTo g C D) :
+    Lip (f ∘ g) on C ≤ Lip f on D * Lip g on C := by
+  refine lipschitzConstant_le_of_edist_div_edist_le fun x hx y hy hxy => ?_
+  rcases eq_or_ne (g x) (g y) with hgxy | hgxy
+  · simp [hgxy]
+  -- the quotient factors through `d(g x, g y)`, which is positive and finite
+  rw [Function.comp_apply, Function.comp_apply,
+    ← ENNReal.div_mul_div_cancel (edist_pos.2 hgxy).ne' (edist_ne_top (g x) (g y))]
+  exact mul_le_mul' (edist_div_edist_le_lipschitzConstant (hg hx) (hg hy) hgxy)
+    (edist_div_edist_le_lipschitzConstant hx hy hxy)
 
 /-! ## Strictly contracting maps -/
 

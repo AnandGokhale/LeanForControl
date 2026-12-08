@@ -23,7 +23,7 @@ Along a curve, the squared norm has the right derivative `2 ⟦ẋ; x⟧` for th
 entries of `x` for the sign pairing (`RegularPairing.hasDerivWithinAt_weightedL1_sq`).  The
 pairings also make explicit the pairing tests for any regular pairing,
 `VectorNorm.logNorm_weighted_le_iff_pairing` (`Lp.lean`) and
-`VectorNorm.oneSidedLipschitz_weighted_le_iff_pairing` (`OneSidedLipschitz.lean`).
+`VectorNorm.oneSidedLipschitz_le_iff_pairing` (`OneSidedLipschitz.lean`).
 
 References:
 A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions and
@@ -486,5 +486,72 @@ lemma max_apply (x y : WithLp ∞ (n → ℝ)) :
   simp only [weightedMaxIndices, maxIndices, Finset.mem_filter, Finset.mem_univ, true_and,
     LinearIsometryEquiv.norm_map, div_one]
   rfl
+
+/-! ### The invariance property -/
+
+omit [Nonempty n] in
+/-- **The weighted sign pairing has the invariance property**: changing the signs of the same
+entries of `x` and `y` changes neither `‖y‖_{1,[η]}` nor the products `sign(yᵢ) xᵢ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 4.2.4. -/
+@[blueprint "ctds:fact:RPmon:invariance:weightedSign"
+  (title := "The weighted sign pairing has the invariance property")
+  (statement := /-- For $\eta \in \mathbb{R}^n_{>0}$, the weighted sign pairing
+    (\cref{def:regularPairing-weightedSign}) has the invariance property
+    (\cref{ctds:fact:RPmon:invariance}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~4.2.4. -/)
+  (proof := /-- Let $\Pi = \operatorname{diag}(s)$ with $s_i \in \{-1, +1\}$.  Then
+    $|s_i y_i| = |y_i|$, so $\|\Pi y\|_{1,[\eta]} = \|y\|_{1,[\eta]}$, and
+    $\operatorname{sign}(s_i y_i) \, s_i x_i = s_i^2 \operatorname{sign}(y_i) \, x_i
+    = \operatorname{sign}(y_i) \, x_i$ for each $i$. -/)]
+theorem weightedSign_isSignInvariant {η : n → ℝ} (hη : ∀ i, 0 < η i) :
+    (weightedSign hη).IsSignInvariant := by
+  intro s hs x y
+  rw [weightedSign_apply, weightedSign_apply]
+  congr 1
+  · -- `|sᵢ yᵢ| = |yᵢ|`
+    have habs (i : n) : |s i| = 1 := (abs_eq zero_le_one).2 (hs i)
+    simp [norm_def, abs_mul, habs]
+  · -- `sign(sᵢ yᵢ) sᵢ xᵢ = sᵢ² sign(yᵢ) xᵢ = sign(yᵢ) xᵢ`
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rcases hs i with h | h <;> simp [h, Left.sign_neg]
+
+/-- **The weighted max pairing has the invariance property**: changing the signs of the same
+entries of `x` and `y` changes neither the active coordinates of `y` nor the products `yᵢ xᵢ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 4.2.4. -/
+@[blueprint "ctds:fact:RPmon:invariance:weightedMax"
+  (title := "The weighted max pairing has the invariance property")
+  (statement := /-- For $\eta \in \mathbb{R}^n_{>0}$, the weighted max pairing
+    (\cref{def:regularPairing-weightedMax}) has the invariance property
+    (\cref{ctds:fact:RPmon:invariance}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~4.2.4. -/)
+  (proof := /-- Let $\Pi = \operatorname{diag}(s)$ with $s_i \in \{-1, +1\}$.  Then
+    $|s_i y_i| / \eta_i = |y_i| / \eta_i$, so $\Pi y$ has the same norm and the same set $I(y)$ of
+    active coordinates as $y$, and $\eta_i^{-2} (s_i y_i)(s_i x_i) = \eta_i^{-2} y_i x_i$ for
+    each $i$. -/)]
+theorem weightedMax_isSignInvariant {η : n → ℝ} (hη : ∀ i, 0 < η i) :
+    (weightedMax hη).IsSignInvariant := by
+  intro s hs x y
+  have habs (i : n) : |s i| = 1 := (abs_eq zero_le_one).2 (hs i)
+  -- `|sᵢ yᵢ| / ηᵢ = |yᵢ| / ηᵢ`, so `s y` has the norm and the active coordinates of `y`
+  have hnorm : ‖of (weightedLinfty hη) (s * y.vec)‖ = ‖y‖ := by
+    simp [norm_def, abs_mul, habs]
+  have hI : weightedMaxIndices hη (of _ (s * y.vec)) = weightedMaxIndices hη y := by
+    ext i
+    simp [weightedMaxIndices, hnorm, abs_mul, habs]
+  -- generalize the index set, as in `weightedMax`, rather than cast the nonemptiness proof
+  have h : ∀ (I : Finset n) (H : I.Nonempty), I = weightedMaxIndices hη y →
+      I.sup' H (fun i => (s * y.vec) i * (s * x.vec) i / η i ^ 2) =
+        (weightedMaxIndices hη y).sup' (weightedMaxIndices_nonempty hη y)
+          fun i => y.vec i * x.vec i / η i ^ 2 := by
+    rintro I H rfl
+    refine Finset.sup'_congr _ rfl fun i _ => ?_
+    rcases hs i with h | h <;> simp [h]
+  exact h _ (weightedMaxIndices_nonempty hη _) hI
 
 end RegularPairing

@@ -1,5 +1,6 @@
 import LeanForControl.Analysis.ConvexAnalysis.Prox
 import LeanForControl.Analysis.FixedPoint
+import LeanForControl.Contraction.Norms.LipschitzAlmostEverywhere
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
@@ -308,30 +309,6 @@ instance PuncturedPlane.completeSpace : CompleteSpace PuncturedPlane := by
 
 /-! Rademacher's theorem for locally Lipschitz maps. -/
 
-open MeasureTheory in
-/-- **Rademacher's theorem**, local form: a map between finite-dimensional spaces that is locally
-Lipschitz on `s` is differentiable within `s` at almost every point of `s`. -/
-theorem LocallyLipschitzOn.ae_differentiableWithinAt_of_mem {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {μ : Measure E}
-    [μ.IsAddHaarMeasure] {f : E → F} {s : Set E}
-    (hf : LocallyLipschitzOn s f) :
-    ∀ᵐ x ∂μ, x ∈ s → DifferentiableWithinAt ℝ f s x := by
-  have hε : ∀ x ∈ s, ∃ ε > 0, ∃ K, LipschitzOnWith K f (s ∩ Metric.ball x ε) := fun x hx => by
-    obtain ⟨K, t, ht, hft⟩ := hf hx
-    obtain ⟨ε, hε, hεt⟩ := Metric.mem_nhdsWithin_iff.1 ht
-    exact ⟨ε, hε, K, hft.mono fun y hy => hεt ⟨hy.2, hy.1⟩⟩
-  choose! ε hε K hK using hε
-  -- Lindelöf: countably many of the sets `s ∩ ball x (ε x)` cover `s`
-  obtain ⟨c, hcs, hc, hsc⟩ := TopologicalSpace.countable_cover_nhdsWithin
-    (f := fun x => s ∩ Metric.ball x (ε x)) fun x hx =>
-      inter_mem_nhdsWithin s (Metric.ball_mem_nhds x (hε x hx))
-  filter_upwards [(ae_ball_iff hc).2 fun z hz =>
-    (hK z (hcs hz)).ae_differentiableWithinAt_of_mem (μ := μ)] with x hx hxs
-  obtain ⟨z, hz, hxz⟩ := mem_iUnion₂.1 (hsc hxs)
-  exact (hx z hz hxz).mono_of_mem_nhdsWithin
-    (inter_mem_nhdsWithin s (Metric.isOpen_ball.mem_nhds hxz.2))
-
 section Curves
 
 variable {X₁ X₂ Y : Type*} [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [NormedAddCommGroup X₂]
@@ -443,7 +420,7 @@ end Curves
 /-- The affine map `x ↦ a x + b` has minimal Lipschitz constant `|a|`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4(i). -/
-theorem lipschitzConstant_affine (a b : ℝ) :
+theorem lipschitzConstant_affine_real (a b : ℝ) :
     Lip (fun x : ℝ => a * x + b) = ENNReal.ofReal |a| := by
   -- every quotient `d(T x, T y) / d(x, y)` with `x ≠ y` equals `|a|`
   have hq : ∀ x y : ℝ, x ≠ y → edist (a * x + b) (a * y + b) / edist x y = ENNReal.ofReal |a| := by
@@ -464,7 +441,7 @@ theorem lipschitzConstant_affine (a b : ℝ) :
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4(i). -/
 theorem lipschitzWith_one_affine_iff (a b : ℝ) :
     LipschitzWith 1 (fun x : ℝ => a * x + b) ↔ |a| ≤ 1 := by
-  rw [← lipschitzOnWith_univ, ← lipschitzConstant_le_iff, lipschitzConstant_affine,
+  rw [← lipschitzOnWith_univ, ← lipschitzConstant_le_iff, lipschitzConstant_affine_real,
     ENNReal.coe_one, ENNReal.ofReal_le_one]
 
 /-- The affine map `x ↦ a x + b` is a contraction iff `|a| < 1`.
@@ -475,12 +452,12 @@ theorem exists_contractingWith_affine_iff (a b : ℝ) :
   constructor
   · rintro ⟨ℓ, hℓ, hT⟩
     have h := lipschitzConstant_le_iff.2 (hT.lipschitzOnWith (s := univ))
-    rw [lipschitzConstant_affine, ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top,
+    rw [lipschitzConstant_affine_real, ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top,
       ENNReal.coe_toReal] at h
     exact h.trans_lt (by exact_mod_cast hℓ)
   · intro ha
     refine ⟨‖a‖₊, by rwa [← NNReal.coe_lt_coe, coe_nnNorm, Real.norm_eq_abs, NNReal.coe_one], ?_⟩
-    rw [← lipschitzOnWith_univ, ← lipschitzConstant_le_iff, lipschitzConstant_affine,
+    rw [← lipschitzOnWith_univ, ← lipschitzConstant_le_iff, lipschitzConstant_affine_real,
       ← Real.eNorm_eq_ofReal_abs, eNorm_eq_nnNorm]
 
 section Projections

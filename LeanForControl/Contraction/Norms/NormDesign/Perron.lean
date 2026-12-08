@@ -224,8 +224,7 @@ private lemma logNorm_weighted_lpNorm_diagonal_le {M : Matrix n n ℝ} (hM : M.I
   -- `μ(M) = μ(B) - γ ≤ ‖B‖ - γ`
   set N := (lpNorm ℝ p).weighted hη
   calc N.logNorm M = N.logNorm (M + γ • 1) - γ := by
-        rw [VectorNorm.logNorm, VectorNorm.logNorm, map_add, map_smul, map_one,
-          logNorm_add_smul_one, add_sub_cancel_right]
+        rw [N.logNorm_add_smul_one, add_sub_cancel_right]
     _ ≤ N.opNorm (M + γ • 1) - γ := sub_le_sub_right (logNorm_le_norm _) γ
     _ ≤ M.spectralAbscissa := by linarith
 

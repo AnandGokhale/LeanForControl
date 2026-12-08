@@ -1269,8 +1269,7 @@ theorem exists_isLogOptimal_iff (A : Matrix n n ℝ) :
     obtain ⟨C, hC₀, hC⟩ := N.exists_norm_apply_le_mul_opNorm
     -- `μ(A - α(A) I) = 0`
     have hM : _root_.logNorm (N.toContinuousLinearMap (A + (-α) • 1)) = 0 := by
-      rw [map_add, map_smul, map_one, logNorm_add_smul_one, ← VectorNorm.logNorm, hN,
-        add_neg_cancel]
+      rw [← VectorNorm.logNorm, N.logNorm_add_smul_one, hN, add_neg_cancel]
     -- so `‖e^{t (A - α(A) I)}‖ ≤ 1` for `t ≥ 0`, by Coppel's inequality
     have hexp (t : ℝ) (ht : 0 ≤ t) :
         N.opNorm (NormedSpace.exp (t • (A + (-α) • 1))) ≤ 1 := by

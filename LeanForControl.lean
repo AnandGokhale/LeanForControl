@@ -31,6 +31,7 @@ import LeanForControl.Comparison.Massera
 import LeanForControl.Comparison.PositiveDefiniteBounds
 import LeanForControl.Contraction.Norms.CurveNormDerivative
 import LeanForControl.Contraction.Norms.Defs
+import LeanForControl.Contraction.Norms.LipschitzAlmostEverywhere
 import LeanForControl.Contraction.Norms.LogNorm
 import LeanForControl.Contraction.Norms.Lp
 import LeanForControl.Contraction.Norms.ComplexNorms
@@ -44,9 +45,9 @@ import LeanForControl.Contraction.Norms.RegularPairing
 import LeanForControl.Contraction.Norms.WeightedNorm
 import LeanForControl.Contraction.Systems.ContractionBound
 import LeanForControl.Contraction.Systems.Defs
-import LeanForControl.Contraction.Systems.Lp
 import LeanForControl.Examples.FixedPoint
 import LeanForControl.Examples.HilbertMetric
+import LeanForControl.Examples.Lipschitz
 import LeanForControl.Examples.NonlinearSystems
 import LeanForControl.Examples.Norms
 import LeanForControl.Examples.Thompson

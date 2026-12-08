@@ -53,4 +53,14 @@ def IsMetzler (A : Matrix n n ℝ) : Prop := ∀ i j, i ≠ j → 0 ≤ A i j
     Metzler (\cref{def:isMetzler}). -/)]
 def metzlerMajorant (A : Matrix n n ℝ) : Matrix n n ℝ := fun i j => if i = j then A i i else |A i j|
 
+/-- A matrix with nonnegative off-diagonal entries (a Metzler matrix) is its own Metzler majorant,
+so its weighted ℓ¹ and ℓ∞ log norms are `maxⱼ (ηᵀ A)ⱼ / ηⱼ` and `maxᵢ (A η)ᵢ / ηᵢ`. -/
+theorem metzlerMajorant_eq_self {A : Matrix n n ℝ} (hA : A.IsMetzler) :
+    metzlerMajorant A = A := by
+  ext i j
+  unfold metzlerMajorant
+  split_ifs with h
+  · rw [h]
+  · exact abs_of_nonneg (hA i j h)
+
 end Matrix

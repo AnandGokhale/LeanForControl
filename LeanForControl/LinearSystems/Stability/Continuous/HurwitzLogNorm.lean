@@ -69,9 +69,8 @@ of `A` has real part `< b` iff its log norm in `√(xᵀ P x)` is `< b` for some
     $\mu_{2,P^{1/2}}(A) < b$. -/)
   (proof := /-- Apply \cref{thm:isHurwitz-iff-exists-logNorm-weightedEuclidean-neg} to $A - b I$
     (\cref{thm:isHurwitzWithRate-iff-spectral-shift}) and use
-    $\mu_{2,P^{1/2}}(A - b I) = \mu_{2,P^{1/2}}(A) - b$ (\cref{lem:logNorm-add-smul-one}),
-    the matrix acting as an operator through an algebra homomorphism
-    (\cref{def:vectorNorm-toContinuousLinearMap}). -/)]
+    $\mu_{2,P^{1/2}}(A - b I) = \mu_{2,P^{1/2}}(A) - b$
+    (\cref{lem:vectorNorm-logNorm-add-smul-one}). -/)]
 theorem isHurwitzWithRate_iff_exists_logNorm_weightedEuclidean_lt (A : Matrix n n ℝ) (b : ℝ) :
     LinearSystems.IsHurwitzWithRate (-b) A ↔
       ∃ P : Matrix n n ℝ, ∃ hP : P.PosDef, (weightedEuclidean hP).logNorm A < b := by
@@ -79,10 +78,7 @@ theorem isHurwitzWithRate_iff_exists_logNorm_weightedEuclidean_lt (A : Matrix n 
     isHurwitz_iff_exists_logNorm_weightedEuclidean_neg]
   refine exists_congr fun P => exists_congr fun hP => ?_
   -- the matrix `A - b I` acts as the operator `A - b I`
-  have h : (weightedEuclidean hP).logNorm (A + (-b) • 1) =
-      (weightedEuclidean hP).logNorm A + -b := by
-    rw [VectorNorm.logNorm, VectorNorm.logNorm, map_add, map_smul, map_one, logNorm_add_smul_one]
-  rw [h, add_neg_lt_iff_lt_add, zero_add]
+  rw [(weightedEuclidean hP).logNorm_add_smul_one, add_neg_lt_iff_lt_add, zero_add]
 
 end Matrix
 

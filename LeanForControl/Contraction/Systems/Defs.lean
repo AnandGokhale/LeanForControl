@@ -1,5 +1,7 @@
 import LeanForControl.Systems.Continuous
-import LeanForControl.Contraction.Norms.Defs
+import LeanForControl.Systems.Discrete
+import LeanForControl.Contraction.Norms.RegularPairing
+import LeanForControl.Contraction.Norms.OneSidedLipschitz
 import Architect
 
 /-!
@@ -12,20 +14,25 @@ and as a condition on its vector field.
 |---|---|
 | `IsContractingOn s u C d c` | `d(x t, y t) ≤ e^{-c(t - t₀)} d(x t₀, y t₀)`, trajectories in `C` |
 | `IsInfinitesimallyContractingOn s u C c` | `osL(F(t, ·, u(t))) ≤ -c` on `C`, almost every `t` |
+| `IsStrictlyInfinitesimallyContractingOn s u C` | `⟦F(t, x, u(t)) - F(t, y, u(t)); x - y⟧ < 0` |
+| `DiscreteSystem.IsContractingOn s u C ρ` | `Lip(F(k, ·, u(k))) ≤ ρ` on `C`, every `k` |
+| `DiscreteSystem.IsStrictlyContractingOn s u C` | every `F(k, ·, u(k))` strictly contracting |
 
-The rate `c` is any real: `c > 0` is strong contraction, `c = 0` nonexpansiveness.  The distance in
-`IsContractingOn` is an argument, not the metric of the state space, which carries the norm used for
-derivatives: it can be a norm other than that of `E`, or a Riemannian distance.  A norm other than
-that of `E` is also reached by changing the state space to `WithVectorNorm N`.
+The rate `c` is any real: `c > 0` is strong contraction, `c = 0` nonexpansiveness.  Between the
+two lies the strict grade, `IsStrictlyInfinitesimallyContractingOn`, for a norm differentiable away
+from `0`.  In discrete time the factor `ρ` plays the role of the rate: `ρ < 1` is strong
+contraction, `ρ = 1` nonexpansiveness.
 
-Infinitesimal contractivity is the book's definition, on the vector field.  That it implies
+The distance in `IsContractingOn` is an argument, not the metric of the state space, which carries
+the norm used for derivatives: it can be a norm other than that of `E`, or a Riemannian distance.
+A norm other than that of `E` is also reached by changing the state space to `WithVectorNorm N`.
+
+Infinitesimal contractivity is a condition on the vector field.  That it implies
 contraction in the norm, `IsContractingOn s u C (fun x y => ‖x - y‖) c`, is a theorem
 (`IsInfinitesimallyContractingOn.isContractingOn`, `Contraction/Systems/ContractionBound.lean`).
 
 Trajectories are Carathéodory solutions (`IsTrajectoryOn`), so fields discontinuous in time and
 measurable inputs are included.
-
-Reference: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Chapter 3.
 -/
 
 open Set Real
@@ -68,11 +75,401 @@ with `-c` on `C`, `osL(F(t, ·, u(t))) ≤ -c`, for almost every `t`.  The rate 
     (\cref{def:continuousSystem-vectorField}) satisfies
     \[ \operatorname{osL}\bigl(F(t, \cdot, u(t))\bigr) \le -c \quad \text{on } C \]
     (\cref{def:oneSidedLipschitz}) for almost every $t$.  For $c > 0$ it is strongly
-    infinitesimally contracting; for $c = 0$ infinitesimally nonexpansive.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0), Chapter 3. -/)]
+    infinitesimally contracting; for $c = 0$ infinitesimally nonexpansive. -/)]
 def IsInfinitesimallyContractingOn (s : ContinuousSystem E U Y) (u : ℝ → U) (C : Set E)
     (c : ℝ) : Prop :=
   ∀ᵐ t, osL (s.vectorField u t) on C ≤ ((-c : ℝ) : EReal)
 
 end ContinuousSystem
+
+/-! ## The three grades of contractivity
+
+In continuous time the nonexpansive and the strong grade are `IsInfinitesimallyContractingOn` at
+`c = 0` and at `c > 0`; the strict grade is `IsStrictlyInfinitesimallyContractingOn`.  In discrete
+time, `DiscreteSystem.IsContractingOn s u C ρ` is the nonexpansive grade at `ρ = 1` and the strong
+grade at `ρ < 1`; the strict grade is `DiscreteSystem.IsStrictlyContractingOn`. -/
+
+namespace ContinuousSystem
+
+section Grades
+
+variable {E U Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Strictly infinitesimally contracting**: the norm is differentiable at every nonzero point
+and, under the input `u`, at every time `t` the vector field satisfies
+`⟦F(t, x, u(t)) - F(t, y, u(t)); x - y⟧ < 0` for all distinct `x, y ∈ C`, for the pairing of the
+norm.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 4.14 (ii). -/
+@[blueprint "ctds:fact:strong-contractivity:strict"
+  (title := "Strictly infinitesimally contracting system")
+  (statement := /-- Let $C$ be a set of states.  The system is \emph{strictly infinitesimally
+    contracting} on $C$ under the input $u$ if the norm is differentiable at every nonzero point
+    and its vector field (\cref{def:continuousSystem-vectorField}) satisfies
+    \[ \pair{F(t, x, u(t)) - F(t, y, u(t))}{x - y} < 0 \]
+    for every $t$ and all distinct $x, y \in C$, for the regular pairing of the norm
+    (\cref{def:regularPairing-ofNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~4.14 (ii). -/)]
+def IsStrictlyInfinitesimallyContractingOn (s : ContinuousSystem E U Y) (u : ℝ → U)
+    (C : Set E) : Prop :=
+  (∀ x : E, x ≠ 0 → DifferentiableAt ℝ (fun y => ‖y‖) x) ∧
+    ∀ t, ∀ x ∈ C, ∀ y ∈ C, x ≠ y →
+      ⟦s.vectorField u t x - s.vectorField u t y; x - y⟧ < 0
+
+variable {s : ContinuousSystem E U Y} {u : ℝ → U} {C : Set E} {c : ℝ}
+
+/-- **The Jacobian form of infinitesimal contractivity**: on a convex set `C` with nonempty
+interior, if for almost every `t` the vector field is differentiable at every point of `C`, with
+derivative `DF t` continuous on `C`, the system is infinitesimally contracting with rate `c` on
+`C` exactly when `μ(DF t x) ≤ -c` for all `x ∈ C`, for almost every `t`.  At `c = 0` this is the
+nonexpansive grade, at `c > 0` the strong grade.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 4.14. -/
+@[blueprint "ctds:def:strong-contractivity:jacobian"
+  (title := "Infinitesimal contractivity from the Jacobian")
+  (statement := /-- Let $E$ be nontrivial and $C$ convex with nonempty interior.  Suppose that,
+    for almost every $t$, $x \mapsto F(t, x, u(t))$ is differentiable at every point of $C$, with
+    derivative $DF(t, x)$ continuous in $x$ on $C$.  The system is infinitesimally contracting
+    with rate $c$ on $C$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}) if and only
+    if, for almost every $t$,
+    \[ \mu\bigl(DF(t, x)\bigr) \le -c \quad \text{for all } x \in C \]
+    (\cref{def:logNorm}).  At $c = 0$ this characterizes infinitesimal nonexpansiveness, at
+    $c > 0$ strong infinitesimal contractivity.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~4.14. -/)
+  (proof := /-- At every $t$ where both hypotheses hold, the Jacobian test
+    (\cref{ctds:eq:osLip:norm-Jacobian}) for the regular pairing of the norm gives
+    $\operatorname{osL}(F(t, \cdot, u(t))) = \sup_{x \in C} \mu(DF(t, x))$ on $C$, so
+    $\operatorname{osL}(F(t, \cdot, u(t))) \le -c$ if and only if $\mu(DF(t, x)) \le -c$ for all
+    $x \in C$.  Both sides hold at almost every $t$ together, intersecting with the full-measure
+    set of the hypotheses. -/)]
+theorem isInfinitesimallyContractingOn_iff_logNorm_le [Nontrivial E]
+    {DF : ℝ → E → E →L[ℝ] E}
+    (hCc : Convex ℝ C)
+    (hCi : (interior C).Nonempty)
+    (hF : ∀ᵐ t, ∀ x ∈ C, HasFDerivAt (s.vectorField u t) (DF t x) x)
+    (hDF : ∀ᵐ t, ContinuousOn (DF t) C) :
+    s.IsInfinitesimallyContractingOn u C c ↔ ∀ᵐ t, ∀ x ∈ C, μ (DF t x) ≤ -c := by
+  -- at almost every `t`, the Jacobian test computes `osL` as the supremum of the log norms
+  have hosL : ∀ᵐ t, osL (s.vectorField u t) on C = ⨆ x ∈ C, (μ (DF t x) : EReal) := by
+    filter_upwards [hF, hDF] with t hFt hDFt
+    exact (RegularPairing.ofNorm E).oneSidedLipschitz_eq_iSup_logNorm hCc hCi hFt hDFt
+  -- so at almost every `t`, `osL ≤ -c` says that every log norm is at most `-c`
+  refine Filter.eventually_congr (hosL.mono fun t hosLt => ?_)
+  rw [hosLt]
+  simp only [iSup₂_le_iff, EReal.coe_le_coe_iff]
+
+/-- **Infinitesimal contractivity on `ℝⁿ` carrying a norm**: for a system on `ℝⁿ` carrying the
+norm `N`, with vector field `f(x, v)` in coordinates, infinitesimal contractivity with rate `c` on
+`C` under the input `u` is the bound `osL(f(·, u(t))) ≤ -c` on `C` in `N` for almost every `t`. -/
+@[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-iff-vectorNorm"
+  (title := "Infinitesimal contractivity on $\\mathbb{R}^n$ carrying a norm")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}) and consider a
+    system on $\mathbb{R}^n$ carrying $N$ (\cref{def:withVectorNorm}) whose vector field is
+    $F(t, x, v) = f(x, v)$ in coordinates.  The system is infinitesimally contracting with rate
+    $c$ on $C \subseteq \mathbb{R}^n$ under the input $u$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}) if and only if, for almost
+    every $t$, the one-sided Lipschitz constant in $N$ (\cref{def:vectorNorm-oneSidedLipschitz})
+    satisfies $\operatorname{osL}(f(\cdot, u(t))) \le -c$ on $C$. -/)
+  (proof := /-- In coordinates the vector field at time $t$ is $x \mapsto f(x, u(t))$, and the
+    one-sided Lipschitz constant in $N$ is, by definition, the one on $\mathbb{R}^n$ carrying
+    $N$. -/)]
+theorem isInfinitesimallyContractingOn_iff_vectorNorm {n : Type*} {N : VectorNorm ℝ (n → ℝ)}
+    {s : ContinuousSystem (WithVectorNorm N) U Y}
+    {f : (n → ℝ) → U → n → ℝ}
+    (hF : ∀ t x v, (s.F t x v).vec = f x.vec v)
+    {u : ℝ → U} {C : Set (n → ℝ)} {c : ℝ} :
+    s.IsInfinitesimallyContractingOn u (WithVectorNorm.of N '' C) c ↔
+      ∀ᵐ t, N.oneSidedLipschitz C (fun x => f x (u t)) ≤ ((-c : ℝ) : EReal) := by
+  -- in coordinates the vector field at time `t` is `x ↦ f(x, u(t))`
+  have hv (t : ℝ) : s.vectorField u t = fun x => WithVectorNorm.of N (f x.vec (u t)) :=
+    funext fun x => WithVectorNorm.ext (hF t x (u t))
+  simp only [IsInfinitesimallyContractingOn, hv]
+  rfl
+
+/-- **Strong implies strict**: if the norm is differentiable at every nonzero point and the vector
+field is continuous in time at every point of `C`, a system infinitesimally contracting with a rate
+`c > 0` on `C` is strictly infinitesimally contracting on `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.17 (i). -/
+@[blueprint "ctds:fact:three-grades:ordering:strong-strict"
+  (title := "Strong infinitesimal contractivity implies strict")
+  (latexEnv := "lemma")
+  (statement := /-- Suppose the norm is differentiable at every nonzero point and
+    $t \mapsto F(t, x, u(t))$ is continuous for every $x \in C$.  If the system is infinitesimally
+    contracting with rate $c > 0$ on $C$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), it is strictly infinitesimally
+    contracting on $C$ (\cref{ctds:fact:strong-contractivity:strict}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~4.17 (i). -/)
+  (proof := /-- Fix distinct $x, y \in C$.  By \cref{thm:oneSidedLipschitz-le-iff}, the set of $t$
+    with $\pair{F(t, x, u(t)) - F(t, y, u(t))}{x - y} \le -c \|x - y\|^2$ has full measure.  It is
+    closed: the pairing is continuous in its first argument
+    (\cref{lem:regularPairing-continuous-left}) and $t \mapsto F(t, x, u(t)) - F(t, y, u(t))$ is
+    continuous.  Its complement is open and null, hence empty, so at every $t$ the pairing is at
+    most $-c \|x - y\|^2 < 0$. -/)]
+theorem IsInfinitesimallyContractingOn.isStrictlyInfinitesimallyContractingOn
+    (hs : s.IsInfinitesimallyContractingOn u C c)
+    (hc : 0 < c)
+    (hnorm : ∀ x : E, x ≠ 0 → DifferentiableAt ℝ (fun y => ‖y‖) x)
+    (hF : ∀ x ∈ C, Continuous fun t => s.vectorField u t x) :
+    s.IsStrictlyInfinitesimallyContractingOn u C := by
+  refine ⟨hnorm, fun t x hx y hy hxy => ?_⟩
+  -- at almost every time the pairing is at most `-c ‖x - y‖²`
+  have hae : ∀ᵐ t, ⟦s.vectorField u t x - s.vectorField u t y; x - y⟧ ≤ -c * ‖x - y‖ ^ 2 := by
+    filter_upwards [hs] with t ht
+    simpa using (oneSidedLipschitz_le_iff (-c)).1 ht x hx y hy
+  -- the times where it holds form a closed set: the pairing is continuous in its first argument,
+  -- and the vector field is continuous in time
+  have hclosed : IsClosed {t | ⟦s.vectorField u t x - s.vectorField u t y; x - y⟧ ≤
+      -c * ‖x - y‖ ^ 2} :=
+    isClosed_le (((RegularPairing.ofNorm E).continuous_left (x - y)).comp
+      ((hF x hx).sub (hF y hy))) continuous_const
+  -- a closed set of full measure is dense, hence everything: the bound holds at every time
+  have hle : ⟦s.vectorField u t x - s.vectorField u t y; x - y⟧ ≤ -c * ‖x - y‖ ^ 2 :=
+    eq_univ_iff_forall.1 (hclosed.dense_iff.1 (MeasureTheory.Measure.dense_of_ae hae)) t
+  nlinarith [pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy)) 2]
+
+/-- **Strict implies nonexpansive**: a strictly infinitesimally contracting system on `C` is
+infinitesimally nonexpansive on `C`, `osL(F(t, ·, u(t))) ≤ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.17 (i). -/
+@[blueprint "ctds:fact:three-grades:ordering:strict-nonexpansive"
+  (title := "Strict infinitesimal contractivity implies nonexpansiveness")
+  (latexEnv := "lemma")
+  (statement := /-- A system strictly infinitesimally contracting on $C$
+    (\cref{ctds:fact:strong-contractivity:strict}) is infinitesimally contracting with rate $0$ on
+    $C$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), that is, infinitesimally
+    nonexpansive.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~4.17 (i). -/)
+  (proof := /-- At every $t$, each pairing $\pair{F(t, x, u(t)) - F(t, y, u(t))}{x - y}$ with
+    $x \ne y$ in $C$ is negative, hence at most $0 \cdot \|x - y\|^2$, and at $x = y$ the
+    pairing is $\pair{0}{0} = 0$; by
+    \cref{thm:oneSidedLipschitz-le-iff}, $\operatorname{osL}(F(t, \cdot, u(t))) \le 0$ on $C$. -/)]
+theorem IsStrictlyInfinitesimallyContractingOn.isInfinitesimallyContractingOn
+    (hs : s.IsStrictlyInfinitesimallyContractingOn u C) :
+    s.IsInfinitesimallyContractingOn u C 0 := by
+  refine Filter.Eventually.of_forall fun t => (oneSidedLipschitz_le_iff 0).2 fun x hx y hy => ?_
+  rcases eq_or_ne x y with rfl | hxy
+  · simp [normPairing]
+  · simpa using (hs.2 t x hx y hy hxy).le
+
+/-- **A smaller rate**: a system infinitesimally contracting with rate `c` on `C` is
+infinitesimally contracting with every rate `c' ≤ c`; in particular strong infinitesimal
+contractivity implies nonexpansiveness, for every norm.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.17 (i). -/
+@[blueprint "ctds:fact:three-grades:ordering:strong-nonexpansive"
+  (title := "Strong infinitesimal contractivity implies nonexpansiveness")
+  (latexEnv := "lemma")
+  (statement := /-- If the system is infinitesimally contracting with rate $c$ on $C$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}) and $c' \le c$, it is
+    infinitesimally contracting with rate $c'$ on $C$.  In particular, for every norm, strong
+    infinitesimal contractivity ($c > 0$) implies infinitesimal nonexpansiveness ($c' = 0$).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~4.17 (i). -/)
+  (proof := /-- $\operatorname{osL}(F(t, \cdot, u(t))) \le -c \le -c'$ for almost every $t$. -/)]
+theorem IsInfinitesimallyContractingOn.weaken {c' : ℝ}
+    (hs : s.IsInfinitesimallyContractingOn u C c)
+    (hc : c' ≤ c) :
+    s.IsInfinitesimallyContractingOn u C c' := by
+  filter_upwards [hs] with t ht
+  exact ht.trans (EReal.coe_le_coe_iff.2 (neg_le_neg hc))
+
+end Grades
+
+end ContinuousSystem
+
+namespace DiscreteSystem
+
+open scoped NNReal Lipschitz
+
+section Grades
+
+variable {E U Y : Type*} [MetricSpace E]
+
+/-- **Contracting with factor `ρ`**: under the input sequence `u`, every next-state map
+`x ↦ F(k, x, u(k))` has `Lip ≤ ρ` on `C`.  At `ρ = 1` the system is nonexpansive (weakly
+contracting) on `C`, at `ρ < 1` strongly contracting with contraction factor `ρ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 4.15. -/
+@[blueprint "ctds:def:discrete-contractivity"
+  (title := "Contracting discrete-time system")
+  (statement := /-- Let $C$ be a set of states and $\rho \ge 0$.  The discrete-time system is
+    \emph{contracting with factor $\rho$} on $C$ under the input sequence $u$ if its next-state
+    maps (\cref{def:discreteSystem-vectorField}) satisfy
+    \[ \operatorname{Lip}\bigl(F(k, \cdot, u(k))\bigr) \le \rho \quad \text{on } C,
+      \qquad \text{for all } k \in \mathbb{N} \]
+    (\cref{def:lipschitzConstant}).  For $\rho = 1$ the system is \emph{nonexpansive}, also
+    called \emph{weakly contracting}, on $C$; for $\rho < 1$ it is \emph{strongly contracting}
+    on $C$ with \emph{contraction factor} $\rho$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~4.15. -/)]
+def IsContractingOn (s : DiscreteSystem E U Y) (u : ℕ → U) (C : Set E) (ρ : ℝ≥0) : Prop :=
+  ∀ k, Lip (s.vectorField u k) on C ≤ ρ
+
+/-- **Strictly contracting**: under the input sequence `u`, every next-state map
+`x ↦ F(k, x, u(k))` is strictly contracting on `C`, `d(F(k, x, u(k)), F(k, y, u(k))) < d(x, y)`
+for distinct `x, y ∈ C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 4.15 (ii). -/
+@[blueprint "ctds:fact:discrete-contractivity:strict"
+  (title := "Strictly contracting discrete-time system")
+  (statement := /-- Let $C$ be a set of states.  The discrete-time system is \emph{strictly
+    contracting} on $C$ under the input sequence $u$ if every next-state map
+    $F(k, \cdot, u(k))$ (\cref{def:discreteSystem-vectorField}) is strictly contracting on $C$
+    (\cref{def:strictlyContractingOn}):
+    \[ d\bigl(F(k, x, u(k)), F(k, y, u(k))\bigr) < d(x, y), \qquad
+      \text{for all } k \in \mathbb{N} \text{ and all distinct } x, y \in C. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~4.15 (ii). -/)]
+def IsStrictlyContractingOn (s : DiscreteSystem E U Y) (u : ℕ → U) (C : Set E) : Prop :=
+  ∀ k, StrictlyContractingOn (s.vectorField u k) C
+
+variable {s : DiscreteSystem E U Y} {u : ℕ → U} {C : Set E} {ρ : ℝ≥0}
+
+/-- **Strong implies strict**: a system contracting with a factor `ρ < 1` on `C` is strictly
+contracting on `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.17 (i). -/
+@[blueprint "ctds:fact:three-grades:ordering:discrete-strong-strict"
+  (title := "Strong contractivity implies strict, discrete time")
+  (latexEnv := "lemma")
+  (statement := /-- If the discrete-time system is contracting with factor $\rho < 1$ on $C$
+    (\cref{ctds:def:discrete-contractivity}), it is strictly contracting on $C$
+    (\cref{ctds:fact:discrete-contractivity:strict}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~4.17 (i). -/)
+  (proof := /-- For distinct $x, y \in C$, \cref{lem:lipschitzConstant-le-iff} gives
+    $d(F(k, x, u(k)), F(k, y, u(k))) \le \rho\, d(x, y) < d(x, y)$, since $d(x, y) > 0$. -/)]
+theorem IsContractingOn.isStrictlyContractingOn
+    (hs : s.IsContractingOn u C ρ)
+    (hρ : ρ < 1) :
+    s.IsStrictlyContractingOn u C := by
+  intro k x hx y hy hxy
+  calc dist (s.vectorField u k x) (s.vectorField u k y)
+      ≤ ρ * dist x y := (lipschitzConstant_le_iff.1 (hs k)).dist_le_mul x hx y hy
+    _ < dist x y := mul_lt_of_lt_one_left (dist_pos.2 hxy) hρ
+
+/-- **Strict implies nonexpansive**: a strictly contracting system on `C` is contracting with
+factor `1` on `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.17 (i). -/
+@[blueprint "ctds:fact:three-grades:ordering:discrete-strict-nonexpansive"
+  (title := "Strict contractivity implies nonexpansiveness, discrete time")
+  (latexEnv := "lemma")
+  (statement := /-- A discrete-time system strictly contracting on $C$
+    (\cref{ctds:fact:discrete-contractivity:strict}) is contracting with factor $1$ on $C$
+    (\cref{ctds:def:discrete-contractivity}), that is, nonexpansive.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~4.17 (i). -/)
+  (proof := /-- $d(F(k, x, u(k)), F(k, y, u(k))) < d(x, y)$ for distinct $x, y \in C$, with
+    equality for $x = y$; so $1$ is a Lipschitz constant of every $F(k, \cdot, u(k))$ on $C$
+    (\cref{lem:lipschitzConstant-le-iff}). -/)]
+theorem IsStrictlyContractingOn.isContractingOn (hs : s.IsStrictlyContractingOn u C) :
+    s.IsContractingOn u C 1 := by
+  refine fun k => lipschitzConstant_le_iff.2 (LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_)
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · simpa using (hs k x hx y hy hxy).le
+
+/-- **A larger factor**: a system contracting with factor `ρ` on `C` is contracting with every
+factor `ρ' ≥ ρ`; in particular strong contractivity implies nonexpansiveness.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.17 (i). -/
+@[blueprint "ctds:fact:three-grades:ordering:discrete-strong-nonexpansive"
+  (title := "Strong contractivity implies nonexpansiveness, discrete time")
+  (latexEnv := "lemma")
+  (statement := /-- If the discrete-time system is contracting with factor $\rho$ on $C$
+    (\cref{ctds:def:discrete-contractivity}) and $\rho \le \rho'$, it is contracting with factor
+    $\rho'$ on $C$.  In particular strong contractivity ($\rho < 1$) implies nonexpansiveness
+    ($\rho' = 1$).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~4.17 (i). -/)
+  (proof := /-- $\operatorname{Lip}(F(k, \cdot, u(k))) \le \rho \le \rho'$ for every $k$. -/)]
+theorem IsContractingOn.weaken {ρ' : ℝ≥0}
+    (hs : s.IsContractingOn u C ρ)
+    (hρ : ρ ≤ ρ') :
+    s.IsContractingOn u C ρ' :=
+  fun k => (hs k).trans (ENNReal.coe_le_coe.2 hρ)
+
+/-- **Strongly contracting as contractions**: for `ρ < 1` and next-state maps sending `C` into
+`C`, the system is contracting with factor `ρ` on `C` exactly when every next-state map, restricted
+to `C`, is a contraction of `C` with factor `ρ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 4.17 (iv). -/
+@[blueprint "ctds:fact:three-grades:classical:contraction"
+  (title := "Strongly contracting discrete-time systems and contractions")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\rho < 1$, and suppose every next-state map $F(k, \cdot, u(k))$ maps $C$
+    into $C$.  The discrete-time system is contracting with factor $\rho$ on $C$
+    (\cref{ctds:def:discrete-contractivity}) if and only if, for every $k$, the restriction of
+    $F(k, \cdot, u(k))$ to the metric space $C$ is a contraction with contraction factor $\rho$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~4.17 (iv). -/)
+  (proof := /-- A map sending $C$ into $C$ is Lipschitz with constant $\rho$ on $C$ exactly when
+    its restriction to $C$ is Lipschitz with constant $\rho$; with $\rho < 1$ the restriction is a
+    contraction.  Conclude by \cref{lem:lipschitzConstant-le-iff} at each $k$. -/)]
+theorem isContractingOn_iff_contractingWith
+    (hρ : ρ < 1)
+    (hC : ∀ k, MapsTo (s.vectorField u k) C C) :
+    s.IsContractingOn u C ρ ↔
+      ∀ k, ContractingWith ρ ((hC k).restrict (s.vectorField u k) C C) := by
+  simp only [IsContractingOn, ContractingWith, hρ, true_and, lipschitzConstant_le_iff,
+    (hC _).lipschitzOnWith_iff_restrict]
+
+end Grades
+
+section Jacobian
+
+variable {E U Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {s : DiscreteSystem E U Y} {u : ℕ → U} {C : Set E} {ρ : ℝ≥0}
+
+/-- **The Jacobian form of contractivity in discrete time**: on a convex set `C` with nonempty
+interior, if every next-state map is differentiable at every point of `C`, with derivative `DF k`
+continuous on `C`, the system is contracting with factor `ρ` on `C` exactly when
+`‖DF k x‖ ≤ ρ` for all `k` and all `x ∈ C`.  At `ρ = 1` this is the nonexpansive grade, at
+`ρ < 1` the strong grade.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 4.15. -/
+@[blueprint "ctds:def:discrete-contractivity:jacobian"
+  (title := "Contractivity in discrete time from the Jacobian")
+  (statement := /-- Let $E$ be a real normed space and $C \subseteq E$ convex with nonempty
+    interior.  Suppose every next-state map $x \mapsto F(k, x, u(k))$ is differentiable at every
+    point of $C$, with derivative $DF(k, x)$ continuous in $x$ on $C$.  The discrete-time system
+    is contracting with factor $\rho$ on $C$ (\cref{ctds:def:discrete-contractivity}) if and only
+    if
+    \[ \bigl\|DF(k, x)\bigr\| \le \rho \quad \text{for all } k \in \mathbb{N}
+      \text{ and } x \in C. \]
+    At $\rho = 1$ this characterizes nonexpansiveness, at $\rho < 1$ strong contractivity.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~4.15. -/)
+  (proof := /-- At each $k$, the Jacobian test (\cref{ctds:eq:Lip:norm-Jacobian}) gives
+    $\operatorname{Lip}(F(k, \cdot, u(k))) = \sup_{x \in C} \|DF(k, x)\|$ on $C$, which is at
+    most $\rho$ if and only if $\|DF(k, x)\| \le \rho$ for all $x \in C$. -/)]
+theorem isContractingOn_iff_norm_le {DF : ℕ → E → E →L[ℝ] E}
+    (hCc : Convex ℝ C)
+    (hCi : (interior C).Nonempty)
+    (hF : ∀ k, ∀ x ∈ C, HasFDerivAt (s.vectorField u k) (DF k x) x)
+    (hDF : ∀ k, ContinuousOn (DF k) C) :
+    s.IsContractingOn u C ρ ↔ ∀ k, ∀ x ∈ C, ‖DF k x‖ ≤ ρ := by
+  simp only [IsContractingOn, lipschitzConstant_eq_iSup_norm hCc hCi (hF _) (hDF _), iSup₂_le_iff,
+    ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff ρ.coe_nonneg]
+
+end Jacobian
+
+end DiscreteSystem

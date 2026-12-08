@@ -29,7 +29,9 @@ Lipschitz `f` on a ball gives a solution on some `[t₀, t₀ + δ]` only.
   interval of length `2δ` with `ℓ δ < 1`, the Picard operator is a contraction of the continuous
   functions with the max-norm, and its fixed point is the unique solution, which is `C¹`.
 * `peano` — Peano's existence theorem for a merely continuous field, from smooth approximations,
-  Picard–Lindelöf on a cylinder and the Arzelà–Ascoli theorem.
+  Picard–Lindelöf on a cylinder and the Arzelà–Ascoli theorem;
+  `exists_isIntegralCurveOn_Icc_of_norm_le` is its quantitative form, with an existence time
+  that depends only on the size of the cylinder and a bound for the field on it.
 -/
 
 open Set Filter Topology Metric
@@ -671,25 +673,19 @@ theorem isIntegralCurveOn_of_tendstoUniformlyOn
   exact (ODE.hasDerivWithinAt_picard_Icc ht₀ hf hφ_cont hφK x₀ ht').congr_of_mem
     hφ_eq ht'
 
-/-- **Peano's existence theorem.**  A vector field `f(t, x)` continuous on an open set
-`W ⊆ ℝ × E` of a finite-dimensional space has, through every `(t₀, x₀) ∈ W`, a solution on some
-`[t₀, t₀ + T]` with `T > 0`.  Shrinking `T`, it stays in `W`, by continuity.  Solutions need not
-be unique.
-
-Reference: Hale, *Ordinary Differential Equations* (1969), Theorem I.1.1. -/
-@[blueprint "thm:peano"
-  (title := "Peano's existence theorem")
-  (statement := /-- Let $E$ be finite-dimensional, $W \subseteq \mathbb{R} \times E$ open, and
-    $f : \mathbb{R} \times E \to E$ continuous on $W$.  For every $(t_0, x_0) \in W$ there are
-    $T > 0$ and $\alpha$ with $\alpha(t_0) = x_0$ and $\dot\alpha(t) = f(t, \alpha(t))$ on
-    $[t_0, t_0 + T]$.
-
-    Reference: Hale, \emph{Ordinary Differential Equations} (1969), Theorem~I.1.1. -/)
-  (proof := /-- Pick $r > 0$ with $[t_0, t_0 + r] \times \bar B(x_0, r) \subseteq W$, a bound $M$
-    for $\|f\|$ there, and set $T = \min(r, r/(M+1))$ and
-    $C = [t_0, t_0 + T] \times \bar B(x_0, r)$.  By \cref{lem:exists-contDiff-dist-lt} there are
-    smooth $G_n$ with $\|G_n - f\| < 1/(n+1)$ on $C$; each is Lipschitz on the compact $C$, being
-    $C^1$, and bounded there by $M + 1$.
+/-- **Peano's existence theorem with an explicit existence time.**  A vector field `f(t, x)`
+continuous on the cylinder `[t₀, t₀ + r] × B̄(x₀, r)` of a finite-dimensional space and bounded
+there by `M` has a solution through `(t₀, x₀)` on `[t₀, t₀ + min r (r / (M + 1))]`.  The time
+depends only on `r` and `M`, not on `f` or on the initial point. -/
+@[blueprint "thm:exists-isIntegralCurveOn-Icc-of-norm-le"
+  (title := "Peano's theorem with an explicit existence time")
+  (statement := /-- Let $E$ be finite-dimensional, $r > 0$, and $f : \mathbb{R} \times E \to E$
+    continuous on the cylinder $[t_0, t_0 + r] \times \bar B(x_0, r)$ with $\|f\| \le M$ there.
+    Then there is $\alpha$ with $\alpha(t_0) = x_0$ and $\dot\alpha(t) = f(t, \alpha(t))$ on
+    $[t_0, t_0 + T]$, where $T = \min(r, r/(M+1))$. -/)
+  (proof := /-- Let $C = [t_0, t_0 + T] \times \bar B(x_0, r)$.  By
+    \cref{lem:exists-contDiff-dist-lt} there are smooth $G_n$ with $\|G_n - f\| < 1/(n+1)$ on
+    $C$; each is Lipschitz on the compact $C$, being $C^1$, and bounded there by $M + 1$.
     By \cref{lem:exists-lipschitzWith-forall-mem-Icc-eq-picard} each $G_n$ has an
     $(M+1)$-Lipschitz solution $\alpha_n$ of its integral equation on $[t_0, t_0 + T]$ with
     $\alpha_n(t_0) = x_0$; since $(M+1)T \le r$, it stays in $\bar B(x_0, r)$.
@@ -697,28 +693,17 @@ Reference: Hale, *Ordinary Differential Equations* (1969), Theorem I.1.1. -/
     uniformly on $[t_0, t_0 + T]$ to some $\varphi$, and along it $G_n \to f$ uniformly on $C$.
     By \cref{lem:isIntegralCurveOn-of-tendstoUniformlyOn}, $\varphi(t_0) = x_0$ and $\varphi$ is
     a solution on $[t_0, t_0 + T]$. -/)]
-theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E)}
-    (hW : IsOpen W)
-    (hf : ContinuousOn (Function.uncurry f) W)
-    {t₀ : ℝ} {x₀ : E}
-    (h₀ : (t₀, x₀) ∈ W) :
-    ∃ T > 0, ∃ α : ℝ → E, α t₀ = x₀ ∧ IsIntegralCurveOn α f (Icc t₀ (t₀ + T)) := by
-  -- a cylinder `[t₀, t₀ + r] × B̄(x₀, r)` inside `W`, on which `‖f‖ ≤ M`
-  obtain ⟨ρ, hρ, hρW⟩ := Metric.isOpen_iff.mp hW _ h₀
-  set r := ρ / 2 with hr_def
-  have hr : 0 < r := half_pos hρ
-  have hCW : Icc t₀ (t₀ + r) ×ˢ closedBall x₀ r ⊆ W := by
-    rintro ⟨t, x⟩ ⟨ht, hx⟩
-    refine hρW ?_
-    rw [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_of_nonneg (by linarith [ht.1])]
-    exact ⟨by linarith [ht.2], (mem_closedBall.mp hx).trans_lt (half_lt_self hρ)⟩
-  obtain ⟨M, hM⟩ := (isCompact_Icc.prod (isCompact_closedBall x₀ r)).exists_bound_of_continuousOn
-    (hf.mono hCW)
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM (t₀, x₀) ⟨⟨le_rfl, by linarith⟩,
-    mem_closedBall_self hr.le⟩)
+theorem exists_isIntegralCurveOn_Icc_of_norm_le [FiniteDimensional ℝ E] {f : ℝ → E → E}
+    {t₀ r M : ℝ} {x₀ : E}
+    (hr : 0 < r)
+    (hf : ContinuousOn (Function.uncurry f) (Icc t₀ (t₀ + r) ×ˢ closedBall x₀ r))
+    (hM : ∀ t ∈ Icc t₀ (t₀ + r), ∀ x ∈ closedBall x₀ r, ‖f t x‖ ≤ M) :
+    ∃ α : ℝ → E, α t₀ = x₀ ∧ IsIntegralCurveOn α f (Icc t₀ (t₀ + min r (r / (M + 1)))) := by
+  have hM0 : 0 ≤ M :=
+    (norm_nonneg _).trans (hM t₀ ⟨le_rfl, by linarith⟩ x₀ (mem_closedBall_self hr.le))
   -- the time horizon: short enough that a field bounded by `M + 1` stays in the ball
   set T := min r (r / (M + 1))
-  have hT : 0 < T := lt_min hr (by positivity)
+  have hT : 0 ≤ T := le_min hr.le (by positivity)
   have hTr : T ≤ r := min_le_left _ _
   have hMT : (M + 1) * T ≤ r := by
     rw [mul_comm, ← le_div_iff₀ (by positivity)]
@@ -728,7 +713,7 @@ theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E
   have hCsub : C ⊆ Icc t₀ (t₀ + r) ×ˢ closedBall x₀ r :=
     prod_mono (Icc_subset_Icc le_rfl (by linarith)) subset_rfl
   have hC : IsCompact C := isCompact_Icc.prod (isCompact_closedBall x₀ r)
-  have hfC : ContinuousOn (Function.uncurry f) C := hf.mono (hCsub.trans hCW)
+  have hfC : ContinuousOn (Function.uncurry f) C := hf.mono hCsub
   -- smooth fields `G n` within `1 / (n + 1)` of `f` on the cylinder
   choose G hG_smooth hG_near using fun n : ℕ =>
     hC.exists_contDiff_dist_lt hfC (Nat.one_div_pos_of_nat (n := n))
@@ -739,7 +724,7 @@ theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E
     have h1 : dist (G n p) (Function.uncurry f p) < 1 :=
       (hG_near n p hp).trans_le (by
         rw [div_le_one (by positivity)]; linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
-    have h2 := hM p (hCsub hp)
+    have h2 : ‖Function.uncurry f p‖ ≤ M := hM p.1 (hCsub hp).1 p.2 (hCsub hp).2
     rw [dist_eq_norm] at h1
     linarith [norm_le_norm_sub_add (G n p) (Function.uncurry f p)]
   -- Picard–Lindelöf for each smooth field: an `(M + 1)`-Lipschitz solution `α n`
@@ -752,7 +737,7 @@ theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E
         (fun x hx => ⟨ht, hx⟩) |>.weaken (by simp))
       (fun t ht x hx => hG_le n (t, x) ⟨ht, hx⟩) hMT
   have hα₀ : ∀ n, α n t₀ = x₀ := fun n =>
-    (hα n t₀ ⟨le_rfl, by linarith⟩).trans ODE.picard_apply₀
+    (hα n t₀ ⟨le_rfl, le_add_of_nonneg_right hT⟩).trans ODE.picard_apply₀
   -- the solutions stay in the ball
   have hα_ball : ∀ n, MapsTo (α n) I (closedBall x₀ r) := fun n t ht => by
     rw [mem_closedBall, ← hα₀ n]
@@ -775,11 +760,52 @@ theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E
     gcongr
     exact le_trans (by exact_mod_cast hk) (hns.id_le k)
   -- the limit solves the equation
-  refine ⟨T, hT, φ, isIntegralCurveOn_of_tendstoUniformlyOn
-    (g := fun k t x => G (ns k) (t, x)) (by linarith)
+  exact ⟨φ, isIntegralCurveOn_of_tendstoUniformlyOn
+    (g := fun k t x => G (ns k) (t, x)) (le_add_of_nonneg_right hT)
     (isCompact_closedBall x₀ r) hfC (fun k => (hG_smooth (ns k)).continuous.continuousOn) hG
     (fun k => (hα_lip (ns k)).continuous.continuousOn) (fun k => hα_ball (ns k))
     (fun k => hα (ns k)) hφ⟩
+
+/-- **Peano's existence theorem.**  A vector field `f(t, x)` continuous on an open set
+`W ⊆ ℝ × E` of a finite-dimensional space has, through every `(t₀, x₀) ∈ W`, a solution on some
+`[t₀, t₀ + T]` with `T > 0`.  Shrinking `T`, it stays in `W`, by continuity.  Solutions need not
+be unique.
+
+Reference: Hale, *Ordinary Differential Equations* (1969), Theorem I.1.1. -/
+@[blueprint "thm:peano"
+  (title := "Peano's existence theorem")
+  (statement := /-- Let $E$ be finite-dimensional, $W \subseteq \mathbb{R} \times E$ open, and
+    $f : \mathbb{R} \times E \to E$ continuous on $W$.  For every $(t_0, x_0) \in W$ there are
+    $T > 0$ and $\alpha$ with $\alpha(t_0) = x_0$ and $\dot\alpha(t) = f(t, \alpha(t))$ on
+    $[t_0, t_0 + T]$.
+
+    Reference: Hale, \emph{Ordinary Differential Equations} (1969), Theorem~I.1.1. -/)
+  (proof := /-- Pick $r > 0$ with $[t_0, t_0 + r] \times \bar B(x_0, r) \subseteq W$ and a bound
+    $M$ for $\|f\|$ there, which exists by compactness.  Then
+    \cref{thm:exists-isIntegralCurveOn-Icc-of-norm-le} gives a solution on $[t_0, t_0 + T]$ with
+    $T = \min(r, r/(M+1)) > 0$. -/)]
+theorem peano [FiniteDimensional ℝ E] {f : ℝ → E → E} {W : Set (ℝ × E)}
+    (hW : IsOpen W)
+    (hf : ContinuousOn (Function.uncurry f) W)
+    {t₀ : ℝ} {x₀ : E}
+    (h₀ : (t₀, x₀) ∈ W) :
+    ∃ T > 0, ∃ α : ℝ → E, α t₀ = x₀ ∧ IsIntegralCurveOn α f (Icc t₀ (t₀ + T)) := by
+  -- a cylinder `[t₀, t₀ + r] × B̄(x₀, r)` inside `W`, on which `‖f‖ ≤ M`
+  obtain ⟨ρ, hρ, hρW⟩ := Metric.isOpen_iff.mp hW _ h₀
+  set r := ρ / 2 with hr_def
+  have hr : 0 < r := half_pos hρ
+  have hCW : Icc t₀ (t₀ + r) ×ˢ closedBall x₀ r ⊆ W := by
+    rintro ⟨t, x⟩ ⟨ht, hx⟩
+    refine hρW ?_
+    rw [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_of_nonneg (by linarith [ht.1])]
+    exact ⟨by linarith [ht.2], (mem_closedBall.mp hx).trans_lt (half_lt_self hρ)⟩
+  obtain ⟨M, hM⟩ := (isCompact_Icc.prod (isCompact_closedBall x₀ r)).exists_bound_of_continuousOn
+    (hf.mono hCW)
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM (t₀, x₀) ⟨⟨le_rfl, by linarith⟩,
+    mem_closedBall_self hr.le⟩)
+  obtain ⟨α, hα₀, hα⟩ := exists_isIntegralCurveOn_Icc_of_norm_le hr (hf.mono hCW)
+    fun t ht x hx => hM (t, x) ⟨ht, hx⟩
+  exact ⟨_, lt_min hr (by positivity), α, hα₀, hα⟩
 
 /-! ## The Picard operator as a contraction -/
 
