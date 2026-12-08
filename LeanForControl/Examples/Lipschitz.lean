@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Systems.ContractionBound
@@ -317,9 +322,13 @@ open scoped NNReal ENNReal Lipschitz ContinuousSystem
 
 /-! ### Scalar systems -/
 
-/-- The one-sided Lipschitz constant of `f(x) = -a x - b x³`, `b ≥ 0`, is
-`sup_x f'(x) = sup_x (-a - 3 b x²) = -a`, for every regular pairing of `ℝ`. -/
-private lemma oneSidedLipschitz_neg_mul_sub_mul_cube {a b : ℝ} (hb : 0 ≤ b)
+/-- **The one-sided Lipschitz constant of the scalar family**: the one-sided Lipschitz constant
+of `f(x) = -a x - b x³`, `b ≥ 0`, is `sup_x f'(x) = sup_x (-a - 3 b x²) = -a`, for every regular
+pairing of `ℝ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.18,
+equation (4.45). -/
+theorem RegularPairing.oneSidedLipschitz_neg_mul_sub_mul_cube {a b : ℝ} (hb : 0 ≤ b)
     (p : RegularPairing ℝ) :
     p.oneSidedLipschitz univ (fun x => -a * x - b * x ^ 3) = ((-a : ℝ) : EReal) := by
   -- the Jacobian test: `osL f = sup_x μ(f'(x))`, and the log norm of `v ↦ f'(x) v` is `f'(x)`
@@ -342,7 +351,7 @@ private lemma oneSidedLipschitz_neg_mul_sub_mul_cube {a b : ℝ} (hb : 0 ≤ b)
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.18.
 example {a b : ℝ} (hb : 0 ≤ b) (p : RegularPairing ℝ) :
     p.oneSidedLipschitz univ (fun x => -a * x - b * x ^ 3) = ((-a : ℝ) : EReal) := by
-  exact oneSidedLipschitz_neg_mul_sub_mul_cube hb p
+  exact RegularPairing.oneSidedLipschitz_neg_mul_sub_mul_cube hb p
 
 -- `a = b = 0`: the zero vector field is infinitesimally nonexpansive but not strictly
 -- infinitesimally contracting.
@@ -405,7 +414,7 @@ example {b : ℝ} (hb : 0 < b) {Y : Type*} {s : ContinuousSystem ℝ Unit Y}
   · -- not strong: `osL(-b x³) = 0` (the case `a = 0` above) is not `≤ -c < 0`
     obtain ⟨t, ht⟩ := h.exists
     rw [hv, ← RegularPairing.ofNorm_oneSidedLipschitz,
-      oneSidedLipschitz_neg_mul_sub_mul_cube hb.le, EReal.coe_le_coe_iff] at ht
+      RegularPairing.oneSidedLipschitz_neg_mul_sub_mul_cube hb.le, EReal.coe_le_coe_iff] at ht
     linarith
 
 /-- `g(x) = q x / (1 + b |x|)` has derivative `g'(x) = q / (1 + b |x|)²` everywhere, the origin
@@ -443,8 +452,12 @@ private lemma hasDerivAt_mul_div_one_add_mul_abs (q : ℝ) {b : ℝ} (hb : 0 ≤
       filter_upwards [Ioi_mem_nhds hx] with r (hr : 0 < r)
       rw [abs_of_pos hr])
 
-/-- `Lip(g) = q` for `g(x) = q x / (1 + b |x|)`, the value of `g'` at the origin. -/
-private lemma lipschitzConstant_mul_div_one_add_mul_abs (q : ℝ≥0) {b : ℝ} (hb : 0 ≤ b) :
+/-- **The Lipschitz constant of the discrete scalar family**: `Lip(g) = q` for
+`g(x) = q x / (1 + b |x|)`, `b ≥ 0`, the value of `g'` at the origin.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.18,
+equation (4.46). -/
+theorem lipschitzConstant_mul_div_one_add_mul_abs (q : ℝ≥0) {b : ℝ} (hb : 0 ≤ b) :
     Lip (fun x : ℝ => q * x / (1 + b * |x|)) = q := by
   -- `Lip(g) = sup |g'|`, and `0 ≤ g' ≤ g'(0) = q`
   rw [lipschitzConstant_eq_iSup_norm convex_univ (by simp)
@@ -516,7 +529,8 @@ example {a b : ℝ} (hb : 0 ≤ b) {Y : Type*} {s : ContinuousSystem ℝ Unit Y}
   -- `osL f = -a` (the computation above)
   refine Filter.Eventually.of_forall fun t => ?_
   rw [show s.vectorField (fun _ => ()) t = fun x => -a * x - b * x ^ 3 from funext (hF t),
-    ← RegularPairing.ofNorm_oneSidedLipschitz, oneSidedLipschitz_neg_mul_sub_mul_cube hb]
+    ← RegularPairing.ofNorm_oneSidedLipschitz,
+    RegularPairing.oneSidedLipschitz_neg_mul_sub_mul_cube hb]
 
 -- `x(k + 1) = q x(k) / (1 + b |x(k)|)` is contracting with factor `q`: strongly when `q < 1`.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.18.
@@ -557,8 +571,10 @@ example {E U Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Discrete
     ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, ENNReal.coe_toReal]
   exact hT
 
-/-- Every vector of `WithVectorNorm N` is a vector of `V`: `of N '' univ = univ`. -/
-private lemma image_withVectorNorm_of_univ {V : Type*} [AddCommGroup V] [Module ℝ V]
+/-- **Every vector of `WithVectorNorm N` is a vector of `V`**: `of N '' univ = univ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.19. -/
+lemma image_withVectorNorm_of_univ {V : Type*} [AddCommGroup V] [Module ℝ V]
     (N : VectorNorm ℝ V) : WithVectorNorm.of N '' univ = univ :=
   image_univ_of_surjective fun z => ⟨z.vec, rfl⟩
 
@@ -722,8 +738,10 @@ example :
     simpa using (tendsto_const_nhds (x := (1 : ℝ))).add hexp
   simpa [Function.comp_def] using (Real.continuousAt_log one_ne_zero).tendsto.comp hlog
 
-/-- The Jacobian of the descent–ascent field, with `sech² = 1 - tanh²`. -/
-private lemma hasJacobianAt_descentAscent (a b κ : ℝ) (z : Fin 2 → ℝ) :
+/-- **The Jacobian of the descent–ascent field**, with `sech² = 1 - tanh²`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.20. -/
+lemma hasJacobianAt_descentAscent (a b κ : ℝ) (z : Fin 2 → ℝ) :
     HasJacobianAt
       (fun z => ![-a * z 0 - b * Real.tanh (z 0) - κ * z 1,
         κ * z 0 - a * z 1 - b * Real.tanh (z 1)])
@@ -777,9 +795,13 @@ example (a κ : ℝ) {b : ℝ} (hb : 0 ≤ b) (z : Fin 2 → ℝ) :
     simp [dotProduct, mulVec, Fin.sum_univ_two] at h₀ h₁
     rcases min_cases s₀ s₁ with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> linarith
 
--- `osL₂(F) = -a`, for every regular pairing of the Euclidean norm.
--- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.20.
-example (a κ : ℝ) {b : ℝ} (hb : 0 ≤ b)
+/-- **The Euclidean one-sided Lipschitz constant of the descent–ascent field**:
+`osL₂(F) = -a` for `F(x, y) = (-a x - b tanh x - κ y, κ x - a y - b tanh y)`, `b ≥ 0`, for every
+regular pairing of the Euclidean norm.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.20,
+equation (4.54). -/
+theorem RegularPairing.oneSidedLipschitzVec_descentAscent (a κ : ℝ) {b : ℝ} (hb : 0 ≤ b)
     (p : RegularPairing (WithVectorNorm (lpNorm ℝ 2 : VectorNorm ℝ (Fin 2 → ℝ)))) :
     p.oneSidedLipschitzVec univ
         (fun z => ![-a * z 0 - b * Real.tanh (z 0) - κ * z 1,
@@ -828,6 +850,16 @@ example (a κ : ℝ) {b : ℝ} (hb : 0 ≤ b)
     refine le_of_forall_ge fun c hc => ?_
     have h₀ := (logNorm_euclidean_le_iff _ c).1 hc ![1, 0]
     simpa [dotProduct, mulVec, Fin.sum_univ_two] using h₀
+
+-- `osL₂(F) = -a`, for every regular pairing of the Euclidean norm.
+-- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.20.
+example (a κ : ℝ) {b : ℝ} (hb : 0 ≤ b)
+    (p : RegularPairing (WithVectorNorm (lpNorm ℝ 2 : VectorNorm ℝ (Fin 2 → ℝ)))) :
+    p.oneSidedLipschitzVec univ
+        (fun z => ![-a * z 0 - b * Real.tanh (z 0) - κ * z 1,
+          κ * z 0 - a * z 1 - b * Real.tanh (z 1)]) =
+      ((-a : ℝ) : EReal) := by
+  exact RegularPairing.oneSidedLipschitzVec_descentAscent a κ hb p
 
 -- `a = b = 0`: the rotation (the zero field when `κ = 0`) is infinitesimally nonexpansive but not
 -- strictly infinitesimally contracting.
@@ -1182,8 +1214,11 @@ theorem neg_one_add_sqrt_le_logNorm_twoNeuronHopfieldJacobian {a b : ℝ} (ha : 
     (Real.sqrt_pos.2 ha).ne' (congrFun (congrArg WithVectorNorm.vec h0) 0)
   exact le_of_mul_le_mul_right h (pow_pos (norm_pos_iff.2 hv0) 2)
 
-/-- At the weight `η = (√a, √b)` both terms `a η₂ / η₁` and `b η₁ / η₂` are `√(a b)`. -/
-private lemma max_hopfield_terms_at_sqrt_weight {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+/-- **The Hopfield terms at the weight `η = (√a, √b)`**: both terms `a η₂ / η₁` and `b η₁ / η₂`
+are `√(a b)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.22. -/
+lemma max_hopfield_terms_at_sqrt_weight {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     max (a * (√b / √a)) (b * (√a / √b)) = √(a * b) := by
   have hab : a * (√b / √a) = √(a * b) := by
     rw [Real.sqrt_mul ha.le]
@@ -1395,7 +1430,10 @@ private lemma isMetzler_jacobian_biochemical (k₀ : ℝ) {k₁ k₂ yₘₐₓ 
   intro i j hij
   have hx : 0 ≤ z 0 := hz 0 (mem_univ _)
   have hy : z 1 ≤ yₘₐₓ := (hz 1 (mem_univ _)).2
-  fin_cases i <;> fin_cases j <;> simp at hij ⊢
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, ne_eq, not_true_eq_false, zero_ne_one,
+      one_ne_zero, not_false_eq_true, of_apply, cons_val', cons_val_zero, cons_val_one,
+      cons_val_fin_one, ge_iff_le] at hij ⊢
   · positivity
   · nlinarith
 
@@ -1672,7 +1710,7 @@ theorem RegularPairing.oneSidedLipschitzVec_weightedL1_biochemical {k₀ k₁ k�
     intro i _
     fin_cases i
     · simp
-    · show yₘₐₓ / 2 ∈ interior (Icc 0 yₘₐₓ)
+    · change yₘₐₓ / 2 ∈ interior (Icc 0 yₘₐₓ)
       rw [interior_Icc]
       exact ⟨half_pos hyₘₐₓ, half_lt_self hyₘₐₓ⟩⟩
   rw [p.oneSidedLipschitzVec_eq_iSup_logNorm hVc hVi hJ hJc]
@@ -1769,7 +1807,7 @@ example (k₀ k₁ k₂ yₘₐₓ : ℝ) {q : ℝ} (hq : 0 < q) (z : Fin 2 → 
 -- `osL_{1,[(1, q)]}(f) = max {-k₀ + k₂ yₘₐₓ (q - 1), -k₁ (1 - 1/q)}` on `V`, for every regular
 -- pairing.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.24(iii).
-example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ : 0 < k₀) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) (hyₘₐₓ : 0 < yₘₐₓ)
+example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) (hyₘₐₓ : 0 < yₘₐₓ)
     {q : ℝ} (hq : 1 ≤ q)
     {η : Fin 2 → ℝ} (hη : ∀ i, 0 < η i) (hη_eq : η = ![1, q])
     (p : RegularPairing (WithVectorNorm (weightedL1 hη))) :
@@ -1780,11 +1818,14 @@ example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ : 0 < k₀) (hk₁ : 0 < k₁) 
   simpa using
     RegularPairing.oneSidedLipschitzVec_weightedL1_biochemical hk₁ hk₂ hyₘₐₓ hq hη hη_eq p 0
 
--- For `1 < q < 1 + k₀ / (k₂ yₘₐₓ)`, in the weighted norm `‖·‖_{1,[(1, q)]}` the network is
--- strongly infinitesimally contracting on `V` with rate
--- `c_q = min {k₀ - k₂ yₘₐₓ (q - 1), k₁ (1 - 1/q)} > 0`, under every input.
--- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.24(iii).
-example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ : 0 < k₀) (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) (hyₘₐₓ : 0 < yₘₐₓ)
+/-- **Strong infinitesimal contractivity of the biochemical network**: for
+`1 < q < 1 + k₀ / (k₂ yₘₐₓ)`, in the weighted norm `‖·‖_{1,[(1, q)]}` the network is strongly
+infinitesimally contracting on `V` with rate `c_q = min {k₀ - k₂ yₘₐₓ (q - 1), k₁ (1 - 1/q)} > 0`,
+under every input.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.24(iii). -/
+theorem isInfinitesimallyContractingOn_biochemical {k₀ k₁ k₂ yₘₐₓ : ℝ}
+    (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) (hyₘₐₓ : 0 < yₘₐₓ)
     {q : ℝ} (hq : 1 < q) (hq' : q < 1 + k₀ / (k₂ * yₘₐₓ))
     {η : Fin 2 → ℝ} (hη : ∀ i, 0 < η i) (hη_eq : η = ![1, q])
     {c : ℝ} (hc : c = min (k₀ - k₂ * yₘₐₓ * (q - 1)) (k₁ * (1 - 1 / q)))
@@ -1810,6 +1851,24 @@ example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ : 0 < k₀) (hk₁ : 0 < k₁) 
     EReal.coe_le_coe_iff, hc]
   exact max_le (by linarith [min_le_left (k₀ - k₂ * yₘₐₓ * (q - 1)) (k₁ * (1 - 1 / q))])
     (by linarith [min_le_right (k₀ - k₂ * yₘₐₓ * (q - 1)) (k₁ * (1 - 1 / q))])
+
+-- For `1 < q < 1 + k₀ / (k₂ yₘₐₓ)`, in the weighted norm `‖·‖_{1,[(1, q)]}` the network is
+-- strongly infinitesimally contracting on `V` with rate
+-- `c_q = min {k₀ - k₂ yₘₐₓ (q - 1), k₁ (1 - 1/q)} > 0`, under every input.
+-- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.24(iii).
+example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₁ : 0 < k₁) (hk₂ : 0 < k₂) (hyₘₐₓ : 0 < yₘₐₓ)
+    {q : ℝ} (hq : 1 < q) (hq' : q < 1 + k₀ / (k₂ * yₘₐₓ))
+    {η : Fin 2 → ℝ} (hη : ∀ i, 0 < η i) (hη_eq : η = ![1, q])
+    {c : ℝ} (hc : c = min (k₀ - k₂ * yₘₐₓ * (q - 1)) (k₁ * (1 - 1 / q)))
+    {Y : Type*} {s : ContinuousSystem (WithVectorNorm (weightedL1 hη)) ℝ Y}
+    (hF : ∀ t z v, (s.F t z v).vec =
+      ![-k₀ * z.vec 0 + k₁ * z.vec 1 - k₂ * (yₘₐₓ - z.vec 1) * z.vec 0 + v,
+        -k₁ * z.vec 1 + k₂ * (yₘₐₓ - z.vec 1) * z.vec 0])
+    (u : ℝ → ℝ) :
+    0 < c ∧
+      s.IsInfinitesimallyContractingOn u
+        (WithVectorNorm.of (weightedL1 hη) '' univ.pi ![Ici 0, Icc 0 yₘₐₓ]) c := by
+  exact isInfinitesimallyContractingOn_biochemical hk₁ hk₂ hyₘₐₓ hq hq' hη hη_eq hc hF u
 
 end FamiliesOfExamples
 

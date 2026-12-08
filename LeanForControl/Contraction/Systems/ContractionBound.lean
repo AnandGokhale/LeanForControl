@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Systems.Defs
@@ -5,6 +10,7 @@ public import LeanForControl.Systems.Discrete
 public import LeanForControl.Contraction.Norms.OneSidedLipschitz
 public import LeanForControl.LinearSystems.Stability.Continuous.HurwitzLogNorm
 public import Architect
+import LeanForControl.ODEs.ComparisonLemma
 
 /-!
 # The contraction bound for one-sided Lipschitz systems
@@ -207,19 +213,6 @@ theorem IsInfinitesimallyContractingOn.eqOn [CompleteSpace E]
     rw [le_antisymm (ht.2.trans h10) ht.1]
     exact h₀
 
-/-- **Contracting systems have unique solutions**: a system infinitesimally contracting on the whole
-space, with any rate, has unique solutions. -/
-@[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutions"
-  (title := "Contracting systems have unique solutions")
-  (statement := /-- If the system is infinitesimally contracting on the whole state space
-    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), with any rate, it has unique
-    solutions (\cref{def:continuousSystem-hasUniqueSolutions}). -/)
-  (proof := /-- Apply \cref{thm:continuousSystem-isInfinitesimallyContractingOn-eqOn} with $C$ the
-    whole space. -/)]
-theorem IsInfinitesimallyContractingOn.hasUniqueSolutions [CompleteSpace E]
-    (h : s.IsInfinitesimallyContractingOn u univ c) : s.HasUniqueSolutions u :=
-  fun _ _ _ _ hx hy hxD hyD h₀ => h.eqOn hx hy hxD hyD h₀
-
 /-- **Contracting systems have unique solutions in the contracting set**: a system
 infinitesimally contracting on `C`, with any rate, has unique solutions in `C`. -/
 @[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutionsOn"
@@ -232,6 +225,20 @@ infinitesimally contracting on `C`, with any rate, has unique solutions in `C`. 
 theorem IsInfinitesimallyContractingOn.hasUniqueSolutionsOn [CompleteSpace E]
     (h : s.IsInfinitesimallyContractingOn u C c) : s.HasUniqueSolutionsOn u C := by
   exact fun _ _ _ _ hx hy hxC hyC h₀ => h.eqOn hx hy hxC hyC h₀
+
+/-- **Contracting systems have unique solutions**: a system infinitesimally contracting on the whole
+space, with any rate, has unique solutions. -/
+@[blueprint "thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutions"
+  (title := "Contracting systems have unique solutions")
+  (statement := /-- If the system is infinitesimally contracting on the whole state space
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), with any rate, it has unique
+    solutions (\cref{def:continuousSystem-hasUniqueSolutions}). -/)
+  (proof := /-- Apply
+    \cref{thm:continuousSystem-isInfinitesimallyContractingOn-hasUniqueSolutionsOn} with $C$ the
+    whole space. -/)]
+theorem IsInfinitesimallyContractingOn.hasUniqueSolutions [CompleteSpace E]
+    (h : s.IsInfinitesimallyContractingOn u univ c) : s.HasUniqueSolutions u :=
+  h.hasUniqueSolutionsOn
 
 end ContinuousSystem
 
@@ -497,15 +504,22 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 4.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~4.10(iii). -/)
-  (proof := /-- The field is continuous along $x$, so $x$ is a classical solution
-    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}).  Write
-    $F(r, x(r)) = (F(r, x(r)) - F(r, x_0)) + F(r, x_0)$: by subadditivity of the pairing of the
+  (proof := /-- Replace $b$ and $r \mapsto \|F(r, x_0, u(r))\|$ by their continuous extensions
+    from $[t_0, t]$ to $\mathbb{R}$, which change no integral over $[t_0, t]$.  The field is
+    continuous along $x$, so $x$ is a classical solution
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}) and locally Lipschitz
+    (\cref{lem:continuousSystem-isTrajectoryOn-locallyLipschitzOn}) on $[t_0, t]$, and so is
+    $m(r) = \|x(r) - x_0\|$.  At every $r \in [t_0, t)$, by
+    the upper pairing along a curve (\cref{ctds:eq:upper-pairing-curve}), writing
+    $F(r, x(r)) = (F(r, x(r)) - F(r, x_0)) + F(r, x_0)$, subadditivity of the pairing of the
     norm, the one-sided Lipschitz bound (\cref{thm:oneSidedLipschitz-le-iff}) and
-    Cauchy--Schwarz, the displacement $m = x - x_0$ satisfies
-    $\pair{\dot m(r)}{m(r)} \le b(r) \|m(r)\|^2 + \|F(r, x_0)\| \, \|m(r)\|$ at every
-    $r \in [t_0, t)$.  Replace $b$ and $r \mapsto \|F(r, x_0, u(r))\|$ by their continuous
-    extensions from $[t_0, t]$ to $\mathbb{R}$, which change no integral over $[t_0, t]$;
-    \cref{thm:norm-le-exp-integral-add-of-pairing-le} with $m(t_0) = 0$ gives the bound. -/)]
+    Cauchy--Schwarz,
+    \[ m(r)\, D^{+} m(r) = \pair{F(r, x(r))}{x(r) - x_0}
+      \le b(r)\, m(r)^2 + \|F(r, x_0)\|\, m(r). \]
+    The Promotion Lemma (\cref{ctds:lemma:promotion:ii}) gives
+    $D^{+} m(r) \le b(r)\, m(r) + \|F(r, x_0)\|$ on $[t_0, t)$, and the Gr\"onwall--Bellman
+    Comparison Lemma (\cref{ctds:ex:comparison-lemma:i}) with $m(t_0) = 0$ gives the bound on
+    $[t_0, t)$.  Both sides are continuous on $[t_0, t]$, so the bound holds at $t$. -/)]
 theorem IsTrajectoryOn.norm_sub_le_integral_exp_integral
     (hF : ContinuousOn (Function.uncurry (s.vectorField u)) (Ici 0 ×ˢ univ))
     {b : ℝ → ℝ}
@@ -517,39 +531,67 @@ theorem IsTrajectoryOn.norm_sub_le_integral_exp_integral
     (hx : s.IsTrajectoryOn u x (Icc t₀ t))
     (hx₀ : x t₀ = x₀) :
     ‖x t - x₀‖ ≤ ∫ τ in t₀..t, Real.exp (∫ r in τ..t, b r) * ‖s.vectorField u τ x₀‖ := by
+  rcases ht.eq_or_lt with rfl | htt
+  · simp [hx₀]
   have hsub : Icc t₀ t ⊆ Ici 0 := fun r hr => ht₀.trans hr.1
   -- continuous extensions of `b` and of `‖F(·, x₀, u(·))‖` from `[t₀, t]` to `ℝ`
   set a := IccExtend ht ((Icc t₀ t).domRestrict b)
   set c := IccExtend ht ((Icc t₀ t).domRestrict fun r => ‖s.vectorField u r x₀‖)
   have ha {r : ℝ} (hr : r ∈ Icc t₀ t) : a r = b r := IccExtend_of_mem ht _ hr
   have hc {r : ℝ} (hr : r ∈ Icc t₀ t) : c r = ‖s.vectorField u r x₀‖ := IccExtend_of_mem ht _ hr
-  refine (RegularPairing.norm_le_exp_integral_add_of_pairing_le (x := fun r => x r - x₀)
-    (w := fun r => s.vectorField u r (x r)) (a := a) (b := c)
-    (show Continuous a from (hb.mono hsub).domRestrict.Icc_extend')
-    (show Continuous c from (hF.comp (continuousOn_id.prodMk continuousOn_const)
-      fun r hr => ⟨hsub hr, mem_univ _⟩).norm.domRestrict.Icc_extend')
-    ((hx.continuousOn ordConnected_Icc).sub continuousOn_const)
-    -- the field is continuous along `x`, so `x` is a classical solution
-    (fun r hr => (hasDerivWithinAt_Ici_of_isIntegralCurveOn
-      (hx.isIntegralCurveOn_of_mapsTo hF ht₀ (mapsTo_univ _ _)) r hr).sub_const x₀)
-    (fun r hr => (hc (Ico_subset_Icc_self hr)).symm ▸ norm_nonneg _) (fun r hr => ?_)
-    t (right_mem_Icc.2 ht)).trans_eq ?_
-  · -- `F(r, x(r)) = (F(r, x(r)) - F(r, x₀)) + F(r, x₀)`: subadditivity of the pairing, the
-    -- one-sided Lipschitz bound and Cauchy–Schwarz
-    rw [ha (Ico_subset_Icc_self hr), hc (Ico_subset_Icc_self hr)]
-    have hadd := (RegularPairing.ofNorm E).add_left_le
-      (s.vectorField u r (x r) - s.vectorField u r x₀) (s.vectorField u r x₀) (x r - x₀)
-    rw [sub_add_cancel] at hadd
-    exact hadd.trans (add_le_add ((oneSidedLipschitz_le_iff (b r)).1
-      (hosL r (hsub (Ico_subset_Icc_self hr))) _ (mem_univ _) _ (mem_univ _))
-      ((RegularPairing.ofNorm E).le_norm_mul_norm _ _))
-  · -- `x(t₀) = x₀`, and the extensions change no integral over `[t₀, t]`
-    rw [hx₀, sub_self, norm_zero, mul_zero, zero_add]
-    refine intervalIntegral.integral_congr fun τ hτ => ?_
-    rw [uIcc_of_le ht] at hτ
-    have hint : ∫ σ in τ..t, a σ = ∫ σ in τ..t, b σ := intervalIntegral.integral_congr
-      fun σ hσ => ha (Icc_subset_Icc_left hτ.1 (uIcc_of_le hτ.2 ▸ hσ))
-    simp only [hint, hc hτ]
+  have ha_cont : Continuous a := (hb.mono hsub).domRestrict.Icc_extend'
+  have hc_cont : Continuous c := (hF.comp (continuousOn_id.prodMk continuousOn_const)
+    fun r hr => ⟨hsub hr, mem_univ _⟩).norm.domRestrict.Icc_extend'
+  -- the field is continuous along `x`, so `x` is a classical solution on `[t₀, t]`
+  have hxc := hx.isIntegralCurveOn_of_mapsTo hF ht₀ (mapsTo_univ _ _)
+  -- `x` is locally Lipschitz on `[t₀, t]`, the field being continuous along it; so is `‖x - x₀‖`
+  have hlip : LocallyLipschitzOn (Ico t₀ t) fun r => ‖x r - x₀‖ :=
+    (((hx.locallyLipschitzOn ordConnected_Icc
+      (hF.comp (continuousOn_id.prodMk (hx.continuousOn ordConnected_Icc))
+        fun r hr => ⟨hsub hr, mem_univ _⟩)).sub
+      (LocallyLipschitz.const x₀).locallyLipschitzOn).mono Ico_subset_Icc_self).norm
+  -- at every `r ∈ [t₀, t)`, `‖x - x₀‖ D⁺‖x - x₀‖ = ⟦F(r, x(r)); x(r) - x₀⟧`, and
+  -- `F(r, x(r)) = (F(r, x(r)) - F(r, x₀)) + F(r, x₀)`: subadditivity of the pairing, the
+  -- one-sided Lipschitz bound and Cauchy–Schwarz bound it by `b ‖x - x₀‖² + ‖F(r, x₀)‖ ‖x - x₀‖`;
+  -- the Promotion Lemma gives `D⁺‖x - x₀‖ ≤ b ‖x - x₀‖ + ‖F(r, x₀)‖`
+  have hD := hlip.diniDerivRight_le_of_ae_mul_diniDerivRight_le (a := a) (b := c)
+    (fun _ _ => norm_nonneg _) ha_cont.continuousOn hc_cont.continuousOn
+    (fun r hr => (hc (Ico_subset_Icc_self hr)).symm ▸ norm_nonneg _) (.of_forall fun r hr => by
+      refine (RegularPairing.norm_mul_diniDerivRight_norm_eq
+        (((hasDerivWithinAt_Ici_of_isIntegralCurveOn hxc r hr).sub_const x₀).mono
+          Ioi_subset_Ici_self)).trans_le (EReal.coe_le_coe_iff.2 ?_)
+      rw [ha (Ico_subset_Icc_self hr), hc (Ico_subset_Icc_self hr)]
+      have hadd := (RegularPairing.ofNorm E).add_left_le
+        (s.vectorField u r (x r) - s.vectorField u r x₀) (s.vectorField u r x₀) (x r - x₀)
+      rw [sub_add_cancel] at hadd
+      exact hadd.trans (add_le_add ((oneSidedLipschitz_le_iff (b r)).1
+        (hosL r (hsub (Ico_subset_Icc_self hr))) _ (mem_univ _) _ (mem_univ _))
+        ((RegularPairing.ofNorm E).le_norm_mul_norm _ _)))
+  -- the Grönwall–Bellman Comparison Lemma, with `‖x(t₀) - x₀‖ = 0`, bounds `‖x - x₀‖` on `[t₀, t)`
+  have hcmp := gronwall_bellman_comparison ha_cont.continuousOn hc_cont.continuousOn
+    hlip.continuousOn hD
+  simp only [hx₀, sub_self, norm_zero, mul_zero, zero_add] at hcmp
+  -- at `t`, by continuity: `∫_τ^r a = ∫_{t₀}^r a - ∫_{t₀}^τ a` is continuous in `(r, τ)`
+  have hint : ∀ p q, IntervalIntegrable a MeasureTheory.volume p q := fun p q =>
+    ha_cont.intervalIntegrable p q
+  have hA := intervalIntegral.continuous_primitive hint t₀
+  have hG : Continuous fun r => ∫ τ in t₀..r, Real.exp (∫ σ in τ..r, a σ) * c τ := by
+    refine ((intervalIntegral.continuous_parametric_primitive_of_continuous
+      (f := fun r τ => Real.exp ((∫ σ in t₀..r, a σ) - ∫ σ in t₀..τ, a σ) * c τ)
+      ((Real.continuous_exp.comp ((hA.comp continuous_fst).sub (hA.comp continuous_snd))).mul
+        (hc_cont.comp continuous_snd))).comp (continuous_id.prodMk continuous_id)).congr
+      fun r => intervalIntegral.integral_congr fun τ _ => ?_
+    simp only [id_eq, intervalIntegral.integral_interval_sub_left (hint t₀ r) (hint t₀ τ)]
+  have hend := ContinuousWithinAt.closure_le (s := Ico t₀ t)
+    (by rw [closure_Ico htt.ne]; exact right_mem_Icc.2 ht)
+    ((((hx.continuousOn ordConnected_Icc).sub continuousOn_const).norm t
+      (right_mem_Icc.2 ht)).mono Ico_subset_Icc_self) hG.continuousWithinAt hcmp
+  -- the extensions change no integral over `[t₀, t]`
+  refine hend.trans_eq (intervalIntegral.integral_congr fun τ hτ => ?_)
+  rw [uIcc_of_le ht] at hτ
+  have hab : ∫ σ in τ..t, a σ = ∫ σ in τ..t, b σ := intervalIntegral.integral_congr
+    fun σ hσ => ha (Icc_subset_Icc_left hτ.1 (uIcc_of_le hτ.2 ▸ hσ))
+  simp only [hab, hc hτ]
 
 /-- **Existence of solutions for all forward time**: on a finite-dimensional `E`, if the field is
 continuous on `[0, ∞) × E` and `osL (F(t, ·, u(t))) ≤ b(t)` for `t ≥ 0`, with `b` continuous,
@@ -760,15 +802,15 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 4.
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~4.13. -/)
   (proof := /-- The field is continuous along $x$ and $y$, so both are classical solutions
-    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}) and $\delta = x - y$ has
-    right derivative $F(t, x(t), u(t)) - F(t, y(t), u(t))$ at every $t \in [t_0, t_1)$.  By the
-    upper pairing along a curve (\cref{ctds:eq:upper-pairing-curve}) and the one-sided Lipschitz
-    bound (\cref{thm:oneSidedLipschitz-le-iff}),
-    $\|\delta(t)\| \, D^{+}\|\delta(t)\| = \pair{F(t, x(t)) - F(t, y(t))}{\delta(t)}
-    \le b \, \|\delta(t)\|^2$.  Where $\delta(t) \ne 0$, divide by $\|\delta(t)\|$.  Where
-    $\delta(t) = 0$, $x(t) = y(t)$, so the right derivative of $\delta$ at $t$ is $0$ and
-    $D^{+}\|\delta(t)\| \le \|\dot\delta(t)\| = 0$
-    (\cref{lem:diniDerivRight-le-norm-of-hasDerivWithinAt}). -/)]
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}) and locally Lipschitz
+    (\cref{lem:continuousSystem-isTrajectoryOn-locallyLipschitzOn}) on $[t_0, t_1]$; so is
+    $m = \|\delta\|$, where $\delta = x - y$ has right derivative
+    $F(t, x(t), u(t)) - F(t, y(t), u(t))$ at every $t \in [t_0, t_1)$.  By the upper pairing
+    along a curve (\cref{ctds:eq:upper-pairing-curve}) and the one-sided Lipschitz bound
+    (\cref{thm:oneSidedLipschitz-le-iff}),
+    $m(t) \, D^{+} m(t) = \pair{F(t, x(t)) - F(t, y(t))}{\delta(t)} \le b \, m(t)^2$ at every
+    $t \in [t_0, t_1)$.  The Promotion Lemma (\cref{ctds:lemma:promotion:ii}), with the constant
+    rate $b$ and no forcing, gives $D^{+} m(t) \le b \, m(t)$ there. -/)]
 theorem IsTrajectoryOn.diniDerivRight_norm_sub_le {C : Set E} {b : ℝ}
     (hF : ContinuousOn (Function.uncurry (s.vectorField u)) (Ici 0 ×ˢ C))
     (hosL : ∀ t ≥ 0, osL (s.vectorField u t) on C ≤ b)
@@ -779,29 +821,29 @@ theorem IsTrajectoryOn.diniDerivRight_norm_sub_le {C : Set E} {b : ℝ}
     (hxC : MapsTo x (Icc t₀ t₁) C)
     (hyC : MapsTo y (Icc t₀ t₁) C) :
     ∀ t ∈ Ico t₀ t₁, D⁺ (fun r => ‖x r - y r‖) t ≤ ((b * ‖x t - y t‖ : ℝ) : EReal) := by
+  -- the field is continuous along `x` and `y`, so both are classical solutions on `[t₀, t₁]`
+  have hxc := hx.isIntegralCurveOn_of_mapsTo hF ht₀ hxC
+  have hyc := hy.isIntegralCurveOn_of_mapsTo hF ht₀ hyC
+  -- `x` and `y` are locally Lipschitz on `[t₀, t₁]`, the field being continuous along them; so is
+  -- `‖x - y‖`
+  have hlip : LocallyLipschitzOn (Ico t₀ t₁) fun r => ‖x r - y r‖ := by
+    have hloc {z : ℝ → E} (hz : s.IsTrajectoryOn u z (Icc t₀ t₁)) (hzC : MapsTo z (Icc t₀ t₁) C) :
+        LocallyLipschitzOn (Icc t₀ t₁) z :=
+      hz.locallyLipschitzOn ordConnected_Icc (hF.comp (continuousOn_id.prodMk
+        (hz.continuousOn ordConnected_Icc)) fun _ hr => ⟨ht₀.trans hr.1, hzC hr⟩)
+    exact (((hloc hx hxC).sub (hloc hy hyC)).mono Ico_subset_Icc_self).norm
+  -- at every `r ∈ [t₀, t₁)`, `‖x - y‖ D⁺‖x - y‖ = ⟦F(r, x) - F(r, y); x - y⟧ ≤ b ‖x - y‖²`, and
+  -- the Promotion Lemma gives the bound
   intro t ht
-  -- the field is continuous along `x` and `y`, so `x - y` has right derivative
-  -- `F(t, x(t)) - F(t, y(t))` at `t`
-  have hδ := (hasDerivWithinAt_Ici_of_isIntegralCurveOn
-    (hx.isIntegralCurveOn_of_mapsTo hF ht₀ hxC) t ht).sub
-    (hasDerivWithinAt_Ici_of_isIntegralCurveOn (hy.isIntegralCurveOn_of_mapsTo hF ht₀ hyC) t ht)
-  rcases eq_or_ne (x t) (y t) with hxy | hxy
-  · -- where `x(t) = y(t)`, the right derivative of `x - y` vanishes
-    rw [hxy, sub_self, norm_zero, mul_zero]
-    have hD := diniDerivRight_le_norm_of_hasDerivWithinAt hδ (f := fun r => ‖x r - y r‖)
-      fun r => norm_sub_norm_le _ _
-    rwa [hxy, sub_self, norm_zero] at hD
-  · -- elsewhere, `‖x - y‖ D⁺‖x - y‖ = ⟦F(t, x) - F(t, y); x - y⟧ ≤ b ‖x - y‖²`
-    have hle : (‖x t - y t‖ : EReal) * D⁺ (fun r => ‖x r - y r‖) t ≤
-        ((b * ‖x t - y t‖ ^ 2 : ℝ) : EReal) :=
-      (RegularPairing.norm_mul_diniDerivRight_norm_eq (hδ.mono Ioi_subset_Ici_self)).trans_le
-        (EReal.coe_le_coe_iff.2 ((oneSidedLipschitz_le_iff b).1 (hosL t (ht₀.trans ht.1)) _
-          (hxC (Ico_subset_Icc_self ht)) _ (hyC (Ico_subset_Icc_self ht))))
-    -- divide by `‖x(t) - y(t)‖ > 0`
-    have hpos : 0 < ‖x t - y t‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-    rw [mul_comm, ← EReal.le_div_iff_mul_le (by exact_mod_cast hpos) (EReal.coe_ne_top _),
-      ← EReal.coe_div] at hle
-    rwa [show b * ‖x t - y t‖ ^ 2 / ‖x t - y t‖ = b * ‖x t - y t‖ by field_simp] at hle
+  refine (hlip.diniDerivRight_le_of_ae_mul_diniDerivRight_le (a := fun _ => b) (b := fun _ => 0)
+    (fun _ _ => norm_nonneg _) continuousOn_const continuousOn_const (fun _ _ => le_rfl)
+    (.of_forall fun r hr => ?_) t ht).trans_eq (by simp)
+  refine (RegularPairing.norm_mul_diniDerivRight_norm_eq
+    (((hasDerivWithinAt_Ici_of_isIntegralCurveOn hxc r hr).sub
+      (hasDerivWithinAt_Ici_of_isIntegralCurveOn hyc r hr)).mono Ioi_subset_Ici_self)).trans_le
+    (EReal.coe_le_coe_iff.2 ?_)
+  simpa using (oneSidedLipschitz_le_iff b).1 (hosL r (ht₀.trans hr.1)) _
+    (hxC (Ico_subset_Icc_self hr)) _ (hyC (Ico_subset_Icc_self hr))
 
 /-- **The Main Equivalence Theorem, continuous time**: on a finite-dimensional `E` and an open `C`,
 if the field is continuous on `[0, ∞) × C`, `osL (F(t, ·, u(t))) ≤ b` on `C` for every `t ≥ 0`

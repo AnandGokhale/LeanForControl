@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale, Titus Quah. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Titus Quah
+-/
 module
 
 public import Mathlib.Analysis.ODE.DiscreteGronwall
@@ -5,11 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import LeanForControl.Analysis.Integrals
 public import Architect
-
-
-@[expose] public section
-
-open MeasureTheory intervalIntegral Real Set Filter
 
 /-!
 # Gronwall's Inequality
@@ -35,6 +35,11 @@ Integrating from a (where w(a) = 0):
 Multiplying by exp(M(t)) and using exp(M(t))·exp(−M(s)) = exp(∫_s^t μ):
   z(t) ≤ ∫_a^t Λ(s) μ(s) exp(∫_s^t μ) ds
 -/
+
+
+@[expose] public section
+
+open MeasureTheory intervalIntegral Real Set Filter
 
 
 /-! ## General form
@@ -235,9 +240,38 @@ theorem gronwall_const
 /-! ## Discrete time: `p(k+1) ≤ θ p(k) + q(k)`
 
 For a constant rate `θ ≥ 0` the trajectory bound
-`p(k) ≤ θ ^ k p(0) + ∑_{s < k} θ ^ (k - s - 1) q(s)` is Mathlib's
-`discrete_gronwall_prod_general` with `c = θ`.  For `θ < 1` the geometric series turns it into
-the two bounds below, one uniform in `k` and one asymptotic. -/
+`p(k) ≤ θ ^ k p(0) + ∑_{s < k} θ ^ (k - 1 - s) q(s)` is Mathlib's
+`discrete_gronwall_prod_general` with `c = θ`, reindexed.  For `θ < 1` the geometric series turns
+it into the two bounds below, one uniform in `k` and one asymptotic. -/
+
+/-- **Discrete Grönwall, trajectory bound.** If `p(n+1) ≤ θ p(n) + q(n)` for every `n < k`, with
+`θ ≥ 0`, then `p(k) ≤ θ ^ k p(0) + ∑_{s < k} θ ^ (k - 1 - s) q(s)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.13. -/
+@[blueprint "ctds:rem:discrete-time-bounds-sequences:trajectory"
+  (title := "Trajectory bound for a scalar recursion")
+  (statement := /-- Let $p, q : \mathbb{N} \to \mathbb{R}$, $\theta \ge 0$ and $k \in \mathbb{N}$
+    satisfy $p(n+1) \le \theta\, p(n) + q(n)$ for all $n < k$.  Then
+    \[ p(k) \le \theta^k p(0) + \sum_{s=0}^{k-1} \theta^{k-1-s} q(s). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~3.13. -/)
+  (proof := /-- By induction on $k$: Mathlib's discrete Gr\"onwall inequality at the constant
+    rate $\theta$. -/)]
+theorem discrete_gronwall_pow_sum {p q : ℕ → ℝ} {θ : ℝ} {k : ℕ}
+    (hθ : 0 ≤ θ)
+    (hpq : ∀ n < k, p (n + 1) ≤ θ * p n + q n) :
+    p k ≤ θ ^ k * p 0 + ∑ s ∈ Finset.range k, θ ^ (k - 1 - s) * q s := by
+  -- Mathlib's version asks the recursion at every `n`; past `k`, take `q` to make it an equality.
+  have h := discrete_gronwall_prod_general (u := p) (c := fun _ => θ) (n₀ := 0)
+    (b := fun n => if n < k then q n else p (n + 1) - θ * p n)
+    (fun n _ => by split_ifs with hn; exacts [hpq n hn, by linarith]) (fun _ _ => hθ)
+    (Nat.zero_le k)
+  simp only [Finset.prod_const, Nat.card_Ico, ← Finset.range_eq_Ico, Finset.card_range] at h
+  refine h.trans_eq ?_
+  rw [mul_comm]
+  refine congrArg _ (Finset.sum_congr rfl fun s hs => ?_)
+  simp only [Finset.mem_range.1 hs, ↓reduceIte]
+  rw [show k - (s + 1) = k - 1 - s by omega, mul_comm]
 
 /-- **Discrete Grönwall, uniform bound.** If `q ≥ 0` is bounded by `β` and
 `p(k+1) ≤ θ p(k) + q(k)` with `θ ∈ [0, 1)`, then `p(k) ≤ θ ^ k p(0) + β / (1 - θ)` for every `k`.
@@ -261,18 +295,14 @@ theorem discrete_gronwall_sup {p q : ℕ → ℝ} {θ β : ℝ}
     (hpq : ∀ k, p (k + 1) ≤ θ * p k + q k)
     (k : ℕ) :
     p k ≤ θ ^ k * p 0 + β / (1 - θ) := by
-  -- the trajectory bound, by induction: Mathlib's discrete Grönwall at the constant rate `θ`
-  have htrajectory := discrete_gronwall_prod_general (c := fun _ => θ) (n₀ := 0)
-    (fun n _ => hpq n) (fun _ _ => hθ.1) (Nat.zero_le k)
-  simp only [Finset.prod_const, Nat.card_Ico, ← Finset.range_eq_Ico, Finset.card_range]
-    at htrajectory
-  -- the input sum is at most `β` times the geometric series
-  calc p k ≤ p 0 * θ ^ k + ∑ s ∈ Finset.range k, q s * θ ^ (k - (s + 1)) := htrajectory
+  -- the input sum of the trajectory bound is at most `β` times the geometric series
+  calc p k ≤ θ ^ k * p 0 + ∑ s ∈ Finset.range k, θ ^ (k - 1 - s) * q s :=
+        discrete_gronwall_pow_sum hθ.1 fun n _ => hpq n
     _ ≤ θ ^ k * p 0 + β * ∑ s ∈ Finset.range k, θ ^ (k - 1 - s) := by
-        rw [mul_comm (p 0), Finset.mul_sum]
+        rw [Finset.mul_sum]
         refine add_le_add_right (Finset.sum_le_sum fun s _ => ?_) _
-        rw [show k - (s + 1) = k - 1 - s by omega]
-        exact mul_le_mul_of_nonneg_right (hqβ s) (pow_nonneg hθ.1 _)
+        rw [mul_comm β]
+        exact mul_le_mul_of_nonneg_left (hqβ s) (pow_nonneg hθ.1 _)
     _ ≤ θ ^ k * p 0 + β * ∑' s, θ ^ s := by
         rw [Finset.sum_range_reflect (fun s => θ ^ s)]
         gcongr

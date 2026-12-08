@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.Calculus.TangentCone.Basic
@@ -175,7 +180,7 @@ theorem IsClosed.forall_mem_frontier_posTangentConeAt_iff {E : Type*} [NormedAdd
     $d_{k,i} \le 0$ where $x_i = b_i$, and these closed conditions pass to $\lim c_k d_k$.
     Conversely, for such $z$, $x + h z$ lies in the box for all small $h > 0$: the active
     coordinates move inward and the inactive ones have room. -/)]
-theorem posTangentConeAt_Icc_pi {n : Type*} [Fintype n] {a b x : n → ℝ}
+theorem posTangentConeAt_Icc_pi {n : Type*} [Finite n] {a b x : n → ℝ}
     (hx : x ∈ Icc a b) :
     posTangentConeAt (Icc a b) x =
       {z | ∀ i, (x i = a i → 0 ≤ z i) ∧ (x i = b i → z i ≤ 0)} := by
@@ -225,7 +230,7 @@ theorem posTangentConeAt_Icc_pi {n : Type*} [Fintype n] {a b x : n → ℝ}
   (proof := /-- The tangent cone depends only on the set near $x$, and near $x$ the orthant
     agrees with the box $\prod_i [a_i, x_i + 1]$, whose upper faces are all inactive at $x$.
     Apply \cref{lem:posTangentConeAt-Icc-pi}. -/)]
-theorem posTangentConeAt_Ici_pi {n : Type*} [Fintype n] {a x : n → ℝ}
+theorem posTangentConeAt_Ici_pi {n : Type*} [Finite n] {a x : n → ℝ}
     (hx : x ∈ Ici a) :
     posTangentConeAt (Ici a) x = {z | ∀ i, x i = a i → 0 ≤ z i} := by
   -- near `x` the orthant agrees with the box `Icc a (x + 1)`, whose upper faces are inactive

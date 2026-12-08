@@ -1,4 +1,4 @@
-module
+module  -- shake: keep-all --deprecated_module: ignore
 
 public import LeanForControl.Analysis.AbsolutelyContinuous
 public import LeanForControl.Analysis.Brouwer
@@ -31,17 +31,17 @@ public import LeanForControl.Comparison.ComparisonFunctions
 public import LeanForControl.Comparison.DecaySystem
 public import LeanForControl.Comparison.Massera
 public import LeanForControl.Comparison.PositiveDefiniteBounds
+public import LeanForControl.Contraction.Norms.ComplexNorms
 public import LeanForControl.Contraction.Norms.CurveNormDerivative
 public import LeanForControl.Contraction.Norms.Defs
 public import LeanForControl.Contraction.Norms.LipschitzAlmostEverywhere
 public import LeanForControl.Contraction.Norms.LogNorm
 public import LeanForControl.Contraction.Norms.Lp
-public import LeanForControl.Contraction.Norms.ComplexNorms
-public import LeanForControl.Contraction.Norms.NormDesign.NormalForms
-public import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
-public import LeanForControl.Contraction.Norms.NormDesign.Perron
-public import LeanForControl.Contraction.Norms.NormDesign.HurwitzSchur
 public import LeanForControl.Contraction.Norms.LpPairings
+public import LeanForControl.Contraction.Norms.NormDesign.HurwitzSchur
+public import LeanForControl.Contraction.Norms.NormDesign.NormalForms
+public import LeanForControl.Contraction.Norms.NormDesign.Perron
+public import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
 public import LeanForControl.Contraction.Norms.OneSidedLipschitz
 public import LeanForControl.Contraction.Norms.RegularPairing
 public import LeanForControl.Contraction.Norms.WeightedNorm
@@ -57,6 +57,7 @@ public import LeanForControl.Examples.HilbertMetric
 public import LeanForControl.Examples.Lipschitz
 public import LeanForControl.Examples.NonlinearSystems
 public import LeanForControl.Examples.Norms
+public import LeanForControl.Examples.StrongContraction
 public import LeanForControl.Examples.Thompson
 public import LeanForControl.LinearSystems.Continuous
 public import LeanForControl.LinearSystems.Controllability.Controllability

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale, Titus Quah. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Titus Quah
+-/
 module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -16,12 +21,6 @@ public import LeanForControl.Analysis.IntegralCurves
 public import LeanForControl.Analysis.LieDerivative
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Architect
-
-
-@[expose] public section
-
-open MeasureTheory Metric Set Filter TopologicalSpace
-open scoped Real Interval Pointwise Topology NNReal
 
 /-!
 # `ODEs.ODE_properties`
@@ -44,6 +43,12 @@ The integral formulation `IsIntegralSolution` and its dictionary with Mathlib's
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), Chapter 3.
 -/
+
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter TopologicalSpace
+open scoped Real Interval Pointwise Topology NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

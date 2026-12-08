@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Stability.Continuous.LyapunovFunctions
@@ -556,7 +561,7 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), the uniform stability theorem.
   (proof := /-- The case $C = E$ of
     \cref{thm:continuousSystem-isUniformLyapunovFunction-uniformlyStableOn}, where $E$ is closed
     and invariance is trivial. -/)]
-theorem IsUniformLyapunovFunction.uniformlyStable [Nontrivial E] {s : ContinuousSystem E Unit Y}
+theorem IsUniformLyapunovFunction.uniformlyStable {s : ContinuousSystem E Unit Y}
     {V : ℝ → E → ℝ} {x_eq : E} {D : Set E} (hV : s.IsUniformLyapunovFunction V x_eq D) :
     s.UniformlyStable x_eq :=
   hV.uniformlyStableOn (fun _ _ _ _ _ _ _ => mem_univ _) isClosed_univ
@@ -763,7 +768,7 @@ the whole space and `W₁` is radially unbounded. -/
   (proof := /-- The case $C = E$ of
     \cref{thm:continuousSystem-isStrictUniformLyapunovFunction-uniformlyAsymptoticallyStableOn},
     where $E$ is closed and invariance is trivial. -/)]
-theorem IsStrictUniformLyapunovFunction.uniformlyAsymptoticallyStable [Nontrivial E]
+theorem IsStrictUniformLyapunovFunction.uniformlyAsymptoticallyStable
     {s : ContinuousSystem E Unit Y} {V : ℝ → E → ℝ} {x_eq : E} {D : Set E}
     (hV : s.IsStrictUniformLyapunovFunction V x_eq D) :
     s.UniformlyAsymptoticallyStable x_eq :=
@@ -1014,6 +1019,7 @@ private lemma antitoneOn_of_antitoneOn_Icc_zero {s : ContinuousSystem E Unit Y} 
     (a := a - t₀) ⟨by linarith [ha.1], by linarith [ha.2]⟩
     (b := b - t₀) ⟨by linarith [hb.1], by linarith [hb.2]⟩ (by linarith)
 
+omit [FiniteDimensional ℝ E] in
 /-- **Global asymptotic stability from decrease along solutions and pointwise strict decrease**,
 for a time-invariant system `ẋ = f(x)` with `f` locally Lipschitz on an open set `D`, relative to
 `C ⊆ D` forward invariant relative to `D`.  Let `V` be positive definite on `C`, with compact
@@ -1023,8 +1029,8 @@ in `C`, then `x_eq` is globally asymptotically stable relative to `C`.  `C` need
 the compact sublevel sets do its work. -/
 @[blueprint "thm:continuousSystem-globallyAsymptoticallyStableOn-of-antitone-of-exists-lt"
   (title := "Global asymptotic stability from pointwise strict decrease")
-  (statement := /-- Let $E$ be finite-dimensional and $\dot x = f(x)$ with $f$ locally Lipschitz
-    on an open set $D$.  Let $C \subseteq D$ be forward invariant relative to $D$
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$.
+    Let $C \subseteq D$ be forward invariant relative to $D$
     (\cref{def:continuousSystem-isForwardInvariantWithin}), let $x_{\mathrm{eq}} \in C$, and let
     $V$ be positive definite about $x_{\mathrm{eq}}$ on $C$ (\cref{def:isPositiveDefiniteOn})
     with compact sets $\{x \in C : V(x) \le b\}$ (\cref{ctds:sec:sets+functions:proper}).
@@ -1043,10 +1049,9 @@ the compact sublevel sets do its work. -/
     from $K_b$ exist for all forward time
     (\cref{thm:continuousSystem-isForwardCompleteOn-of-mapsTo-isCompact}).
 
-    \emph{Stability}: $V$ is bounded below by some $m > 0$ on the compact set of points of $K_1$
-    outside the $\varepsilon$-ball, so $K_b$ lies in the $\varepsilon$-ball for
-    $0 < b < \min(1, m)$; by continuity of $V$ at $x_{\mathrm{eq}}$ the points of $C$ in some
-    $\delta$-ball lie in $K_b$.
+    \emph{Stability}: some $K_b$ with $b > 0$ lies in the $\varepsilon$-ball
+    (\cref{lem:hasCompactSublevelsOn-exists-pos-sublevel-subset-ball}); by continuity of $V$ at
+    $x_{\mathrm{eq}}$ the points of $C$ in some $\delta$-ball lie in $K_b$.
 
     \emph{Convergence}: a trajectory from $y \in C$ stays in the compact set $K = K_{V(y)}$, and
     $V(x(t))$ does not increase.  If $x(t) \not\to x_{\mathrm{eq}}$, there are
@@ -1092,19 +1097,10 @@ theorem globallyAsymptoticallyStableOn_of_antitone_of_exists_lt
   have hK_complete : ∀ b t₀, s.IsForwardCompleteOn (fun _ => ()) t₀ (K b) := fun b t₀ =>
     isForwardCompleteOn_of_mapsTo_isCompact hF hD hf (hV_proper b) (hKD b) subset_rfl
       fun t₁ x hx hx₀ _ t ht => hK_inv b t₀ t₁ x hx hx₀ t ht
-  -- Small sublevel sets lie in small balls: `V` is bounded below by some `m > 0` on `K 1`
-  -- outside the `ε`-ball.
-  have h_small : ∀ ε > 0, ∃ b > 0, K b ⊆ ball x_eq ε := fun ε hε => by
-    obtain ⟨m, hm, h_le⟩ := ((hV_proper 1).diff isOpen_ball).exists_forall_le' (a := 0)
-      (hV.1.mono fun y hy => hy.1.1) fun y hy =>
-        hV.2.2 y hy.1.1 fun h => hy.2 (h ▸ mem_ball_self hε : y ∈ ball x_eq ε)
-    refine ⟨min 1 (m / 2), lt_min one_pos (half_pos hm), fun y hy => by_contra fun hy' => ?_⟩
-    have := h_le y ⟨⟨hy.1, hy.2.trans (min_le_left _ _)⟩, hy'⟩
-    linarith [hy.2.trans (min_le_right _ _)]
   refine ⟨fun ε hε t₀ _ => ?_, fun t₀ _ => ⟨fun t₁ x ht₁ hx hx₀ =>
     hK_complete (V (x t₀)) t₀ t₁ x ht₁ hx ⟨hx₀, le_rfl⟩, fun x hx hx₀ => ?_⟩⟩
   -- Stability: the points of `C` near `x_eq` lie in a sublevel set inside the `ε`-ball.
-  · obtain ⟨b, hb, hbε⟩ := h_small ε hε
+  · obtain ⟨b, hb, hbε⟩ := hV_proper.exists_pos_sublevel_subset_ball hV hε
     obtain ⟨δ, hδ, hVδ⟩ := Metric.continuousWithinAt_iff.1 (hV.1 x_eq hx_eq) b hb
     refine ⟨δ, hδ, fun t₁ x hx hx₀C hx₀ t ht => ?_⟩
     have hVx₀ := hVδ hx₀C (by rwa [dist_eq_norm])
@@ -1300,6 +1296,7 @@ general ones, and the `C¹` criteria, relative to `C` and on the whole space, fo
 No hypothesis `f(x_eq) = 0` is needed: positive definiteness and decrease of `V` already keep
 the solution from `x_eq` there (`diniDerivAlong_eq_zero_of_diniDerivAlong_neg`). -/
 
+omit [FiniteDimensional ℝ E] in
 /-- **The Dini derivative along the flow vanishes at the equilibrium.**  For `ẋ = f(x)` with `f`
 locally Lipschitz on an open set `D`, let `C ⊆ D` be forward invariant relative to `D` and
 `x_eq ∈ C`.  If `V` is positive definite on a neighbourhood of `x_eq` within `C` and
@@ -1461,6 +1458,7 @@ theorem stableOn_of_diniDerivAlong_nonpos
   exact hx.antitoneOn_of_diniDerivAlong_nonpos hF hD hf (S := N) (fun y hy => hCD hy.1.2) hVN.1
     (fun y hy => hy.2) hxN
 
+omit [FiniteDimensional ℝ E] in
 /-- **`D⁺[s] V ≤ 0` wherever it is negative away from `x_eq`**: under the hypotheses of
 `diniDerivAlong_eq_zero_of_diniDerivAlong_neg`, `D⁺[s] V` vanishes at `x_eq`, so it is
 nonpositive on every set `N` on which it is negative at the points other than `x_eq`. -/
@@ -1541,6 +1539,7 @@ theorem locallyAsymptoticallyStableOn_of_diniDerivAlong_neg
   obtain ⟨h, hh, h_lt⟩ := exists_lt_of_diniDerivAlong_neg hF hD hf (hCD hy.1) (hy.2.2 hne)
   exact ⟨h, hh, fun x hx hx₀ _ => h_lt x hx hx₀⟩
 
+omit [FiniteDimensional ℝ E] in
 /-- **Lyapunov criteria via the upper Dini derivative: global asymptotic stability.**  Let `f` be
 locally Lipschitz on an open set `D` and `C ⊆ D` forward invariant relative to `D`, with
 `x_eq ∈ C`.  If `V` is positive definite on `C`, has compact sublevel sets within `C`, and
@@ -1550,8 +1549,8 @@ to `C`.  `C` need not be closed relative to `D`.
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 2.13. -/
 @[blueprint "ctds:cor:Lyapunov-Dini:gas"
   (title := "Lyapunov criteria via upper Dini derivatives: global asymptotic stability")
-  (statement := /-- Let $E$ be finite-dimensional and $\dot x = f(x)$ with $f$ locally Lipschitz
-    on an open set $D$.  Let $C \subseteq D$ be forward invariant relative to $D$
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz on an open set $D$.
+    Let $C \subseteq D$ be forward invariant relative to $D$
     (\cref{def:continuousSystem-isForwardInvariantWithin}) and $x_{\mathrm{eq}} \in C$.  If $V$
     is positive definite about $x_{\mathrm{eq}}$ on $C$ (\cref{def:isPositiveDefiniteOn}), proper
     on $C$ (\cref{ctds:sec:sets+functions:proper}), and $D^{+}_{F} V(x) < 0$
@@ -1705,6 +1704,7 @@ theorem locallyAsymptoticallyStableOn_of_lyapunov
   rw [diniDerivAlong_eq_fderiv_of_contDiffOn hF hD hf hV (hCD hxC)]
   exact_mod_cast hx hne
 
+omit [FiniteDimensional ℝ E] in
 /-- **Lyapunov criteria relative to an invariant state space: global asymptotic stability.**  Let
 `f` be locally Lipschitz on an open set `D`, `C ⊆ D` forward invariant relative to `D`,
 `x_eq ∈ C`, and `V` `C¹` on `D`.  If `V` is positive definite on `C`, has compact sublevel sets
@@ -1714,7 +1714,7 @@ asymptotically stable relative to `C`.  `C` need not be closed relative to `D`.
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 2.11. -/
 @[blueprint "ctds:cor:Lyapunov-invariant-set:gas"
   (title := "Lyapunov criteria relative to an invariant state space: global asymptotic stability")
-  (statement := /-- Let $E$ be finite-dimensional and $\dot x = f(x)$ with $f$ locally Lipschitz
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz
     on an open set $D$.  Let $C \subseteq D$ be forward invariant relative to $D$
     (\cref{def:continuousSystem-isForwardInvariantWithin}), $x_{\mathrm{eq}} \in C$, and
     $V : E \to \mathbb{R}$ continuously differentiable on $D$.  If
@@ -1843,6 +1843,7 @@ theorem locallyAsymptoticallyStable_of_lyapunov
     hV.contDiffOn (by simpa only [nhdsWithin_univ] using hV_pos)
     (by simpa only [nhdsWithin_univ] using hV_neg)
 
+omit [FiniteDimensional ℝ E] in
 /-- **Lyapunov Stability Criteria: global asymptotic stability.**  For `ẋ = f(x)` with `f` locally
 Lipschitz, a `C¹` global Lyapunov function `V` — positive definite on `E`, proper, with
 `DV(x) f(x) < 0` away from `x_eq` — makes `x_eq` globally asymptotically stable.
@@ -1850,7 +1851,7 @@ Lipschitz, a `C¹` global Lyapunov function `V` — positive definite on `E`, pr
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 2.7. -/
 @[blueprint "ctds:thm:Lyapunov:gas"
   (title := "Lyapunov Stability Criteria: global asymptotic stability")
-  (statement := /-- Let $E$ be finite-dimensional, $\dot x = f(x)$ with $f$ locally Lipschitz,
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz,
     and $V : E \to \mathbb{R}$ continuously differentiable (a \emph{global Lyapunov function})
     with
     \begin{enumerate}
@@ -1882,6 +1883,7 @@ theorem globallyAsymptoticallyStable_of_lyapunov
     (subset_univ _) (fun _ _ _ _ _ _ t _ => mem_univ t) (mem_univ x_eq) hV.contDiffOn hV_pos
     (fun x _ hx => hV_neg x hx) hV_proper
 
+omit [FiniteDimensional ℝ E] in
 /-- **Exponential decrease along solutions gives global asymptotic stability**: let `C ⊆ D` be
 forward invariant relative to the open set `D` on which `f` is locally Lipschitz.  If, for some
 `c > 0`, every trajectory segment in `C` satisfies `V(x(t)) ≤ e^{-c(t - σ)} V(x(σ))` for
@@ -1892,7 +1894,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 2.1
 equation (2.6). -/
 @[blueprint "ctds:eq:Lyapunov-direct-exponential"
   (title := "Global asymptotic stability from exponential decrease along solutions")
-  (statement := /-- Let $E$ be finite-dimensional and $\dot x = f(x)$ with $f$ locally Lipschitz
+  (statement := /-- Let $\dot x = f(x)$ with $f$ locally Lipschitz
     on an open set $D$.  Let $C \subseteq D$ be forward invariant relative to $D$
     (\cref{def:continuousSystem-isForwardInvariantWithin}), $x_{\mathrm{eq}} \in C$, and $V$
     positive definite about $x_{\mathrm{eq}}$ on $C$ (\cref{def:isPositiveDefiniteOn}) and proper
@@ -1910,7 +1912,7 @@ equation (2.6). -/
     $V$ nonincreasing; and from $y \in C$, $y \ne x_{\mathrm{eq}}$, every trajectory on $[0, 1]$
     with values in $C$ has $V(x(1)) \le e^{-c} V(y) < V(y)$, as $V(y) > 0$.  Apply
     \cref{thm:continuousSystem-globallyAsymptoticallyStableOn-of-antitone-of-exists-lt}. -/)]
-theorem globallyAsymptoticallyStableOn_of_exponential_decrease
+theorem globallyAsymptoticallyStableOn_of_exponential_decrease_of_locallyLipschitzOn
     {s : ContinuousSystem E Unit Y} {f : E → E}
     (hF : ∀ t x, s.F t x () = f x)
     {D C : Set E}
@@ -1968,18 +1970,17 @@ stable relative to `C`.  No vector field, Lipschitz or continuity hypothesis is 
     then $x_{\mathrm{eq}}$ is globally asymptotically stable relative to $C$
     (\cref{def:continuousSystem-globallyAsymptoticallyStableOn}). -/)
   (proof := /-- Every trajectory from $C$ stays in $C$, by forward invariance.
-    \emph{Stability.}  Given $\varepsilon > 0$, the set $K = \{x \in C : V(x) \le 1\}$ is compact
-    and $V$ is continuous and positive on the compact set
-    $\{x \in K : \|x - x_{\mathrm{eq}}\| \ge \varepsilon\}$, so it has a positive minimum $\eta$
-    there (take $\eta = 1$ if the set is empty).  By continuity of $V$ at $x_{\mathrm{eq}}$
-    within $C$, pick $\delta > 0$ with $V < \min(\eta, 1)$ on $C$ within distance $\delta$ of
-    $x_{\mathrm{eq}}$.  Along a trajectory from such an $x(t_0)$, $V(x(t)) \le V(x(t_0))
-    < \min(\eta, 1)$, so $x(t) \in K$ and $\|x(t) - x_{\mathrm{eq}}\| < \varepsilon$.
+    \emph{Stability.}  Given $\varepsilon > 0$, some sublevel set $\{x \in C : V(x) \le b\}$
+    with $b > 0$ lies in the $\varepsilon$-ball
+    (\cref{lem:hasCompactSublevelsOn-exists-pos-sublevel-subset-ball}).  By continuity of $V$ at
+    $x_{\mathrm{eq}}$ within $C$, pick $\delta > 0$ with $V < b$ on $C$ within distance $\delta$
+    of $x_{\mathrm{eq}}$.  Along a trajectory from such an $x(t_0)$, $V(x(t)) \le V(x(t_0))
+    < b$, so $\|x(t) - x_{\mathrm{eq}}\| < \varepsilon$.
     \emph{Convergence.}  The completeness hypothesis is the first half of the attractivity
     clause.  Along a trajectory on $[t_0, \infty)$ from $C$, $V(x(t)) \le e^{-c(t - t_0)}
-    V(x(t_0)) \to 0$.  Given $\varepsilon > 0$, the points of $C$ with $V < \min(\eta, 1)$
-    lie within $\varepsilon$ of $x_{\mathrm{eq}}$, as in the stability part, and $x(t)$ is
-    eventually such a point; so $x(t) \to x_{\mathrm{eq}}$. -/)]
+    V(x(t_0)) \to 0$.  Given $\varepsilon > 0$, $x(t)$ eventually lies in the sublevel set
+    $\{x \in C : V(x) \le b\}$ of the stability part, inside the $\varepsilon$-ball; so
+    $x(t) \to x_{\mathrm{eq}}$. -/)]
 theorem globallyAsymptoticallyStableOn_of_exponential_decrease_of_isForwardCompleteOn
     {s : ContinuousSystem E Unit Y}
     {C : Set E}
@@ -2002,39 +2003,30 @@ theorem globallyAsymptoticallyStableOn_of_exponential_decrease_of_isForwardCompl
         ∀ t ∈ Icc t₀ t₁, x t ∈ C ∧ V (x t) ≤ Real.exp (-c * (t - t₀)) * V (x t₀) :=
     fun t₀ ht₀ t₁ x hx hx₀ t ht => ⟨hC t₀ t₁ x hx hx₀ t ht,
       hV_exp t₀ t₁ x ht₀ hx (fun τ hτ => hC t₀ t₁ x hx hx₀ τ hτ) t ht t₀ ⟨le_rfl, ht.1⟩⟩
-  -- Small sublevel sets lie in small balls: `V` is bounded below by some `m > 0` on the compact
-  -- set of points of `{x ∈ C | V x ≤ 1}` outside the `ε`-ball.
-  have h_small : ∀ ε > 0, ∃ b > 0, ∀ y ∈ C, V y < b → ‖y - x_eq‖ < ε := fun ε hε => by
-    obtain ⟨m, hm, h_le⟩ := ((hV_proper 1).diff isOpen_ball).exists_forall_le' (a := 0)
-      (hV_pos.1.mono fun y hy => hy.1.1) fun y hy =>
-        hV_pos.2.2 y hy.1.1 fun h => hy.2 (h ▸ mem_ball_self hε : y ∈ ball x_eq ε)
-    refine ⟨min 1 m, lt_min one_pos hm, fun y hy hVy => by_contra fun hy' => ?_⟩
-    have := h_le y ⟨⟨hy, (hVy.trans_le (min_le_left _ _)).le⟩, by rwa [mem_ball, dist_eq_norm]⟩
-    linarith [min_le_right 1 m]
   refine ⟨fun ε hε t₀ ht₀ => ?_, fun t₀ ht₀ => ⟨hcomplete t₀ ht₀, fun x hx hx₀ => ?_⟩⟩
-  -- Stability: near `x_eq`, `V < b`, and `V` does not increase along trajectories.
-  · obtain ⟨b, hb, hbε⟩ := h_small ε hε
+  -- Stability: near `x_eq`, `V < b`, and `V` does not increase along trajectories, so the
+  -- trajectory stays in a sublevel set inside the `ε`-ball.
+  · obtain ⟨b, hb, hbε⟩ := hV_proper.exists_pos_sublevel_subset_ball hV_pos hε
     obtain ⟨δ, hδ, hVδ⟩ := Metric.continuousWithinAt_iff.1 (hV_pos.1 x_eq hx_eq) b hb
     refine ⟨δ, hδ, fun t₁ x hx hx₀C hx₀ t ht => ?_⟩
     have hVx₀ := hVδ hx₀C (by rwa [dist_eq_norm])
     rw [Real.dist_eq, hV_pos.2.1, sub_zero] at hVx₀
     obtain ⟨hxC, hVx⟩ := h_decay t₀ ht₀ t₁ x hx hx₀C t ht
-    refine hbε _ hxC (hVx.trans_lt ?_)
+    refine mem_ball_iff_norm.1 (hbε ⟨hxC, hVx.trans ?_⟩)
     calc Real.exp (-c * (t - t₀)) * V (x t₀) ≤ V (x t₀) :=
           mul_le_of_le_one_left (hV_pos.nonneg hx₀C) (Real.exp_le_one_iff.2
             (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith [ht.1])))
-      _ < b := (le_abs_self _).trans_lt hVx₀
+      _ ≤ b := ((le_abs_self _).trans_lt hVx₀).le
   -- Convergence: `V(x(t)) ≤ e^{-c(t - t₀)} V(x(t₀)) → 0`, so `x(t)` eventually lies in each
   -- small sublevel set, which lies in a small ball.
   · refine Metric.tendsto_nhds.2 fun ε hε => ?_
-    obtain ⟨b, hb, hbε⟩ := h_small ε hε
+    obtain ⟨b, hb, hbε⟩ := hV_proper.exists_pos_sublevel_subset_ball hV_pos hε
     have h_lim : Tendsto (fun t => Real.exp (-c * (t - t₀)) * V (x t₀)) atTop (𝓝 0) := by
       simpa [neg_mul, ← sub_eq_add_neg] using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
         ((tendsto_atTop_add_const_right _ (-t₀) tendsto_id).const_mul_atTop hc)).mul_const
           (V (x t₀))
     filter_upwards [h_lim.eventually (gt_mem_nhds hb), eventually_ge_atTop t₀] with t ht htt₀
     obtain ⟨hxC, hVx⟩ := h_decay t₀ ht₀ t x (hx.mono Icc_subset_Ici_self) hx₀ t ⟨htt₀, le_rfl⟩
-    rw [dist_eq_norm]
-    exact hbε _ hxC (hVx.trans_lt ht)
+    exact hbε ⟨hxC, (hVx.trans_lt ht).le⟩
 
 end ContinuousSystem

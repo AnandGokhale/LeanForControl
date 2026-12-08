@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.MatrixAlgebra.Metzler
@@ -698,19 +703,21 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
 noncomputable def birkhoffCoeff (A : Matrix m n ℝ) : ℝ :=
   tanh (projectiveDiam A / 4)
 
+omit [Fintype n] in
 /-- Every cross-ratio of the entries of `A` is at most the largest one, `Φ(A)`. -/
 @[blueprint "lem:le-maxCrossRatio"
   (title := "Cross-ratios are at most the largest one")
   (latexEnv := "lemma")
   (statement := /-- $\dfrac{a_{ik} a_{jl}}{a_{jk} a_{il}} \le \Phi(A)$ for all $i, j, k, l$. -/)
   (proof := /-- A term of a finite supremum is at most the supremum. -/)]
-theorem le_maxCrossRatio [Finite m] (A : Matrix m n ℝ) (i j : m) (k l : n) :
+theorem le_maxCrossRatio [Finite m] [Finite n] (A : Matrix m n ℝ) (i j : m) (k l : n) :
     A i k * A j l / (A j k * A i l) ≤ maxCrossRatio A :=
   le_ciSup_of_le (Set.finite_range _).bddAbove i <|
     le_ciSup_of_le (Set.finite_range _).bddAbove j <|
       le_ciSup_of_le (Set.finite_range _).bddAbove k <|
         le_ciSup (Set.finite_range fun l => A i k * A j l / (A j k * A i l)).bddAbove l
 
+omit [Fintype n] in
 /-- For a matrix with positive entries, `Φ(A) ≥ 1`. -/
 @[blueprint "lem:one-le-maxCrossRatio"
   (title := "The largest cross-ratio is at least one")
@@ -719,7 +726,7 @@ theorem le_maxCrossRatio [Finite m] (A : Matrix m n ℝ) (i j : m) (k l : n) :
     $\Phi(A) \ge 1$. -/)
   (proof := /-- The cross-ratios with $i = j$ and $k = l$ are $1$ (\cref{lem:le-maxCrossRatio}).
     -/)]
-theorem one_le_maxCrossRatio [Finite m] [Nonempty m] [Nonempty n] {A : Matrix m n ℝ}
+theorem one_le_maxCrossRatio [Finite m] [Finite n] [Nonempty m] [Nonempty n] {A : Matrix m n ℝ}
     (hA : A.IsPositive) :
     1 ≤ maxCrossRatio A := by
   obtain ⟨i⟩ := ‹Nonempty m›

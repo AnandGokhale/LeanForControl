@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Analysis.SpectralRadius
@@ -40,9 +45,11 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 
 /-! ## Schur gives a geometric envelope -/
 
+omit [DecidableEq X] in
 /-- **A Schur matrix has spectral radius below one** over `ℂ`. -/
 lemma IsSchur.spectralRadius_lt_one [Nonempty X] {A : Matrix X X ℝ} (hA : IsSchur A) :
     spectralRadius ℂ A.complexify < 1 := by
+  classical
   refine spectrum.spectralRadius_lt_of_forall_lt _ fun z hz => ?_
   obtain ⟨v, hv, hAv⟩ := (Matrix.mem_spectrum_iff_exists_eigenpair _ _).1 hz
   exact_mod_cast hA z v hv hAv

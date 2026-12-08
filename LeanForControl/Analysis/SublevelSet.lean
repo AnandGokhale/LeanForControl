@@ -1,8 +1,14 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import LeanForControl.Analysis.PositiveDefinite
 public import Architect
 
 /-!
@@ -74,6 +80,35 @@ lemma HasCompactSublevelsOn.of_isClosed_subset {E : Type*} [TopologicalSpace E] 
     exact ⟨fun h => ⟨⟨hCD h.1, h.2⟩, h.1⟩, fun h => ⟨h.2, h.1.2⟩⟩
   rw [this]
   exact (hV b).inter_right hC
+
+/-- **Small sublevel sets lie in small balls**: if `V` has compact sublevel sets on `C` and is
+positive definite about `x₀` on `C`, then every ball about `x₀` contains a sublevel set
+`{x ∈ C | V x ≤ b}` with `b > 0`. -/
+@[blueprint "lem:hasCompactSublevelsOn-exists-pos-sublevel-subset-ball"
+  (title := "Small sublevel sets lie in small balls")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V$ be proper on $C$ (\cref{ctds:sec:sets+functions:proper}) and
+    positive definite about $x_0$ on $C$ (\cref{def:isPositiveDefiniteOn}).  For every
+    $\varepsilon > 0$ there is $b > 0$ such that $\{x \in C : V(x) \le b\}$ lies in the open
+    ball of radius $\varepsilon$ about $x_0$. -/)
+  (proof := /-- The points of the compact set $\{x \in C : V(x) \le 1\}$ outside the open
+    $\varepsilon$-ball form a compact set on which $V$ is continuous and positive, so $V \ge m$
+    there for some $m > 0$.  Take $b = \min(1, m/2)$. -/)]
+lemma HasCompactSublevelsOn.exists_pos_sublevel_subset_ball {E : Type*} [MetricSpace E]
+    {V : E → ℝ}
+    {C : Set E}
+    {x₀ : E}
+    (hV_proper : HasCompactSublevelsOn V C)
+    (hV : IsPositiveDefiniteOn V x₀ C)
+    {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ b > 0, {x ∈ C | V x ≤ b} ⊆ Metric.ball x₀ ε := by
+  obtain ⟨m, hm, h_le⟩ := ((hV_proper 1).diff Metric.isOpen_ball).exists_forall_le' (a := 0)
+    (hV.1.mono fun y hy => hy.1.1) fun y hy =>
+      hV.2.2 y hy.1.1 fun h => hy.2 (h ▸ Metric.mem_ball_self hε : y ∈ Metric.ball x₀ ε)
+  refine ⟨min 1 (m / 2), lt_min one_pos (half_pos hm), fun y hy => by_contra fun hy' => ?_⟩
+  have := h_le y ⟨⟨hy.1, hy.2.trans (min_le_left _ _)⟩, hy'⟩
+  linarith [hy.2.trans (min_le_right _ _)]
 
 /-- **Proper and radially unbounded functions.**  On a proper normed space, a continuous function
 is proper exactly when it is radially unbounded.

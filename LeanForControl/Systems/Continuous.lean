@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Analysis.AbsolutelyContinuous
@@ -488,54 +493,6 @@ lemma isTrajectoryOn_Ici_iff {t₀ : ℝ} :
   ⟨fun h _ => h.mono Icc_subset_Ici_self,
     fun h a b hab hJ => h b a b hab (Icc_subset_Icc (hJ (left_mem_Icc.2 hab)) le_rfl)⟩
 
-/-- **Time invariance.** If the state equation does not depend on time, shifting a trajectory and
-its input in time gives a trajectory on the shifted set.  This holds in particular for a
-time-invariant system (`IsTimeInvariant`), whose output equation is constrained as well. -/
-@[blueprint "lem:continuousSystem-isTrajectoryOn-comp-add"
-  (title := "Time shift of a trajectory")
-  (latexEnv := "lemma")
-  (statement := /-- If $F(t, \cdot, \cdot)$ is the same for every $t$ (as for a time-invariant
-    system, \cref{def:continuousSystem-isTimeInvariant}) and $x$ is a trajectory under $u$ on
-    $I$ (\cref{def:continuousSystem-isTrajectoryOn}), then $t \mapsto x(t + d)$ is a trajectory
-    under $t \mapsto u(t + d)$ on $I - d$. -/)
-  (proof := /-- Substitute $\tau \mapsto \tau + d$ in the integral; the equation is the same at
-    $\tau$ and $\tau + d$. -/)]
-lemma IsTrajectoryOn.comp_add (hs : ∀ t t', s.F t = s.F t') (h : s.IsTrajectoryOn u x I) (d : ℝ) :
-    s.IsTrajectoryOn (fun t => u (t + d)) (fun t => x (t + d)) (-d +ᵥ I) := by
-  intro a b hab hJ
-  obtain ⟨h_int, h_eq⟩ := h (a + d) (b + d) (by linarith) fun τ hτ => by
-    have := hJ (show τ - d ∈ Icc a b from ⟨by linarith [hτ.1], by linarith [hτ.2]⟩)
-    rwa [mem_neg_vadd_set_iff, vadd_eq_add, add_sub_cancel] at this
-  have h_fun : (fun τ => s.vectorField (fun t => u (t + d)) τ (x (τ + d))) =
-      fun τ => s.vectorField u (τ + d) (x (τ + d)) := by
-    funext τ
-    simp only [vectorField_apply, hs τ (τ + d)]
-  rw [h_fun, intervalIntegral.integral_comp_add_right (fun τ => s.vectorField u τ (x τ))]
-  refine ⟨?_, h_eq⟩
-  simpa using h_int.comp_add_right d
-
-/-- **Time shift of a trajectory onto an interval.**  If `F(t, ·, ·)` is the same for every `t`
-and `x` is a trajectory under `u` on `I`, then `t ↦ x(t + d)` is a trajectory under
-`t ↦ u(t + d)` on every `J` that `t ↦ t + d` maps into `I`.  This is `IsTrajectoryOn.comp_add`
-restricted to `J`. -/
-@[blueprint "lem:continuousSystem-isTrajectoryOn-comp-add-of-mapsTo"
-  (title := "Time shift of a trajectory onto an interval")
-  (latexEnv := "lemma")
-  (statement := /-- If $F(t, \cdot, \cdot)$ is the same for every $t$, $x$ is a trajectory under
-    $u$ on $I$ (\cref{def:continuousSystem-isTrajectoryOn}), and $t + d \in I$ for every
-    $t \in J$, then $t \mapsto x(t + d)$ is a trajectory under $t \mapsto u(t + d)$ on $J$. -/)
-  (proof := /-- It is a trajectory on $I - d$ (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}),
-    and $J \subseteq I - d$. -/)]
-lemma IsTrajectoryOn.comp_add_of_mapsTo
-    (hs : ∀ t t', s.F t = s.F t')
-    (h : s.IsTrajectoryOn u x I)
-    (d : ℝ)
-    (hJ : MapsTo (· + d) J I) :
-    s.IsTrajectoryOn (fun t => u (t + d)) (fun t => x (t + d)) J :=
-  (h.comp_add hs d).mono fun t ht => by
-    rw [mem_neg_vadd_set_iff, vadd_eq_add, add_comm]
-    exact hJ ht
-
 /-- **Time shift.**  If the field under `u'` at time `t` is the field under `u` at time `t + T`,
 then shifting a trajectory under `u` by `T` gives a trajectory under `u'` on `I - T`.  With
 `u' = u` this is the shift of a trajectory of a `T`-periodic field by one period; with
@@ -564,6 +521,45 @@ lemma IsTrajectoryOn.comp_add_of_vectorField_eq {T : ℝ} {u' : ℝ → U}
   rw [h_fun, intervalIntegral.integral_comp_add_right (fun τ => s.vectorField u τ (x τ))]
   refine ⟨?_, h_eq⟩
   simpa using h_int.comp_add_right T
+
+/-- **Time invariance.** If the state equation does not depend on time, shifting a trajectory and
+its input in time gives a trajectory on the shifted set.  This holds in particular for a
+time-invariant system (`IsTimeInvariant`), whose output equation is constrained as well. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-comp-add"
+  (title := "Time shift of a trajectory")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, \cdot, \cdot)$ is the same for every $t$ (as for a time-invariant
+    system, \cref{def:continuousSystem-isTimeInvariant}) and $x$ is a trajectory under $u$ on
+    $I$ (\cref{def:continuousSystem-isTrajectoryOn}), then $t \mapsto x(t + d)$ is a trajectory
+    under $t \mapsto u(t + d)$ on $I - d$. -/)
+  (proof := /-- Apply \cref{lem:continuousSystem-isTrajectoryOn-comp-add-of-vectorField-eq} with
+    $u' = u(\cdot + d)$: the equation is the same at $\tau$ and $\tau + d$. -/)]
+lemma IsTrajectoryOn.comp_add (hs : ∀ t t', s.F t = s.F t') (h : s.IsTrajectoryOn u x I) (d : ℝ) :
+    s.IsTrajectoryOn (fun t => u (t + d)) (fun t => x (t + d)) (-d +ᵥ I) :=
+  h.comp_add_of_vectorField_eq fun t => funext fun x => by
+    simp only [vectorField_apply, hs t (t + d)]
+
+/-- **Time shift of a trajectory onto an interval.**  If `F(t, ·, ·)` is the same for every `t`
+and `x` is a trajectory under `u` on `I`, then `t ↦ x(t + d)` is a trajectory under
+`t ↦ u(t + d)` on every `J` that `t ↦ t + d` maps into `I`.  This is `IsTrajectoryOn.comp_add`
+restricted to `J`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-comp-add-of-mapsTo"
+  (title := "Time shift of a trajectory onto an interval")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, \cdot, \cdot)$ is the same for every $t$, $x$ is a trajectory under
+    $u$ on $I$ (\cref{def:continuousSystem-isTrajectoryOn}), and $t + d \in I$ for every
+    $t \in J$, then $t \mapsto x(t + d)$ is a trajectory under $t \mapsto u(t + d)$ on $J$. -/)
+  (proof := /-- It is a trajectory on $I - d$ (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}),
+    and $J \subseteq I - d$. -/)]
+lemma IsTrajectoryOn.comp_add_of_mapsTo
+    (hs : ∀ t t', s.F t = s.F t')
+    (h : s.IsTrajectoryOn u x I)
+    (d : ℝ)
+    (hJ : MapsTo (· + d) J I) :
+    s.IsTrajectoryOn (fun t => u (t + d)) (fun t => x (t + d)) J :=
+  (h.comp_add hs d).mono fun t ht => by
+    rw [mem_neg_vadd_set_iff, vadd_eq_add, add_comm]
+    exact hJ ht
 
 /-- **Change of coordinates.**  An affine map `x ↦ c + e x`, with `e` linear and continuous, that
 carries the field of `s` under `u` to the field of `s'` under `u'` carries the trajectories of `s`
@@ -660,6 +656,23 @@ lemma IsTrajectoryOn.isIntegralCurveOn (h : s.IsTrajectoryOn u x I) (hI : I.OrdC
     (hg.mono (hI.out ha hb))).1
     ((isTrajectoryOn_Icc_iff_isIntegralSolution (hab.1.trans hab.2)).1 (h.mono (hI.out ha hb)))
   exact (h_seg t hab).mono_of_mem_nhdsWithin h_near
+
+/-- **Trajectories with a continuous field are locally Lipschitz**: on an interval, if
+`τ ↦ F(τ, x(τ), u(τ))` is continuous, a trajectory is locally Lipschitz there.  Its derivative is
+the field along it, which is continuous, hence locally bounded. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-locallyLipschitzOn"
+  (title := "Trajectories with a continuous field are locally Lipschitz")
+  (latexEnv := "lemma")
+  (statement := /-- Let $I$ be an interval, $x$ a trajectory on $I$
+    (\cref{def:continuousSystem-isTrajectoryOn}), and $\tau \mapsto F(\tau, x(\tau), u(\tau))$
+    continuous on $I$.  Then $x$ is locally Lipschitz on $I$. -/)
+  (proof := /-- $x$ is differentiable within $I$ with derivative $F(t, x(t), u(t))$
+    (\cref{lem:continuousSystem-isTrajectoryOn-isIntegralCurveOn}), which is continuous, so $x$ is
+    locally Lipschitz (\cref{lem:locallyLipschitzOn-of-hasDerivWithinAt}). -/)]
+lemma IsTrajectoryOn.locallyLipschitzOn (h : s.IsTrajectoryOn u x I) (hI : I.OrdConnected)
+    (hg : ContinuousOn (fun τ => s.vectorField u τ (x τ)) I) :
+    LocallyLipschitzOn I x :=
+  locallyLipschitzOn_of_hasDerivWithinAt hI.convex (h.isIntegralCurveOn hI hg) hg
 
 /-- **On an interval, trajectories and classical solutions agree** when `τ ↦ F(τ, x(τ), u(τ))` is
 continuous there.
@@ -1326,7 +1339,7 @@ theorem isForwardCompleteOn_of_forall_mapsTo_isCompact [FiniteDimensional ℝ E]
   · linarith [Nat.le_ceil (c - t₁)]
   · exact hagree _ _ (Nat.ceil_mono (by linarith [ht.2]))
       ⟨ht.1, by linarith [Nat.le_ceil (t - t₁)]⟩
-  · show ys _ t = x t
+  · change ys _ t = x t
     rw [Nat.ceil_eq_zero.2 (by linarith [ht.2])]
     rfl
 
@@ -1485,8 +1498,236 @@ lemma existenceInterval_eq_Ici (hfc : s.IsForwardComplete u) (t₀ : ℝ) (x₀ 
     (isTrajectoryOn_of_subsingleton (Set.subsingleton_Icc_of_ge le_rfl)) (Set.mem_univ _)
   exact ⟨y, hy_eq ⟨le_rfl, le_rfl⟩, hy.mono Set.Icc_subset_Ici_self⟩
 
+/-! ### Invariance -/
+
+/-- `S` is **forward invariant** (positively invariant) under the input `u`: every trajectory
+segment that starts in `S` stays in `S` for as long as it is defined.  This is for the one input
+signal `u`; robust and controlled invariance quantify over `u`.
+
+Stated on segments `[t₀, t₁]` and for every initial time, so it constrains solutions that escape
+in finite time up to their escape, and it makes sense for time-varying systems. -/
+@[blueprint "def:continuousSystem-isForwardInvariant"
+  (title := "Forward invariant set")
+  (statement := /-- A set $S \subseteq E$ is \emph{forward invariant} (or positively invariant)
+    for $s$ under the input $u$ when every trajectory on a segment $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) that starts in $S$ stays in $S$:
+    \[
+      x(t_0) \in S \;\Rightarrow\; x(t) \in S \quad \forall\, t \in [t_0, t_1].
+    \] -/)]
+def IsForwardInvariant (s : ContinuousSystem E U Y) (u : ℝ → U) (S : Set E) : Prop :=
+  ∀ (t₀ t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) → x t₀ ∈ S →
+    ∀ t ∈ Set.Icc t₀ t₁, x t ∈ S
+
+/-- `S` is **forward invariant relative to** `D` under the input `u`: every trajectory segment
+that starts in `S` and stays in `D` stays in `S`.  This is forward invariance for the system with
+state space `D`, whose solutions exist only while they remain in `D`; trajectories that leave `D`
+are not constrained.
+
+At `D = univ` it is `IsForwardInvariant`, and forward invariance implies it for every `D`
+(`IsForwardInvariant.isForwardInvariantWithin`).  For a closed `S` inside an open `D` the two
+agree (`IsForwardInvariantWithin.isForwardInvariant`). -/
+@[blueprint "def:continuousSystem-isForwardInvariantWithin"
+  (title := "Forward invariant set relative to a set")
+  (statement := /-- A set $S \subseteq E$ is \emph{forward invariant relative to} $D \subseteq E$
+    for $s$ under the input $u$ when every trajectory on a segment $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) that starts in $S$ and takes its values in $D$
+    stays in $S$:
+    \[
+      x(t_0) \in S,\ x([t_0, t_1]) \subseteq D \;\Rightarrow\; x(t) \in S \quad
+      \forall\, t \in [t_0, t_1].
+    \]
+    For $D = E$ this is forward invariance (\cref{def:continuousSystem-isForwardInvariant}). -/)]
+def IsForwardInvariantWithin (s : ContinuousSystem E U Y) (u : ℝ → U) (D S : Set E) : Prop :=
+  ∀ (t₀ t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) → x t₀ ∈ S →
+    (∀ t ∈ Set.Icc t₀ t₁, x t ∈ D) → ∀ t ∈ Set.Icc t₀ t₁, x t ∈ S
+
+/-- A forward invariant set is forward invariant relative to every set `D`. -/
+@[blueprint "lem:continuousSystem-isForwardInvariant-isForwardInvariantWithin"
+  (title := "Forward invariance implies forward invariance relative to a set")
+  (latexEnv := "lemma")
+  (statement := /-- A forward invariant set $S$ (\cref{def:continuousSystem-isForwardInvariant})
+    is forward invariant relative to every $D \subseteq E$
+    (\cref{def:continuousSystem-isForwardInvariantWithin}). -/)
+  (proof := /-- The extra hypothesis $x([t_0, t_1]) \subseteq D$ is not used. -/)]
+theorem IsForwardInvariant.isForwardInvariantWithin {S D : Set E}
+    (h : s.IsForwardInvariant u S) :
+    s.IsForwardInvariantWithin u D S :=
+  fun t₀ t₁ x hx hx₀ _ => h t₀ t₁ x hx hx₀
+
+/-- **A closed set inside an open state space.**  If `S ⊆ D` is closed, `D` is open, and `S` is
+forward invariant relative to `D`, then `S` is forward invariant: a trajectory from `S` cannot
+leave `D` without first leaving `S`. -/
+@[blueprint "lem:continuousSystem-isForwardInvariantWithin-isForwardInvariant"
+  (title := "Invariance relative to an open set, for a closed subset")
+  (latexEnv := "lemma")
+  (statement := /-- Let $D \subseteq E$ be open and $S \subseteq D$ closed.  If $S$ is forward
+    invariant relative to $D$ (\cref{def:continuousSystem-isForwardInvariantWithin}), then $S$
+    is forward invariant (\cref{def:continuousSystem-isForwardInvariant}). -/)
+  (proof := /-- Let $x$ be a trajectory on $[t_0, t_1]$ with $x(t_0) \in S$.  The set of
+    times in $[t_0, t_1]$ at which $x$ is in $S$ contains $t_0$ and is closed, since $x$ is
+    continuous and $S$ is closed.  Let $\tau < t_1$ be such a time.  Then
+    $x(\tau) \in S \subseteq D$ and $D$ is open, so $x$ stays in $D$ on $[\tau, \tau']$ for
+    some $\tau' \in (\tau, t_1]$, and invariance relative to $D$ on that segment puts it in $S$
+    there.  So the set contains a right neighbourhood of each of its points below $t_1$, and is
+    all of $[t_0, t_1]$. -/)]
+theorem IsForwardInvariantWithin.isForwardInvariant {S D : Set E}
+    (hD : IsOpen D)
+    (hS : IsClosed S)
+    (hSD : S ⊆ D)
+    (h : s.IsForwardInvariantWithin u D S) :
+    s.IsForwardInvariant u S := by
+  intro t₀ t₁ x hx hx₀
+  have hcont := hx.continuousOn ordConnected_Icc
+  -- the set of times in `[t₀, t₁]` at which `x` is in `S` contains `t₀`, is closed, and
+  -- contains a right neighbourhood of each of its points below `t₁`
+  refine IsClosed.Icc_subset_of_forall_mem_nhdsWithin (s := x ⁻¹' S) ?_ hx₀ fun τ hτ => ?_
+  · simpa [inter_comm] using hcont.preimage_isClosed_of_isClosed isClosed_Icc hS
+  -- `x` stays in the open set `D` on some `[τ, τ']`, so in `S` there by invariance relative to `D`
+  have hxD : x ⁻¹' D ∈ 𝓝[≥] τ := by
+    rw [← nhdsWithin_Icc_eq_nhdsGE hτ.2.2]
+    exact nhdsWithin_mono _ (Icc_subset_Icc_left hτ.2.1)
+      ((hcont τ (Ico_subset_Icc_self hτ.2)).preimage_mem_nhdsWithin (hD.mem_nhds (hSD hτ.1)))
+  obtain ⟨τ', hτ', hτ'D⟩ := mem_nhdsGE_iff_exists_Icc_subset.1 hxD
+  have hτS := h τ (min τ' t₁) x
+    (hx.mono (Icc_subset_Icc hτ.2.1 (min_le_right _ _))) hτ.1
+    (fun r hr => hτ'D ⟨hr.1, hr.2.trans (min_le_left _ _)⟩)
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hτ' hτ.2.2)] with r hr
+  exact hτS r ⟨hr.1.le, hr.2.le⟩
+
+/-! ### The state transition map on a forward invariant set
+
+From a forward invariant set `C` every trajectory stays in `C`, so uniqueness in `C`
+(`HasUniqueSolutionsOn u C`) is enough for the flow lemmas.  With `C = univ` they give the flow
+lemmas under unique solutions on all of `E` (`HasUniqueSolutions u`), which follow. -/
+
+/-- **Trajectories from a forward invariant set are given by the state transition map**: with
+unique solutions in a forward invariant set `C`, a trajectory on `[t₀, t₁]` starting in `C` is
+`t ↦ φ(t; t₀, x(t₀))` there. -/
+@[blueprint "lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant"
+  (title := "Trajectories from a forward invariant set are given by the state transition map")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
+    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$.
+    Every trajectory $x$ on $[t_0, t_1]$ with $x(t_0) \in C$ satisfies
+    $x(t) = \varphi(t; t_0, x(t_0))$ there (\cref{def:continuousSystem-stateTransitionMap}). -/)
+  (proof := /-- $x$ itself witnesses that $t$ is in the existence interval, and the trajectory
+    chosen by $\varphi$ agrees with $x$ on $[t_0, t]$ by uniqueness in $C$, both trajectories
+    staying in $C$ by forward invariance. -/)]
+lemma eq_stateTransitionMap_of_isForwardInvariant {C : Set E}
+    (hu : s.HasUniqueSolutionsOn u C)
+    (hC : s.IsForwardInvariant u C)
+    {t₀ t₁ : ℝ}
+    (hx : s.IsTrajectoryOn u x (Set.Icc t₀ t₁))
+    (hx₀ : x t₀ ∈ C) :
+    ∀ t ∈ Set.Icc t₀ t₁, x t = s.stateTransitionMap u t t₀ (x t₀) := by
+  intro t ht
+  have hx_t : s.IsTrajectoryOn u x (Set.Icc t₀ t) := hx.mono (Set.Icc_subset_Icc_right ht.2)
+  obtain ⟨y, hy₀, hy, hφ⟩ :=
+    exists_isTrajectoryOn_stateTransitionMap_eq (show t ∈ s.existenceInterval u t₀ (x t₀) from
+      ⟨ht.1, x, rfl, hx_t⟩)
+  rw [hφ]
+  -- both trajectories stay in `C`, where solutions are unique
+  exact (hu t₀ t y x hy hx_t (fun r hr => hC t₀ t y hy (hy₀ ▸ hx₀) r hr)
+    (fun r hr => hC t₀ t x hx_t hx₀ r hr) hy₀ ⟨ht.1, le_rfl⟩).symm
+
+/-- **The state transition map from a forward invariant set is a trajectory**: with unique
+solutions in a forward invariant set `C` and `x₀ ∈ C`, `t ↦ φ(t; t₀, x₀)` is a trajectory on the
+existence interval. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-stateTransitionMap-of-isForwardInvariant"
+  (title := "The state transition map from a forward invariant set is a trajectory")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
+    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$,
+    and $x_0 \in C$.  Then $t \mapsto \varphi(t; t_0, x_0)$
+    (\cref{def:continuousSystem-stateTransitionMap}) is a trajectory on the existence interval
+    (\cref{def:continuousSystem-existenceInterval}). -/)
+  (proof := /-- For a segment $[a, b]$ contained in the existence interval, $\varphi$ agrees on
+    $[t_0, b]$ with a trajectory from $x_0$
+    (\cref{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant}), so it satisfies
+    the equation between $a$ and $b$ (\cref{lem:continuousSystem-isTrajectoryOn-congr}). -/)]
+lemma isTrajectoryOn_stateTransitionMap_of_isForwardInvariant {C : Set E}
+    (hu : s.HasUniqueSolutionsOn u C)
+    (hC : s.IsForwardInvariant u C)
+    {t₀ : ℝ} {x₀ : E}
+    (hx₀ : x₀ ∈ C) :
+    s.IsTrajectoryOn u (fun t => s.stateTransitionMap u t t₀ x₀)
+      (s.existenceInterval u t₀ x₀) := by
+  intro a b hab hJ
+  have ha := hJ (left_mem_Icc.2 hab)
+  have hb := hJ (right_mem_Icc.2 hab)
+  -- On `[t₀, b]`, `φ` is a trajectory `x` from `x₀`.
+  obtain ⟨x, hx₀', hx⟩ := hb.2
+  have h_eq := eq_stateTransitionMap_of_isForwardInvariant hu hC hx (hx₀' ▸ hx₀)
+  rw [hx₀'] at h_eq
+  exact (hx.congr fun τ hτ => h_eq τ hτ) a b hab (Icc_subset_Icc_left ha.1)
+
+/-- **The semigroup property on a forward invariant set**: with unique solutions in a forward
+invariant set `C` and `x₀ ∈ C`, `φ(t; τ, φ(τ; t₀, x₀)) = φ(t; t₀, x₀)` for `t₀ ≤ τ ≤ t` in the
+existence interval. -/
+@[blueprint "lem:continuousSystem-stateTransitionMap-semigroup-of-isForwardInvariant"
+  (title := "The semigroup property on a forward invariant set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
+    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$,
+    and $x_0 \in C$.  For $t_0 \le \tau \le t$ with $t$ in the existence interval from
+    $(t_0, x_0)$,
+    \[
+      \varphi(t; \tau, \varphi(\tau; t_0, x_0)) = \varphi(t; t_0, x_0)
+    \]
+    (\cref{def:continuousSystem-stateTransitionMap}). -/)
+  (proof := /-- $\varphi(\cdot; t_0, x_0)$ is a trajectory on $[\tau, t]$
+    (\cref{lem:continuousSystem-isTrajectoryOn-stateTransitionMap-of-isForwardInvariant}) with
+    $\varphi(\tau; t_0, x_0) \in C$ by forward invariance, so it is given by $\varphi$ from
+    $(\tau, \varphi(\tau; t_0, x_0))$
+    (\cref{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant}). -/)]
+lemma stateTransitionMap_semigroup_of_isForwardInvariant {C : Set E}
+    (hu : s.HasUniqueSolutionsOn u C)
+    (hC : s.IsForwardInvariant u C)
+    {t₀ τ t : ℝ} {x₀ : E}
+    (hx₀ : x₀ ∈ C)
+    (hτ : t₀ ≤ τ)
+    (hτt : τ ≤ t)
+    (ht : t ∈ s.existenceInterval u t₀ x₀) :
+    s.stateTransitionMap u t τ (s.stateTransitionMap u τ t₀ x₀) =
+      s.stateTransitionMap u t t₀ x₀ := by
+  have hy : s.IsTrajectoryOn u (fun r => s.stateTransitionMap u r t₀ x₀) (Set.Icc t₀ t) :=
+    (isTrajectoryOn_stateTransitionMap_of_isForwardInvariant hu hC hx₀).mono
+      fun r hr => mem_existenceInterval_of_le ht hr.1 hr.2
+  -- `φ(τ; t₀, x₀) ∈ C` by forward invariance
+  have hτC : s.stateTransitionMap u τ t₀ x₀ ∈ C :=
+    hC t₀ t _ hy (by simpa using hx₀) τ ⟨hτ, hτt⟩
+  exact (eq_stateTransitionMap_of_isForwardInvariant hu hC (hy.mono (Set.Icc_subset_Icc_left hτ))
+    hτC t ⟨hτt, le_rfl⟩).symm
+
+/-- **An equilibrium in a forward invariant set stays put**: with unique solutions in a forward
+invariant set `C`, if `x_eq ∈ C` and `F(t, x_eq, u(t)) = 0` for all `t`, then
+`φ(t; t₀, x_eq) = x_eq` for `t ≥ t₀`. -/
+@[blueprint "lem:continuousSystem-stateTransitionMap-of-equilibrium-of-isForwardInvariant"
+  (title := "The state transition map at an equilibrium in a forward invariant set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
+    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$.
+    If $x_{\mathrm{eq}} \in C$ and $F(t, x_{\mathrm{eq}}, u(t)) = 0$ for every $t$, then
+    $\varphi(t; t_0, x_{\mathrm{eq}}) = x_{\mathrm{eq}}$ for $t \ge t_0$
+    (\cref{def:continuousSystem-stateTransitionMap}). -/)
+  (proof := /-- The constant map is a trajectory (\cref{lem:continuousSystem-isTrajectoryOn-const})
+    starting in $C$, so it is given by $\varphi$
+    (\cref{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant}). -/)]
+lemma stateTransitionMap_of_equilibrium_of_isForwardInvariant {C : Set E}
+    (hu : s.HasUniqueSolutionsOn u C)
+    (hC : s.IsForwardInvariant u C)
+    {x_eq : E}
+    (hx_eq : x_eq ∈ C)
+    (h_eq : ∀ t, s.vectorField u t x_eq = 0)
+    {t₀ t : ℝ}
+    (ht : t₀ ≤ t) :
+    s.stateTransitionMap u t t₀ x_eq = x_eq := by
+  exact (eq_stateTransitionMap_of_isForwardInvariant hu hC (isTrajectoryOn_const h_eq) hx_eq t
+    ⟨ht, le_rfl⟩).symm
+
 /-- **Every trajectory is given by the state transition map**: with unique solutions, a
-trajectory on `[t₀, t₁]` is `t ↦ φ(t; t₀, x(t₀))` there. -/
+trajectory on `[t₀, t₁]` is `t ↦ φ(t; t₀, x(t₀))` there.  This is
+`eq_stateTransitionMap_of_isForwardInvariant` with `C = univ`. -/
 @[blueprint "lem:continuousSystem-eq-stateTransitionMap"
   (title := "Trajectories are given by the state transition map")
   (latexEnv := "lemma")
@@ -1494,20 +1735,16 @@ trajectory on `[t₀, t₁]` is `t ↦ φ(t; t₀, x(t₀))` there. -/
     (\cref{def:continuousSystem-hasUniqueSolutions}), every trajectory $x$ on $[t_0, t_1]$
     satisfies $x(t) = \varphi(t; t_0, x(t_0))$ there
     (\cref{def:continuousSystem-stateTransitionMap}). -/)
-  (proof := /-- $x$ itself witnesses that $t$ is in the existence interval, and the trajectory
-    chosen by $\varphi$ agrees with $x$ on $[t_0, t]$ by uniqueness. -/)]
+  (proof := /-- Apply \cref{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant} with
+    $C = E$, which is forward invariant. -/)]
 lemma eq_stateTransitionMap (hu : s.HasUniqueSolutions u) {t₀ t₁ : ℝ} {x : ℝ → E}
     (hx : s.IsTrajectoryOn u x (Set.Icc t₀ t₁)) :
-    ∀ t ∈ Set.Icc t₀ t₁, x t = s.stateTransitionMap u t t₀ (x t₀) := by
-  intro t ht
-  have hx_t : s.IsTrajectoryOn u x (Set.Icc t₀ t) := hx.mono (Set.Icc_subset_Icc_right ht.2)
-  have hmem : t ∈ s.existenceInterval u t₀ (x t₀) := ⟨ht.1, x, rfl, hx_t⟩
-  obtain ⟨y, hy₀, hy, hφ⟩ := exists_isTrajectoryOn_stateTransitionMap_eq hmem
-  rw [hφ]
-  exact (hu t₀ t y x hy hx_t (mapsTo_univ _ _) (mapsTo_univ _ _) hy₀ ⟨ht.1, le_rfl⟩).symm
+    ∀ t ∈ Set.Icc t₀ t₁, x t = s.stateTransitionMap u t t₀ (x t₀) :=
+  eq_stateTransitionMap_of_isForwardInvariant hu (fun _ _ _ _ _ _ _ => mem_univ _) hx (mem_univ _)
 
 /-- **The state transition map is a trajectory**: with unique solutions,
-`t ↦ φ(t; t₀, x₀)` is a trajectory on the existence interval. -/
+`t ↦ φ(t; t₀, x₀)` is a trajectory on the existence interval.  This is
+`isTrajectoryOn_stateTransitionMap_of_isForwardInvariant` with `C = univ`. -/
 @[blueprint "lem:continuousSystem-isTrajectoryOn-stateTransitionMap"
   (title := "The state transition map is a trajectory")
   (latexEnv := "lemma")
@@ -1515,21 +1752,14 @@ lemma eq_stateTransitionMap (hu : s.HasUniqueSolutions u) {t₀ t₁ : ℝ} {x :
     (\cref{def:continuousSystem-hasUniqueSolutions}), $t \mapsto \varphi(t; t_0, x_0)$
     (\cref{def:continuousSystem-stateTransitionMap}) is a trajectory on the existence interval
     (\cref{def:continuousSystem-existenceInterval}). -/)
-  (proof := /-- For a segment $[a, b]$ contained in the existence interval, $\varphi$ agrees on
-    $[t_0, b]$ with a trajectory from $x_0$ (\cref{lem:continuousSystem-eq-stateTransitionMap}),
-    so it satisfies the equation between $a$ and $b$
-    (\cref{lem:continuousSystem-isTrajectoryOn-congr}). -/)]
+  (proof := /-- Apply
+    \cref{lem:continuousSystem-isTrajectoryOn-stateTransitionMap-of-isForwardInvariant} with
+    $C = E$, which is forward invariant. -/)]
 lemma isTrajectoryOn_stateTransitionMap (hu : s.HasUniqueSolutions u) (t₀ : ℝ) (x₀ : E) :
     s.IsTrajectoryOn u (fun t => s.stateTransitionMap u t t₀ x₀)
-      (s.existenceInterval u t₀ x₀) := by
-  intro a b hab hJ
-  have ha := hJ (left_mem_Icc.2 hab)
-  have hb := hJ (right_mem_Icc.2 hab)
-  -- On `[t₀, b]`, `φ` is a trajectory `x` from `x₀`.
-  obtain ⟨x, hx₀, hx⟩ := hb.2
-  have h_eq := eq_stateTransitionMap hu hx
-  rw [hx₀] at h_eq
-  exact (hx.congr fun τ hτ => h_eq τ hτ) a b hab (Icc_subset_Icc_left ha.1)
+      (s.existenceInterval u t₀ x₀) :=
+  isTrajectoryOn_stateTransitionMap_of_isForwardInvariant hu
+    (fun _ _ _ _ _ _ _ => mem_univ _) (mem_univ x₀)
 
 /-- With forward completeness and unique solutions, `t ↦ φ(t; t₀, x₀)` is a trajectory on
 `[t₀, ∞)`. -/
@@ -1574,7 +1804,8 @@ lemma isIntegralCurveOn_stateTransitionMap_Ici
 
 /-- **The semigroup property**: `φ(t; τ, φ(τ; t₀, x₀)) = φ(t; t₀, x₀)` for `t₀ ≤ τ ≤ t` in the
 existence interval.  The state transition matrix satisfies the linear case,
-`Φ(t, τ) Φ(τ, t₀) = Φ(t, t₀)`. -/
+`Φ(t, τ) Φ(τ, t₀) = Φ(t, t₀)`.  This is `stateTransitionMap_semigroup_of_isForwardInvariant`
+with `C = univ`. -/
 @[blueprint "lem:continuousSystem-stateTransitionMap-semigroup"
   (title := "The semigroup property")
   (latexEnv := "lemma")
@@ -1584,21 +1815,19 @@ existence interval.  The state transition matrix satisfies the linear case,
     \[
       \varphi(t; \tau, \varphi(\tau; t_0, x_0)) = \varphi(t; t_0, x_0).
     \] -/)
-  (proof := /-- $\varphi(\cdot; t_0, x_0)$ is a trajectory on $[\tau, t]$
-    (\cref{lem:continuousSystem-isTrajectoryOn-stateTransitionMap}), so it is given by $\varphi$
-    from $(\tau, \varphi(\tau; t_0, x_0))$ (\cref{lem:continuousSystem-eq-stateTransitionMap}).
-    -/)]
+  (proof := /-- Apply
+    \cref{lem:continuousSystem-stateTransitionMap-semigroup-of-isForwardInvariant} with $C = E$,
+    which is forward invariant. -/)]
 lemma stateTransitionMap_semigroup (hu : s.HasUniqueSolutions u) {t₀ τ t : ℝ} {x₀ : E}
     (hτ : t₀ ≤ τ) (hτt : τ ≤ t) (ht : t ∈ s.existenceInterval u t₀ x₀) :
     s.stateTransitionMap u t τ (s.stateTransitionMap u τ t₀ x₀) =
-      s.stateTransitionMap u t t₀ x₀ := by
-  have hy : s.IsTrajectoryOn u (fun r => s.stateTransitionMap u r t₀ x₀) (Set.Icc τ t) :=
-    (isTrajectoryOn_stateTransitionMap hu t₀ x₀).mono
-      fun r hr => mem_existenceInterval_of_le ht (hτ.trans hr.1) hr.2
-  exact (eq_stateTransitionMap hu hy t ⟨hτt, le_rfl⟩).symm
+      s.stateTransitionMap u t t₀ x₀ :=
+  stateTransitionMap_semigroup_of_isForwardInvariant hu
+    (fun _ _ _ _ _ _ _ => mem_univ _) (mem_univ x₀) hτ hτt ht
 
 /-- **An equilibrium stays put**: if `F(t, x_eq, u(t)) = 0` for all `t`, then
-`φ(t; t₀, x_eq) = x_eq` for `t ≥ t₀`. -/
+`φ(t; t₀, x_eq) = x_eq` for `t ≥ t₀`.  This is
+`stateTransitionMap_of_equilibrium_of_isForwardInvariant` with `C = univ`. -/
 @[blueprint "lem:continuousSystem-stateTransitionMap-of-equilibrium"
   (title := "The state transition map at an equilibrium")
   (latexEnv := "lemma")
@@ -1606,12 +1835,14 @@ lemma stateTransitionMap_semigroup (hu : s.HasUniqueSolutions u) {t₀ τ t : �
     (\cref{def:continuousSystem-hasUniqueSolutions}) and $F(t, x_{\mathrm{eq}}, u(t)) = 0$ for
     every $t$, then $\varphi(t; t_0, x_{\mathrm{eq}}) = x_{\mathrm{eq}}$ for $t \ge t_0$
     (\cref{def:continuousSystem-stateTransitionMap}). -/)
-  (proof := /-- The constant map is a trajectory (\cref{lem:continuousSystem-isTrajectoryOn-const}),
-    so it is given by $\varphi$ (\cref{lem:continuousSystem-eq-stateTransitionMap}). -/)]
+  (proof := /-- Apply
+    \cref{lem:continuousSystem-stateTransitionMap-of-equilibrium-of-isForwardInvariant} with
+    $C = E$, which is forward invariant. -/)]
 lemma stateTransitionMap_of_equilibrium (hu : s.HasUniqueSolutions u) {x_eq : E}
     (h_eq : ∀ t, s.vectorField u t x_eq = 0) {t₀ t : ℝ} (ht : t₀ ≤ t) :
     s.stateTransitionMap u t t₀ x_eq = x_eq :=
-  (eq_stateTransitionMap hu (isTrajectoryOn_const h_eq) t ⟨ht, le_rfl⟩).symm
+  stateTransitionMap_of_equilibrium_of_isForwardInvariant hu
+    (fun _ _ _ _ _ _ _ => mem_univ _) (mem_univ x_eq) h_eq ht
 
 /-- **Solutions separate at most exponentially in the initial state**: for a field `L`-Lipschitz
 in the state, uniformly in time, `‖φ(t; t₀, x₀) - φ(t; t₀, y₀)‖ ≤ ‖x₀ - y₀‖ e^{L(t - t₀)}`.
@@ -1728,230 +1959,30 @@ theorem norm_stateTransitionMap_sub_le (hfc : s.IsForwardComplete u) {L : NNReal
   · rw [norm_sub_rev, dist_comm]
     exact h_one z' z h
 
-/-! ### Invariance -/
-
-/-- `S` is **forward invariant** (positively invariant) under the input `u`: every trajectory
-segment that starts in `S` stays in `S` for as long as it is defined.  This is for the one input
-signal `u`; robust and controlled invariance quantify over `u`.
-
-Stated on segments `[t₀, t₁]` and for every initial time, so it constrains solutions that escape
-in finite time up to their escape, and it makes sense for time-varying systems. -/
-@[blueprint "def:continuousSystem-isForwardInvariant"
-  (title := "Forward invariant set")
-  (statement := /-- A set $S \subseteq E$ is \emph{forward invariant} (or positively invariant)
-    for $s$ under the input $u$ when every trajectory on a segment $[t_0, t_1]$
-    (\cref{def:continuousSystem-isTrajectoryOn}) that starts in $S$ stays in $S$:
-    \[
-      x(t_0) \in S \;\Rightarrow\; x(t) \in S \quad \forall\, t \in [t_0, t_1].
-    \] -/)]
-def IsForwardInvariant (s : ContinuousSystem E U Y) (u : ℝ → U) (S : Set E) : Prop :=
-  ∀ (t₀ t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) → x t₀ ∈ S →
-    ∀ t ∈ Set.Icc t₀ t₁, x t ∈ S
-
-/-- `S` is **forward invariant relative to** `D` under the input `u`: every trajectory segment
-that starts in `S` and stays in `D` stays in `S`.  This is forward invariance for the system with
-state space `D`, whose solutions exist only while they remain in `D`; trajectories that leave `D`
-are not constrained.
-
-At `D = univ` it is `IsForwardInvariant`, and forward invariance implies it for every `D`
-(`IsForwardInvariant.isForwardInvariantWithin`).  For a closed `S` inside an open `D` the two
-agree (`IsForwardInvariantWithin.isForwardInvariant`). -/
-@[blueprint "def:continuousSystem-isForwardInvariantWithin"
-  (title := "Forward invariant set relative to a set")
-  (statement := /-- A set $S \subseteq E$ is \emph{forward invariant relative to} $D \subseteq E$
-    for $s$ under the input $u$ when every trajectory on a segment $[t_0, t_1]$
-    (\cref{def:continuousSystem-isTrajectoryOn}) that starts in $S$ and takes its values in $D$
-    stays in $S$:
-    \[
-      x(t_0) \in S,\ x([t_0, t_1]) \subseteq D \;\Rightarrow\; x(t) \in S \quad
-      \forall\, t \in [t_0, t_1].
-    \]
-    For $D = E$ this is forward invariance (\cref{def:continuousSystem-isForwardInvariant}). -/)]
-def IsForwardInvariantWithin (s : ContinuousSystem E U Y) (u : ℝ → U) (D S : Set E) : Prop :=
-  ∀ (t₀ t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) → x t₀ ∈ S →
-    (∀ t ∈ Set.Icc t₀ t₁, x t ∈ D) → ∀ t ∈ Set.Icc t₀ t₁, x t ∈ S
-
-/-- A forward invariant set is forward invariant relative to every set `D`. -/
-@[blueprint "lem:continuousSystem-isForwardInvariant-isForwardInvariantWithin"
-  (title := "Forward invariance implies forward invariance relative to a set")
+/-- **The state transition map preserves a forward invariant set**: if `C` is forward invariant,
+`x₀ ↦ φ(t; t₀, x₀)` maps `C` into itself, for all times `t` and `t₀`.  No uniqueness is needed:
+in the existence interval `φ(t; t₀, x₀)` is the value of a trajectory from `x₀ ∈ C`, and outside
+it `φ(t; t₀, x₀) = x₀`. -/
+@[blueprint "lem:continuousSystem-isForwardInvariant-mapsTo-stateTransitionMap"
+  (title := "The state transition map preserves a forward invariant set")
   (latexEnv := "lemma")
-  (statement := /-- A forward invariant set $S$ (\cref{def:continuousSystem-isForwardInvariant})
-    is forward invariant relative to every $D \subseteq E$
-    (\cref{def:continuousSystem-isForwardInvariantWithin}). -/)
-  (proof := /-- The extra hypothesis $x([t_0, t_1]) \subseteq D$ is not used. -/)]
-theorem IsForwardInvariant.isForwardInvariantWithin {S D : Set E}
-    (h : s.IsForwardInvariant u S) :
-    s.IsForwardInvariantWithin u D S :=
-  fun t₀ t₁ x hx hx₀ _ => h t₀ t₁ x hx hx₀
-
-/-- **A closed set inside an open state space.**  If `S ⊆ D` is closed, `D` is open, and `S` is
-forward invariant relative to `D`, then `S` is forward invariant: a trajectory from `S` cannot
-leave `D` without first leaving `S`. -/
-@[blueprint "lem:continuousSystem-isForwardInvariantWithin-isForwardInvariant"
-  (title := "Invariance relative to an open set, for a closed subset")
-  (latexEnv := "lemma")
-  (statement := /-- Let $D \subseteq E$ be open and $S \subseteq D$ closed.  If $S$ is forward
-    invariant relative to $D$ (\cref{def:continuousSystem-isForwardInvariantWithin}), then $S$
-    is forward invariant (\cref{def:continuousSystem-isForwardInvariant}). -/)
-  (proof := /-- Let $x$ be a trajectory on $[t_0, t_1]$ with $x(t_0) \in S$.  The set of
-    times in $[t_0, t_1]$ at which $x$ is in $S$ contains $t_0$ and is closed, since $x$ is
-    continuous and $S$ is closed.  Let $\tau < t_1$ be such a time.  Then
-    $x(\tau) \in S \subseteq D$ and $D$ is open, so $x$ stays in $D$ on $[\tau, \tau']$ for
-    some $\tau' \in (\tau, t_1]$, and invariance relative to $D$ on that segment puts it in $S$
-    there.  So the set contains a right neighbourhood of each of its points below $t_1$, and is
-    all of $[t_0, t_1]$. -/)]
-theorem IsForwardInvariantWithin.isForwardInvariant {S D : Set E}
-    (hD : IsOpen D)
-    (hS : IsClosed S)
-    (hSD : S ⊆ D)
-    (h : s.IsForwardInvariantWithin u D S) :
-    s.IsForwardInvariant u S := by
-  intro t₀ t₁ x hx hx₀
-  have hcont := hx.continuousOn ordConnected_Icc
-  -- the set of times in `[t₀, t₁]` at which `x` is in `S` contains `t₀`, is closed, and
-  -- contains a right neighbourhood of each of its points below `t₁`
-  refine IsClosed.Icc_subset_of_forall_mem_nhdsWithin (s := x ⁻¹' S) ?_ hx₀ fun τ hτ => ?_
-  · simpa [inter_comm] using hcont.preimage_isClosed_of_isClosed isClosed_Icc hS
-  -- `x` stays in the open set `D` on some `[τ, τ']`, so in `S` there by invariance relative to `D`
-  have hxD : x ⁻¹' D ∈ 𝓝[≥] τ := by
-    rw [← nhdsWithin_Icc_eq_nhdsGE hτ.2.2]
-    exact nhdsWithin_mono _ (Icc_subset_Icc_left hτ.2.1)
-      ((hcont τ (Ico_subset_Icc_self hτ.2)).preimage_mem_nhdsWithin (hD.mem_nhds (hSD hτ.1)))
-  obtain ⟨τ', hτ', hτ'D⟩ := mem_nhdsGE_iff_exists_Icc_subset.1 hxD
-  have hτS := h τ (min τ' t₁) x
-    (hx.mono (Icc_subset_Icc hτ.2.1 (min_le_right _ _))) hτ.1
-    (fun r hr => hτ'D ⟨hr.1, hr.2.trans (min_le_left _ _)⟩)
-  filter_upwards [Ioo_mem_nhdsGT (lt_min hτ' hτ.2.2)] with r hr
-  exact hτS r ⟨hr.1.le, hr.2.le⟩
-
-/-! ### The state transition map on a forward invariant set
-
-The flow lemmas above assume unique solutions on all of `E`.  From a forward invariant set `C`
-every trajectory stays in `C`, so uniqueness in `C` (`HasUniqueSolutionsOn u C`) is enough. -/
-
-/-- **Trajectories from a forward invariant set are given by the state transition map**: with
-unique solutions in a forward invariant set `C`, a trajectory on `[t₀, t₁]` starting in `C` is
-`t ↦ φ(t; t₀, x(t₀))` there. -/
-@[blueprint "lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant"
-  (title := "Trajectories from a forward invariant set are given by the state transition map")
-  (latexEnv := "lemma")
-  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
-    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$.
-    Every trajectory $x$ on $[t_0, t_1]$ with $x(t_0) \in C$ satisfies
-    $x(t) = \varphi(t; t_0, x(t_0))$ there (\cref{def:continuousSystem-stateTransitionMap}). -/)
-  (proof := /-- As for \cref{lem:continuousSystem-eq-stateTransitionMap}: $x$ witnesses that $t$
-    is in the existence interval, and the trajectory chosen by $\varphi$ agrees with $x$ on
-    $[t_0, t]$ by uniqueness in $C$, both trajectories staying in $C$ by forward invariance. -/)]
-lemma eq_stateTransitionMap_of_isForwardInvariant {C : Set E}
-    (hu : s.HasUniqueSolutionsOn u C)
-    (hC : s.IsForwardInvariant u C)
-    {t₀ t₁ : ℝ}
-    (hx : s.IsTrajectoryOn u x (Set.Icc t₀ t₁))
-    (hx₀ : x t₀ ∈ C) :
-    ∀ t ∈ Set.Icc t₀ t₁, x t = s.stateTransitionMap u t t₀ (x t₀) := by
-  intro t ht
-  have hx_t : s.IsTrajectoryOn u x (Set.Icc t₀ t) := hx.mono (Set.Icc_subset_Icc_right ht.2)
-  obtain ⟨y, hy₀, hy, hφ⟩ :=
-    exists_isTrajectoryOn_stateTransitionMap_eq (show t ∈ s.existenceInterval u t₀ (x t₀) from
-      ⟨ht.1, x, rfl, hx_t⟩)
-  rw [hφ]
-  -- both trajectories stay in `C`, where solutions are unique
-  exact (hu t₀ t y x hy hx_t (fun r hr => hC t₀ t y hy (hy₀ ▸ hx₀) r hr)
-    (fun r hr => hC t₀ t x hx_t hx₀ r hr) hy₀ ⟨ht.1, le_rfl⟩).symm
-
-/-- **The state transition map from a forward invariant set is a trajectory**: with unique
-solutions in a forward invariant set `C` and `x₀ ∈ C`, `t ↦ φ(t; t₀, x₀)` is a trajectory on the
-existence interval. -/
-@[blueprint "lem:continuousSystem-isTrajectoryOn-stateTransitionMap-of-isForwardInvariant"
-  (title := "The state transition map from a forward invariant set is a trajectory")
-  (latexEnv := "lemma")
-  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
-    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$,
-    and $x_0 \in C$.  Then $t \mapsto \varphi(t; t_0, x_0)$
-    (\cref{def:continuousSystem-stateTransitionMap}) is a trajectory on the existence interval
-    (\cref{def:continuousSystem-existenceInterval}). -/)
-  (proof := /-- As for \cref{lem:continuousSystem-isTrajectoryOn-stateTransitionMap}, with
-    \cref{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant} in place of
-    \cref{lem:continuousSystem-eq-stateTransitionMap}. -/)]
-lemma isTrajectoryOn_stateTransitionMap_of_isForwardInvariant {C : Set E}
-    (hu : s.HasUniqueSolutionsOn u C)
-    (hC : s.IsForwardInvariant u C)
-    {t₀ : ℝ} {x₀ : E}
-    (hx₀ : x₀ ∈ C) :
-    s.IsTrajectoryOn u (fun t => s.stateTransitionMap u t t₀ x₀)
-      (s.existenceInterval u t₀ x₀) := by
-  intro a b hab hJ
-  have ha := hJ (left_mem_Icc.2 hab)
-  have hb := hJ (right_mem_Icc.2 hab)
-  -- On `[t₀, b]`, `φ` is a trajectory `x` from `x₀`.
-  obtain ⟨x, hx₀', hx⟩ := hb.2
-  have h_eq := eq_stateTransitionMap_of_isForwardInvariant hu hC hx (hx₀' ▸ hx₀)
-  rw [hx₀'] at h_eq
-  exact (hx.congr fun τ hτ => h_eq τ hτ) a b hab (Icc_subset_Icc_left ha.1)
-
-/-- **The semigroup property on a forward invariant set**: with unique solutions in a forward
-invariant set `C` and `x₀ ∈ C`, `φ(t; τ, φ(τ; t₀, x₀)) = φ(t; t₀, x₀)` for `t₀ ≤ τ ≤ t` in the
-existence interval. -/
-@[blueprint "lem:continuousSystem-stateTransitionMap-semigroup-of-isForwardInvariant"
-  (title := "The semigroup property on a forward invariant set")
-  (latexEnv := "lemma")
-  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
-    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$,
-    and $x_0 \in C$.  For $t_0 \le \tau \le t$ with $t$ in the existence interval from
-    $(t_0, x_0)$,
-    \[
-      \varphi(t; \tau, \varphi(\tau; t_0, x_0)) = \varphi(t; t_0, x_0)
-    \]
+  (statement := /-- If $C$ is forward invariant (\cref{def:continuousSystem-isForwardInvariant})
+    under $u$, then $\varphi(t; t_0, x_0) \in C$ for every $x_0 \in C$ and all $t, t_0$
     (\cref{def:continuousSystem-stateTransitionMap}). -/)
-  (proof := /-- $\varphi(\cdot; t_0, x_0)$ is a trajectory on $[\tau, t]$
-    (\cref{lem:continuousSystem-isTrajectoryOn-stateTransitionMap-of-isForwardInvariant}) with
-    $\varphi(\tau; t_0, x_0) \in C$ by forward invariance, so it is given by $\varphi$ from
-    $(\tau, \varphi(\tau; t_0, x_0))$
-    (\cref{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant}). -/)]
-lemma stateTransitionMap_semigroup_of_isForwardInvariant {C : Set E}
-    (hu : s.HasUniqueSolutionsOn u C)
+  (proof := /-- If $t$ is in the existence interval from $(t_0, x_0)$
+    (\cref{def:continuousSystem-existenceInterval}), $\varphi(t; t_0, x_0)$ is the value at $t$ of
+    a trajectory on $[t_0, t]$ starting at $x_0 \in C$, which stays in $C$.  Otherwise
+    $\varphi(t; t_0, x_0) = x_0 \in C$. -/)]
+lemma IsForwardInvariant.mapsTo_stateTransitionMap {C : Set E}
     (hC : s.IsForwardInvariant u C)
-    {t₀ τ t : ℝ} {x₀ : E}
-    (hx₀ : x₀ ∈ C)
-    (hτ : t₀ ≤ τ)
-    (hτt : τ ≤ t)
-    (ht : t ∈ s.existenceInterval u t₀ x₀) :
-    s.stateTransitionMap u t τ (s.stateTransitionMap u τ t₀ x₀) =
-      s.stateTransitionMap u t t₀ x₀ := by
-  have hy : s.IsTrajectoryOn u (fun r => s.stateTransitionMap u r t₀ x₀) (Set.Icc t₀ t) :=
-    (isTrajectoryOn_stateTransitionMap_of_isForwardInvariant hu hC hx₀).mono
-      fun r hr => mem_existenceInterval_of_le ht hr.1 hr.2
-  -- `φ(τ; t₀, x₀) ∈ C` by forward invariance
-  have hτC : s.stateTransitionMap u τ t₀ x₀ ∈ C :=
-    hC t₀ t _ hy (by simpa using hx₀) τ ⟨hτ, hτt⟩
-  exact (eq_stateTransitionMap_of_isForwardInvariant hu hC (hy.mono (Set.Icc_subset_Icc_left hτ))
-    hτC t ⟨hτt, le_rfl⟩).symm
-
-/-- **An equilibrium in a forward invariant set stays put**: with unique solutions in a forward
-invariant set `C`, if `x_eq ∈ C` and `F(t, x_eq, u(t)) = 0` for all `t`, then
-`φ(t; t₀, x_eq) = x_eq` for `t ≥ t₀`. -/
-@[blueprint "lem:continuousSystem-stateTransitionMap-of-equilibrium-of-isForwardInvariant"
-  (title := "The state transition map at an equilibrium in a forward invariant set")
-  (latexEnv := "lemma")
-  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
-    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$.
-    If $x_{\mathrm{eq}} \in C$ and $F(t, x_{\mathrm{eq}}, u(t)) = 0$ for every $t$, then
-    $\varphi(t; t_0, x_{\mathrm{eq}}) = x_{\mathrm{eq}}$ for $t \ge t_0$
-    (\cref{def:continuousSystem-stateTransitionMap}). -/)
-  (proof := /-- The constant map is a trajectory (\cref{lem:continuousSystem-isTrajectoryOn-const})
-    starting in $C$, so it is given by $\varphi$
-    (\cref{lem:continuousSystem-eq-stateTransitionMap-of-isForwardInvariant}). -/)]
-lemma stateTransitionMap_of_equilibrium_of_isForwardInvariant {C : Set E}
-    (hu : s.HasUniqueSolutionsOn u C)
-    (hC : s.IsForwardInvariant u C)
-    {x_eq : E}
-    (hx_eq : x_eq ∈ C)
-    (h_eq : ∀ t, s.vectorField u t x_eq = 0)
-    {t₀ t : ℝ}
-    (ht : t₀ ≤ t) :
-    s.stateTransitionMap u t t₀ x_eq = x_eq := by
-  exact (eq_stateTransitionMap_of_isForwardInvariant hu hC (isTrajectoryOn_const h_eq) hx_eq t
-    ⟨ht, le_rfl⟩).symm
+    (t t₀ : ℝ) :
+    MapsTo (s.stateTransitionMap u t t₀) C C := by
+  intro x₀ hx₀
+  by_cases ht : t ∈ s.existenceInterval u t₀ x₀
+  · -- `φ(t; t₀, x₀)` is the value at `t` of a trajectory on `[t₀, t]` from `x₀ ∈ C`
+    obtain ⟨x, hx₀', hx, hφ⟩ := exists_isTrajectoryOn_stateTransitionMap_eq ht
+    exact hφ ▸ hC t₀ t x hx (hx₀' ▸ hx₀) t ⟨ht.1, le_rfl⟩
+  · rwa [stateTransitionMap_of_notMem ht]
 
 end Trajectory
 

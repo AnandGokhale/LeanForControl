@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -5,11 +10,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Order.IntermediateValue
 public import Architect
-
-
-@[expose] public section
-
-open Set Filter Topology MeasureTheory intervalIntegral
 
 /-!
 # Class K comparison functions
@@ -29,6 +29,11 @@ Comparison functions are the standard vocabulary for quantitative stability esti
 Each structure stores both `toFun` and its inverse `invFun` so that `symm` and `comp`
 never require re-proving the inverse properties.
 -/
+
+
+@[expose] public section
+
+open Set Filter Topology MeasureTheory intervalIntegral
 
 -- ─── Class K ──────────────────────────────────────────────────────────────────
 

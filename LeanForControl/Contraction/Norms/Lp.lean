@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Norms.WeightedNorm
@@ -825,11 +830,12 @@ theorem convex_setOf_logNorm_weightedLinfty_le (A : Matrix n n ℝ) (b : ℝ) :
 
 /-! ### Quadratic equalities for the diagonally weighted ℓ¹ and ℓ∞ log norms -/
 
-omit [DecidableEq n] in
+omit [Fintype n] [DecidableEq n] in
 /-- If `m` is the least `b` with `sⱼ ≤ b ηⱼ` for all `j`, where `η > 0`, then one of these bounds
 is tight at `b = m`. -/
-private lemma exists_eq_mul_of_le_iff {η s : n → ℝ} (hη : ∀ i, 0 < η i) {m : ℝ}
+private lemma exists_eq_mul_of_le_iff [Finite n] {η s : n → ℝ} (hη : ∀ i, 0 < η i) {m : ℝ}
     (h : ∀ b, m ≤ b ↔ ∀ j, s j ≤ b * η j) : ∃ j, s j = m * η j := by
+  cases nonempty_fintype n
   obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty fun j => s j / η j
   refine ⟨j, le_antisymm ((h m).1 le_rfl j) ((le_div_iff₀ (hη j)).1 ?_)⟩
   exact (h _).2 fun i =>

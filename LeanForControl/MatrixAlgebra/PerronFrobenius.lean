@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Analysis.FixedPoint
@@ -644,7 +649,7 @@ theorem perron_frobenius_exists_nonneg_eigenvector [Nonempty ι]
     rw [← h]
     refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
     calc B k i j * (p k).1.val j ≤ (A i j + 1) * 1 :=
-          mul_le_mul (by show A i j + δ k ≤ A i j + 1; linarith [hδ1 k]) (hx1 k j)
+          mul_le_mul (by change A i j + δ k ≤ A i j + 1; linarith [hδ1 k]) (hx1 k j)
             ((p k).1.pos j).le (by linarith [hA i j])
       _ = A i j + 1 := mul_one _
   -- a limit point `(x, λ)` along `δ_{φ k} → 0`, by compactness
@@ -1081,10 +1086,12 @@ theorem realSpectralRadius_add_smul_one [Nonempty ι] {γ : ℝ}
     simp only [Complex.add_re, Complex.ofReal_re] at this
     linarith
 
+omit [Fintype ι] in
 /-- A Metzler matrix has a nonnegative shift `M + γ • 1` with positive diagonal. -/
-private lemma exists_add_smul_one_nonneg (hM : M.IsMetzler) :
+private lemma exists_add_smul_one_nonneg [Finite ι] (hM : M.IsMetzler) :
     ∃ γ : ℝ, (∀ i j, 0 ≤ (M + γ • (1 : Matrix ι ι ℝ)) i j) ∧
       ∀ i, 0 < (M + γ • (1 : Matrix ι ι ℝ)) i i := by
+  cases nonempty_fintype ι
   have hdiag : ∀ i, 0 < M i i + (∑ k, |M k k| + 1) := fun i => by
     have := Finset.single_le_sum (f := fun k => |M k k|) (fun k _ => abs_nonneg _)
       (Finset.mem_univ i)
@@ -1169,11 +1176,14 @@ theorem perron_frobenius_metzler_exists_nonneg_left_eigenvector [Nonempty ι]
   rw [spectralAbscissa_transpose, mulVec_transpose] at hMw
   exact ⟨w, hw, hw0, hMw⟩
 
+omit [Fintype ι] in
 /-- A matrix with irreducible off-diagonal part has an irreducible shift `M + γ • 1` with positive
 diagonal. -/
-private lemma exists_add_smul_one_isIrreducible (hM : (M - diagonal M.diag).IsIrreducible) :
+private lemma exists_add_smul_one_isIrreducible [Finite ι]
+    (hM : (M - diagonal M.diag).IsIrreducible) :
     ∃ γ : ℝ, (M + γ • (1 : Matrix ι ι ℝ)).IsIrreducible ∧
       ∀ i, 0 < (M + γ • (1 : Matrix ι ι ℝ)) i i := by
+  cases nonempty_fintype ι
   have hMetz : M.IsMetzler := fun i j hij => by simpa [hij] using hM.nonneg i j
   obtain ⟨γ, hS, hdiag⟩ := exists_add_smul_one_nonneg hMetz
   set B := M - diagonal M.diag
@@ -1363,6 +1373,7 @@ theorem perron_frobenius_metzler_rootMultiplicity_eq_one [Nonempty ι]
 
 /-! ## Hurwitz Metzler matrices -/
 
+omit [DecidableEq ι] in
 /-- **Hurwitz Metzler matrices**, positive vector: a Metzler matrix `M` is Hurwitz if and only if
 `M ξ < 0` for some positive vector `ξ`.
 
@@ -1393,6 +1404,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.
 theorem IsMetzler.isHurwitz_iff_exists_pos_mulVec_neg
     (hM : M.IsMetzler) :
     IsHurwitz M ↔ ∃ ξ : ι → ℝ, (∀ i, 0 < ξ i) ∧ ∀ i, (M *ᵥ ξ) i < 0 := by
+  classical
   constructor
   · intro hH
     rcases isEmpty_or_nonempty ι with hι | hι
@@ -1495,6 +1507,7 @@ theorem IsMetzler.isHurwitz_iff_exists_pos_mulVec_neg
       exact Finset.sum_le_sum fun j _ => (hterm j).trans_eq (by ring)
     nlinarith [mul_neg_of_pos_of_neg (mul_pos hvi ht0) (hMξ i), sq_pos_of_pos hvi]
 
+omit [DecidableEq ι] in
 /-- **Hurwitz Metzler matrices**, positive left vector: a Metzler matrix `M` is Hurwitz if and
 only if `ηᵀ M < 0` for some positive vector `η`.
 
@@ -1512,6 +1525,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.
 theorem IsMetzler.isHurwitz_iff_exists_pos_vecMul_neg
     (hM : M.IsMetzler) :
     IsHurwitz M ↔ ∃ η : ι → ℝ, (∀ i, 0 < η i) ∧ ∀ j, (η ᵥ* M) j < 0 := by
+  classical
   -- Hurwitz is a condition on the spectrum, which `Mᵀ` shares with `M`
   have hspec (A : Matrix ι ι ℝ) : IsHurwitz A ↔ ∀ μ ∈ spectrum ℂ A.complexify, μ.re < 0 :=
     ⟨fun h μ hμ => by

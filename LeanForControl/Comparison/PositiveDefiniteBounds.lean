@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Analysis.MonotoneFunctions
@@ -7,11 +12,6 @@ public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Module.RCLike.Real
 public import Architect
-
-
-@[expose] public section
-
-open Set Filter Topology Metric
 
 /-!
 # `Comparison.PositiveDefiniteBounds`
@@ -44,6 +44,11 @@ on `[0, r)`.
 5. Package via `ClassK.ofStrictMono` to get the class K bounds `α₁ ≤ ψ ≤ V` and
    `V ≤ φ ≤ α₂`.
 -/
+
+
+@[expose] public section
+
+open Set Filter Topology Metric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 

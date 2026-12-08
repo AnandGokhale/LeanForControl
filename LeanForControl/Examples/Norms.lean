@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Norms.Lp
@@ -64,7 +69,7 @@ example (a : ℝ) :
 -- For `p = 1, 2, ∞` the log norm of `A_ut(a)` is at least `-1`, the eigenvalue of `A_ut(a)` with
 -- the largest real part.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 3.4.
-example (a : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p = 1 ∨ p = 2 ∨ p = ∞) :
+example (a : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     (!![-1, a; 0, -2] : Matrix (Fin 2) (Fin 2) ℝ).spectralAbscissa = -1 ∧
       -1 ≤ (lpNorm ℝ p).logNorm !![-1, a; 0, -2] := by
   -- the eigenvalues of the triangular matrix `A_ut(a)` are its diagonal entries `-1` and `-2`
@@ -128,7 +133,7 @@ example (a : ℝ) :
 -- For `p = 1, 2, ∞`, the log norm of `A_ut(a)` in the norm `‖R(a) x‖_p` is `-1`.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 3.6.
 example (a : ℝ) (hR : IsUnit (!![0, 1; 1, a] : Matrix (Fin 2) (Fin 2) ℝ)) (p : ℝ≥0∞)
-    [Fact (1 ≤ p)] (hp : p = 1 ∨ p = 2 ∨ p = ∞) :
+    [Fact (1 ≤ p)] :
     ((lpNorm ℝ p).weighted hR).logNorm !![-1, a; 0, -2] = -1 := by
   -- the log norm of a diagonal matrix is its largest entry in every monotonic norm, so `hp` is
   -- not needed

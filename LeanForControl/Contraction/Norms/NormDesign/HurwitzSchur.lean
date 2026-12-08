@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Norms.NormDesign.Perron
@@ -303,7 +308,9 @@ theorem IsMajorantSchur.isSchurDiagonallyStable {A : Matrix n n ℝ}
   obtain ⟨δ, hopt, hδ : 0 < δ⟩ := hev.exists
   -- `|A| + δ 𝟙 𝟙ᵀ` is positive, with positive Perron eigenvectors `v`, `w`
   have hB : (A.map (fun a => |a|) + δ • vecMulVec 1 1).IsPositive := fun i j => by
-    simp; positivity
+    simp only [vecMulVec_one, Matrix.add_apply, map_apply, Matrix.smul_apply, replicateCol_apply,
+      Pi.one_apply, smul_eq_mul, mul_one]
+    positivity
   obtain ⟨v, w, hv, hw, hBv, hwB⟩ := hB.exists_pos_perron_eigenvectors
   set η : n → ℝ := fun i => w i ^ ((2 : ENNReal)⁻¹).toReal / v i ^ ((2 : ENNReal)⁻¹).toReal
   have hη : ∀ i, 0 < η i := fun i =>

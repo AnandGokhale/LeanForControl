@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Norms.CurveNormDerivative
@@ -400,6 +405,26 @@ theorem neg_logNorm_mul_norm_le (A : E →L[ℝ] E) (x : E) : -logNorm A * ‖x�
 /-- The product property for `-A`, `-μ(-A) ‖x‖ ≤ ‖A x‖`. -/
 lemma neg_logNorm_neg_mul_norm_le (A : E →L[ℝ] E) (x : E) : -μ (-A) * ‖x‖ ≤ ‖A x‖ := by
   simpa using neg_logNorm_mul_norm_le (-A) x
+
+/-- **An operator with negative log norm is invertible**: on a finite-dimensional space, if
+`μ(A) < 0`, then `A` is invertible.  The operator form of `VectorNorm.isUnit_of_logNorm_neg`. -/
+@[blueprint "lem:isInvertible-of-logNorm-neg"
+  (title := "An operator with negative log norm is invertible")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be finite-dimensional and $A : E \to E$ linear.  If $\mu(A) < 0$
+    (\cref{def:logNorm}), then $A$ is invertible. -/)
+  (proof := /-- By the product property (\cref{lem:neg-logNorm-mul-norm-le}),
+    $\|A x\| \ge -\mu(A) \|x\| > 0$ for every $x \ne 0$, so $A$ is injective; an injective
+    linear map of a finite-dimensional space into itself is invertible. -/)]
+theorem isInvertible_of_logNorm_neg [FiniteDimensional ℝ E] {A : E →L[ℝ] E} (hA : μ A < 0) :
+    A.IsInvertible := by
+  -- the product property: `-μ(A) ‖x‖ ≤ ‖A x‖ = 0` forces `x = 0`
+  have hinj : Function.Injective A := by
+    refine (injective_iff_map_eq_zero A).2 fun x hx => norm_eq_zero.1 ?_
+    have h := neg_logNorm_mul_norm_le A x
+    rw [hx, norm_zero] at h
+    exact le_antisymm (nonpos_of_mul_nonpos_right h (neg_pos.2 hA)) (norm_nonneg x)
+  exact ⟨(LinearEquiv.ofInjectiveEndo (A : E →ₗ[ℝ] E) hinj).toContinuousLinearEquiv, by ext; rfl⟩
 
 /-- **The uniform monotonicity property of the log norm**: if `μ(A) < 0`, then
 `‖A⁻¹‖ ≤ -1 / μ(A)`. -/

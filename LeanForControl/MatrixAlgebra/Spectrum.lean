@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Norms.Defs
@@ -731,10 +736,10 @@ theorem realSpectralRadius_eq_sup'_of_isDiag [Nonempty n] {A : Matrix n n ℝ} (
     A.realSpectralRadius = Finset.univ.sup' Finset.univ_nonempty fun i => |A i i| := by
   simpa [realSpectralRadius] using sSup_image_spectrum_complexify_of_isDiag hA (‖·‖)
 
-omit [DecidableEq n] in
+omit [Fintype n] [DecidableEq n] in
 open Filter Topology in
 /-- For small `h`, every diagonal entry `1 + h aᵢᵢ` of `I + h A` is positive. -/
-private lemma eventually_one_add_mul_diag_pos (A : Matrix n n ℝ) :
+private lemma eventually_one_add_mul_diag_pos [Finite n] (A : Matrix n n ℝ) :
     ∀ᶠ h in 𝓝 (0 : ℝ), ∀ i, 0 < 1 + h * A i i :=
   eventually_all.2 fun i => continuousAt_const.eventually_lt (by fun_prop) (by simp)
 
@@ -923,10 +928,11 @@ private lemma logNorm_le_logNorm_of_eventually_opNorm_le {N : VectorNorm ℝ (n 
   · exact le_of_lt hh
   · simpa [VectorNorm.opNorm] using hle
 
+omit [Fintype n] in
 open Filter Topology in
 /-- For small `h > 0`, `|I + h A| = I + h |A|_M`: the diagonal entries `1 + h aᵢᵢ` are
 positive. -/
-private lemma eventually_map_abs_one_add_smul (A : Matrix n n ℝ) :
+private lemma eventually_map_abs_one_add_smul [Finite n] (A : Matrix n n ℝ) :
     ∀ᶠ h in 𝓝[>] (0 : ℝ), (1 + h • A).map (fun a => |a|) = 1 + h • metzlerMajorant A := by
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_one_add_mul_diag_pos A)]
     with h hh hdiag

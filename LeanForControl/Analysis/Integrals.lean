@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -8,6 +13,15 @@ public import Mathlib.MeasureTheory.Measure.Count
 
 public import Architect
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+
+/-!
+# Integrals
+
+Interval integrals: bounds, the derivative of an integral with moving endpoints, continuity of the
+primitive, mean values over moving windows, Lipschitz dependence on the integrand, and
+`L^p` bounds for convolutions with a kernel.
+-/
 
 
 @[expose] public section
@@ -417,6 +431,40 @@ theorem intervalIntegral.lipschitzOnWith_integral_of_norm_sub_le {X E : Type*}
   rw [uIoc_of_le hab] at h_lip
   exact _root_.lipschitzOnWith_integral_of_norm_sub_le (fun x hx => (hF_int x hx).1) hbound.1
     ((ae_restrict_iff' measurableSet_Ioc).2 h_lip)
+
+/-! ### Exponential convolutions -/
+
+/-- For `a < 0` and `0 ≤ b ≤ B` on `[s, t]`, the convolution `∫_s^t e^{a(t - τ)} b(τ) dτ` is at
+most `B / (-a)`. -/
+@[blueprint "lem:integral-exp-mul-le-div"
+  (title := "Bound on an exponential convolution")
+  (statement := /-- Let $a < 0$, $s \le t$, $B \ge 0$, and $b$ continuous on $[s, t]$ with
+    $b \le B$ there.  Then
+    \[ \int_s^t e^{a(t - \tau)} b(\tau)\, d\tau \le \frac{B}{-a}. \] -/)
+  (proof := /-- Bound $b$ by $B$ and integrate the exponential exactly:
+    $\int_s^t e^{a(t-\tau)} d\tau = (1 - e^{a(t-s)})/(-a) \le 1/(-a)$. -/)]
+theorem integral_exp_mul_le_div {b : ℝ → ℝ} {a s t B : ℝ} (ha : a < 0) (hst : s ≤ t)
+    (hb : ContinuousOn b (Icc s t)) (hbB : ∀ τ ∈ Icc s t, b τ ≤ B) (hB : 0 ≤ B) :
+    ∫ τ in s..t, Real.exp (a * (t - τ)) * b τ ≤ B / (-a) := by
+  have h_exp : Continuous fun τ => Real.exp (a * (t - τ)) := by fun_prop
+  -- `τ ↦ -e^{a(t - τ)} / a` is a primitive of `e^{a(t - τ)}`.
+  have h_prim : ∀ τ, HasDerivAt (fun τ => -Real.exp (a * (t - τ)) / a) (Real.exp (a * (t - τ))) τ :=
+    fun τ => by
+      convert ((((hasDerivAt_id' τ).const_sub t).const_mul a).exp.neg.div_const a) using 1
+      field_simp [ha.ne]
+  calc ∫ τ in s..t, Real.exp (a * (t - τ)) * b τ
+      ≤ ∫ τ in s..t, Real.exp (a * (t - τ)) * B :=
+        intervalIntegral.integral_mono_on hst ((h_exp.continuousOn.mul hb).intervalIntegrable_of_Icc
+          hst) ((h_exp.mul continuous_const).intervalIntegrable s t)
+          fun τ hτ => mul_le_mul_of_nonneg_left (hbB τ hτ) (Real.exp_pos _).le
+    _ = B / (-a) + Real.exp (a * (t - s)) * B / a := by
+        rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_eq_sub_of_hasDerivAt
+          (fun τ _ => h_prim τ) (h_exp.intervalIntegrable s t), sub_self, mul_zero, Real.exp_zero]
+        field_simp [ha.ne]
+        ring
+    _ ≤ B / (-a) := by
+        linarith [div_nonpos_of_nonneg_of_nonpos (mul_nonneg (Real.exp_pos (a * (t - s))).le hB)
+          ha.le]
 
 /-! ### Young's convolution inequality -/
 

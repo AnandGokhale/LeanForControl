@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -11,6 +16,13 @@ public import LeanForControl.Comparison.ClassKInfty
 public import LeanForControl.Comparison.ClassL
 
 public import Architect
+
+/-!
+# Class KL comparison functions
+
+Class KL functions (class K in the first argument, decreasing to zero in the second), their local
+and global versions, and the constructions used to build KL bounds from stability estimates.
+-/
 
 
 @[expose] public section

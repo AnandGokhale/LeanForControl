@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Systems.Continuous
@@ -202,6 +207,89 @@ theorem isInfinitesimallyContractingOn_iff_vectorNorm {n : Type*} {N : VectorNor
     funext fun x => WithVectorNorm.ext (hF t x (u t))
   simp only [isInfinitesimallyContractingOn_iff, hv]
   rfl
+
+/-- **Trajectories on `ℝⁿ` carrying a norm, in coordinates**: if a system `s` on `ℝⁿ` carrying the
+norm `N` reads in coordinates as the system `s₀` on `ℝⁿ`, then `x` is a trajectory of `s` exactly
+when its coordinates `x.vec` are a trajectory of `s₀`. -/
+@[blueprint "thm:continuousSystem-isTrajectoryOn-iff-vectorNorm"
+  (title := "Trajectories on $\\mathbb{R}^n$ carrying a norm, in coordinates")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}), $s$ a system on
+    $\mathbb{R}^n$ carrying $N$ (\cref{def:withVectorNorm}) and $s_0$ a system on $\mathbb{R}^n$
+    with the same vector field in coordinates: $F(t, x, v) = F_0(t, x, v)$.  Then $x$ is a
+    trajectory of $s$ on $I$ under the input $u$ (\cref{def:continuousSystem-isTrajectoryOn}) if
+    and only if it is a trajectory of $s_0$ on $I$ under $u$. -/)
+  (proof := /-- The identity of $\mathbb{R}^n$ onto $\mathbb{R}^n$ carrying $N$ is a continuous
+    linear equivalence (\cref{def:withVectorNorm-continuousLinearEquiv}); it and its inverse carry
+    trajectories to trajectories (\cref{lem:continuousSystem-isTrajectoryOn-semiconj}). -/)]
+theorem isTrajectoryOn_iff_vectorNorm {n : Type*} [Fintype n] {N : VectorNorm ℝ (n → ℝ)}
+    {s : ContinuousSystem (WithVectorNorm N) U Y}
+    {Y₀ : Type*} {s₀ : ContinuousSystem (n → ℝ) U Y₀}
+    (hF : ∀ t x v, (s.F t x v).vec = s₀.F t x.vec v)
+    {u : ℝ → U} {x : ℝ → WithVectorNorm N} {I : Set ℝ} :
+    s.IsTrajectoryOn u x I ↔ s₀.IsTrajectoryOn u (fun t => (x t).vec) I := by
+  -- the coordinates `x ↦ x.vec` are a continuous linear equivalence, which carries trajectories
+  let e := WithVectorNorm.continuousLinearEquiv N
+  refine ⟨fun hx => ?_, fun hx => ?_⟩
+  · exact (hx.semiconj (e.symm : WithVectorNorm N →L[ℝ] n → ℝ) 0 fun t x => by
+      rw [zero_add, ← hF]; rfl).congr fun _ _ => zero_add _
+  · exact (hx.semiconj (e : (n → ℝ) →L[ℝ] WithVectorNorm N) 0 fun t z =>
+      WithVectorNorm.ext (by rw [zero_add, hF]; rfl)).congr fun _ _ => zero_add _
+
+/-- **Forward invariance on `ℝⁿ` carrying a norm, in coordinates**: if a system `s` on `ℝⁿ`
+carrying the norm `N` reads in coordinates as the system `s₀` on `ℝⁿ`, then `C` is forward
+invariant for `s₀` exactly when it is for `s`. -/
+@[blueprint "thm:continuousSystem-isForwardInvariant-iff-vectorNorm"
+  (title := "Forward invariance on $\\mathbb{R}^n$ carrying a norm, in coordinates")
+  (statement := /-- With $s$ and $s_0$ as in
+    \cref{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}, a set $C \subseteq \mathbb{R}^n$
+    is forward invariant for $s$ under the input $u$
+    (\cref{def:continuousSystem-isForwardInvariant}) if and only if it is forward invariant for
+    $s_0$ under $u$. -/)
+  (proof := /-- The two systems have the same trajectories
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}). -/)]
+theorem isForwardInvariant_iff_vectorNorm {n : Type*} [Fintype n] {N : VectorNorm ℝ (n → ℝ)}
+    {s : ContinuousSystem (WithVectorNorm N) U Y}
+    {Y₀ : Type*} {s₀ : ContinuousSystem (n → ℝ) U Y₀}
+    (hF : ∀ t x v, (s.F t x v).vec = s₀.F t x.vec v)
+    {u : ℝ → U} {C : Set (n → ℝ)} :
+    s.IsForwardInvariant u (WithVectorNorm.of N '' C) ↔ s₀.IsForwardInvariant u C := by
+  -- trajectories correspond through the coordinates, and `x ∈ of N '' C` means `x.vec ∈ C`
+  have hmem (x : WithVectorNorm N) : x ∈ WithVectorNorm.of N '' C ↔ x.vec ∈ C :=
+    ⟨by rintro ⟨z, hz, rfl⟩; exact hz, fun h => ⟨x.vec, h, rfl⟩⟩
+  refine ⟨fun h t₀ t₁ z hz hz₀ t ht => ?_, fun h t₀ t₁ x hx hx₀ t ht => ?_⟩
+  · exact (hmem _).1 (h t₀ t₁ (fun t => WithVectorNorm.of N (z t))
+      ((isTrajectoryOn_iff_vectorNorm hF).2 hz) ((hmem _).2 hz₀) t ht)
+  · exact (hmem _).2 (h t₀ t₁ _ ((isTrajectoryOn_iff_vectorNorm hF).1 hx) ((hmem _).1 hx₀) t ht)
+
+/-- **Forward completeness on `ℝⁿ` carrying a norm, in coordinates**: if a system `s` on `ℝⁿ`
+carrying the norm `N` reads in coordinates as the system `s₀` on `ℝⁿ`, then `s₀` is forward
+complete from `C` exactly when `s` is. -/
+@[blueprint "thm:continuousSystem-isForwardCompleteOn-iff-vectorNorm"
+  (title := "Forward completeness on $\\mathbb{R}^n$ carrying a norm, in coordinates")
+  (statement := /-- With $s$ and $s_0$ as in
+    \cref{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}, $s$ is forward complete from
+    $C \subseteq \mathbb{R}^n$ at time $t_0$ under the input $u$
+    (\cref{def:continuousSystem-isForwardCompleteOn}) if and only if $s_0$ is. -/)
+  (proof := /-- The two systems have the same trajectories
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}), so a segment of one extends to
+    $[t_0, \infty)$ exactly when it does for the other. -/)]
+theorem isForwardCompleteOn_iff_vectorNorm {n : Type*} [Fintype n] {N : VectorNorm ℝ (n → ℝ)}
+    {s : ContinuousSystem (WithVectorNorm N) U Y}
+    {Y₀ : Type*} {s₀ : ContinuousSystem (n → ℝ) U Y₀}
+    (hF : ∀ t x v, (s.F t x v).vec = s₀.F t x.vec v)
+    {u : ℝ → U} {t₀ : ℝ} {C : Set (n → ℝ)} :
+    s.IsForwardCompleteOn u t₀ (WithVectorNorm.of N '' C) ↔ s₀.IsForwardCompleteOn u t₀ C := by
+  -- trajectories, and their extensions, correspond through the coordinates
+  refine ⟨fun h t₁ z ht₁ hz hz₀ => ?_, fun h t₁ x ht₁ hx hx₀ => ?_⟩
+  · obtain ⟨y, hy, hyz⟩ := h t₁ (fun t => WithVectorNorm.of N (z t)) ht₁
+      ((isTrajectoryOn_iff_vectorNorm hF).2 hz) ⟨z t₀, hz₀, rfl⟩
+    exact ⟨fun t => (y t).vec, (isTrajectoryOn_iff_vectorNorm hF).1 hy,
+      fun t ht => congrArg WithVectorNorm.vec (hyz ht)⟩
+  · obtain ⟨x₀, hx₀, hxx₀⟩ := hx₀
+    obtain ⟨y, hy, hyx⟩ := h t₁ _ ht₁ ((isTrajectoryOn_iff_vectorNorm hF).1 hx)
+      (show (x t₀).vec ∈ C by rw [← hxx₀]; exact hx₀)
+    exact ⟨fun t => WithVectorNorm.of N (y t), (isTrajectoryOn_iff_vectorNorm hF).2 hy,
+      fun t ht => congrArg (WithVectorNorm.of N) (hyx ht)⟩
 
 /-- **Strong implies strict**: if the norm is differentiable at every nonzero point and the vector
 field is continuous in time at every point of `C`, a system infinitesimally contracting with a rate

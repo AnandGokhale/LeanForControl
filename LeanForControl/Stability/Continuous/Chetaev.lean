@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale, Dan Phifer, math-experiments. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Dan Phifer, math-experiments
+-/
 module
 
 public import LeanForControl.Analysis.Continuity

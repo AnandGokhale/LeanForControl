@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
@@ -9,12 +14,6 @@ public import Mathlib.Order.Interval.Set.UnorderedInterval
 public import LeanForControl.Analysis.Integrals
 public import LeanForControl.Analysis.OrderTopology
 public import Architect
-
-
-@[expose] public section
-
-open MeasureTheory Metric Set Filter TopologicalSpace
-open scoped Real Interval Pointwise Topology
 
 /-!
 # Integral curves and the integral form of an ODE
@@ -40,6 +39,12 @@ stability — lives in `ODEs/` and `Stability/`.
 Integrability of `s ↦ F s (x s)` from joint continuity is `Continuous.intervalIntegrable_comp`,
 in `Analysis/Integrals.lean`.
 -/
+
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter TopologicalSpace
+open scoped Real Interval Pointwise Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

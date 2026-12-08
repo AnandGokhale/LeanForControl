@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Norms.Lp
@@ -686,6 +691,19 @@ theorem RegularPairing.oneSidedLipschitz_add_smul_id (p : RegularPairing E) (a :
     _ = p.oneSidedLipschitz C (fun x => F x + a • x) := by
         rw [add_assoc, ← EReal.coe_add, neg_add_cancel, EReal.coe_zero, add_zero]
 
+/-- **`osL` ignores constant offsets**: `osL (fun x => F x + d) on C = osL F on C`. -/
+@[blueprint "lem:oneSidedLipschitz-add-const"
+  (title := "The one-sided Lipschitz constant ignores constant offsets")
+  (latexEnv := "lemma")
+  (statement := /-- For $F : E \to E$, $d \in E$ and $C \subseteq E$, the one-sided Lipschitz
+    constants on $C$ (\cref{def:oneSidedLipschitz}) satisfy
+    $\operatorname{osL}(F + d) = \operatorname{osL}(F)$. -/)
+  (proof := /-- The offset cancels from every increment:
+    $(F(x) + d) - (F(y) + d) = F(x) - F(y)$. -/)]
+theorem oneSidedLipschitz_add_const (d : E) :
+    osL (fun x => F x + d) on C = osL F on C := by
+  simp only [oneSidedLipschitz, RegularPairing.oneSidedLipschitz, add_sub_add_right_eq_sub]
+
 /-- **Lower bound property of `osL`**: `‖F x - F y‖ ≥ max {-osL(F), -osL(-F)} ‖x - y‖` on `C`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (OL4). -/
@@ -1306,6 +1324,7 @@ open Matrix VectorNorm WithVectorNorm
 variable {n : Type*} [Fintype n] [DecidableEq n]
   {F : (n → ℝ) → n → ℝ} {J : (n → ℝ) → Matrix n n ℝ}
 
+omit [Fintype n] [DecidableEq n] in
 /-- **Monotonicity of a pairing with the invariance property**: for a monotonic norm `N` on `ℝⁿ`,
 a regular pairing `p` of `ℝⁿ` carrying `N` with the invariance property, and `w ≥ 0`,
 `⟦u; w⟧ ≤ ⟦v; w⟧` whenever `u ≤ v` and `|uₖ| ≤ vₖ` at every `k` with `wₖ = 0`. -/
@@ -1334,7 +1353,7 @@ a regular pairing `p` of `ℝⁿ` carrying `N` with the invariance property, and
     \[ \pair{-w_k e_k}{w} = \pair{w - w_k e_k}{w} - N(w)^2 \le N(w - w_k e_k) N(w) - N(w)^2
       \le 0; \]
     subadditivity and positive homogeneity give $\pair{c_t}{w} \le \pair{c_{t'}}{w}$. -/)]
-theorem RegularPairing.pairing_le_pairing_of_isSignInvariant
+theorem RegularPairing.pairing_le_pairing_of_isSignInvariant [Finite n]
     {N : VectorNorm ℝ (n → ℝ)}
     (hN : N.IsMonotone)
     (p : RegularPairing (WithVectorNorm N))
@@ -1344,6 +1363,8 @@ theorem RegularPairing.pairing_le_pairing_of_isSignInvariant
     (huv : u ≤ v)
     (hZ : ∀ k, w k = 0 → -u k ≤ v k) :
     ⟦of N u; of N w⟧_p ≤ ⟦of N v; of N w⟧_p := by
+  classical
+  cases nonempty_fintype n
   -- one coordinate at a time: raising the `k`-th entry from `t` to `t'` does not decrease the
   -- pairing, if `t ≤ t'` and, where `w` vanishes, `|t| ≤ t'`
   have hstep (c : n → ℝ) (k : n) {t t' : ℝ} (ht : t ≤ t') (htZ : w k = 0 → -t ≤ t') :

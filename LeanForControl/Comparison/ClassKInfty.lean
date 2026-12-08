@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -10,6 +15,13 @@ public import LeanForControl.Analysis.MonotoneFunctions
 public import LeanForControl.Comparison.ClassK
 public import LeanForControl.Analysis.PositiveDefinite
 public import Architect
+
+/-!
+# Class K∞ comparison functions
+
+Class K∞ functions (class K functions on `[0, ∞)` that are unbounded), their inverses, sums,
+compositions and powers, and the integral of a class K∞ function.
+-/
 
 
 @[expose] public section

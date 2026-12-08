@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale, Dan Phifer. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Dan Phifer
+-/
 module
 
 public import LeanForControl.Analysis.PositiveDefinite

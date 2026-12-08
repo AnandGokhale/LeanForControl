@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Data.Set.Basic
@@ -280,14 +285,12 @@ lemma isTrajectoryOn_trajectoryFrom (s : DiscreteSystem E U Y) (u : ℕ → U) (
   (latexEnv := "lemma")
   (statement := /-- For every input $u$, initial time $k_0$ and state $x_0$ there is a trajectory
     (\cref{def:discreteSystem-isTrajectoryOn}) on $[k_0, \infty)$ with $x(k_0) = x_0$. -/)
-  (proof := /-- Define it by the recursion itself. -/)]
+  (proof := /-- The trajectory from $x_0$ at time $k_0$
+    (\cref{lem:discreteSystem-isTrajectoryOn-trajectoryFrom},
+    \cref{lem:discreteSystem-trajectoryFrom-self}). -/)]
 lemma exists_isTrajectoryOn (s : DiscreteSystem E U Y) (u : ℕ → U) (k₀ : ℕ) (x₀ : E) :
-    ∃ x : ℕ → E, s.IsTrajectoryOn u x (Set.Ici k₀) ∧ x k₀ = x₀ := by
-  refine ⟨s.trajectoryFrom u k₀ x₀, fun k hk => ?_, by simp [trajectoryFrom]⟩
-  have hk' : k + 1 - k₀ = (k - k₀) + 1 := by rw [Set.mem_Ici] at hk; omega
-  simp only [trajectoryFrom, hk']
-  congr 1
-  rw [Set.mem_Ici] at hk; omega
+    ∃ x : ℕ → E, s.IsTrajectoryOn u x (Set.Ici k₀) ∧ x k₀ = x₀ :=
+  ⟨s.trajectoryFrom u k₀ x₀, s.isTrajectoryOn_trajectoryFrom u k₀ x₀, s.trajectoryFrom_self u k₀ x₀⟩
 
 /-- Two trajectories on `[k₀, ∞)` that agree at `k₀` agree from then on. -/
 @[blueprint "lem:discreteSystem-isTrajectoryOn-eq"

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -41,7 +46,9 @@ hypotheses are stated on the open interval `Ioo a b`, the weakest form.
 * `LocallyLipschitzOn.comp_absolutelyContinuousOnInterval` — a locally Lipschitz function of an
   absolutely continuous curve is absolutely continuous; `LocallyLipschitzOn.comp_snd` makes a
   locally Lipschitz `V(x)` a locally Lipschitz function of `(t, x)`, and
-  `locallyLipschitzOn_of_contDiffAt` makes a `C¹` function locally Lipschitz.
+  `locallyLipschitzOn_of_contDiffAt` makes a `C¹` function locally Lipschitz,
+  `locallyLipschitzOn_of_hasDerivWithinAt` a curve with a continuous derivative, and
+  `LocallyLipschitzOn.norm` passes the property to the norm.
 * `AbsolutelyContinuousOnInterval.prodMk`, `.graph`, `.norm`, `.pow` — closure properties; e.g.
   `((hx.sub hy).norm.pow 2)` makes `t ↦ ‖x t - y t‖ ^ 2` absolutely continuous.
 -/
@@ -147,6 +154,45 @@ theorem locallyLipschitzOn_of_contDiffAt {F : Type*} [NormedAddCommGroup F] [Nor
   fun x hx =>
     let ⟨K, t, ht, hK⟩ := (hf x hx).exists_lipschitzOnWith
     ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hK⟩
+
+/-- A curve with a continuous derivative within a convex set of times is locally Lipschitz
+there.  Compare Mathlib's `ContDiffOn.locallyLipschitzOn`, which takes the hypothesis in the
+form `ContDiffOn ℝ 1`. -/
+@[blueprint "lem:locallyLipschitzOn-of-hasDerivWithinAt"
+  (title := "Curves with a continuous derivative are locally Lipschitz")
+  (latexEnv := "lemma")
+  (statement := /-- Let $I \subseteq \mathbb{R}$ be convex and let $x$ have, at every $t \in I$,
+    the derivative $x'(t)$ within $I$, with $x'$ continuous on $I$.  Then $x$ is locally
+    Lipschitz on $I$. -/)
+  (proof := /-- Near each $t \in I$, $\|x'\| \le \|x'(t)\| + 1$ on $I$ by continuity of $x'$.
+    The mean value inequality on the convex set $I \cap (t - \delta, t + \delta)$ makes $x$
+    Lipschitz there with this constant. -/)]
+theorem locallyLipschitzOn_of_hasDerivWithinAt {x x' : ℝ → E} {I : Set ℝ} (hI : Convex ℝ I)
+    (hx : ∀ t ∈ I, HasDerivWithinAt x (x' t) I t) (hx' : ContinuousOn x' I) :
+    LocallyLipschitzOn I x := fun t ht => by
+  -- near `t`, the derivative stays within `1` of `x'(t)`
+  obtain ⟨δ, hδ, hclose⟩ := Metric.continuousWithinAt_iff.1 (hx' t ht) 1 one_pos
+  refine ⟨‖x' t‖₊ + 1, I ∩ Metric.ball t δ, inter_mem_nhdsWithin I (Metric.ball_mem_nhds t hδ),
+    (hI.inter (convex_ball t δ)).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+      (fun r hr => (hx r hr.1).mono inter_subset_left) fun r hr => ?_⟩
+  -- the mean value inequality, with the bound `‖x'‖ ≤ ‖x'(t)‖ + 1`
+  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_add, coe_nnNorm, NNReal.coe_one]
+  have := hclose hr.1 hr.2
+  rw [dist_eq_norm] at this
+  linarith [norm_le_norm_add_norm_sub' (x' r) (x' t)]
+
+/-- The norm of a locally Lipschitz map is locally Lipschitz. -/
+@[blueprint "lem:locallyLipschitzOn-norm"
+  (title := "The norm of a locally Lipschitz map")
+  (latexEnv := "lemma")
+  (statement := /-- If $f$ is locally Lipschitz on $S$, then so is $\|f\|$. -/)
+  (proof := /-- The norm is $1$-Lipschitz. -/)]
+theorem LocallyLipschitzOn.norm {α X : Type*} [PseudoEMetricSpace α] [SeminormedAddCommGroup X]
+    {f : α → X} {S : Set α} (hf : LocallyLipschitzOn S f) :
+    LocallyLipschitzOn S fun a => ‖f a‖ := fun a ha => by
+  obtain ⟨K, t, ht, hK⟩ := hf ha
+  exact ⟨K, t, ht, by
+    simpa [Function.comp_def] using lipschitzWith_one_norm.comp_lipschitzOnWith hK⟩
 
 /-- A function that is locally Lipschitz on a set containing the image of an absolutely continuous
 curve is absolutely continuous along it.  The curve's image is compact, and a locally Lipschitz

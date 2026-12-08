@@ -1,8 +1,21 @@
+/-
+Copyright (c) 2026 Anand Gokhale, Dan Phifer. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Dan Phifer
+-/
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Order.IntermediateValue
 public import Architect
+
+/-!
+# Continuity
+
+Zeros and boundary hits of continuous functions (the last zero of a sign-changing function, the
+first time a continuous curve reaches the boundary of a set or a sphere), and Lipschitz scalar
+multiples.
+-/
 
 
 @[expose] public section

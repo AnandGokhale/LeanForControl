@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -7,6 +12,13 @@ public import Mathlib.Topology.Order.IntermediateValue
 
 
 public import Architect
+
+/-!
+# Monotone functions
+
+Inverses of antitone functions, continuous strictly monotone lower and upper bounds of monotone
+functions, and joint continuity of functions monotone in each argument.
+-/
 
 
 @[expose] public section

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
@@ -12,7 +17,8 @@ public import Architect
 # The minimal Lipschitz constant
 
 `Lip f on C` (`lipschitzConstant C f`) is the smallest Lipschitz constant of `f` on `C`, in
-`[0, +∞]`.  It is tied to Mathlib's `LipschitzOnWith` by `lipschitzConstant_le_iff`.  Its basic properties are those of an operator norm: it
+`[0, +∞]`.  It is tied to Mathlib's `LipschitzOnWith` by `lipschitzConstant_le_iff`.  Its basic
+properties are those of an operator norm: it
 vanishes exactly on constant maps, is homogeneous and subadditive for maps into a normed space, and
 is submultiplicative under composition.  After `open scoped Lipschitz`:
 
@@ -180,6 +186,21 @@ theorem lipschitzConstant_add_le (f g : α → E) :
     _ ≤ Lip f on C + Lip g on C :=
         add_le_add (edist_div_edist_le_lipschitzConstant hx hy hxy)
           (edist_div_edist_le_lipschitzConstant hx hy hxy)
+
+omit [NormedSpace ℝ E] in
+/-- **`Lip` ignores constant offsets**: `Lip (fun x => f x + d) on C = Lip f on C`. -/
+@[blueprint "lem:lipschitzConstant-add-const"
+  (title := "The minimal Lipschitz constant ignores constant offsets")
+  (latexEnv := "lemma")
+  (statement := /-- For a metric space $\mathcal{X}$, a normed additive group $E$, a map
+    $F : \mathcal{X} \to E$, $d \in E$ and $C \subseteq \mathcal{X}$, the minimal Lipschitz
+    constants on $C$ (\cref{def:lipschitzConstant}) satisfy
+    $\operatorname{Lip}(F + d) = \operatorname{Lip}(F)$. -/)
+  (proof := /-- The offset cancels from every increment:
+    $\|(F(x) + d) - (F(y) + d)\| = \|F(x) - F(y)\|$. -/)]
+theorem lipschitzConstant_add_const (f : α → E) (d : E) :
+    Lip (fun x => f x + d) on C = Lip f on C := by
+  simp only [lipschitzConstant, edist_add_right]
 
 end Normed
 

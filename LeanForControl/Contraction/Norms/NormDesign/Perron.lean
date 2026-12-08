@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
@@ -25,9 +30,11 @@ open VectorNorm (lpNorm weightedEuclidean weightedL1 weightedLinfty)
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+omit [Fintype n] in
 /-- A Metzler matrix has a nonnegative shift `M + γ • 1`. -/
-private lemma exists_add_smul_one_nonneg {M : Matrix n n ℝ} (hM : M.IsMetzler) :
+private lemma exists_add_smul_one_nonneg [Finite n] {M : Matrix n n ℝ} (hM : M.IsMetzler) :
     ∃ γ : ℝ, ∀ i j, 0 ≤ (M + γ • (1 : Matrix n n ℝ)) i j := by
+  cases nonempty_fintype n
   refine ⟨∑ k, |M k k|, fun i j => ?_⟩
   by_cases hij : i = j
   · subst hij

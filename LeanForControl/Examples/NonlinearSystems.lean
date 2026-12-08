@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Stability.Continuous.Defs
@@ -226,7 +231,7 @@ asymptotically stable relative to the positive half-line
 `Ioi 0` holds trivially). -/
 
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 2.12.
-example {r κ : ℝ} (hr : 0 < r) (hκ : 0 < κ) {s : ContinuousSystem ℝ Unit Unit}
+example {r κ : ℝ} {s : ContinuousSystem ℝ Unit Unit}
     (hF : ∀ t x, s.F t x () = r * x * (1 - x / κ)) :
     s.IsForwardInvariant (fun _ => ()) (Ioi 0) := by
   have hfield : s.vectorField (fun _ => ()) = fun _ y => r * y * (1 - y / κ) :=

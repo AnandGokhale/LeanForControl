@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale, Titus Quah. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Titus Quah
+-/
 module
 
 public import LeanForControl.Analysis.DiniDeriv
@@ -440,31 +445,6 @@ theorem LocallyLipschitzOn.le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le_I
   fun t ht => (hm.mono Ico_subset_Ici_self).le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le
     (T := t + 1) (fun u hu => hm₀ u hu.1) (hb.mono Ico_subset_Ici_self) (fun u hu => hb₀ u hu.1)
     (hle.mono fun _ hu hmem => hu hmem.1) t ⟨ht, lt_add_one t⟩
-
-/-- For `a < 0` and `0 ≤ b ≤ B` on `[s, t]`, the convolution `∫_s^t e^{a(t - τ)} b(τ) dτ` is at
-most `B / (-a)`. -/
-private lemma integral_exp_mul_le_div {b : ℝ → ℝ} {a s t B : ℝ} (ha : a < 0) (hst : s ≤ t)
-    (hb : ContinuousOn b (Icc s t)) (hbB : ∀ τ ∈ Icc s t, b τ ≤ B) (hB : 0 ≤ B) :
-    ∫ τ in s..t, Real.exp (a * (t - τ)) * b τ ≤ B / (-a) := by
-  have h_exp : Continuous fun τ => Real.exp (a * (t - τ)) := by fun_prop
-  -- `τ ↦ -e^{a(t - τ)} / a` is a primitive of `e^{a(t - τ)}`.
-  have h_prim : ∀ τ, HasDerivAt (fun τ => -Real.exp (a * (t - τ)) / a) (Real.exp (a * (t - τ))) τ :=
-    fun τ => by
-      convert ((((hasDerivAt_id' τ).const_sub t).const_mul a).exp.neg.div_const a) using 1
-      field_simp [ha.ne]
-  calc ∫ τ in s..t, Real.exp (a * (t - τ)) * b τ
-      ≤ ∫ τ in s..t, Real.exp (a * (t - τ)) * B :=
-        intervalIntegral.integral_mono_on hst ((h_exp.continuousOn.mul hb).intervalIntegrable_of_Icc
-          hst) ((h_exp.mul continuous_const).intervalIntegrable s t)
-          fun τ hτ => mul_le_mul_of_nonneg_left (hbB τ hτ) (Real.exp_pos _).le
-    _ = B / (-a) + Real.exp (a * (t - s)) * B / a := by
-        rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (fun τ _ => h_prim τ) (h_exp.intervalIntegrable s t), sub_self, mul_zero, Real.exp_zero]
-        field_simp [ha.ne]
-        ring
-    _ ≤ B / (-a) := by
-        linarith [div_nonpos_of_nonneg_of_nonpos (mul_nonneg (Real.exp_pos (a * (t - s))).le hB)
-          ha.le]
 
 /-- **Promotion Lemma, asymptotic estimate**: under the hypotheses of the exponential estimate
 on `[t₀, ∞)` with `a < 0` and `b` bounded above as `t → ∞`,

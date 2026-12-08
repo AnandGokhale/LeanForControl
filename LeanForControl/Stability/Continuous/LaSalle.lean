@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Analysis.OmegaLimit
@@ -590,7 +595,7 @@ theorem. -/
     LaSalle's theorem. -/)
   (proof := /-- The case $C = E$ of
     \cref{thm:continuousSystem-locallyAsymptoticallyStableOn-of-lasalle}. -/)]
-theorem locallyAsymptoticallyStable_of_lasalle [Nontrivial E] {s : ContinuousSystem E Unit Y}
+theorem locallyAsymptoticallyStable_of_lasalle {s : ContinuousSystem E Unit Y}
     {f : E → E} (hF : ∀ t x, s.F t x () = f x) {K : NNReal} (hf : LipschitzWith K f)
     {V : E → ℝ} {x_eq : E} {D : Set E} (_hD : D ∈ 𝓝 x_eq) (hV_c1 : ContDiff ℝ 1 V)
     (hV_pos : IsPositiveDefiniteOn V x_eq D) (h_nonpos : ∀ x ∈ D, fderiv ℝ V x (f x) ≤ 0)
@@ -695,7 +700,7 @@ theorem. -/
     LaSalle's theorem. -/)
   (proof := /-- The case $C = E$ of
     \cref{thm:continuousSystem-globallyAsymptoticallyStableOn-of-lasalle}. -/)]
-theorem globallyAsymptoticallyStable_of_lasalle [Nontrivial E] {s : ContinuousSystem E Unit Y}
+theorem globallyAsymptoticallyStable_of_lasalle {s : ContinuousSystem E Unit Y}
     {f : E → E} (hF : ∀ t x, s.F t x () = f x) {K : NNReal} (hf : LipschitzWith K f)
     {V : E → ℝ} {x_eq : E} (hV_c1 : ContDiff ℝ 1 V) (hV_pos : IsPositiveDefiniteOn V x_eq univ)
     (hV_sub : ∀ c, IsCompact {x | V x ≤ c}) (h_nonpos : ∀ x, fderiv ℝ V x (f x) ≤ 0)

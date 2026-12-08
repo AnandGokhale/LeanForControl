@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
 module
 
 public import LeanForControl.Comparison.ClassK
@@ -6,6 +11,13 @@ public import LeanForControl.Comparison.ClassKL
 public import LeanForControl.Analysis.MonotoneFunctions
 
 public import Architect
+
+/-!
+# Comparison function bounds
+
+Class KL majorants: a function with the decay properties of a stability estimate is dominated by
+a global class KL function.
+-/
 
 
 @[expose] public section
