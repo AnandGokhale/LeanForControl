@@ -1773,6 +1773,14 @@ the envelopes of the convergence estimates for nonexpansive systems.
 
 \inputleannode{ctds:ex:linear-geometric-decay:i:comparison}
 
+\subsection{The soft linear--exponential decay function}
+
+\inputleannode{ctds:eq:soft-led}
+
+\inputleannode{ctds:eq:soft-led:initial-value}
+
+\inputleannode{ctds:eq:soft-led:solution}
+
 \chapter{Stability of continuous-time systems}
 
 Stability notions for an equilibrium of an autonomous continuous-time system $\dot x = f(t, x)$
@@ -3422,6 +3430,7 @@ norm, the one-sided Lipschitz constant the log norm.
 \inputleannode{ctds:exa:Lipschitz-osLip:ii:osL}
 
 \inputleannode{thm:regularPairing-logNorm-fderiv-le-iff}
+\inputleannode{thm:regularPairing-pairing-le-of-logNorm-le}
 \inputleannode{thm:oneSidedLipschitz-eq-iSup-logNorm}
 \inputleannode{ctds:eq:Lip:norm-Jacobian}
 \inputleannode{ctds:eq:osLip:norm-Jacobian}
@@ -3847,6 +3856,31 @@ linear--exponential bound holds without delay.
 \inputleannode{ctds:eq:continuous-saturated-error}
 \inputleannode{ctds:eq:continuous-linear-exponential}
 
+The local exponential estimate needs only the distance to the equilibrium.  It holds, with
+overshoot factor $\kappa = \kappa_{\mathrm{glb}} \kappa_{\mathrm{loc}}$, when the system is
+nonexpansive in one norm and strongly contracting near the equilibrium in another; the comparison
+factor that maximizes the effective decay threshold is given by the lower branch of the Lambert
+$W$ function.  A Hurwitz Jacobian at the equilibrium gives such a local norm; when the local norm
+is the global one, there is no overshoot, the error is a global Lyapunov function and the speed a
+local one.
+
+\inputleannode{ctds:ex:mixed-norms-linear-decay:overshoot-factor}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:i}
+\inputleannode{ctds:rem:convergence:ii}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:mem}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:value}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:tendsto-comparison-factor}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:tendsto-overshoot-delay}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:tendsto-threshold}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:no-overshoot-monotone}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:no-overshoot-limit}
+\inputleannode{ctds:rem:convergence:iii:neighborhood}
+\inputleannode{ctds:rem:convergence:iii}
+\inputleannode{ctds:rem:convergence:iii:no-overshoot}
+\inputleannode{ctds:rem:convergence:iii:lyapunov-error}
+\inputleannode{ctds:rem:convergence:iii:lyapunov-speed}
+
 In discrete time, for a nonexpansive map $T$ on a convex set that it maps into itself, the same
 radial comparison spreads local asymptotic stability of a fixed point to the whole set.  The
 fixed point is then the only one, and the residual $\|T(x) - x\|$ is a weak Lyapunov function that
@@ -3914,6 +3948,41 @@ linear error bound.
 \inputleannode{ctds:thm:averaged-iteration:ii}
 \inputleannode{ctds:thm:averaged-iteration:iii:tendsto-distance}
 
+The linear error bound holds with explicit constants for basic maps: $\sigma = 1 - \ell$ for an
+$\ell$-Lipschitz map; $\sigma = 1$ and $\sigma = 2$, with equality, for the projection onto a closed
+convex set and the reflection through it, whose fixed-point flows move on straight segments;
+$\sigma = 2\sin(\theta/2)$, with equality, for the rotation of the plane by $\theta$, whose
+fixed-point flow and averaged iterations attain the exponential and geometric estimates; the
+smallest nonzero singular value of $P^{1/2}(A - I_n)P^{-1/2}$, sharply, for an affine map in a
+weighted Euclidean norm, which covers the affine averaging maps; and only locally, $\sigma =
+\delta/R$ on $[-R, R]$, for the soft-thresholding map.
+
+\inputleannode{ctds:rem:fixed-point-flow-comments:iii:contraction}
+\inputleannode{ctds:ex:error-bound-examples:i:reflection}
+\inputleannode{ctds:ex:error-bound-examples:i:fixed-points}
+\inputleannode{ctds:ex:error-bound-examples:i:fixed-points-reflection}
+\inputleannode{ctds:ex:error-bound-examples:i}
+\inputleannode{ctds:ex:error-bound-examples:i:reflection-residual}
+\inputleannode{ctds:ex:error-bound-examples:i:flow}
+\inputleannode{ctds:ex:error-bound-examples:i:flow-reflection}
+\inputleannode{ctds:ex:error-bound-examples:i:distance}
+\inputleannode{ctds:ex:error-bound-examples:i:distance-reflection}
+\inputleannode{ctds:ex:error-bound-examples:ii:nonexpansive}
+\inputleannode{ctds:ex:error-bound-examples:ii:fixed-points}
+\inputleannode{ctds:ex:error-bound-examples:ii}
+\inputleannode{ctds:ex:error-bound-examples:ii:flow}
+\inputleannode{ctds:ex:error-bound-examples:ii:averaged}
+\inputleannode{ctds:ex:error-bound-examples:iii}
+\inputleannode{ctds:ex:error-bound-examples:iii:sharp}
+\inputleannode{ctds:ex:error-bound-examples:iv:pos}
+\inputleannode{ctds:ex:error-bound-examples:iv}
+\inputleannode{ctds:ex:error-bound-examples:iv:fixed-point}
+\inputleannode{ctds:ex:error-bound-examples:iv:sigma-pos}
+\inputleannode{ctds:ex:error-bound-examples:v:nonexpansive}
+\inputleannode{ctds:ex:error-bound-examples:v:fixed-points}
+\inputleannode{ctds:ex:error-bound-examples:v}
+\inputleannode{ctds:ex:error-bound-examples:v:not-global}
+
 \subsection{Radial moduli and radial profiles}
 
 A radial modulus $G$ bounds the pairing of the vector field with the error to an equilibrium
@@ -3969,6 +4038,16 @@ integrals of $1/G$ diverge.
 \inputleannode{ctds:thm:radial-modulus:profile-divergence-zero}
 \inputleannode{ctds:thm:radial-modulus:profile-divergence-infinity}
 \inputleannode{ctds:rem:radial-profile:comparison-flow}
+
+A radial profile positive at every radius makes the field strictly infinitesimally contracting,
+and on each closed ball $\overline{B}(x^\star, \delta)$, which is forward invariant, strongly so
+with rate $g(\delta)$; the comparison flow then lies below the linear--exponential envelope with
+that rate.
+
+\inputleannode{ctds:thm:radial-contraction:i}
+\inputleannode{ctds:thm:radial-contraction:ii}
+\inputleannode{ctds:thm:radial-contraction:ii:invariant}
+\inputleannode{ctds:eq:radial-profile-led}
 
 \subsection{Affine averaging and affine flow systems}
 
