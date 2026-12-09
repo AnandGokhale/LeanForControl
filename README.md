@@ -2,6 +2,20 @@
 
 A Lean 4 + mathlib formalization of linear-systems and control theory.
 
+## Citing
+
+If you use ControlLib in your research, please cite it as:
+
+```bibtex
+@misc{AG-FB:26-ControlLib,
+  author       = {Anand Gokhale and Francesco Bullo},
+  title        = {{ControlLib}: A Formal Library for Nonlinear Control Theory in {Lean 4}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/AnandGokhale/ControlLib}},
+  note         = {Version 0.1.0}
+}
+```
+
 ## Quick start
 
 ```bash
@@ -96,20 +110,6 @@ directories don't have a written roadmap yet; check
 See `CONTRIBUTING.md` for the CI-enforced rules (no `sorry`/`admit`, docstrings, axiom
 policy) and the design conventions the library follows (file organization, naming,
 citation style, blueprint annotations).
-
-## Citing
-
-If you use ControlLib in your research, please cite it as:
-
-```bibtex
-@misc{AG-FB:26-ControlLib,
-  author       = {Anand Gokhale and Francesco Bullo},
-  title        = {{ControlLib}: A Formal Library for Nonlinear Control Theory in {Lean 4}},
-  year         = {2026},
-  howpublished = {\url{https://github.com/AnandGokhale/ControlLib}},
-  note         = {Version 0.1.0}
-}
-```
 
 ## Acknowledgments
 
