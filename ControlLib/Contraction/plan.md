@@ -10,3 +10,4 @@ those chapters.
 |---|---|---|
 | [`Norms/`](Norms/plan.md) | norms, induced and log norms, regular pairings, one-sided Lipschitz maps | chapters 3 and 4 done |
 | [`Systems/`](Systems/plan.md) | well-posedness, grades of contractivity, certificates | chapter 4 done |
+| [`Lure/`](Lure/plan.md) | Lur'e systems: multipliers, vertex criterion, absolute contractivity LMIs, design | chapter 9 done |

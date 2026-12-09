@@ -5,6 +5,7 @@ Authors: Anand Gokhale
 -/
 module
 
+public import Architect
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Order.Basic
@@ -170,7 +171,19 @@ theorem mem_effectiveDomain_of_mem_subdifferential {R : X → EReal} (hR : IsPro
   exact not_le.2 hw h
 
 /-- **First-order inequality.**  The gradient of a convex function differentiable at `x` is a
-subgradient there: `E x + ⟪∇E x, y - x⟫ ≤ E y` for all `y ∈ s`. -/
+subgradient there: `E x + ⟪∇E x, y - x⟫ ≤ E y` for all `y ∈ s`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.1 (iii),
+case ν = 0. -/
+@[blueprint "ctds:lemma:convexity+Demidovich:gradient-inequality"
+  (title := "First-order inequality for a convex function")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, let $s \subseteq X$, and let
+    $E : X \to \mathbb{R}$ be convex on $s$ and differentiable at $x \in s$.  Then
+    \[ E(x) + \langle \nabla E(x), y - x \rangle \le E(y) \qquad \text{for all } y \in s. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~8.1 (iii), case $\nu = 0$. -/)]
 theorem ConvexOn.add_inner_gradient_le [CompleteSpace X] {E : X → ℝ} {s : Set X} {x y : X}
     (hE : ConvexOn ℝ s E) (hx : x ∈ s) (hd : DifferentiableAt ℝ E x) (hy : y ∈ s) :
     E x + ⟪∇ E x, y - x⟫ ≤ E y := by

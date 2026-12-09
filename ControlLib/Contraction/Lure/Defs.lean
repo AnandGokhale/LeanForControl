@@ -1,0 +1,639 @@
+/-
+Copyright (c) 2026 Francesco Bullo. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Francesco Bullo
+-/
+module
+
+public import Architect
+public import ControlLib.MatrixAlgebra.BlockForms
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+
+/-!
+# Lur'e systems: definitions
+
+Slope-restricted scalar maps and their multipliers, incremental multiplier matrices of a
+nonlinearity `Ψ : ℝᵐ → ℝ^q`, incrementally sector-bounded maps, the one-sided Lipschitz bound
+in any norm, the Lur'e vector field and its vertex maps, implicit loops and their
+well-posedness, the increment transformation `T`, the continuous- and discrete-time contraction
+matrices, the realized increments, the weighted gradient certificate, and the design matrices.
+Each matrix definition comes with the formula for its quadratic form.
+
+Contraction is stated through its incremental inequalities: in continuous time, with rate `c`
+and norm `‖·‖_{2,P^{1/2}}`, `(f x₁ - f x₂)ᵀ P (x₁ - x₂) ≤ -c (x₁ - x₂)ᵀ P (x₁ - x₂)`; in
+discrete time, with factor `ρ`, `(f x₁ - f x₂)ᵀ P (f x₁ - f x₂) ≤ ρ² (x₁ - x₂)ᵀ P (x₁ - x₂)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Chapter 9.
+-/
+
+@[expose] public section
+
+open Matrix
+
+namespace CTDS.Lure
+
+variable {m n p q : ℕ}
+
+/-- `φ` is `(σ₁, σ₂)` slope-restricted: the incremental sector bound
+`σ₁ (y₁ - y₂)² ≤ (φ y₁ - φ y₂)(y₁ - y₂) ≤ σ₂ (y₁ - y₂)²` holds for all `y₁, y₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.2. -/
+@[blueprint "ctds:eq:Corless-slope-restricted:increment"
+  (title := "Slope-restricted scalar map")
+  (statement := /-- For $\sigma_1, \sigma_2 \in \mathbb{R}$, a map $\varphi : \mathbb{R} \to
+    \mathbb{R}$ is \emph{$(\sigma_1, \sigma_2)$ slope-restricted} if
+    \[ \sigma_1 (y_1 - y_2)^2 \le \bigl(\varphi(y_1) - \varphi(y_2)\bigr)(y_1 - y_2)
+      \le \sigma_2 (y_1 - y_2)^2 \qquad \text{for all } y_1, y_2 \in \mathbb{R}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.2. -/)]
+def SlopeRestricted (σ₁ σ₂ : ℝ) (φ : ℝ → ℝ) : Prop :=
+  ∀ y₁ y₂ : ℝ,
+    σ₁ * (y₁ - y₂) ^ 2 ≤ (φ y₁ - φ y₂) * (y₁ - y₂) ∧
+      (φ y₁ - φ y₂) * (y₁ - y₂) ≤ σ₂ * (y₁ - y₂) ^ 2
+
+/-- The multiplier matrix `M_{σ₁,σ₂}` of a `(σ₁, σ₂)` slope restriction.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.4). -/
+@[blueprint "ctds:eq:M-for-sigma1sigma2"
+  (title := "Multiplier matrix of a slope restriction")
+  (statement := /-- For $\sigma_1, \sigma_2 \in \mathbb{R}$,
+    \[ M_{\sigma_1,\sigma_2} = \begin{bmatrix} -\sigma_1 \sigma_2 & (\sigma_1 + \sigma_2)/2 \\
+      (\sigma_1 + \sigma_2)/2 & -1 \end{bmatrix}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.4). -/)]
+noncomputable def slopeMultiplier (σ₁ σ₂ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![-(σ₁ * σ₂), (σ₁ + σ₂) / 2; (σ₁ + σ₂) / 2, -1]
+
+/-- The symmetric matrix `M` is an incremental multiplier matrix for `φ : ℝ → ℝ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 9.1. -/
+@[blueprint "ctds:def:imm"
+  (title := "Incremental multiplier matrix of a scalar map")
+  (statement := /-- A matrix $M \in \mathbb{R}^{2 \times 2}$ is an
+    \emph{incremental multiplier matrix} for a map $\varphi : \mathbb{R} \to \mathbb{R}$ if $M$ is
+    symmetric and
+    \[ \begin{bmatrix} y_1 - y_2 \\ \varphi(y_1) - \varphi(y_2) \end{bmatrix}^\top M
+      \begin{bmatrix} y_1 - y_2 \\ \varphi(y_1) - \varphi(y_2) \end{bmatrix} \ge 0
+      \qquad \text{for all } y_1, y_2 \in \mathbb{R}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~9.1. -/)]
+def IsScalarIncrMultiplier (M : Matrix (Fin 2) (Fin 2) ℝ) (φ : ℝ → ℝ) : Prop :=
+  M.IsSymm ∧
+    ∀ y₁ y₂ : ℝ, 0 ≤ ![y₁ - y₂, φ y₁ - φ y₂] ⬝ᵥ (M *ᵥ ![y₁ - y₂, φ y₁ - φ y₂])
+
+/-- The map `Ψ : ℝᵐ → ℝ^q` is described by the symmetric incremental multiplier matrix
+`M ∈ ℝ^{(m+q)×(m+q)}`: for all `y₁, y₂`, `[y₁ - y₂; Ψ y₁ - Ψ y₂]ᵀ M [y₁ - y₂; Ψ y₁ - Ψ y₂] ≥ 0`.
+A map is described by `M₁, …, Mₚ` when it is described by each `Mⱼ`.  The book states the
+definition for `q = m` and uses a rectangular `Ψ` in Section 9.5.2.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 9.4. -/
+@[blueprint "ctds:def:imm-vector"
+  (title := "Incremental multiplier matrix of a map")
+  (statement := /-- A matrix $M \in \mathbb{R}^{(m+q) \times (m+q)}$ is an
+    \emph{incremental multiplier matrix} for a map $\Psi : \mathbb{R}^m \to \mathbb{R}^q$, and $M$
+    \emph{describes} $\Psi$, if $M$ is symmetric and
+    \[ \begin{bmatrix} y_1 - y_2 \\ \Psi(y_1) - \Psi(y_2) \end{bmatrix}^\top M
+      \begin{bmatrix} y_1 - y_2 \\ \Psi(y_1) - \Psi(y_2) \end{bmatrix} \ge 0
+      \qquad \text{for all } y_1, y_2 \in \mathbb{R}^m. \]
+    The matrices $M_1, \dots, M_p$ describe $\Psi$ if each of them does.  The book states the
+    definition for $q = m$ and uses a rectangular $\Psi$ in Section~9.5.2.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~9.4. -/)]
+def IsIncrMultiplier (M : Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ)
+    (Ψ : (Fin m → ℝ) → Fin q → ℝ) : Prop :=
+  M.IsSymm ∧
+    ∀ y₁ y₂ : Fin m → ℝ,
+      0 ≤ Sum.elim (y₁ - y₂) (Ψ y₁ - Ψ y₂) ⬝ᵥ (M *ᵥ Sum.elim (y₁ - y₂) (Ψ y₁ - Ψ y₂))
+
+/-- `Ψ` is incrementally sector bounded within the sector `[S₁, S₂]` with weight `Γ`:
+`(ΔΨ - S₁ Δy)ᵀ Γ (ΔΨ - S₂ Δy) ≤ 0` for all `y₁, y₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.11). -/
+@[blueprint "ctds:eq:sector-bounded"
+  (title := "Incrementally sector-bounded map")
+  (statement := /-- For $S_1, S_2 \in \mathbb{R}^{q \times m}$ and $\Gamma \in
+    \mathbb{R}^{q \times q}$, a map $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ is
+    \emph{incrementally sector bounded} within the sector $[S_1, S_2]$ with weight $\Gamma$ if
+    \[ \bigl(\Delta\Psi - S_1 \Delta y\bigr)^\top \Gamma \bigl(\Delta\Psi - S_2 \Delta y\bigr)
+      \le 0 \qquad \text{for all } y_1, y_2 \in \mathbb{R}^m, \]
+    where $\Delta y = y_1 - y_2$ and $\Delta\Psi = \Psi(y_1) - \Psi(y_2)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.11). -/)]
+def IncrSectorBounded (S₁ S₂ : Matrix (Fin q) (Fin m) ℝ) (Γ : Matrix (Fin q) (Fin q) ℝ)
+    (Ψ : (Fin m → ℝ) → Fin q → ℝ) : Prop :=
+  ∀ y₁ y₂ : Fin m → ℝ,
+    (Ψ y₁ - Ψ y₂ - S₁ *ᵥ (y₁ - y₂)) ⬝ᵥ (Γ *ᵥ (Ψ y₁ - Ψ y₂ - S₂ *ᵥ (y₁ - y₂))) ≤ 0
+
+/-- The sector multiplier `M_{S₁,S₂,Γ}`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.12). -/
+@[blueprint "ctds:eq:M-sector"
+  (title := "Multiplier matrix of a sector")
+  (statement := /-- For $S_1, S_2 \in \mathbb{R}^{q \times m}$ and $\Gamma \in
+    \mathbb{R}^{q \times q}$,
+    \[ M_{S_1,S_2,\Gamma} = \begin{bmatrix}
+      -S_1^\top \Gamma S_2 - S_2^\top \Gamma S_1 & (S_1 + S_2)^\top \Gamma \\
+      \Gamma (S_1 + S_2) & -2\Gamma \end{bmatrix}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.12). -/)]
+def sectorMultiplier (S₁ S₂ : Matrix (Fin q) (Fin m) ℝ) (Γ : Matrix (Fin q) (Fin q) ℝ) :
+    Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ :=
+  fromBlocks (-(S₁ᵀ * Γ * S₂) - S₂ᵀ * Γ * S₁) ((S₁ + S₂)ᵀ * Γ) (Γ * (S₁ + S₂)) ((-2 : ℝ) • Γ)
+
+section Vertex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The Lur'e vector field `x ↦ Ax + Bψ(Cx)` of the elementwise map `ψ = (ψ₁, …, ψₘ)`. -/
+@[blueprint "def:lure-lureField"
+  (title := "Lur'e vector field")
+  (statement := /-- On a real normed space $E$, for linear maps $A : E \to E$, $B : \mathbb{R}^m \to
+    E$, $C : E \to \mathbb{R}^m$ and maps $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$, the
+    \emph{Lur'e vector field} is
+    \[ f(x) = A x + B \psi(C x), \qquad
+      \psi(y) = \bigl(\psi_1(y_1), \dots, \psi_m(y_m)\bigr). \] -/)]
+def lureField (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
+    (ψ : Fin m → ℝ → ℝ) (x : E) : E :=
+  A x + B (fun i ↦ ψ i (C x i))
+
+/-- The vertex map `A + B[d]C`. -/
+@[blueprint "def:lure-vertexMap"
+  (title := "Vertex map")
+  (statement := /-- For linear maps $A : E \to E$, $B : \mathbb{R}^m \to E$, $C : E \to
+    \mathbb{R}^m$ and $d \in \mathbb{R}^m$, the \emph{vertex map} is the linear map $A + B [d] C : E
+    \to E$, where $[d]$ is the diagonal matrix with diagonal $d$. It is the Lur'e vector field
+    (\cref{def:lure-lureField}) of the linear maps $\psi_i(t) = d_i t$. -/)]
+def vertexMap (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
+    (d : Fin m → ℝ) : E →ₗ[ℝ] E :=
+  A + B ∘ₗ (diagonal d).mulVecLin ∘ₗ C
+
+/-- The vertex map at a vector: `(A + B[d]C) v = Av + B (dᵢ (Cv)ᵢ)ᵢ`. -/
+@[blueprint "lem:lure-vertexMap-apply"
+  (title := "Vertex map at a vector")
+  (latexEnv := "lemma")
+  (statement := /-- For $d \in \mathbb{R}^m$ and $v \in E$, the vertex map
+    (\cref{def:lure-vertexMap}) satisfies
+    \[ (A + B [d] C) v = A v + B \bigl(d_i (C v)_i\bigr)_{i=1}^m. \] -/)]
+theorem vertexMap_apply
+    (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
+    (d : Fin m → ℝ)
+    (v : E) :
+    vertexMap A B C d v = A v + B (fun i ↦ d i * C v i) := by
+  have h : diagonal d *ᵥ C v = fun i ↦ d i * C v i :=
+    funext fun i ↦ mulVec_diagonal d (C v) i
+  rw [vertexMap, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    Matrix.mulVecLin_apply, h]
+
+/-- The linear member `ψᵢ(t) = dᵢ t` of the class gives the vertex map `A + B[d]C`. -/
+@[blueprint "lem:lure-lureField-const-mul"
+  (title := "Linear members of the Lur'e class")
+  (latexEnv := "lemma")
+  (statement := /-- For $d \in \mathbb{R}^m$, the Lur'e vector field (\cref{def:lure-lureField}) of
+    the maps $\psi_i(t) = d_i t$ is the vertex map $A + B [d] C$ (\cref{def:lure-vertexMap}). -/)]
+theorem lureField_const_mul
+    (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
+    (d : Fin m → ℝ) :
+    lureField A B C (fun i t ↦ d i * t) = ⇑(vertexMap A B C d) := by
+  funext x
+  rw [vertexMap_apply]
+  rfl
+
+end Vertex
+
+/-- `u` solves the implicit loop `u = Ψ(Cx + Du)` at every state `x`. -/
+@[blueprint "def:lure-isLoopSolution"
+  (title := "Solution of the implicit loop")
+  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $D \in \mathbb{R}^{m \times q}$ and
+    $\Psi : \mathbb{R}^m \to \mathbb{R}^q$, a map $u : \mathbb{R}^n \to \mathbb{R}^q$ \emph{solves
+    the implicit loop} if $u(x) = \Psi\bigl(C x + D u(x)\bigr)$ for every $x \in \mathbb{R}^n$. -/)]
+def IsLoopSolution (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ)
+    (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ) : Prop :=
+  ∀ x, u x = Ψ (C *ᵥ x + D *ᵥ u x)
+
+/-- `Ψ` is `(C, D)` well-posed: for each `x` the implicit equation `u = Ψ(Cx + Du)` has a
+unique solution `u(x)`, and `x ↦ u(x)` is continuous.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 9.13. -/
+@[blueprint "ctds:def:Lure:well-posed"
+  (title := "Well-posed nonlinearity")
+  (statement := /-- For $C \in \mathbb{R}^{m \times n}$ and $D \in \mathbb{R}^{m \times q}$, a map
+    $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ is \emph{$(C, D)$ well posed} if for each
+    $x \in \mathbb{R}^n$ the equation $u = \Psi(C x + D u)$ has a unique solution $u(x)$ and the
+    map $x \mapsto u(x)$ is continuous.  The map $u$ then solves the implicit loop
+    (\cref{def:lure-isLoopSolution}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~9.13. -/)]
+def WellPosed (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ)
+    (Ψ : (Fin m → ℝ) → Fin q → ℝ) : Prop :=
+  ∃ u : (Fin n → ℝ) → Fin q → ℝ,
+    Continuous u ∧ IsLoopSolution C D Ψ u ∧ ∀ x v, v = Ψ (C *ᵥ x + D *ᵥ v) → v = u x
+
+/-- The increment transformation matrix `T = [C, D; 0, I_q]`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.20). -/
+@[blueprint "ctds:eq:Lure-T"
+  (title := "Increment transformation")
+  (statement := /-- For $C \in \mathbb{R}^{m \times n}$ and $D \in \mathbb{R}^{m \times q}$,
+    \[ T = \begin{bmatrix} C & D \\ 0 & I_q \end{bmatrix} \in \mathbb{R}^{(m+q) \times (n+q)},
+      \qquad T \begin{bmatrix} x \\ v \end{bmatrix}
+      = \begin{bmatrix} C x + D v \\ v \end{bmatrix}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.20). -/)]
+def incrTransform (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ) :
+    Matrix (Fin m ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
+  fromBlocks C D 0 1
+
+/-- `T [x; v] = [Cx + Dv; v]`. -/
+@[blueprint "lem:lure-incrTransform-mulVec"
+  (title := "Action of the increment transformation")
+  (latexEnv := "lemma")
+  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $D \in \mathbb{R}^{m \times q}$, $x \in
+    \mathbb{R}^n$ and $v \in \mathbb{R}^q$, the increment transformation $T$ (\cref{ctds:eq:Lure-T})
+    satisfies
+    \[ T \begin{bmatrix} x \\ v \end{bmatrix} = \begin{bmatrix} C x + D v \\ v \end{bmatrix}. \]
+    -/)]
+theorem incrTransform_mulVec
+    (C : Matrix (Fin m) (Fin n) ℝ)
+    (D : Matrix (Fin m) (Fin q) ℝ)
+    (x : Fin n → ℝ)
+    (v : Fin q → ℝ) :
+    incrTransform C D *ᵥ Sum.elim x v = Sum.elim (C *ᵥ x + D *ᵥ v) v := by
+  rw [incrTransform, fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec,
+    one_mulVec, zero_add]
+
+/-- The continuous-time contraction matrix `[PA + AᵀP + 2cP, PB; BᵀP, 0]`. -/
+@[blueprint "def:lure-ctContractionMatrix"
+  (title := "Continuous-time contraction matrix")
+  (statement := /-- For $A, P \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times q}$ and $c
+    \in \mathbb{R}$,
+    \[ \begin{bmatrix} P A + A^\top P + 2 c P & P B \\ B^\top P & 0 \end{bmatrix}
+      \in \mathbb{R}^{(n+q) \times (n+q)}. \] -/)]
+def ctContractionMatrix (A P : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin q) ℝ)
+    (c : ℝ) : Matrix (Fin n ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
+  fromBlocks (P * A + Aᵀ * P + (2 * c) • P) (P * B) (Bᵀ * P) 0
+
+/-- The discrete-time contraction matrix `[AᵀPA - ρ²P, AᵀPB; BᵀPA, BᵀPB]`. -/
+@[blueprint "def:lure-dtContractionMatrix"
+  (title := "Discrete-time contraction matrix")
+  (statement := /-- For $A, P \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times q}$ and
+    $\rho \in \mathbb{R}$,
+    \[ \begin{bmatrix} A^\top P A - \rho^2 P & A^\top P B \\ B^\top P A & B^\top P B \end{bmatrix}
+      \in \mathbb{R}^{(n+q) \times (n+q)}. \] -/)]
+def dtContractionMatrix (A P : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin q) ℝ)
+    (ρ : ℝ) : Matrix (Fin n ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
+  fromBlocks (Aᵀ * P * A - (ρ ^ 2) • P) (Aᵀ * P * B) (Bᵀ * P * A) (Bᵀ * P * B)
+
+/-- The continuous-time contraction form at `[Δx; Δu]` is
+`2 (AΔx + BΔu)ᵀ P Δx + 2c ΔxᵀPΔx`. -/
+@[blueprint "ctds:thm:absolute-contractivity:form-ct"
+  (title := "Quadratic form of the continuous-time contraction matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For $A, P \in \mathbb{R}^{n \times n}$ with $P$ symmetric,
+    $B \in \mathbb{R}^{n \times q}$ and $c \in \mathbb{R}$, the continuous-time contraction matrix
+    (\cref{def:lure-ctContractionMatrix}) satisfies, for all $\Delta x \in \mathbb{R}^n$ and $\Delta
+    u \in \mathbb{R}^q$,
+    \[ \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}^\top
+      \begin{bmatrix} P A + A^\top P + 2 c P & P B \\ B^\top P & 0 \end{bmatrix}
+      \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}
+      = 2 (A \Delta x + B \Delta u)^\top P \Delta x + 2 c\, \Delta x^\top P \Delta x. \] -/)]
+theorem ctContractionMatrix_form
+    {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ} {c : ℝ}
+    (hP : P.IsSymm)
+    (Δx : Fin n → ℝ) (Δu : Fin q → ℝ) :
+    Sum.elim Δx Δu ⬝ᵥ (ctContractionMatrix A P B c *ᵥ Sum.elim Δx Δu) =
+      2 * ((A *ᵥ Δx + B *ᵥ Δu) ⬝ᵥ (P *ᵥ Δx)) + 2 * c * (Δx ⬝ᵥ (P *ᵥ Δx)) := by
+  -- symmetry of `P`: `aᵀ P b = bᵀ P a`
+  have hsym : ∀ a b : Fin n → ℝ, a ⬝ᵥ (P *ᵥ b) = b ⬝ᵥ (P *ᵥ a) := by
+    intro a b
+    rw [dotProduct_mulVec, ← mulVec_transpose, hP.eq, dotProduct_comm]
+  -- moving a transpose across the dot product: `aᵀ (Eᵀ b) = (E a)ᵀ b`
+  have hT : ∀ (k : ℕ) (E : Matrix (Fin n) (Fin k) ℝ) (a : Fin k → ℝ) (b : Fin n → ℝ),
+      a ⬝ᵥ (Eᵀ *ᵥ b) = (E *ᵥ a) ⬝ᵥ b := by
+    intro k E a b
+    rw [dotProduct_mulVec, vecMul_transpose]
+  -- expand the block form:
+  -- `Δxᵀ(PA + AᵀP + 2cP)Δx + Δxᵀ P B Δu + Δuᵀ Bᵀ P Δx + 0`
+  rw [ctContractionMatrix, dotProduct_fromBlocks_mulVec]
+  simp only [add_mulVec, smul_mulVec, zero_mulVec, ← mulVec_mulVec, dotProduct_add,
+    add_dotProduct, dotProduct_smul, dotProduct_zero, smul_eq_mul]
+  -- bring every term to the shape `(AΔx)ᵀ P Δx` or `(BΔu)ᵀ P Δx`
+  rw [hsym Δx (A *ᵥ Δx), hsym Δx (B *ᵥ Δu), hT n A, hT q B]
+  ring
+
+/-- The discrete-time contraction form at `[Δx; Δu]` is
+`(AΔx + BΔu)ᵀ P (AΔx + BΔu) - ρ² ΔxᵀPΔx`. -/
+@[blueprint "ctds:thm:absolute-contractivity:form-dt"
+  (title := "Quadratic form of the discrete-time contraction matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For $A, P \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times q}$ and
+    $\rho \in \mathbb{R}$, the discrete-time contraction matrix
+    (\cref{def:lure-dtContractionMatrix}) satisfies, for all $\Delta x \in \mathbb{R}^n$ and
+    $\Delta u \in \mathbb{R}^q$,
+    \[ \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}^\top
+      \begin{bmatrix} A^\top P A - \rho^2 P & A^\top P B \\ B^\top P A & B^\top P B \end{bmatrix}
+      \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}
+      = (A \Delta x + B \Delta u)^\top P (A \Delta x + B \Delta u)
+      - \rho^2\, \Delta x^\top P \Delta x. \] -/)]
+theorem dtContractionMatrix_form
+    {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ} {ρ : ℝ}
+    (Δx : Fin n → ℝ) (Δu : Fin q → ℝ) :
+    Sum.elim Δx Δu ⬝ᵥ (dtContractionMatrix A P B ρ *ᵥ Sum.elim Δx Δu) =
+      (A *ᵥ Δx + B *ᵥ Δu) ⬝ᵥ (P *ᵥ (A *ᵥ Δx + B *ᵥ Δu)) -
+        ρ ^ 2 * (Δx ⬝ᵥ (P *ᵥ Δx)) := by
+  -- `aᵀ (Xᵀ P Y) b = (X a)ᵀ P (Y b)`
+  have key : ∀ {k l : ℕ} (X : Matrix (Fin n) (Fin k) ℝ) (Y : Matrix (Fin n) (Fin l) ℝ)
+      (a : Fin k → ℝ) (b : Fin l → ℝ),
+      a ⬝ᵥ ((Xᵀ * P * Y) *ᵥ b) = (X *ᵥ a) ⬝ᵥ (P *ᵥ (Y *ᵥ b)) := by
+    intro k l X Y a b
+    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
+  -- expand the block form, move the transposes across, and expand the right-hand side
+  rw [dtContractionMatrix, dotProduct_fromBlocks_mulVec, sub_mulVec, dotProduct_sub,
+    smul_mulVec, dotProduct_smul, smul_eq_mul, key, key, key, key, mulVec_add,
+    add_dotProduct, dotProduct_add, dotProduct_add]
+  ring
+
+/-- The continuous-time contraction matrix is symmetric when `P` is. -/
+@[blueprint "lem:lure-ctContractionMatrix-isSymm"
+  (title := "Symmetry of the continuous-time contraction matrix")
+  (latexEnv := "lemma")
+  (statement := /-- If $P \in \mathbb{R}^{n \times n}$ is symmetric, then the continuous-time
+    contraction matrix (\cref{def:lure-ctContractionMatrix}) is symmetric for all $A$, $B$ and $c$.
+    -/)]
+theorem ctContractionMatrix_isSymm
+    {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ} {c : ℝ}
+    (hP : P.IsSymm) :
+    (ctContractionMatrix A P B c).IsSymm := by
+  rw [ctContractionMatrix]
+  refine IsSymm.fromBlocks ?_ ?_ (by simp [IsSymm])
+  · change (P * A + Aᵀ * P + (2 * c) • P)ᵀ = P * A + Aᵀ * P + (2 * c) • P
+    simp only [transpose_add, transpose_mul, transpose_smul, transpose_transpose, hP.eq]
+    abel
+  · rw [transpose_mul, hP.eq]
+
+/-- The discrete-time contraction matrix is symmetric when `P` is. -/
+@[blueprint "lem:lure-dtContractionMatrix-isSymm"
+  (title := "Symmetry of the discrete-time contraction matrix")
+  (latexEnv := "lemma")
+  (statement := /-- If $P \in \mathbb{R}^{n \times n}$ is symmetric, then the discrete-time
+    contraction matrix (\cref{def:lure-dtContractionMatrix}) is symmetric for all $A$, $B$ and
+    $\rho$. -/)]
+theorem dtContractionMatrix_isSymm
+    {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ} {ρ : ℝ}
+    (hP : P.IsSymm) :
+    (dtContractionMatrix A P B ρ).IsSymm := by
+  rw [dtContractionMatrix]
+  refine IsSymm.fromBlocks ?_ ?_ ?_
+  · change (Aᵀ * P * A - (ρ ^ 2) • P)ᵀ = Aᵀ * P * A - (ρ ^ 2) • P
+    simp only [transpose_sub, transpose_smul, transpose_mul, transpose_transpose, hP.eq,
+      Matrix.mul_assoc]
+  · rw [transpose_mul, transpose_mul, transpose_transpose, hP.eq, Matrix.mul_assoc]
+  · exact isSymm_transpose_mul_mul B hP
+
+/-- The realized increments `(x₁ - x₂, u(x₁) - u(x₂))` over all `(C, D)` well-posed
+nonlinearities `Ψ` described by `M`, all loop solutions `u`, and all points `x₁, x₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), proof of
+Theorem 9.15. -/
+@[blueprint "def:lure-realizedIncrements"
+  (title := "Realized increments")
+  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $D \in \mathbb{R}^{m \times q}$ and
+    $M \in \mathbb{R}^{(m+q) \times (m+q)}$, the set of \emph{realized increments} consists of the
+    pairs $\bigl(x_1 - x_2, u(x_1) - u(x_2)\bigr) \in \mathbb{R}^n \times \mathbb{R}^q$ over all
+    $(C, D)$ well-posed maps $\Psi$ (\cref{ctds:def:Lure:well-posed}) described by $M$
+    (\cref{ctds:def:imm-vector}), all solutions $u$ of the implicit loop
+    (\cref{def:lure-isLoopSolution}), and all $x_1, x_2 \in \mathbb{R}^n$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), proof of
+    Theorem~9.15. -/)]
+def realizedIncrements (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ)
+    (M : Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) : Set ((Fin n → ℝ) × (Fin q → ℝ)) :=
+  {z | ∃ (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ) (x₁ x₂ : Fin n → ℝ),
+    IsIncrMultiplier M Ψ ∧ WellPosed C D Ψ ∧ IsLoopSolution C D Ψ u ∧
+      z = (x₁ - x₂, u x₁ - u x₂)}
+
+/-- `f` has one-sided Lipschitz constant at most `b` in the Euclidean norm:
+`(f x₁ - f x₂)ᵀ (x₁ - x₂) ≤ b ‖x₁ - x₂‖₂²` for all `x₁, x₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 3.1 and
+equation (4.13). -/
+@[blueprint "def:lure-oneSidedLipschitz2"
+  (title := "Euclidean one-sided Lipschitz bound")
+  (statement := /-- A map $f : \mathbb{R}^n \to \mathbb{R}^n$ has one-sided Lipschitz constant at
+    most $b \in \mathbb{R}$ in the Euclidean norm (\cref{def:lure-norm2}) if
+    \[ \bigl(f(x_1) - f(x_2)\bigr)^\top (x_1 - x_2) \le b \|x_1 - x_2\|_2^2
+      \qquad \text{for all } x_1, x_2 \in \mathbb{R}^n. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Table~3.1 and
+    equation~(4.13). -/)]
+def OneSidedLipschitz₂ (f : (Fin n → ℝ) → Fin n → ℝ) (b : ℝ) : Prop :=
+  ∀ x₁ x₂ : Fin n → ℝ, (f x₁ - f x₂) ⬝ᵥ (x₁ - x₂) ≤ b * norm₂ (x₁ - x₂) ^ 2
+
+/-- The Lur'e vector field `x ↦ Ax + Bψ(Cx)` of an elementwise map, with matrices. -/
+@[blueprint "def:lure-lureFieldMat"
+  (title := "Lur'e vector field with matrices")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$,
+    $C \in \mathbb{R}^{m \times n}$ and maps $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$,
+    the Lur'e vector field on $\mathbb{R}^n$ is $f(x) = A x + B \psi(C x)$ with
+    $\psi(y) = \bigl(\psi_1(y_1), \dots, \psi_m(y_m)\bigr)$. -/)]
+def lureFieldMat (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ)
+    (C : Matrix (Fin m) (Fin n) ℝ) (ψ : Fin m → ℝ → ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
+  A *ᵥ x + B *ᵥ (fun i ↦ ψ i ((C *ᵥ x) i))
+
+/-- `‖K_{S,Sᶜ}‖₂ ≤ r`: the submatrix of `K` with rows in `S` and columns in `Sᶜ` has
+spectral norm at most `r`, written through its bilinear form.  An empty submatrix has
+norm zero, so the condition includes `0 ≤ r`. -/
+@[blueprint "def:lure-offBlockNormLe"
+  (title := "Norm bound on an off-diagonal block")
+  (statement := /-- For $K \in \mathbb{R}^{n \times n}$, $S \subseteq \{1, \dots, n\}$ and $r \in
+    \mathbb{R}$, the bound $\|K_{S,S^c}\|_2 \le r$ on the submatrix of $K$ with rows in $S$ and
+    columns in the complement $S^c$ means: $r \ge 0$ and $v^\top K w \le r \|v\|_2 \|w\|_2$
+    (\cref{def:lure-norm2}) for all $v$ vanishing outside $S$ and all $w$ vanishing on $S$. -/)]
+def OffBlockNormLe (K : Matrix (Fin n) (Fin n) ℝ) (S : Finset (Fin n)) (r : ℝ) : Prop :=
+  0 ≤ r ∧
+    ∀ v w : Fin n → ℝ, (∀ i, i ∉ S → v i = 0) → (∀ j, j ∈ S → w j = 0) →
+      v ⬝ᵥ (K *ᵥ w) ≤ r * (norm₂ v * norm₂ w)
+
+/-- The multiplier term of the LMI, block by block:
+`[C, 0; 0, I_q]ᵀ [M₁₁, M₁₂; M₂₁, M₂₂] [C, 0; 0, I_q] = [CᵀM₁₁C, CᵀM₁₂; M₂₁C, M₂₂]`. -/
+@[blueprint "lem:lure-incrTransform-congr-fromBlocks"
+  (title := "Multiplier term of the LMI by blocks")
+  (latexEnv := "lemma")
+  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $M_{11} \in \mathbb{R}^{m \times m}$,
+    $M_{12} \in \mathbb{R}^{m \times q}$, $M_{21} \in \mathbb{R}^{q \times m}$ and
+    $M_{22} \in \mathbb{R}^{q \times q}$, the increment transformation $T$ with $D = 0$
+    (\cref{ctds:eq:Lure-T}) satisfies
+    \[ T^\top \begin{bmatrix} M_{11} & M_{12} \\ M_{21} & M_{22} \end{bmatrix} T
+      = \begin{bmatrix} C^\top M_{11} C & C^\top M_{12} \\ M_{21} C & M_{22} \end{bmatrix}. \] -/)]
+theorem incrTransform_congr_fromBlocks
+    (C : Matrix (Fin m) (Fin n) ℝ)
+    (M₁₁ : Matrix (Fin m) (Fin m) ℝ) (M₁₂ : Matrix (Fin m) (Fin q) ℝ)
+    (M₂₁ : Matrix (Fin q) (Fin m) ℝ) (M₂₂ : Matrix (Fin q) (Fin q) ℝ) :
+    (incrTransform (q := q) C 0)ᵀ * fromBlocks M₁₁ M₁₂ M₂₁ M₂₂ * incrTransform (q := q) C 0 =
+      fromBlocks (Cᵀ * M₁₁ * C) (Cᵀ * M₁₂) (M₂₁ * C) M₂₂ := by
+  simp [incrTransform, fromBlocks_transpose, fromBlocks_multiply]
+
+/-- `P` certifies the absolute rate `c` for the weight `F` and the cost class `(ν, ℓ)`:
+`PFQ + QFᵀP ⪯ -2cP` for every symmetric `Q` with `νIₙ ⪯ Q ⪯ ℓIₙ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.28). -/
+@[blueprint "ctds:eq:wg-absolute-rate"
+  (title := "Certificate of an absolute rate")
+  (statement := /-- For $P, F \in \mathbb{R}^{n \times n}$ and $\nu, \ell, c \in \mathbb{R}$, the
+    matrix $P$ \emph{certifies the absolute rate} $c$ for the weight $F$ and the cost class $(\nu,
+    \ell)$ if
+    \[ P F Q + Q F^\top P \preceq -2 c P \]
+    for every symmetric $Q \in \mathbb{R}^{n \times n}$ with $\nu I_n \preceq Q \preceq \ell I_n$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.28). -/)]
+def CertifiesAbsoluteRate (P F : Matrix (Fin n) (Fin n) ℝ) (ν ℓ c : ℝ) : Prop :=
+  ∀ Q : Matrix (Fin n) (Fin n) ℝ, Q.IsSymm → (Q - ν • 1).PosSemidef → (ℓ • 1 - Q).PosSemidef →
+    (-(P * F * Q + Q * Fᵀ * P + (2 * c) • P)).PosSemidef
+
+/-- The design matrix
+`Φ(Q, Y, K_Ψ) = [AQ + QAᵀ + BY + YᵀBᵀ + 2cQ, B_Ψ + BK_Ψ + QCᵀM₁₂; ⋆, M₂₂]`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.40). -/
+@[blueprint "def:lure-designMatrix"
+  (title := "Design matrix")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times k}$,
+    $B_\Psi \in \mathbb{R}^{n \times q}$, $C \in \mathbb{R}^{m \times n}$,
+    $M_{12} \in \mathbb{R}^{m \times q}$, $M_{22} \in \mathbb{R}^{q \times q}$, $c \in \mathbb{R}$,
+    $Q \in \mathbb{R}^{n \times n}$, $Y \in \mathbb{R}^{k \times n}$ and
+    $K_\Psi \in \mathbb{R}^{k \times q}$, the \emph{design matrix} is
+    \[ \Phi(Q, Y, K_\Psi) = \begin{bmatrix}
+      A Q + Q A^\top + B Y + Y^\top B^\top + 2 c Q & B_\Psi + B K_\Psi + Q C^\top M_{12} \\
+      B_\Psi^\top + K_\Psi^\top B^\top + M_{12}^\top C Q & M_{22} \end{bmatrix}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.40). -/)]
+def designMatrix {k : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin k) ℝ)
+    (BΨ : Matrix (Fin n) (Fin q) ℝ) (C : Matrix (Fin m) (Fin n) ℝ)
+    (M₁₂ : Matrix (Fin m) (Fin q) ℝ) (M₂₂ : Matrix (Fin q) (Fin q) ℝ)
+    (c : ℝ) (Q : Matrix (Fin n) (Fin n) ℝ)
+    (Y : Matrix (Fin k) (Fin n) ℝ) (KΨ : Matrix (Fin k) (Fin q) ℝ) :
+    Matrix (Fin n ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
+  fromBlocks (A * Q + Q * Aᵀ + B * Y + Yᵀ * Bᵀ + (2 * c) • Q) (BΨ + B * KΨ + Q * Cᵀ * M₁₂)
+    (BΨᵀ + KΨᵀ * Bᵀ + M₁₂ᵀ * C * Q) M₂₂
+
+/-- The bordered design matrix `[Φ, [QCᵀGᵀ; 0]; [GCQ, 0], -I_r]`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.41). -/
+@[blueprint "def:lure-borderedDesignMatrix"
+  (title := "Bordered design matrix")
+  (statement := /-- With the data of the design matrix $\Phi(Q, Y, K_\Psi)$
+    (\cref{def:lure-designMatrix}) and $G \in \mathbb{R}^{r \times m}$, the
+    \emph{bordered design matrix} is
+    \[ \begin{bmatrix} \Phi(Q, Y, K_\Psi) & \begin{bmatrix} Q C^\top G^\top \\ 0 \end{bmatrix} \\
+      \begin{bmatrix} G C Q & 0 \end{bmatrix} & -I_r \end{bmatrix}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.41). -/)]
+def borderedDesignMatrix {k r : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
+    (B : Matrix (Fin n) (Fin k) ℝ) (BΨ : Matrix (Fin n) (Fin q) ℝ)
+    (C : Matrix (Fin m) (Fin n) ℝ) (M₁₂ : Matrix (Fin m) (Fin q) ℝ) (M₂₂ : Matrix (Fin q) (Fin q) ℝ)
+    (G : Matrix (Fin r) (Fin m) ℝ) (c : ℝ) (Q : Matrix (Fin n) (Fin n) ℝ)
+    (Y : Matrix (Fin k) (Fin n) ℝ) (KΨ : Matrix (Fin k) (Fin q) ℝ) :
+    Matrix ((Fin n ⊕ Fin q) ⊕ Fin r) ((Fin n ⊕ Fin q) ⊕ Fin r) ℝ :=
+  fromBlocks (designMatrix A B BΨ C M₁₂ M₂₂ c Q Y KΨ) (fromRows (Q * Cᵀ * Gᵀ) 0)
+    (fromCols (G * C * Q) 0) (-1)
+
+/-- The form of the design matrix at `[ξ; Δu]`, with `Q` symmetric and `Δx = Qξ`: twice the
+closed-loop increment paired with `ξ`, plus `2c Δxᵀξ` and the multiplier terms without `M₁₁`. -/
+@[blueprint "lem:lure-designMatrix-form"
+  (title := "Quadratic form of the design matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$ be symmetric, and let $\xi, \Delta x \in
+    \mathbb{R}^n$ satisfy $Q \xi = \Delta x$. For every $\Delta u \in \mathbb{R}^q$, the design
+    matrix $\Phi(Q, Y, K_\Psi)$ (\cref{def:lure-designMatrix}) satisfies
+    \[ \begin{bmatrix} \xi \\ \Delta u \end{bmatrix}^\top \Phi(Q, Y, K_\Psi)
+      \begin{bmatrix} \xi \\ \Delta u \end{bmatrix}
+      = 2 \bigl(A \Delta x + B Y \xi + (B_\Psi + B K_\Psi) \Delta u\bigr)^\top \xi
+      + 2 c \Delta x^\top \xi + (C \Delta x)^\top M_{12} \Delta u
+      + \Delta u^\top M_{12}^\top C \Delta x + \Delta u^\top M_{22} \Delta u. \] -/)]
+theorem designMatrix_form
+    {k : ℕ} {A Q : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin k) ℝ}
+    {BΨ : Matrix (Fin n) (Fin q) ℝ} {C : Matrix (Fin m) (Fin n) ℝ}
+    {M₁₂ : Matrix (Fin m) (Fin q) ℝ} {M₂₂ : Matrix (Fin q) (Fin q) ℝ} {Y : Matrix (Fin k) (Fin n) ℝ}
+    {KΨ : Matrix (Fin k) (Fin q) ℝ} {c : ℝ} {Δx ξ : Fin n → ℝ}
+    (hQs : Q.IsSymm)
+    (hξ : Q *ᵥ ξ = Δx)
+    (Δu : Fin q → ℝ) :
+    Sum.elim ξ Δu ⬝ᵥ (designMatrix A B BΨ C M₁₂ M₂₂ c Q Y KΨ *ᵥ Sum.elim ξ Δu) =
+      2 * ((A *ᵥ Δx + B *ᵥ (Y *ᵥ ξ) + (BΨ + B * KΨ) *ᵥ Δu) ⬝ᵥ ξ) + 2 * c * (Δx ⬝ᵥ ξ) +
+        ((C *ᵥ Δx) ⬝ᵥ (M₁₂ *ᵥ Δu) + Δu ⬝ᵥ (M₁₂ᵀ *ᵥ (C *ᵥ Δx)) + Δu ⬝ᵥ (M₂₂ *ᵥ Δu)) := by
+  have hQsym : ∀ a b : Fin n → ℝ, a ⬝ᵥ (Q *ᵥ b) = (Q *ᵥ a) ⬝ᵥ b := fun a b ↦ by
+    simpa [hQs.eq] using dotProduct_transpose_mulVec_left Q a b
+  -- upper-left block
+  have e1 : ξ ⬝ᵥ ((A * Q + Q * Aᵀ + B * Y + Yᵀ * Bᵀ + (2 * c) • Q) *ᵥ ξ) =
+      2 * ((A *ᵥ Δx) ⬝ᵥ ξ + (B *ᵥ (Y *ᵥ ξ)) ⬝ᵥ ξ) + 2 * c * (Δx ⬝ᵥ ξ) := by
+    simp only [add_mulVec, smul_mulVec, ← mulVec_mulVec, dotProduct_add, dotProduct_smul,
+      smul_eq_mul]
+    rw [hξ, hQsym ξ (Aᵀ *ᵥ ξ), hξ, dotProduct_transpose_mulVec_left A Δx ξ,
+      dotProduct_transpose_mulVec_left Y ξ (Bᵀ *ᵥ ξ),
+      dotProduct_transpose_mulVec_left B (Y *ᵥ ξ) ξ, dotProduct_comm ξ (A *ᵥ Δx),
+      dotProduct_comm ξ (B *ᵥ (Y *ᵥ ξ)), dotProduct_comm ξ Δx]
+    ring
+  -- upper-right block
+  have e2 : ξ ⬝ᵥ ((BΨ + B * KΨ + Q * Cᵀ * M₁₂) *ᵥ Δu) =
+      ((BΨ + B * KΨ) *ᵥ Δu) ⬝ᵥ ξ + (C *ᵥ Δx) ⬝ᵥ (M₁₂ *ᵥ Δu) := by
+    rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, ← mulVec_mulVec,
+      hQsym ξ (Cᵀ *ᵥ (M₁₂ *ᵥ Δu)), hξ, dotProduct_transpose_mulVec_left C Δx (M₁₂ *ᵥ Δu),
+      dotProduct_comm ξ ((BΨ + B * KΨ) *ᵥ Δu)]
+  -- lower-left block
+  have e3 : Δu ⬝ᵥ ((BΨᵀ + KΨᵀ * Bᵀ + M₁₂ᵀ * C * Q) *ᵥ ξ) =
+      ((BΨ + B * KΨ) *ᵥ Δu) ⬝ᵥ ξ + Δu ⬝ᵥ (M₁₂ᵀ *ᵥ (C *ᵥ Δx)) := by
+    rw [← transpose_mul, ← transpose_add, add_mulVec, dotProduct_add,
+      dotProduct_transpose_mulVec_left, ← mulVec_mulVec, ← mulVec_mulVec, hξ]
+  rw [designMatrix, dotProduct_fromBlocks_mulVec, e1, e2, e3, add_dotProduct, add_dotProduct]
+  ring
+
+/-- The form of the bordered design matrix at `[ξ; Δu; w]`, with `Q` symmetric and `Δx = Qξ`:
+the form of the design matrix plus `2 wᵀGCΔx - wᵀw`. -/
+@[blueprint "lem:lure-borderedDesignMatrix-form"
+  (title := "Quadratic form of the bordered design matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$ be symmetric, and let $\xi, \Delta x \in
+    \mathbb{R}^n$ satisfy $Q \xi = \Delta x$. For every $\Delta u \in \mathbb{R}^q$ and $w \in
+    \mathbb{R}^r$, the form of the bordered design matrix (\cref{def:lure-borderedDesignMatrix}) at
+    $[\xi; \Delta u; w]$ equals the form of the design matrix $\Phi(Q, Y, K_\Psi)$
+    (\cref{def:lure-designMatrix}) at $[\xi; \Delta u]$ plus $2 w^\top G C \Delta x - w^\top w$.
+    -/)]
+theorem borderedDesignMatrix_form
+    {k r : ℕ} {A Q : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin k) ℝ}
+    {BΨ : Matrix (Fin n) (Fin q) ℝ} {C : Matrix (Fin m) (Fin n) ℝ}
+    {M₁₂ : Matrix (Fin m) (Fin q) ℝ} {M₂₂ : Matrix (Fin q) (Fin q) ℝ} {G : Matrix (Fin r) (Fin m) ℝ}
+    {Y : Matrix (Fin k) (Fin n) ℝ} {KΨ : Matrix (Fin k) (Fin q) ℝ} {c : ℝ} {Δx ξ : Fin n → ℝ}
+    (hQs : Q.IsSymm)
+    (hξ : Q *ᵥ ξ = Δx)
+    (Δu : Fin q → ℝ)
+    (w : Fin r → ℝ) :
+    Sum.elim (Sum.elim ξ Δu) w ⬝ᵥ
+        (borderedDesignMatrix A B BΨ C M₁₂ M₂₂ G c Q Y KΨ *ᵥ Sum.elim (Sum.elim ξ Δu) w) =
+      Sum.elim ξ Δu ⬝ᵥ (designMatrix A B BΨ C M₁₂ M₂₂ c Q Y KΨ *ᵥ Sum.elim ξ Δu) +
+        2 * (w ⬝ᵥ (G *ᵥ (C *ᵥ Δx))) - w ⬝ᵥ w := by
+  -- the border blocks `[X; 0]` and `[X, 0]`
+  have hrows : fromRows (Q * Cᵀ * Gᵀ) (0 : Matrix (Fin q) (Fin r) ℝ) *ᵥ w =
+      Sum.elim ((Q * Cᵀ * Gᵀ) *ᵥ w) 0 := by
+    funext i
+    rcases i with i | i <;> simp [mulVec, dotProduct]
+  have hcols : fromCols (G * C * Q) (0 : Matrix (Fin r) (Fin q) ℝ) *ᵥ Sum.elim ξ Δu =
+      (G * C * Q) *ᵥ ξ := by
+    funext i
+    simp [mulVec, dotProduct, Fintype.sum_sum_type]
+  have e1 : ξ ⬝ᵥ ((Q * Cᵀ * Gᵀ) *ᵥ w) = w ⬝ᵥ (G *ᵥ (C *ᵥ Δx)) := by
+    rw [← mulVec_mulVec, ← mulVec_mulVec, ← hQs.eq, dotProduct_transpose_mulVec_left, hξ,
+      dotProduct_transpose_mulVec_left, dotProduct_transpose_mulVec_left, dotProduct_comm]
+  rw [borderedDesignMatrix, dotProduct_fromBlocks_mulVec, hrows, hcols,
+    sumElim_dotProduct_sumElim, dotProduct_zero, e1, ← mulVec_mulVec, ← mulVec_mulVec, hξ,
+    neg_mulVec, one_mulVec, dotProduct_neg]
+  ring
+
+end CTDS.Lure

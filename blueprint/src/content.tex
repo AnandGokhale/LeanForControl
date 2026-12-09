@@ -544,6 +544,31 @@ indicator, and its variational characterizations.
 
 \inputleannode{lem:eq-prox-convexIndicator-iff}
 
+\subsection{Smooth convex functions}
+
+The first-order inequality of a differentiable convex function, the descent lemma, and the
+Baillon--Haddad theorem: the gradient of a convex function satisfying the one-sided bound $\langle
+\nabla E(x) - \nabla E(y), x - y \rangle \le \ell \|x - y\|^2$, in particular with $\ell$-Lipschitz
+gradient, is $1/\ell$-cocoercive.  For a strongly convex function, the gradient is strongly monotone
+and satisfies the interpolation inequality.  Used by the multipliers of gradient nonlinearities in
+Lur'e systems.
+
+\inputleannode{ctds:lemma:convexity+Demidovich:gradient-inequality}
+
+\inputleannode{lem:lipschitzWith-inner-sub-sub-le}
+
+\inputleannode{ctds:lemma:smoothness:descent}
+
+\inputleannode{lem:convexOn-add-inner-add-norm-sq-div-le}
+
+\inputleannode{ctds:lemma:smoothness:cocoercive}
+
+\inputleannode{lem:convexOn-cocoercive-gradient}
+
+\inputleannode{ctds:lemma:convexity+Demidovich:one-sided-Lipschitz}
+
+\inputleannode{ctds:rem:interpolation-inequality}
+
 \subsection{Brouwer's fixed-point theorem}
 
 Brouwer's theorem, proved analytically: a continuously differentiable map of the closed unit ball
@@ -667,6 +692,30 @@ linear--exponential estimate.
 \inputleannode{lem:real-strictAntiOn-lambertWNegOne}
 
 \inputleannode{lem:real-tendsto-lambertWNegOne-nhdsGT}
+
+\subsection{The S-Lemma}
+
+Quadratic functions and their matrices, Dines' theorem, and Yakubovich's S-Lemma in its
+homogeneous, classic, and implication forms.  Used by the necessity of the Lur'e matrix
+inequalities.
+
+\inputleannode{def:lure-quadFun}
+
+\inputleannode{def:lure-quadMatrix}
+
+\inputleannode{ctds:eq:quadratic-function}
+
+\inputleannode{ctds:lemma:S:dines}
+
+\inputleannode{ctds:lemma:S:homogeneous}
+
+\inputleannode{ctds:lemma:S}
+
+\inputleannode{ctds:lemma:S-revised+revised:certificate-matrix}
+
+\inputleannode{ctds:lemma:S-revised+revised}
+
+\inputleannode{ctds:lemma:S-revised+revised:forms}
 
 \section{Matrix algebra}
 
@@ -1006,6 +1055,62 @@ Used by the linear error bounds of affine maps.
 \inputleannode{lem:smallestNonzeroSingularValue-mul-infDist-ker-le}
 
 \inputleannode{lem:exists-norm-eq-smallestNonzeroSingularValue-mul-infDist-ker}
+
+\subsection{Block matrices and quadratic forms}
+
+The Euclidean and weighted Euclidean norms of coordinate vectors, quadratic forms of block matrices
+and of congruences, skew-symmetric forms, and the positive semidefinite block matrix with a zero
+corner.  Used throughout the Lur'e systems.
+
+\inputleannode{def:lure-norm2}
+
+\inputleannode{lem:lure-norm2-sq}
+
+\inputleannode{lem:lure-norm2-nonneg}
+
+\inputleannode{lem:lure-dotProduct-fromBlocks-mulVec}
+
+\inputleannode{lem:lure-mulVec-add-mulVec-sub}
+
+\inputleannode{lem:lure-dotProduct-transpose-mul-mul-mulVec}
+
+\inputleannode{lem:lure-isSymm-transpose-mul-mul}
+
+\inputleannode{lem:lure-isHermitian-of-isSymm}
+
+\inputleannode{def:lure-normP}
+
+\inputleannode{ctds:thm:absolute-contractivity:corner}
+
+\inputleannode{lem:lure-eq-zero-of-posDef-of-form-nonpos}
+
+\inputleannode{lem:lure-isSymm-lyapunov}
+
+\inputleannode{lem:lure-dotProduct-lyapunov-mulVec}
+
+\inputleannode{lem:lure-dotProduct-mulVec-of-skew}
+
+\inputleannode{lem:lure-dotProduct-mulVec-self-of-skew}
+
+\inputleannode{lem:lure-dotProduct-eq-zero-of-disjoint}
+
+\inputleannode{lem:lure-abs-apply-le-norm2}
+
+\inputleannode{lem:lure-abs-dotProduct-le-norm2}
+
+\inputleannode{lem:lure-isSymm-toBlocks11}
+
+\inputleannode{lem:lure-dotProduct-mulVec-sumElim-zero}
+
+\inputleannode{lem:lure-posSemidef-fromBlocks-zero-iff}
+
+\inputleannode{lem:lure-dotProduct-self-nonneg-real}
+
+\inputleannode{lem:lure-dotProduct-self-pos-real}
+
+\inputleannode{lem:lure-dotProduct-transpose-mulVec-mulVec}
+
+\inputleannode{lem:lure-dotProduct-transpose-mulVec-left}
 
 \section{Gronwall--Bellman inequality}
 
@@ -4194,3 +4299,171 @@ a conserved quantity.
 \inputleannode{ctds:lemma:affine-flow-systems:iii:fixed-points}
 \inputleannode{ctds:lemma:affine-flow-systems:iii:limit-continuous}
 \inputleannode{ctds:lemma:affine-flow-systems:iii:limit-discrete}
+
+\section{Lur'e systems}
+
+The Lur'e system $\dot x = A x + B \psi(C x)$ with elementwise slope-restricted or sector-bounded
+nonlinearities $\psi$: incremental multipliers, the exact vertex criterion, absolute contractivity
+through linear matrix inequalities, their necessity, and controller design.
+
+\subsection{Definitions}
+
+Slope-restricted and sector-bounded nonlinearities, incremental multipliers, the Lur'e vector field
+and its vertex maps, well-posedness of the algebraic loop, and the contraction matrices of the Lur'e
+matrix inequalities.
+
+\inputleannode{ctds:eq:Corless-slope-restricted:increment}
+\inputleannode{ctds:eq:M-for-sigma1sigma2}
+\inputleannode{ctds:def:imm}
+\inputleannode{ctds:def:imm-vector}
+\inputleannode{ctds:eq:sector-bounded}
+\inputleannode{ctds:eq:M-sector}
+\inputleannode{def:lure-lureField}
+\inputleannode{def:lure-vertexMap}
+\inputleannode{lem:lure-vertexMap-apply}
+\inputleannode{lem:lure-lureField-const-mul}
+\inputleannode{def:lure-isLoopSolution}
+\inputleannode{ctds:def:Lure:well-posed}
+\inputleannode{ctds:eq:Lure-T}
+\inputleannode{lem:lure-incrTransform-mulVec}
+\inputleannode{def:lure-ctContractionMatrix}
+\inputleannode{def:lure-dtContractionMatrix}
+\inputleannode{ctds:thm:absolute-contractivity:form-ct}
+\inputleannode{ctds:thm:absolute-contractivity:form-dt}
+\inputleannode{lem:lure-ctContractionMatrix-isSymm}
+\inputleannode{lem:lure-dtContractionMatrix-isSymm}
+\inputleannode{def:lure-realizedIncrements}
+\inputleannode{def:lure-oneSidedLipschitz2}
+\inputleannode{def:lure-lureFieldMat}
+\inputleannode{def:lure-offBlockNormLe}
+\inputleannode{lem:lure-incrTransform-congr-fromBlocks}
+\inputleannode{ctds:eq:wg-absolute-rate}
+\inputleannode{def:lure-designMatrix}
+\inputleannode{def:lure-borderedDesignMatrix}
+\inputleannode{lem:lure-designMatrix-form}
+\inputleannode{lem:lure-borderedDesignMatrix-form}
+
+\subsection{Multipliers}
+
+Incremental multipliers of slope-restricted, Lipschitz, one-sided Lipschitz, weakly increasing,
+cocoercive, incrementally passive, and incrementally sector-bounded maps, and of the gradient of a
+strongly convex smooth function.
+
+\inputleannode{ctds:lemma:imm:quadratic}
+\inputleannode{ctds:lemma:imm:i}
+\inputleannode{ctds:lemma:imm:ii}
+\inputleannode{ctds:lemma:imm:iii}
+\inputleannode{ctds:lemma:imm:iv}
+\inputleannode{ctds:lemma:imm:converse-i}
+\inputleannode{ctds:lemma:imm:converse-ii}
+\inputleannode{ctds:lemma:imm:converse-iii}
+\inputleannode{ctds:lemma:imm:converse-iv}
+\inputleannode{ctds:lemma:imm-catalog:i}
+\inputleannode{ctds:lemma:imm-catalog:ii}
+\inputleannode{ctds:lemma:imm-catalog:iii-cocoercive}
+\inputleannode{ctds:lemma:imm-catalog:iii-passive}
+\inputleannode{ctds:lemma:imm-elementwise:i}
+\inputleannode{ctds:lemma:imm-elementwise:ii}
+\inputleannode{ctds:lemma:imm-elementwise:iii}
+\inputleannode{ctds:lemma:imm-sector}
+\inputleannode{ctds:rem:M11-sign:zero-map}
+\inputleannode{ctds:rem:weighted-cocoercivity:multiplier}
+\inputleannode{ctds:lemma:imm-strongly-convex}
+
+\subsection{Vertices}
+
+The exact vertex criterion: the one-sided Lipschitz constant of a Lur'e vector field with
+slope-restricted nonlinearities, in any norm, is the largest log norm over the vertex systems.  Its
+weighted Euclidean and skew-symmetric consequences.
+
+\inputleannode{ctds:thm:Lure-vertices:increment}
+\inputleannode{ctds:thm:Lure-vertices:convex}
+\inputleannode{ctds:thm:Lure-vertices:quotient}
+\inputleannode{def:lure-vertexOf}
+\inputleannode{ctds:thm:Lure-vertices:increment-field}
+\inputleannode{ctds:thm:Lure-vertices:convex-norm}
+\inputleannode{ctds:thm:Lure-vertices:i}
+\inputleannode{ctds:rem:Lure-vertices:discrete}
+\inputleannode{lem:lure-oneSidedLipschitz2-iff}
+\inputleannode{ctds:rem:Lure-vertices:metric}
+\inputleannode{ctds:cor:Lure-skew:i}
+\inputleannode{ctds:cor:Lure-skew:ii}
+\inputleannode{ctds:cor:Lure-skew:iii}
+
+\subsection{Absolute contractivity}
+
+With a multiplier, the Lur'e matrix inequalities in continuous and discrete time imply absolute
+contractivity with a rate, also for time-varying systems and time-varying metrics.
+
+\inputleannode{ctds:lemma:Lure-increments:T}
+\inputleannode{ctds:lemma:Lure-increments:multiplier}
+\inputleannode{ctds:lemma:Lure-increments:weighted}
+\inputleannode{ctds:thm:absolute-contractivity:i-ct}
+\inputleannode{ctds:thm:absolute-contractivity:i-dt}
+\inputleannode{ctds:thm:absolute-contractivity:i-dt-norm}
+\inputleannode{ctds:lemma:Lure-dissipation}
+\inputleannode{ctds:rem:M11-sign:block}
+\inputleannode{ctds:rem:M11-sign:linear-part}
+\inputleannode{ctds:cor:Lure-time-varying}
+\inputleannode{ctds:rem:Lure-time-varying:discrete}
+\inputleannode{ctds:rem:Lure-time-varying:metric-dt}
+\inputleannode{ctds:rem:Lure-time-varying:metric-ct}
+
+\subsection{Necessity}
+
+With one nonlinearity, the S-Lemma makes the absolute contractivity matrix inequality necessary,
+in continuous and in discrete time.
+
+\inputleannode{ctds:thm:absolute-contractivity:ii-common}
+\inputleannode{ctds:thm:absolute-contractivity:ii-ct}
+\inputleannode{ctds:thm:absolute-contractivity:ii-dt}
+
+\subsection{Special cases}
+
+The bounded-real and positive-real special cases of the absolute contractivity matrix inequality,
+and the passivity special cases for cocoercive and incrementally passive maps.
+
+\inputleannode{ctds:prop:Lure-special-cases:bounded-real}
+\inputleannode{ctds:prop:Lure-special-cases:positive-real}
+\inputleannode{ctds:prop:Lure-special-cases:passivity}
+\inputleannode{ctds:prop:Lure-special-cases:passive}
+\inputleannode{ctds:rem:weighted-cocoercivity:lmi}
+
+\subsection{Weighted gradient systems}
+
+Exact contractivity certificates and eigenvalue bounds for weighted gradient dynamics, symmetric
+weights and preconditioning, and the optimality of the symmetric metric.
+
+\inputleannode{ctds:prop:gradient-flows:ball}
+\inputleannode{ctds:prop:gradient-flows}
+\inputleannode{ctds:prop:wg-eigenvalues:i}
+\inputleannode{ctds:prop:wg-eigenvalues:sector}
+\inputleannode{ctds:cor:wg-symmetric:rate}
+\inputleannode{ctds:cor:wg-symmetric:optimal}
+
+\subsection{Design}
+
+Contracting feedback design through a sufficient and a bordered linear matrix inequality, the
+necessity of the bordered inequality, feasibility at smaller rates, and gain bounds.
+
+\inputleannode{ctds:prop:Lure-control-design:base-LMI}
+\inputleannode{ctds:prop:Lure-control-design:bordered-LMI}
+\inputleannode{ctds:prop:Lure-control-design:necessity}
+\inputleannode{ctds:rem:Lure-design-LMIs:bisection}
+\inputleannode{ctds:rem:Lure-design-LMIs:bounds}
+
+\subsection{Examples}
+
+Two examples showing that the hypotheses of the S-Lemma cannot be dropped, a scalar Lur'e system
+with its exact range of certified rates, absolute contractivity without a multiplier certificate,
+and an infeasible sector design for two masses and a nonlinear spring.
+
+\inputleannode{ctds:lemma:S-revised+revised:slater}
+\inputleannode{ctds:exa:S-two-constraints}
+\inputleannode{ctds:exa:scalar-Lure:direct}
+\inputleannode{ctds:exa:scalar-Lure:certificate}
+\inputleannode{ctds:exa:scalar-Lure:lmi}
+\inputleannode{def:lure-gapK}
+\inputleannode{ctds:exa:Lure-multiplier-gap:contractivity}
+\inputleannode{ctds:exa:Lure-multiplier-gap:no-certificate}
+\inputleannode{ctds:exa:Lure-two-mass:sector-infeasible}
