@@ -1,4 +1,4 @@
-import LeanForControl.Stability.Continuous.Chetaev
+import ControlLib.Stability.Continuous.Chetaev
 import Mathlib.Analysis.Normed.Operator.Banach
 
 /-!

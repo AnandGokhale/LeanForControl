@@ -1,6 +1,6 @@
 name: API documentation
 
-# Builds the API documentation, keeps only LeanForControl's pages (scripts/prune_api_docs.py)
+# Builds the API documentation, keeps only ControlLib's pages (scripts/prune_api_docs.py)
 # and stores them as an artifact. It does not deploy: the
 # "Compile blueprint" workflow deploys the site and copies in the docs from the latest
 # successful run of this workflow, so a failure here never blocks the blueprint.
@@ -68,8 +68,8 @@ jobs:
           deploy: false
           homepage: home_page
 
-      # Keep only LeanForControl's pages; links to everything else go to the Mathlib docs.
-      - name: Prune documentation to LeanForControl
+      # Keep only ControlLib's pages; links to everything else go to the Mathlib docs.
+      - name: Prune documentation to ControlLib
         run: |
           du -sh home_page/docs
           python3 scripts/prune_api_docs.py home_page/docs

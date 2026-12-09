@@ -6,7 +6,7 @@ above it names one of: Khalil, Hespanha, Hahn, Sontag, Kellett, Massera, Bullo, 
 Antsaklis, Chen, Brockett, Vidyasagar, Isidori, Slotine, Callier, Kailath, Rudin,
 Coddington, Hartman, Teschl, Walter, Perko -- or contains the literal word "Reference".
 
-SCOPE: LeanForControl/Analysis/ is exempt by decision -- those files are self-contained
+SCOPE: ControlLib/Analysis/ is exempt by decision -- those files are self-contained
 general analysis, candidates for upstreaming to Mathlib, and are not expected to cite a
 control text. That exempts 42 of the 43 nodes there; they are listed at the end for
 the record but are not work items.
@@ -197,7 +197,7 @@ Stability/NonAutonomous.lean   [1]
     hasDerivAt_V_comp_traj_NA   lem:hasDerivAt-V-comp-traj-NA
 
 ========================================================================
-EXEMPT -- LeanForControl/Analysis/ (no citation expected)
+EXEMPT -- ControlLib/Analysis/ (no citation expected)
 ========================================================================
 
 Analysis/DiniDeriv.lean             11 / 11  

@@ -161,6 +161,6 @@
    "inputRev": "main",
    "inherited": true,
    "configFile": "lakefile.lean"}],
- "name": "LeanForControl",
+ "name": "ControlLib",
  "lakeDir": ".lake",
  "fixedToolchain": false}

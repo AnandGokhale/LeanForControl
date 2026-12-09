@@ -1,12 +1,12 @@
-# LeanForControl
+# ControlLib
 
 A Lean 4 + mathlib formalization of linear-systems and control theory.
 
 ## Quick start
 
 ```bash
-git clone https://github.com/AnandGokhale/LeanForControl.git
-cd LeanForControl
+git clone https://github.com/AnandGokhale/ControlLib.git
+cd ControlLib
 lake exe cache get          # download mathlib's prebuilt artifacts
 lake build                  # builds the project (~minutes the first time)
 ```
@@ -14,13 +14,13 @@ lake build                  # builds the project (~minutes the first time)
 `lake build` green is the source of truth. No `sorry` or `admit`. No custom `axiom`s
 remain: `#print axioms` on any result shows only Lean's standard `propext`,
 `Classical.choice` and `Quot.sound`. ODE existence and uniqueness are **proved**, not assumed — see
-`LeanForControl/ODEs/PicardLindelof.lean`.
+`ControlLib/ODEs/PicardLindelof.lean`.
 
 ## Three ways to look at the project
 
 ### 1. Lean source — the proofs themselves
 
-Open `LeanForControl/` in VS Code with the Lean 4 extension; you get inline proof states.
+Open `ControlLib/` in VS Code with the Lean 4 extension; you get inline proof states.
 See "Repo layout" below for what lives where, and "What's next" for the current roadmap.
 
 ### 2. Blueprint — readable theorem statements + dependency graph
@@ -44,7 +44,7 @@ the Lean source over the prose if they ever drift.
 
 ```bash
 cd docbuild
-lake build LeanForControl:docs              # ~tens of minutes the first time
+lake build ControlLib:docs              # ~tens of minutes the first time
 python3 -m http.server -d .lake/build/doc 8000
 ```
 
@@ -57,7 +57,7 @@ first build is slow; subsequent builds are incremental.
 
 `@[blueprint "label" (statement := /-- LaTeX prose -/)]` exposes a Lean
 declaration in the blueprint with the supplied statement. See
-`LeanForControl/LinearSystems/Observability/Observability.lean` for examples covering
+`ControlLib/LinearSystems/Observability/Observability.lean` for examples covering
 definitions, lemmas, and theorems (with `proof :=` fields). The `statement`
 text is hand-written prose, not auto-extracted from the Lean signature —
 keep it tight and faithful; trust the Lean source if they ever drift.
@@ -65,7 +65,7 @@ keep it tight and faithful; trust the Lean source if they ever drift.
 ## Repo layout
 
 ```
-LeanForControl/                          ← Lean source
+ControlLib/                          ← Lean source
 ├── Stability/                           ← Lyapunov, LaSalle, and indirect-method theory
 ├── Comparison/                          ← class K / K∞ / KL / L comparison-function library
 ├── ODEs/                                ← comparison lemma, Gronwall–Bellman, ODE existence
@@ -80,13 +80,13 @@ home_page/                               ← Jekyll scaffold for the project's h
 
 ## What's next
 
-`LeanForControl/Stability/plan.md` is the maintained roadmap for the stability corner of
+`ControlLib/Stability/plan.md` is the maintained roadmap for the stability corner of
 the library. It records the autonomous and non-autonomous Lyapunov theory, LaSalle, and both
 branches of Lyapunov's indirect method (in `Stability/Continuous/Linearization.lean`). The quantitative
 exponential Chetaev criterion used by the nonlinear instability proof and a Chetaev
 instability theorem with certificate conditions on a fixed closed ball are complete,
 on the unified `ContinuousSystem` and finite-segment stability API.
-`LeanForControl/LinearSystems/plan.md` tracks the linear track — solutions, the structural
+`ControlLib/LinearSystems/plan.md` tracks the linear track — solutions, the structural
 theory, and the Hurwitz foundation — along with its directory-placement rules. The other
 directories don't have a written roadmap yet; check
 `git log <dir>` for recent activity if you want a sense of what's currently being worked on.

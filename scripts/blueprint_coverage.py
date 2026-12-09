@@ -2,7 +2,7 @@
 # and a source citation, with the no-source count broken down by directory.
 # `Analysis/` is exempt from the source requirement (see INVENTORY Standing).
 import re, pathlib, collections
-root = pathlib.Path("LeanForControl")
+root = pathlib.Path("ControlLib")
 nodes = []
 for f in sorted(root.rglob("*.lean")):
     src = f.read_text()

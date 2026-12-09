@@ -31,7 +31,7 @@ import pathlib
 import re
 import sys
 
-LEAN_ROOT = pathlib.Path("LeanForControl")
+LEAN_ROOT = pathlib.Path("ControlLib")
 CONTENT_TEX = pathlib.Path("blueprint/src/content.tex")
 
 def _uncommented(text: str) -> str:
