@@ -7,6 +7,7 @@ module
 
 public import Architect
 public import ControlLib.Contraction.Lure.Defs
+public import ControlLib.Contraction.Norms.RegularPairing
 import ControlLib.Contraction.Lure.Vertices
 
 /-!
@@ -22,6 +23,7 @@ Examples 9.3, 9.17, 9.31, 9.35 and the text after Lemma 9.34.
 @[expose] public section
 
 open Matrix
+open VectorNorm (lpNorm lpNorm_two_nonneg lpNorm_two_sq_eq_dotProduct)
 
 namespace Lure
 
@@ -286,14 +288,15 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.
     be the Lur'e vector field (\cref{ctds:eq:vector-field:Lure}). For $b \in \mathbb{R}$, every
     $f_\psi$ with each $\psi_i$ $(0, 1)$ slope-restricted
     (\cref{ctds:eq:Corless-slope-restricted:increment}) has Euclidean one-sided Lipschitz constant
-    at most $b$ (\cref{def:lure-oneSidedLipschitz2}) if and only if $b \ge -1 + \sqrt{2/3}$.
+    at most $b$ (\cref{def:vectorNorm-oneSidedLipschitz}) if and only if $b \ge -1 + \sqrt{2/3}$.
     Hence $\sup_\psi \operatorname{osL}_2(f_\psi) = -1 + \sqrt{2/3} < 0$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.17. -/)]
 theorem multiplierGap_osL_le_iff
     {b : ℝ} :
     (∀ ψ : Fin 3 → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id gapK.mulVecLin ψ) b) ↔
+        (lpNorm ℝ 2).oneSidedLipschitz Set.univ
+          (lureField (-LinearMap.id) LinearMap.id gapK.mulVecLin ψ) ≤ b) ↔
       -1 + Real.sqrt (2 / 3) ≤ b := by
   -- the integer matrix `[0, 1, -1; -1, 0, 1; 1, -1, 0]` is skew-symmetric
   have hM₀ : (!![0, 1, -1; -1, 0, 1; 1, -1, 0] : Matrix (Fin 3) (Fin 3) ℝ)ᵀ =
@@ -317,13 +320,14 @@ theorem multiplierGap_osL_le_iff
     norm_num
   have hnn : 0 ≤ 2 * Real.sqrt (2 / 3) := mul_nonneg (by norm_num) (Real.sqrt_nonneg _)
   -- each row of `K` has Euclidean norm `2√(2/3)`
-  have hrow : ∀ i : Fin 3, norm₂ (gapK i) = 2 * Real.sqrt (2 / 3) := by
+  have hrow : ∀ i : Fin 3, lpNorm ℝ 2 (gapK i) = 2 * Real.sqrt (2 / 3) := by
     intro i
     have hgi : gapK i = (2 / Real.sqrt 3) •
         (!![0, 1, -1; -1, 0, 1; 1, -1, 0] : Matrix (Fin 3) (Fin 3) ℝ) i := rfl
     -- the squares agree: `(2/√3)² · 2 = 8/3 = (2√(2/3))²`
-    refine (pow_left_inj₀ (norm₂_nonneg _) hnn two_ne_zero).1 ?_
-    rw [norm₂_sq, hgi, smul_dotProduct, dotProduct_smul, hrow₀ i, smul_eq_mul, smul_eq_mul]
+    refine (pow_left_inj₀ (lpNorm_two_nonneg _) hnn two_ne_zero).1 ?_
+    rw [lpNorm_two_sq_eq_dotProduct, hgi, smul_dotProduct, dotProduct_smul, hrow₀ i, smul_eq_mul,
+      smul_eq_mul]
     linear_combination 2 * hc - 4 * hs23
   -- Corollary 9.12(iii): the bound `b` holds iff every row norm is at most `2(b + 1)`
   refine (lureSkew_three_osL_le_iff hK).trans ⟨fun h ↦ ?_, fun h i ↦ ?_⟩

@@ -29,6 +29,7 @@ Lemma 9.14, Theorem 9.15(i), Remark 9.16, Corollary 9.19, Remark 9.20, Lemma 9.2
 @[expose] public section
 
 open Matrix
+open VectorNorm (weightedEuclidean)
 
 namespace Lure
 
@@ -239,11 +240,12 @@ theorem absoluteContractivity_dt_sq
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15(i). -/
 @[blueprint "ctds:thm:absolute-contractivity:i-dt-norm"
   (title := "Absolute contractivity in discrete time, norm form")
-  (statement := /-- In the setting of \cref{ctds:thm:absolute-contractivity:i-dt}, let $\rho \ge 0$.
+  (statement := /-- In the setting of \cref{ctds:thm:absolute-contractivity:i-dt}, let $P \succ 0$
+    and $\rho \ge 0$.
     Then $f(x) = A x + B u(x)$ satisfies
     \[ \|f(x_1) - f(x_2)\|_{2,P^{1/2}} \le \rho \|x_1 - x_2\|_{2,P^{1/2}}
       \qquad \text{for all } x_1, x_2 \in \mathbb{R}^n, \]
-    with the weighted norm of \cref{def:lure-normP}.
+    with the weighted norm of \cref{def:vectorNorm-weightedEuclidean}.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~9.15 (i). -/)]
@@ -252,6 +254,7 @@ theorem absoluteContractivity_dt
     {C : Matrix (Fin m) (Fin n) ℝ} {D : Matrix (Fin m) (Fin q) ℝ}
     {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : Fin p → ℝ} {ρ : ℝ}
     {Ψ : (Fin m → ℝ) → Fin q → ℝ} {u : (Fin n → ℝ) → Fin q → ℝ}
+    (hP : P.PosDef)
     (hρ : 0 ≤ ρ)
     (hlam : ∀ j, 0 ≤ lam j)
     (hLMI : (-(dtContractionMatrix A P B ρ +
@@ -259,16 +262,17 @@ theorem absoluteContractivity_dt
     (hΨ : ∀ j, IsIncrMultiplier (M j) Ψ)
     (hu : IsLoopSolution C D Ψ u)
     (x₁ x₂ : Fin n → ℝ) :
-    normP P (implicitLureField A B u x₁ - implicitLureField A B u x₂) ≤ ρ * normP P (x₁ - x₂) := by
+    weightedEuclidean hP (implicitLureField A B u x₁ - implicitLureField A B u x₂) ≤
+      ρ * weightedEuclidean hP (x₁ - x₂) := by
   -- the squared inequality `Δfᵀ P Δf ≤ ρ² Δxᵀ P Δx`
   have hsq := absoluteContractivity_dt_sq hlam hLMI hΨ hu x₁ x₂
   -- take square roots, using `ρ ≥ 0`
-  calc normP P (implicitLureField A B u x₁ - implicitLureField A B u x₂)
+  calc weightedEuclidean hP (implicitLureField A B u x₁ - implicitLureField A B u x₂)
       ≤ Real.sqrt (ρ ^ 2 * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)))) := by
-        rw [normP]
+        rw [VectorNorm.weightedEuclidean_apply]
         exact Real.sqrt_le_sqrt hsq
-    _ = ρ * normP P (x₁ - x₂) := by
-        rw [Real.sqrt_mul (sq_nonneg ρ), Real.sqrt_sq hρ, normP]
+    _ = ρ * weightedEuclidean hP (x₁ - x₂) := by
+        rw [Real.sqrt_mul (sq_nonneg ρ), Real.sqrt_sq hρ, VectorNorm.weightedEuclidean_apply]
 
 /-- Storage-function dissipation inequality: with `V(x) = ½ xᵀPx` and
 `V̇(x, u) = xᵀP(Ax + Bu)`, the explicit absolute contractivity LMI
@@ -459,8 +463,8 @@ each map `x ↦ A(k)x + B(k)u(k, x) + w(k)` is a contraction with factor `ρ` in
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.20(i). -/
 @[blueprint "ctds:rem:Lure-time-varying:discrete"
   (title := "Time-varying Lur'e systems in discrete time")
-  (statement := /-- Let $P \in \mathbb{R}^{n \times n}$, $C \in \mathbb{R}^{m \times n}$,
-    $D \in \mathbb{R}^{m \times q}$, $\rho \ge 0$ and
+  (statement := /-- Let $P \in \mathbb{R}^{n \times n}$ be positive definite, $C \in
+    \mathbb{R}^{m \times n}$, $D \in \mathbb{R}^{m \times q}$, $\rho \ge 0$ and
     $M_1, \dots, M_p \in \mathbb{R}^{(m+q) \times (m+q)}$.  For $k \in \mathbb{N}$, let
     $A(k) \in \mathbb{R}^{n \times n}$, $B(k) \in \mathbb{R}^{n \times q}$,
     $w(k) \in \mathbb{R}^n$ and $\lambda_j(k) \ge 0$ satisfy the LMI of
@@ -470,7 +474,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.2
     Then, at each time $k$, the map $f(k, x) = A(k) x + B(k) u(k, x) + w(k)$ satisfies
     \[ \|f(k, x_1) - f(k, x_2)\|_{2,P^{1/2}} \le \rho \|x_1 - x_2\|_{2,P^{1/2}}
       \qquad \text{for all } x_1, x_2 \in \mathbb{R}^n \]
-    (\cref{def:lure-normP}).
+    (\cref{def:vectorNorm-weightedEuclidean}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Remark~9.20 (i). -/)]
@@ -481,6 +485,7 @@ theorem absoluteContractivity_dt_timeVarying
     {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : ℕ → Fin p → ℝ} {ρ : ℝ}
     {w : ℕ → Fin n → ℝ} {Ψ : ℕ → (Fin m → ℝ) → Fin q → ℝ}
     {u : ℕ → (Fin n → ℝ) → Fin q → ℝ}
+    (hP : P.PosDef)
     (hρ : 0 ≤ ρ)
     (hlam : ∀ k j, 0 ≤ lam k j)
     (hLMI : ∀ k, (-(dtContractionMatrix (A k) P (B k) ρ +
@@ -489,13 +494,13 @@ theorem absoluteContractivity_dt_timeVarying
     (hu : ∀ k, IsLoopSolution C D (Ψ k) (u k))
     (k : ℕ)
     (x₁ x₂ : Fin n → ℝ) :
-    normP P (implicitLureField (A k) (B k) (u k) x₁ + w k -
+    weightedEuclidean hP (implicitLureField (A k) (B k) (u k) x₁ + w k -
         (implicitLureField (A k) (B k) (u k) x₂ + w k)) ≤
-      ρ * normP P (x₁ - x₂) := by
+      ρ * weightedEuclidean hP (x₁ - x₂) := by
   -- the additive input `w(k)` cancels in the increment of the map
   rw [add_sub_add_right_eq_sub]
   -- the time-invariant theorem at the frozen time `k`
-  exact absoluteContractivity_dt hρ (hlam k) (hLMI k) (hΨ k) (hu k) x₁ x₂
+  exact absoluteContractivity_dt hP hρ (hlam k) (hLMI k) (hΨ k) (hu k) x₁ x₂
 
 /-- Time-varying metric in discrete time: if at each time `k` the LMI with first matrix
 `[A(k) B(k)]ᵀ P(k+1) [A(k) B(k)] - diag(ρ²P(k), 0)` holds, then two solutions satisfy
@@ -736,7 +741,6 @@ so the conclusions hold for every input signal. -/
 
 section Systems
 
-open VectorNorm (weightedEuclidean)
 
 /-- Infinitesimal contractivity in `‖·‖_{2,P^{1/2}}` from the increment inequality: a system on
 `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}`, with vector field `f(t, x, v)` in coordinates, is
@@ -907,11 +911,12 @@ theorem isContractingOn_of_absoluteContractivity_dt_lmi
   intro k
   rw [lipschitzConstant_le_iff]
   refine LipschitzOnWith.of_dist_le_mul fun z₁ _ z₂ _ ↦ ?_
-  -- the norm of `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` is `normP P` of the coordinate vector
-  have hnorm : ∀ z : WithVectorNorm (weightedEuclidean hP), ‖z‖ = normP P z.vec := fun _ ↦ rfl
+  -- the norm of `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` is `weightedEuclidean hP` of the coordinates
+  have hnorm : ∀ z : WithVectorNorm (weightedEuclidean hP), ‖z‖ = weightedEuclidean hP z.vec :=
+    fun _ ↦ rfl
   rw [dist_eq_norm, dist_eq_norm, hnorm, hnorm]
   simpa [DiscreteSystem.vectorField, hF] using
-    absoluteContractivity_dt ρ.coe_nonneg hlam hLMI hΨ hu z₁.vec z₂.vec
+    absoluteContractivity_dt hP ρ.coe_nonneg hlam hLMI hΨ hu z₁.vec z₂.vec
 
 end Systems
 

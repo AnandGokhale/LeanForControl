@@ -22,6 +22,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
 @[expose] public section
 
 open Matrix
+open VectorNorm (lpNorm lpNorm_two_nonneg lpNorm_two_sq_eq_dotProduct)
 
 namespace Lure
 
@@ -254,7 +255,7 @@ theorem lureDesign_necessity
       simp only [Matrix.add_mul, add_mulVec, mulVec_mulVec, Matrix.mul_assoc]
     rw [hfield] at h
     -- completing the square (Schur complement of `-I_r`): `0 ≤ ‖w - GCQp‖₂²`
-    have hsq := norm₂_sq (w - G *ᵥ (C *ᵥ (Q *ᵥ p)))
+    have hsq := lpNorm_two_sq_eq_dotProduct (w - G *ᵥ (C *ᵥ (Q *ᵥ p)))
     simp only [sub_dotProduct, dotProduct_sub,
       dotProduct_comm (G *ᵥ (C *ᵥ (Q *ᵥ p))) w] at hsq
     -- `‖GCQp‖² = (CQp)ᵀ M₁₁ (CQp)`, since `M₁₁ = GᵀG`
@@ -263,7 +264,7 @@ theorem lureDesign_necessity
       rw [← hG, ← mulVec_mulVec, dotProduct_transpose_mulVec_left]
     rw [borderedDesignMatrix_form hQs rfl, designMatrix_form hQs rfl]
     -- dividing the LMI by `λ > 0`
-    nlinarith [sq_nonneg (norm₂ (w - G *ᵥ (C *ᵥ (Q *ᵥ p))))]
+    nlinarith [sq_nonneg (lpNorm ℝ 2 (w - G *ᵥ (C *ᵥ (Q *ᵥ p))))]
   -- every vector of `ℝ^{n+m+r}` is a stacked vector `[p; Δu; w]`
   refine ⟨Q, hQ, Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (isHermitian_of_isSymm hbs.neg) fun v ↦ ?_⟩
@@ -315,7 +316,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.3
   (title := "Gain bounds")
   (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$ with $Q \succeq s I_n$ for some $s > 0$, and
     let $Y \in \mathbb{R}^{k \times n}$ satisfy $\|Y v\|_2 \le \bar y \|v\|_2$ for all $v \in
-    \mathbb{R}^n$ (\cref{def:lure-norm2}). Then the gain $K = Y Q^{-1}$ satisfies
+    \mathbb{R}^n$ (\cref{def:vectorNorm-lpNorm}). Then the gain $K = Y Q^{-1}$ satisfies
     \[ \|K v\|_2 \le \frac{\bar y}{s} \|v\|_2 \qquad \text{for all } v \in \mathbb{R}^n. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
@@ -324,9 +325,9 @@ theorem gain_bound
     {k : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ} {Y : Matrix (Fin k) (Fin n) ℝ} {ybar s : ℝ}
     (hs : 0 < s)
     (hQ : (Q - s • 1).PosSemidef)
-    (hY : ∀ v, norm₂ (Y *ᵥ v) ≤ ybar * norm₂ v)
+    (hY : ∀ v, lpNorm ℝ 2 (Y *ᵥ v) ≤ ybar * lpNorm ℝ 2 v)
     (v : Fin n → ℝ) :
-    norm₂ ((Y * Q⁻¹) *ᵥ v) ≤ ybar / s * norm₂ v := by
+    lpNorm ℝ 2 ((Y * Q⁻¹) *ᵥ v) ≤ ybar / s * lpNorm ℝ 2 v := by
   -- the lower bound `Q ⪰ sI` as a form inequality: `s xᵀx ≤ xᵀQx`
   have hform : ∀ x : Fin n → ℝ, s * (x ⬝ᵥ x) ≤ x ⬝ᵥ (Q *ᵥ x) := by
     intro x
@@ -340,8 +341,8 @@ theorem gain_bound
     obtain ⟨x, hx, hQx⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
     have h := hform x
     rw [hQx, dotProduct_zero] at h
-    have hxx := norm₂_sq x
-    exact hx (dotProduct_self_eq_zero.1 (by nlinarith [sq_nonneg (norm₂ x)]))
+    have hxx := lpNorm_two_sq_eq_dotProduct x
+    exact hx (dotProduct_self_eq_zero.1 (by nlinarith [sq_nonneg (lpNorm ℝ 2 x)]))
   -- let `w = Q⁻¹ v`, so that `Q w = v` and `(Y Q⁻¹) v = Y w`
   obtain ⟨w, hw⟩ : ∃ w : Fin n → ℝ, w = Q⁻¹ *ᵥ v := ⟨_, rfl⟩
   have hQw : Q *ᵥ w = v := by
@@ -349,15 +350,16 @@ theorem gain_bound
   -- `s wᵀw ≤ wᵀQw = wᵀv`, and `0 ≤ ‖v - s w‖² = vᵀv - 2s wᵀv + s² wᵀw`
   have h1 := hform w
   rw [hQw] at h1
-  have h0 := norm₂_sq (v - s • w)
+  have h0 := lpNorm_two_sq_eq_dotProduct (v - s • w)
   simp only [sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul,
     dotProduct_comm v w] at h0
   -- hence `s ‖w‖ ≤ ‖v‖`
-  have hsw : s * norm₂ w ≤ norm₂ v := by
-    refine (pow_le_pow_iff_left₀ (mul_nonneg hs.le (norm₂_nonneg w)) (norm₂_nonneg v)
+  have hsw : s * lpNorm ℝ 2 w ≤ lpNorm ℝ 2 v := by
+    refine (pow_le_pow_iff_left₀ (mul_nonneg hs.le (lpNorm_two_nonneg w))
+      (lpNorm_two_nonneg v)
       two_ne_zero).1 ?_
-    rw [mul_pow, norm₂_sq, norm₂_sq]
-    nlinarith [mul_le_mul_of_nonneg_left h1 hs.le, sq_nonneg (norm₂ (v - s • w))]
+    rw [mul_pow, lpNorm_two_sq_eq_dotProduct, lpNorm_two_sq_eq_dotProduct]
+    nlinarith [mul_le_mul_of_nonneg_left h1 hs.le, sq_nonneg (lpNorm ℝ 2 (v - s • w))]
   -- `ȳ ‖w‖ ≤ (ȳ / s) ‖v‖`
   have hYw : (Y * Q⁻¹) *ᵥ v = Y *ᵥ w := by rw [hw, mulVec_mulVec]
   rw [hYw]
@@ -365,6 +367,7 @@ theorem gain_bound
   rw [div_mul_eq_mul_div, le_div_iff₀ hs]
   rcases le_total 0 ybar with hy | hy
   · nlinarith [mul_le_mul_of_nonneg_left hsw hy]
-  · nlinarith [(norm₂_nonneg (Y *ᵥ v)).trans (hY v), mul_nonneg (norm₂_nonneg w) hs.le]
+  · nlinarith [(lpNorm_two_nonneg (Y *ᵥ v)).trans (hY v),
+      mul_nonneg (lpNorm_two_nonneg w) hs.le]
 
 end Lure

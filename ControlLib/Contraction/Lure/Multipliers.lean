@@ -27,6 +27,7 @@ Sections 9.2 and 9.3, Remarks 9.16 and 9.24, Lemma 9.25.
 @[expose] public section
 
 open Matrix
+open VectorNorm (lpNorm lpNorm_two_nonneg lpNorm_two_sq_eq_dotProduct)
 
 namespace Lure
 
@@ -267,7 +268,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.5(
   (title := "Multiplier of a Lipschitz map")
   (latexEnv := "lemma")
   (statement := /-- For $\ell \in \mathbb{R}$, if $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ satisfies
-    $\|\Psi(y_1) - \Psi(y_2)\|_2 \le \ell \|y_1 - y_2\|_2$ (\cref{def:lure-norm2}) for all
+    $\|\Psi(y_1) - \Psi(y_2)\|_2 \le \ell \|y_1 - y_2\|_2$ (\cref{def:vectorNorm-lpNorm}) for all
     $y_1, y_2 \in \mathbb{R}^m$, then
     $\begin{bmatrix} \ell^2 I_m & 0 \\ 0 & -I_q \end{bmatrix}$ describes $\Psi$
     (\cref{ctds:def:imm-vector}).
@@ -276,15 +277,15 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.5(
     Lemma~9.5 (i). -/)]
 theorem isIncrMultiplier_of_lipschitz
     {ℓ : ℝ} {Ψ : (Fin m → ℝ) → Fin q → ℝ}
-    (hΨ : ∀ y₁ y₂, norm₂ (Ψ y₁ - Ψ y₂) ≤ ℓ * norm₂ (y₁ - y₂)) :
+    (hΨ : ∀ y₁ y₂, lpNorm ℝ 2 (Ψ y₁ - Ψ y₂) ≤ ℓ * lpNorm ℝ 2 (y₁ - y₂)) :
     IsIncrMultiplier (fromBlocks ((ℓ ^ 2) • 1) 0 0 (-1)) Ψ := by
   refine ⟨IsSymm.fromBlocks (by simp [IsSymm]) (by simp) (by simp [IsSymm]), fun y₁ y₂ ↦ ?_⟩
   have h := hΨ y₁ y₂
-  have h₀ := norm₂_nonneg (Ψ y₁ - Ψ y₂)
+  have h₀ := lpNorm_two_nonneg (Ψ y₁ - Ψ y₂)
   -- `‖ΔΨ‖₂² ≤ ℓ² ‖Δy‖₂²`, from `(ℓ‖Δy‖₂ - ‖ΔΨ‖₂)(ℓ‖Δy‖₂ + ‖ΔΨ‖₂) ≥ 0`
-  have hsq : norm₂ (Ψ y₁ - Ψ y₂) ^ 2 ≤ ℓ ^ 2 * norm₂ (y₁ - y₂) ^ 2 := by
+  have hsq : lpNorm ℝ 2 (Ψ y₁ - Ψ y₂) ^ 2 ≤ ℓ ^ 2 * lpNorm ℝ 2 (y₁ - y₂) ^ 2 := by
     nlinarith [mul_nonneg (sub_nonneg.2 h) (add_nonneg (h₀.trans h) h₀)]
-  rw [norm₂_sq, norm₂_sq] at hsq
+  rw [lpNorm_two_sq_eq_dotProduct, lpNorm_two_sq_eq_dotProduct] at hsq
   rw [dotProduct_fromBlocks_mulVec]
   simp only [smul_mulVec, one_mulVec, zero_mulVec, neg_mulVec, dotProduct_smul,
     dotProduct_zero, dotProduct_neg, smul_eq_mul, add_zero]
@@ -299,7 +300,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.5(
   (latexEnv := "lemma")
   (statement := /-- For $b \in \mathbb{R}$, if $\Psi : \mathbb{R}^m \to \mathbb{R}^m$ satisfies
     $\bigl(\Psi(y_1) - \Psi(y_2)\bigr)^\top (y_1 - y_2) \le b \|y_1 - y_2\|_2^2$
-    (\cref{def:lure-norm2}) for all $y_1, y_2 \in \mathbb{R}^m$, then
+    (\cref{def:vectorNorm-lpNorm}) for all $y_1, y_2 \in \mathbb{R}^m$, then
     $\begin{bmatrix} 2b I_m & -I_m \\ -I_m & 0 \end{bmatrix}$ describes $\Psi$
     (\cref{ctds:def:imm-vector}).
 
@@ -307,12 +308,12 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.5(
     Lemma~9.5 (ii). -/)]
 theorem isIncrMultiplier_of_oneSidedLipschitz
     {b : ℝ} {Ψ : (Fin m → ℝ) → Fin m → ℝ}
-    (hΨ : ∀ y₁ y₂, (Ψ y₁ - Ψ y₂) ⬝ᵥ (y₁ - y₂) ≤ b * norm₂ (y₁ - y₂) ^ 2) :
+    (hΨ : ∀ y₁ y₂, (Ψ y₁ - Ψ y₂) ⬝ᵥ (y₁ - y₂) ≤ b * lpNorm ℝ 2 (y₁ - y₂) ^ 2) :
     IsIncrMultiplier (fromBlocks ((2 * b) • 1) (-1) (-1) 0) Ψ := by
   refine ⟨IsSymm.fromBlocks (by simp [IsSymm]) (by simp) (by simp [IsSymm]), fun y₁ y₂ ↦ ?_⟩
   -- the one-sided Lipschitz bound `ΔΨᵀ Δy ≤ b Δyᵀ Δy`
   have h := hΨ y₁ y₂
-  rw [norm₂_sq] at h
+  rw [lpNorm_two_sq_eq_dotProduct] at h
   -- symmetry of the dot product: `Δyᵀ ΔΨ = ΔΨᵀ Δy`
   have hcomm : (y₁ - y₂) ⬝ᵥ (Ψ y₁ - Ψ y₂) = (Ψ y₁ - Ψ y₂) ⬝ᵥ (y₁ - y₂) :=
     dotProduct_comm _ _
@@ -330,7 +331,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.5(
   (latexEnv := "lemma")
   (statement := /-- For $\beta > 0$, if $\Psi : \mathbb{R}^m \to \mathbb{R}^m$ is
     $\beta$-cocoercive, that is, $\beta \|\Psi(y_1) - \Psi(y_2)\|_2^2 \le \bigl(\Psi(y_1) -
-    \Psi(y_2)\bigr)^\top (y_1 - y_2)$ (\cref{def:lure-norm2}) for all $y_1, y_2 \in \mathbb{R}^m$,
+    \Psi(y_2)\bigr)^\top (y_1 - y_2)$ (\cref{def:vectorNorm-lpNorm}) for all
+    $y_1, y_2 \in \mathbb{R}^m$,
     then $\begin{bmatrix} 0 & (2\beta)^{-1} I_m \\ (2\beta)^{-1} I_m & -I_m \end{bmatrix}$ describes
     $\Psi$ (\cref{ctds:def:imm-vector}).
 
@@ -339,13 +341,13 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.5(
 theorem isIncrMultiplier_of_cocoercive
     {β : ℝ} {Ψ : (Fin m → ℝ) → Fin m → ℝ}
     (hβ : 0 < β)
-    (hΨ : ∀ y₁ y₂, β * norm₂ (Ψ y₁ - Ψ y₂) ^ 2 ≤ (Ψ y₁ - Ψ y₂) ⬝ᵥ (y₁ - y₂)) :
+    (hΨ : ∀ y₁ y₂, β * lpNorm ℝ 2 (Ψ y₁ - Ψ y₂) ^ 2 ≤ (Ψ y₁ - Ψ y₂) ⬝ᵥ (y₁ - y₂)) :
     IsIncrMultiplier (fromBlocks 0 ((2 * β)⁻¹ • 1) ((2 * β)⁻¹ • 1) (-1)) Ψ := by
   refine ⟨IsSymm.fromBlocks (by simp [IsSymm]) (by rw [transpose_smul, transpose_one])
     (by simp [IsSymm]), fun y₁ y₂ ↦ ?_⟩
   -- cocoercivity: `β ΔΨᵀΔΨ ≤ ΔΨᵀΔy`
   have h := hΨ y₁ y₂
-  rw [norm₂_sq] at h
+  rw [lpNorm_two_sq_eq_dotProduct] at h
   have hc : 0 < (2 * β)⁻¹ := by positivity
   have hcβ : (2 * β)⁻¹ * (2 * β) = 1 := inv_mul_cancel₀ (by positivity)
   -- symmetry of the dot product, scaled by `1/(2β)`: `(2β)⁻¹ ΔyᵀΔΨ = (2β)⁻¹ ΔΨᵀΔy`
@@ -725,7 +727,7 @@ theorem isIncrMultiplier_of_stronglyConvex_smooth
   -- the squared norm of `EuclideanSpace` is the dot product of the coordinate vector with itself
   have hnorm : ∀ a : EuclideanSpace ℝ (Fin n),
       ‖a‖ ^ 2 = WithLp.ofLp a ⬝ᵥ WithLp.ofLp a :=
-    fun a ↦ norm₂_sq (WithLp.ofLp a)
+    fun a ↦ lpNorm_two_sq_eq_dotProduct (WithLp.ofLp a)
   -- with `a = ΔΨ` and `b = Δy`: twice the interpolation inequality
   -- `aᵀa + νℓ bᵀb ≤ (ν + ℓ) aᵀb` is the multiplier inequality
   -- `-2νℓ bᵀb + 2(ℓ + ν) aᵀb - 2 aᵀa ≥ 0`

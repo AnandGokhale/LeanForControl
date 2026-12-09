@@ -36,7 +36,6 @@ assumes `n ≥ 2`), and Lemma 9.25 and Remark 8.3 hold without `ν > 0`.
 
 | Overlap | Status |
 |---|---|
-| `OneSidedLipschitz₂` and `osL` on `EuclideanSpace` | bridged by `oneSidedLipschitz₂_iff`; replacing the definition is optional |
-| `norm₂`, `normP` and `VectorNorm.lpNorm 2`, `VectorNorm.weightedEuclidean` | `norm₂ v = ‖WithLp.toLp 2 v‖`; a bridge for `normP` is still to be written |
+| `OffBlockNormLe K S r` and `VectorNorm.opNorm` | the spectral norm of the rectangular block `K_{S,Sᶜ}`, written through its bilinear form; `opNorm` covers square matrices only |
 | `ContinuousSystem`, `DiscreteSystem` | `implicitLureField` is the state equation; Theorems 9.10 and 9.15 (i), Remark 9.11 (iii) and Corollary 9.19 have corollaries in `IsInfinitesimallyContractingOn` and `IsContractingOn`; the discrete-time time-varying case and the time-varying metrics are still to be stated this way |
 | `isInfinitesimallyContractingOn_iff_vectorNorm` | time-invariant only; a private time-varying form for `weightedEuclidean` lives in `AbsoluteContractivity.lean` and could move to `Systems/Defs.lean` |

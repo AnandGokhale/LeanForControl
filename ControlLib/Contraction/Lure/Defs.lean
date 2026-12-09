@@ -29,6 +29,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Chapter 9.
 @[expose] public section
 
 open Matrix
+open VectorNorm (lpNorm)
 
 namespace Lure
 
@@ -512,23 +513,6 @@ def realizedIncrements (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin
     IsIncrMultiplier M Ψ ∧ WellPosed C D Ψ ∧ IsLoopSolution C D Ψ u ∧
       z = (x₁ - x₂, u x₁ - u x₂)}
 
-/-- `f` has one-sided Lipschitz constant at most `b` in the Euclidean norm:
-`(f x₁ - f x₂)ᵀ (x₁ - x₂) ≤ b ‖x₁ - x₂‖₂²` for all `x₁, x₂`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 3.1 and
-equation (4.13). -/
-@[blueprint "def:lure-oneSidedLipschitz2"
-  (title := "Euclidean one-sided Lipschitz bound")
-  (statement := /-- A map $f : \mathbb{R}^n \to \mathbb{R}^n$ has one-sided Lipschitz constant at
-    most $b \in \mathbb{R}$ in the Euclidean norm (\cref{def:lure-norm2}) if
-    \[ \bigl(f(x_1) - f(x_2)\bigr)^\top (x_1 - x_2) \le b \|x_1 - x_2\|_2^2
-      \qquad \text{for all } x_1, x_2 \in \mathbb{R}^n. \]
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Table~3.1 and
-    equation~(4.13). -/)]
-def OneSidedLipschitz₂ (f : (Fin n → ℝ) → Fin n → ℝ) (b : ℝ) : Prop :=
-  ∀ x₁ x₂ : Fin n → ℝ, (f x₁ - f x₂) ⬝ᵥ (x₁ - x₂) ≤ b * norm₂ (x₁ - x₂) ^ 2
-
 /-- `‖K_{S,Sᶜ}‖₂ ≤ r`: the submatrix of `K` with rows in `S` and columns in `Sᶜ` has
 spectral norm at most `r`, written through its bilinear form.  An empty submatrix has
 norm zero, so the condition includes `0 ≤ r`. -/
@@ -537,11 +521,12 @@ norm zero, so the condition includes `0 ≤ r`. -/
   (statement := /-- For $K \in \mathbb{R}^{n \times n}$, $S \subseteq \{1, \dots, n\}$ and $r \in
     \mathbb{R}$, the bound $\|K_{S,S^c}\|_2 \le r$ on the submatrix of $K$ with rows in $S$ and
     columns in the complement $S^c$ means: $r \ge 0$ and $v^\top K w \le r \|v\|_2 \|w\|_2$
-    (\cref{def:lure-norm2}) for all $v$ vanishing outside $S$ and all $w$ vanishing on $S$. -/)]
+    (\cref{def:vectorNorm-lpNorm}) for all $v$ vanishing outside $S$ and all $w$ vanishing on
+    $S$. -/)]
 def OffBlockNormLe (K : Matrix (Fin n) (Fin n) ℝ) (S : Finset (Fin n)) (r : ℝ) : Prop :=
   0 ≤ r ∧
     ∀ v w : Fin n → ℝ, (∀ i, i ∉ S → v i = 0) → (∀ j, j ∈ S → w j = 0) →
-      v ⬝ᵥ (K *ᵥ w) ≤ r * (norm₂ v * norm₂ w)
+      v ⬝ᵥ (K *ᵥ w) ≤ r * (lpNorm ℝ 2 v * lpNorm ℝ 2 w)
 
 /-- The multiplier term of the LMI, block by block:
 `[C, 0; 0, I_q]ᵀ [M₁₁, M₁₂; M₂₁, M₂₂] [C, 0; 0, I_q] = [CᵀM₁₁C, CᵀM₁₂; M₂₁C, M₂₂]`. -/

@@ -26,6 +26,8 @@ Theorem 9.10, Remark 9.11, Corollary 9.12.
 @[expose] public section
 
 open Matrix
+open VectorNorm (lpNorm lpNorm_two_nonneg lpNorm_two_sq_eq_dotProduct
+  abs_apply_le_lpNorm_two abs_dotProduct_le_lpNorm_two)
 open scoped LogNorm
 
 namespace Lure
@@ -581,34 +583,25 @@ theorem isContractingOn_of_vertices
 
 end Vertex
 
-/-- The Euclidean one-sided Lipschitz bound `OneSidedLipschitz₂ f b` is the bound `osL f ≤ b` on
-the Euclidean space `EuclideanSpace ℝ (Fin n)`. -/
-@[blueprint "lem:lure-oneSidedLipschitz2-iff"
-  (title := "Euclidean one-sided Lipschitz bound as an $\\operatorname{osL}$ bound")
+/-- In the Euclidean norm, the one-sided Lipschitz bound `osL₂(f) ≤ b` on `ℝⁿ` is the
+inner-product inequality `(f x₁ - f x₂)ᵀ (x₁ - x₂) ≤ b ‖x₁ - x₂‖₂²`. -/
+@[blueprint "lem:vectorNorm-oneSidedLipschitz-lpNorm-two-le-iff"
+  (title := "Euclidean one-sided Lipschitz bounds")
   (latexEnv := "lemma")
-  (statement := /-- For $f : \mathbb{R}^n \to \mathbb{R}^n$ and $b \in \mathbb{R}$, $f$ has
-    one-sided Lipschitz constant at most $b$ in the Euclidean norm
-    (\cref{def:lure-oneSidedLipschitz2}) if and only if $\operatorname{osL}(f) \le b$
-    (\cref{def:oneSidedLipschitz}) on the Euclidean space of dimension $n$. -/)]
-theorem oneSidedLipschitz₂_iff {f : (Fin n → ℝ) → Fin n → ℝ} {b : ℝ} :
-    OneSidedLipschitz₂ f b ↔
-      osL (fun x : EuclideanSpace ℝ (Fin n) ↦ WithLp.toLp 2 (f (WithLp.ofLp x))) ≤ b := by
-  rw [oneSidedLipschitz_le_iff_inner]
-  simp only [Set.mem_univ, forall_const]
-  -- the inner product and the norm of `EuclideanSpace` are the dot product and `norm₂`
-  have hin : ∀ u v : EuclideanSpace ℝ (Fin n),
-      inner ℝ u v = WithLp.ofLp u ⬝ᵥ WithLp.ofLp v := by
-    intro u v
-    simp [PiLp.inner_apply, RCLike.inner_apply, dotProduct, mul_comm]
-  have hn : ∀ u : EuclideanSpace ℝ (Fin n), ‖u‖ = norm₂ (WithLp.ofLp u) := fun u ↦ rfl
-  constructor
-  · intro h x y
-    rw [hin, hn]
-    simpa only [WithLp.ofLp_sub, WithLp.ofLp_toLp] using h (WithLp.ofLp x) (WithLp.ofLp y)
-  · intro h x₁ x₂
-    have := h (WithLp.toLp 2 x₁) (WithLp.toLp 2 x₂)
-    rw [hin, hn] at this
-    simpa only [WithLp.ofLp_sub, WithLp.ofLp_toLp] using this
+  (statement := /-- For $f : \mathbb{R}^n \to \mathbb{R}^n$ and $b \in \mathbb{R}$, the one-sided
+    Lipschitz constant of $f$ on $\mathbb{R}^n$ in the Euclidean norm
+    (\cref{def:vectorNorm-oneSidedLipschitz}, \cref{def:vectorNorm-lpNorm}) satisfies
+    $\operatorname{osL}_2(f) \le b$ if and only if
+    $\bigl(f(x_1) - f(x_2)\bigr)^\top (x_1 - x_2) \le b \|x_1 - x_2\|_2^2$ for all
+    $x_1, x_2 \in \mathbb{R}^n$. -/)]
+theorem _root_.VectorNorm.oneSidedLipschitz_lpNorm_two_le_iff
+    {f : (Fin n → ℝ) → Fin n → ℝ} {b : ℝ} :
+    (lpNorm ℝ 2).oneSidedLipschitz Set.univ f ≤ b ↔
+      ∀ x₁ x₂ : Fin n → ℝ, (f x₁ - f x₂) ⬝ᵥ (x₁ - x₂) ≤ b * lpNorm ℝ 2 (x₁ - x₂) ^ 2 := by
+  -- `‖v‖₂² = vᵀv`, and the Euclidean norm is the weighted Euclidean norm of the identity
+  simp only [lpNorm_two_sq_eq_dotProduct]
+  rw [← VectorNorm.weightedEuclidean_one, VectorNorm.oneSidedLipschitz_weightedEuclidean_le_iff]
+  simp only [Set.mem_univ, forall_const, one_mulVec]
 
 /-- Vertex criterion in a weighted Euclidean norm: every Lur'e vector field with
 elementwise `(σ₁, σ₂)` slope-restricted `ψ` satisfies
@@ -719,7 +712,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
     let $b \in \mathbb{R}$. Every vector field $f(x) = -x + \psi(K x)$
     (\cref{ctds:eq:vector-field:Lure}) with $\psi$ elementwise and $(0, 1)$ slope-restricted
     (\cref{ctds:eq:Corless-slope-restricted:increment}) has Euclidean one-sided Lipschitz constant
-    at most $b$ (\cref{def:lure-oneSidedLipschitz2}) if and only if
+    at most $b$ (\cref{def:vectorNorm-oneSidedLipschitz}) if and only if
     \[ \|K_{S,S^c}\|_2 \le 2 (b + 1) \qquad \text{for every } S \subseteq \{1, \dots, n\} \]
     (\cref{def:lure-offBlockNormLe}).  For each $b$ this is the equality
     $\sup_\psi \operatorname{osL}_2(f) = -1 + \frac{1}{2} \max_S \|K_{S,S^c}\|_2$.  The book
@@ -732,12 +725,15 @@ theorem lureSkew_osL_le_iff
     (hn : 0 < n)
     (hK : Kᵀ = -K) :
     (∀ ψ : Fin n → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) b) ↔
+        (lpNorm ℝ 2).oneSidedLipschitz Set.univ
+          (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) ≤ b) ↔
       ∀ S : Finset (Fin n), OffBlockNormLe K S (2 * (b + 1)) := by
+  -- the Euclidean one-sided Lipschitz bound as an inner-product inequality
+  simp only [VectorNorm.oneSidedLipschitz_lpNorm_two_le_iff]
   have hskew := dotProduct_mulVec_self_of_skew hK
   -- a vector of Euclidean norm zero vanishes
-  have hzero : ∀ u : Fin n → ℝ, norm₂ u = 0 → u = 0 := fun u h0 ↦
-    dotProduct_self_eq_zero.1 (by rw [← norm₂_sq, h0]; ring)
+  have hzero : ∀ u : Fin n → ℝ, lpNorm ℝ 2 u = 0 → u = 0 := fun u h0 ↦
+    dotProduct_self_eq_zero.1 (by rw [← lpNorm_two_sq_eq_dotProduct, h0]; ring)
   -- the increment of `f(x) = -x + ψ(Kx)` paired with `Δx` is `-ΔxᵀΔx + ΔψᵀΔx`
   have hfield : ∀ (ψ : Fin n → ℝ → ℝ) (x₁ x₂ : Fin n → ℝ),
       (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₁ -
@@ -761,7 +757,7 @@ theorem lureSkew_osL_le_iff
         (fun i ↦ d i * (K *ᵥ x) i) ⬝ᵥ x ≤ (b + 1) * (x ⬝ᵥ x) := by
       intro d hd x
       have h := H (fun i t ↦ d i * t) (fun i ↦ slopeRestricted_const_mul (hd i)) x 0
-      rw [hfield, norm₂_sq] at h
+      rw [hfield, lpNorm_two_sq_eq_dotProduct] at h
       simp only [mulVec_zero, Pi.zero_apply, mul_zero, sub_zero] at h
       linarith
     -- the member `ψ = 0` (`d = 0`) gives `b + 1 ≥ 0`, since `n ≥ 1`
@@ -802,9 +798,9 @@ theorem lureSkew_osL_le_iff
       rw [hpair (K *ᵥ (α • v + β • w)) α β, e1, e2] at h
       linarith
     -- the choice `α = ‖w‖₂`, `β = ‖v‖₂`
-    have h := hquad (norm₂ w) (norm₂ v)
-    rw [← norm₂_sq v, ← norm₂_sq w] at h
-    rcases (mul_nonneg (norm₂_nonneg v) (norm₂_nonneg w)).eq_or_lt with h0 | hpos
+    have h := hquad (lpNorm ℝ 2 w) (lpNorm ℝ 2 v)
+    rw [← lpNorm_two_sq_eq_dotProduct v, ← lpNorm_two_sq_eq_dotProduct w] at h
+    rcases (mul_nonneg (lpNorm_two_nonneg v) (lpNorm_two_nonneg w)).eq_or_lt with h0 | hpos
     · -- one of the two vectors vanishes
       rw [← h0, mul_zero]
       rcases mul_eq_zero.1 h0.symm with hv0 | hw0
@@ -825,7 +821,7 @@ theorem lureSkew_osL_le_iff
       have hi := congrFun hinc i
       rw [mulVec_diagonal, ← mulVec_sub, ← hv] at hi
       exact hi
-    rw [hfield, norm₂_sq, ← hv]
+    rw [hfield, lpNorm_two_sq_eq_dotProduct, ← hv]
     -- the worst vertex: `S` collects the indices with `(Kv)ᵢ vᵢ > 0`
     obtain ⟨S, hS⟩ : ∃ S : Finset (Fin n), ∀ i, i ∈ S ↔ 0 < (K *ᵥ v) i * v i :=
       ⟨Finset.filter (fun i ↦ 0 < (K *ᵥ v) i * v i) Finset.univ, fun i ↦ by simp⟩
@@ -861,9 +857,9 @@ theorem lureSkew_osL_le_iff
     -- the bound on the block `K_{S,Sᶜ}`
     have hblk := (H S).2 p q hp0 hq0
     -- `2‖p‖₂‖q‖₂ ≤ ‖p‖₂² + ‖q‖₂² = ‖v‖₂²`
-    have hamgm : 2 * (b + 1) * (norm₂ p * norm₂ q) ≤ (b + 1) * (v ⬝ᵥ v) := by
-      rw [hvv, ← norm₂_sq p, ← norm₂_sq q]
-      nlinarith [mul_nonneg hb (sq_nonneg (norm₂ p - norm₂ q))]
+    have hamgm : 2 * (b + 1) * (lpNorm ℝ 2 p * lpNorm ℝ 2 q) ≤ (b + 1) * (v ⬝ᵥ v) := by
+      rw [hvv, ← lpNorm_two_sq_eq_dotProduct p, ← lpNorm_two_sq_eq_dotProduct q]
+      nlinarith [mul_nonneg hb (sq_nonneg (lpNorm ℝ 2 p - lpNorm ℝ 2 q))]
     linarith
 
 /-- Skew-symmetric feedback: the class is strongly infinitesimally contracting in the
@@ -874,10 +870,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
   (title := "Skew-symmetric feedback: absolute contractivity")
   (latexEnv := "corollary")
   (statement := /-- In the setting of \cref{ctds:cor:Lure-skew:i}, there exists $c > 0$ such that
-    every vector field $f(x) = -x + \psi(K x)$ with $\psi$ elementwise and $(0, 1)$ slope-restricted
-    has Euclidean one-sided Lipschitz constant at most $-c$ (\cref{def:lure-oneSidedLipschitz2}) if
-    and only if there exists $r < 2$ with $\|K_{S,S^c}\|_2 \le r$ for every $S \subseteq
-    \{1, \dots, n\}$ (\cref{def:lure-offBlockNormLe}). Thus the class is strongly infinitesimally
+    every vector field $f(x) = -x + \psi(K x)$ with $\psi$ elementwise and $(0, 1)$
+    slope-restricted has Euclidean one-sided Lipschitz constant at most $-c$
+    (\cref{def:vectorNorm-oneSidedLipschitz}) if and only if there exists $r < 2$ with
+    $\|K_{S,S^c}\|_2 \le r$ for every $S \subseteq \{1, \dots, n\}$
+    (\cref{def:lure-offBlockNormLe}). Thus the class is strongly infinitesimally
     contracting in the Euclidean norm with a common rate exactly when $\max_S \|K_{S,S^c}\|_2 < 2$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
@@ -887,7 +884,8 @@ theorem lureSkew_contracting_iff
     (hn : 0 < n)
     (hK : Kᵀ = -K) :
     (∃ c > (0 : ℝ), ∀ ψ : Fin n → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) (-c)) ↔
+        (lpNorm ℝ 2).oneSidedLipschitz Set.univ
+          (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) ≤ ((-c : ℝ) : EReal)) ↔
       ∃ r < (2 : ℝ), ∀ S : Finset (Fin n), OffBlockNormLe K S r := by
   -- by statement (i) with `b = -c`, the class has the common rate `c` exactly when
   -- `‖K_{S,Sᶜ}‖₂ ≤ 2(1 - c)` for every `S`
@@ -915,9 +913,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
     $k_2^\top$, $k_3^\top$, and let $b \in \mathbb{R}$. Every vector field $f(x) = -x + \psi(K x)$
     (\cref{ctds:eq:vector-field:Lure}) with $\psi$ elementwise and $(0, 1)$ slope-restricted
     (\cref{ctds:eq:Corless-slope-restricted:increment}) has Euclidean one-sided Lipschitz constant
-    at most $b$ (\cref{def:lure-oneSidedLipschitz2}) if and only if $\|k_i\|_2 \le 2 (b + 1)$
-    (\cref{def:lure-norm2}) for $i \in \{1, 2, 3\}$. That is, $\sup_\psi \operatorname{osL}_2(f) =
-    -1 + \frac{1}{2} \max_i \|k_i\|_2$.
+    at most $b$ (\cref{def:vectorNorm-oneSidedLipschitz}) if and only if $\|k_i\|_2 \le 2 (b + 1)$
+    (\cref{def:vectorNorm-lpNorm}) for $i \in \{1, 2, 3\}$. That is,
+    $\sup_\psi \operatorname{osL}_2(f) = -1 + \frac{1}{2} \max_i \|k_i\|_2$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Corollary~9.12 (iii). -/)]
@@ -925,8 +923,9 @@ theorem lureSkew_three_osL_le_iff
     {K : Matrix (Fin 3) (Fin 3) ℝ} {b : ℝ}
     (hK : Kᵀ = -K) :
     (∀ ψ : Fin 3 → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) b) ↔
-      ∀ i, norm₂ (K i) ≤ 2 * (b + 1) := by
+        (lpNorm ℝ 2).oneSidedLipschitz Set.univ
+          (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) ≤ b) ↔
+      ∀ i, lpNorm ℝ 2 (K i) ≤ 2 * (b + 1) := by
   -- by statement (i), the bound is `‖K_{S,Sᶜ}‖₂ ≤ 2(b + 1)` for every `S ⊆ {1, 2, 3}`
   rw [lureSkew_osL_le_iff (by norm_num) hK]
   -- the diagonal of a skew-symmetric matrix vanishes
@@ -949,34 +948,36 @@ theorem lureSkew_three_osL_le_iff
       (fun k hk ↦ Pi.single_eq_of_ne (by simpa using hk) 1)
       (fun j hj ↦ by rw [Finset.mem_singleton.1 hj]; exact hdiag i)
     -- `eᵢᵀ K kᵢ = ‖kᵢ‖₂²` and `‖eᵢ‖₂ = 1`
-    have e1 : (K *ᵥ K i) i = norm₂ (K i) ^ 2 := by
-      rw [norm₂_sq]
+    have e1 : (K *ᵥ K i) i = lpNorm ℝ 2 (K i) ^ 2 := by
+      rw [lpNorm_two_sq_eq_dotProduct]
       rfl
-    have hn1 : norm₂ (Pi.single i (1 : ℝ)) = 1 :=
-      (pow_left_inj₀ (norm₂_nonneg _) zero_le_one two_ne_zero).1 (by rw [norm₂_sq]; simp)
+    have hn1 : lpNorm ℝ 2 (Pi.single i (1 : ℝ)) = 1 :=
+      (pow_left_inj₀ (lpNorm_two_nonneg _) zero_le_one two_ne_zero).1
+        (by rw [lpNorm_two_sq_eq_dotProduct]; simp)
     rw [single_dotProduct, one_mul, e1, hn1, one_mul] at h
     -- `‖kᵢ‖₂² ≤ r ‖kᵢ‖₂` gives `‖kᵢ‖₂ ≤ r`
-    nlinarith [(H {i}).1, norm₂_nonneg (K i)]
+    nlinarith [(H {i}).1, lpNorm_two_nonneg (K i)]
   · intro hrows S
     -- if `v` is supported on `{i}`, then `|vᵀKw| = |vᵢ| |kᵢᵀw| ≤ ‖v‖₂ ‖kᵢ‖₂ ‖w‖₂`
     have hrow : ∀ (i : Fin 3) (v w : Fin 3 → ℝ), (∀ k, k ≠ i → v k = 0) →
-        |v ⬝ᵥ (K *ᵥ w)| ≤ 2 * (b + 1) * (norm₂ v * norm₂ w) := by
+        |v ⬝ᵥ (K *ᵥ w)| ≤ 2 * (b + 1) * (lpNorm ℝ 2 v * lpNorm ℝ 2 w) := by
       intro i v w hv
       have e : v ⬝ᵥ (K *ᵥ w) = v i * (K i ⬝ᵥ w) := hsupp i v (K *ᵥ w) hv
       calc |v ⬝ᵥ (K *ᵥ w)| = |v i| * |K i ⬝ᵥ w| := by rw [e, abs_mul]
-        _ ≤ norm₂ v * (norm₂ (K i) * norm₂ w) :=
-            mul_le_mul (abs_apply_le_norm₂ v i) (abs_dotProduct_le_norm₂ _ _) (abs_nonneg _)
-              (norm₂_nonneg v)
-        _ ≤ norm₂ v * (2 * (b + 1) * norm₂ w) :=
+        _ ≤ lpNorm ℝ 2 v * (lpNorm ℝ 2 (K i) * lpNorm ℝ 2 w) :=
+            mul_le_mul (abs_apply_le_lpNorm_two v i) (abs_dotProduct_le_lpNorm_two _ _)
+              (abs_nonneg _)
+              (lpNorm_two_nonneg v)
+        _ ≤ lpNorm ℝ 2 v * (2 * (b + 1) * lpNorm ℝ 2 w) :=
             mul_le_mul_of_nonneg_left
-              (mul_le_mul_of_nonneg_right (hrows i) (norm₂_nonneg w)) (norm₂_nonneg v)
-        _ = 2 * (b + 1) * (norm₂ v * norm₂ w) := by ring
-    refine ⟨(norm₂_nonneg (K 0)).trans (hrows 0), fun v w hv hw ↦ ?_⟩
+              (mul_le_mul_of_nonneg_right (hrows i) (lpNorm_two_nonneg w)) (lpNorm_two_nonneg v)
+        _ = 2 * (b + 1) * (lpNorm ℝ 2 v * lpNorm ℝ 2 w) := by ring
+    refine ⟨(lpNorm_two_nonneg (K 0)).trans (hrows 0), fun v w hv hw ↦ ?_⟩
     obtain ⟨i, hi | hi⟩ := hpig S
     · -- `S ⊆ {i}`: the submatrix is part of row `i`
       exact (le_abs_self _).trans (hrow i v w fun k hk ↦ hv k (hi k hk))
     · -- `Sᶜ ⊆ {i}`: by skew-symmetry, the submatrix is part of minus row `i`
-      rw [dotProduct_mulVec_of_skew hK, mul_comm (norm₂ v)]
+      rw [dotProduct_mulVec_of_skew hK, mul_comm (lpNorm ℝ 2 v)]
       exact (neg_le_abs _).trans (hrow i w v fun k hk ↦ hw k (hi k hk))
 
 end Lure

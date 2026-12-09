@@ -6,6 +6,7 @@ Authors: Francesco Bullo
 module
 
 public import Architect
+public import ControlLib.Contraction.Norms.Defs
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
@@ -14,8 +15,8 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 /-!
 # Quadratic forms of block matrices
 
-Euclidean and weighted norms of coordinate vectors (`norm₂`, `normP`), the quadratic form of a
-block matrix at a stacked vector, congruences, Lyapunov and skew-symmetric forms, and the
+Facts on the Euclidean norm `VectorNorm.lpNorm ℝ 2` of coordinate vectors, the quadratic form
+of a block matrix at a stacked vector, congruences, Lyapunov and skew-symmetric forms, and the
 facts on positive semidefinite block matrices with a zero diagonal block that the Lur'e
 chapter uses.  A stacked vector `[a; b]` is `Sum.elim a b`, and a matrix inequality `X ⪯ 0`
 is `(-X).PosSemidef`.
@@ -29,30 +30,25 @@ namespace Lure
 
 variable {m n p q : ℕ}
 
-/-- The Euclidean norm `‖v‖₂` of a coordinate vector. -/
-@[blueprint "def:lure-norm2"
-  (title := "Euclidean norm of a coordinate vector")
-  (statement := /-- For $v \in \mathbb{R}^m$, $\|v\|_2 = \bigl(\sum_{i=1}^m v_i^2\bigr)^{1/2}$, the
-    norm of $v$ in the Euclidean space $\ell^2$ of dimension $m$. -/)]
-noncomputable def norm₂ (v : Fin m → ℝ) : ℝ :=
-  ‖WithLp.toLp 2 v‖
-
-/-- The squared Euclidean norm is the dot product. -/
-@[blueprint "lem:lure-norm2-sq"
-  (title := "Squared Euclidean norm")
+/-- The squared ℓ² norm of a real coordinate vector is its dot product with itself. -/
+@[blueprint "lem:vectorNorm-lpNorm-two-sq-eq-dotProduct"
+  (title := "Squared Euclidean norm as a dot product")
   (latexEnv := "lemma")
-  (statement := /-- For $v \in \mathbb{R}^m$, $\|v\|_2^2 = v^\top v$ (\cref{def:lure-norm2}). -/)]
-theorem norm₂_sq (v : Fin m → ℝ) : norm₂ v ^ 2 = v ⬝ᵥ v := by
-  rw [norm₂, EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ by positivity)]
+  (statement := /-- For $v \in \mathbb{R}^m$, $\|v\|_2^2 = v^\top v$
+    (\cref{def:vectorNorm-lpNorm}). -/)]
+theorem _root_.VectorNorm.lpNorm_two_sq_eq_dotProduct (v : Fin m → ℝ) :
+    VectorNorm.lpNorm ℝ 2 v ^ 2 = v ⬝ᵥ v := by
+  rw [VectorNorm.lpNorm_two_sq]
   simp [dotProduct, pow_two]
 
-/-- The Euclidean norm is nonnegative. -/
-@[blueprint "lem:lure-norm2-nonneg"
+/-- The ℓ² norm is nonnegative. -/
+@[blueprint "lem:vectorNorm-lpNorm-two-nonneg"
   (title := "Nonnegativity of the Euclidean norm")
   (latexEnv := "lemma")
-  (statement := /-- For $v \in \mathbb{R}^m$, $\|v\|_2 \ge 0$ (\cref{def:lure-norm2}). -/)]
-theorem norm₂_nonneg (v : Fin m → ℝ) : 0 ≤ norm₂ v :=
-  norm_nonneg _
+  (statement := /-- For $v \in \mathbb{R}^m$, $\|v\|_2 \ge 0$ (\cref{def:vectorNorm-lpNorm}). -/)]
+theorem _root_.VectorNorm.lpNorm_two_nonneg (v : Fin m → ℝ) : 0 ≤ VectorNorm.lpNorm ℝ 2 v := by
+  rw [VectorNorm.lpNorm_apply]
+  exact norm_nonneg _
 
 /-- The quadratic form of a block matrix at a stacked vector, block by block. -/
 @[blueprint "lem:lure-dotProduct-fromBlocks-mulVec"
@@ -130,15 +126,6 @@ theorem isHermitian_of_isSymm
     X.IsHermitian := by
   rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
   exact h
-
-/-- The weighted norm `‖v‖_{2,P^{1/2}} = √(vᵀ P v)`. -/
-@[blueprint "def:lure-normP"
-  (title := "Weighted Euclidean norm")
-  (statement := /-- For $P \in \mathbb{R}^{n \times n}$ and $v \in \mathbb{R}^n$,
-    $\|v\|_{2,P^{1/2}} = \sqrt{v^\top P v}$, with the convention $\sqrt{t} = 0$ for $t < 0$.  For
-    $P = P^\top \succ 0$ this is the weighted Euclidean norm. -/)]
-noncomputable def normP (P : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℝ) : ℝ :=
-  Real.sqrt (v ⬝ᵥ (P *ᵥ v))
 
 /-- A positive semidefinite block matrix with a zero lower-right block has a zero
 upper-right block. -/
@@ -304,34 +291,35 @@ theorem dotProduct_eq_zero_of_disjoint
     · rw [hv i hi, zero_mul]
 
 /-- A coordinate is bounded by the Euclidean norm: `|vᵢ| ≤ ‖v‖₂`. -/
-@[blueprint "lem:lure-abs-apply-le-norm2"
+@[blueprint "lem:vectorNorm-abs-apply-le-lpNorm-two"
   (title := "Coordinates are bounded by the Euclidean norm")
   (latexEnv := "lemma")
   (statement := /-- For $v \in \mathbb{R}^n$ and every index $i$, $|v_i| \le \|v\|_2$
-    (\cref{def:lure-norm2}). -/)]
-theorem abs_apply_le_norm₂
+    (\cref{def:vectorNorm-lpNorm}). -/)]
+theorem _root_.VectorNorm.abs_apply_le_lpNorm_two
     (v : Fin n → ℝ)
     (i : Fin n) :
-    |v i| ≤ norm₂ v := by
-  have h : v i ^ 2 ≤ norm₂ v ^ 2 := by
-    rw [norm₂_sq, pow_two]
+    |v i| ≤ VectorNorm.lpNorm ℝ 2 v := by
+  have h : v i ^ 2 ≤ VectorNorm.lpNorm ℝ 2 v ^ 2 := by
+    rw [VectorNorm.lpNorm_two_sq_eq_dotProduct, pow_two]
     exact Finset.single_le_sum (f := fun j ↦ v j * v j) (fun j _ ↦ mul_self_nonneg (v j))
       (Finset.mem_univ i)
-  exact (sq_le_sq.1 h).trans_eq (abs_of_nonneg (norm₂_nonneg v))
+  exact (sq_le_sq.1 h).trans_eq (abs_of_nonneg (VectorNorm.lpNorm_two_nonneg v))
 
 /-- The Cauchy–Schwarz inequality for the Euclidean norm: `|vᵀw| ≤ ‖v‖₂ ‖w‖₂`. -/
-@[blueprint "lem:lure-abs-dotProduct-le-norm2"
+@[blueprint "lem:vectorNorm-abs-dotProduct-le-lpNorm-two"
   (title := "Cauchy--Schwarz inequality for the Euclidean norm")
   (latexEnv := "lemma")
   (statement := /-- For $v, w \in \mathbb{R}^n$, $|v^\top w| \le \|v\|_2 \|w\|_2$
-    (\cref{def:lure-norm2}). -/)]
-theorem abs_dotProduct_le_norm₂
+    (\cref{def:vectorNorm-lpNorm}). -/)]
+theorem _root_.VectorNorm.abs_dotProduct_le_lpNorm_two
     (v w : Fin n → ℝ) :
-    |v ⬝ᵥ w| ≤ norm₂ v * norm₂ w := by
-  have h : (v ⬝ᵥ w) ^ 2 ≤ (norm₂ v * norm₂ w) ^ 2 := by
-    rw [mul_pow, norm₂_sq, norm₂_sq]
+    |v ⬝ᵥ w| ≤ VectorNorm.lpNorm ℝ 2 v * VectorNorm.lpNorm ℝ 2 w := by
+  have h : (v ⬝ᵥ w) ^ 2 ≤ (VectorNorm.lpNorm ℝ 2 v * VectorNorm.lpNorm ℝ 2 w) ^ 2 := by
+    rw [mul_pow, VectorNorm.lpNorm_two_sq_eq_dotProduct, VectorNorm.lpNorm_two_sq_eq_dotProduct]
     simpa [dotProduct, pow_two] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ v w
-  exact (sq_le_sq.1 h).trans_eq (abs_of_nonneg (mul_nonneg (norm₂_nonneg v) (norm₂_nonneg w)))
+  exact (sq_le_sq.1 h).trans_eq
+    (abs_of_nonneg (mul_nonneg (VectorNorm.lpNorm_two_nonneg v) (VectorNorm.lpNorm_two_nonneg w)))
 
 /-- The upper-left block of a symmetric block matrix is symmetric. -/
 @[blueprint "lem:lure-isSymm-toBlocks11"
