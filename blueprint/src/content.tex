@@ -341,8 +341,11 @@ trapped in a compact set converges to its $\omega$-limit set.
 In a proper metric space, such as a finite-dimensional normed space, a curve or sequence that is
 bounded from some time on has a nonempty compact $\omega$-limit set, and approaches it.
 
+\inputleannode{ctds:ex:omegalimit-weakly-contracting:i:nonempty}
 
+\inputleannode{ctds:ex:omegalimit-weakly-contracting:i:compact}
 
+\inputleannode{ctds:ex:omegalimit-weakly-contracting:iii}
 
 A curve approaches a set when its distance to the set tends to zero.  A continuous curve
 approaching finitely many disjoint compact sets approaches one of them.
@@ -355,8 +358,11 @@ A curve converges to a point of a set $S$ when its distance to every point of $S
 its $\omega$-limit set lies in $S$ (Opial's lemma); in particular when it approaches a closed $S$
 and its distance to every point of $S$ does not increase (Fejér monotonicity).
 
+\inputleannode{lem:exists-tendsto-of-tendsto-dist}
 
+\inputleannode{lem:tendsto-infDist-of-antitoneOn}
 
+\inputleannode{lem:exists-tendsto-of-antitoneOn-dist}
 
 \subsection{Sublevel sets}
 
@@ -537,7 +543,9 @@ contains a geodesic between any two of its points, built at the dyadic parameter
 uniform continuity; so it is path-connected.  Used for the geometry of the equilibrium and
 fixed-point sets of nonexpansive systems.
 
+\inputleannode{lem:isComplete-exists-geodesic-of-exists-midpoint}
 
+\inputleannode{lem:isComplete-isPathConnected-of-exists-midpoint}
 
 \subsection{Hilbert's projective metric}
 
@@ -604,20 +612,35 @@ $[-1/e, \infty)$ and the lower branch $W_{-1}$ on $[-1/e, 0)$.  They give the co
 the inverse-square radial modulus and the optimal comparison factor of the local
 linear--exponential estimate.
 
+\inputleannode{def:real-lambertW0}
 
+\inputleannode{lem:real-surjOn-mul-exp-Ici}
 
+\inputleannode{lem:real-strictMonoOn-mul-exp}
 
+\inputleannode{lem:real-lambertW0-mul-exp-self}
 
+\inputleannode{lem:real-neg-one-le-lambertW0}
 
+\inputleannode{lem:real-lambertW0-mul-exp}
 
+\inputleannode{lem:real-strictMonoOn-lambertW0}
 
+\inputleannode{def:real-lambertWNegOne}
 
+\inputleannode{lem:real-surjOn-mul-exp-Iic}
 
+\inputleannode{lem:real-strictAntiOn-mul-exp}
 
+\inputleannode{lem:real-lambertWNegOne-mul-exp-self}
 
+\inputleannode{lem:real-lambertWNegOne-le-neg-one}
 
+\inputleannode{lem:real-lambertWNegOne-mul-exp}
 
+\inputleannode{lem:real-strictAntiOn-lambertWNegOne}
 
+\inputleannode{lem:real-tendsto-lambertWNegOne-nhdsGT}
 
 \section{Matrix algebra}
 
@@ -920,29 +943,43 @@ of affine averaging systems do with $u = \mathbf{1}_n$, has $v$ as a left eigenv
 eigenvalue $1$, and $I_n - W$ has kernel $\operatorname{span}\{u\}$ and image
 $\ker(v^{\mathsf T})$.  Used by the affine averaging and affine flow systems.
 
+\inputleannode{lem:vecMul-eq-self-of-tendsto-pow}
 
+\inputleannode{lem:ker-one-sub-of-tendsto-pow}
 
+\inputleannode{lem:mem-range-one-sub-iff-of-tendsto-pow}
 
 \subsection{The Moore--Penrose pseudoinverse}
 
 The pseudoinverse of a real matrix, its four Penrose conditions, and the solution set of a solvable
 linear system.  Used by the equilibrium sets of affine averaging and affine flow systems.
 
+\inputleannode{def:pseudoinverse}
 
+\inputleannode{lem:mul-pseudoinverse-mul-self}
 
+\inputleannode{lem:pseudoinverse-mul-self-mul-pseudoinverse}
 
+\inputleannode{lem:isSymm-mul-pseudoinverse}
 
+\inputleannode{lem:isSymm-pseudoinverse-mul-self}
 
+\inputleannode{lem:setOf-mulVec-eq}
 
 \subsection{Singular values}
 
 The smallest nonzero singular value of a linear map bounds its action away from the kernel, sharply.
 Used by the linear error bounds of affine maps.
 
+\inputleannode{def:smallestNonzeroSingularValue}
 
+\inputleannode{lem:smallestNonzeroSingularValue-pos}
 
+\inputleannode{lem:sq-norm-apply-eq-sum-singularValues}
 
+\inputleannode{lem:smallestNonzeroSingularValue-mul-infDist-ker-le}
 
+\inputleannode{lem:exists-norm-eq-smallestNonzeroSingularValue-mul-infDist-ker}
 
 \section{Gronwall--Bellman inequality}
 
@@ -1071,7 +1108,9 @@ estimates for a function satisfying $m\, D^{+} m \le a\, m^2 + b\, m$ almost eve
 For an autonomous, locally Lipschitz right-hand side, a function satisfying the differential
 inequality stays below the solution of the differential equation that starts above it.
 
+\inputleannode{ctds:ex:comparison-lemma:ii}
 
+\inputleannode{ctds:ex:comparison-lemma:ii:half-line}
 
 \inputleannode{thm:absolutelyContinuousOnInterval-comparison-lemma}
 
@@ -1080,6 +1119,7 @@ inequality stays below the solution of the differential equation that starts abo
 A trajectory of a real-analytic time-invariant field is itself real analytic, by Cauchy's method
 of majorants.  The convergence theorem for nonexpansive systems in a polyhedral norm uses it.
 
+\inputleannode{thm:continuousSystem-isTrajectoryOn-analyticOnNhd}
 
 \section{Peano--Baker series and the state transition matrix}
 
@@ -1681,38 +1721,65 @@ the envelopes of the convergence estimates for nonexpansive systems.
 
 \subsection{The saturation}
 
+\inputleannode{ctds:eq:saturation}
 
+\inputleannode{ctds:eq:saturation:apply}
 
+\inputleannode{ctds:ex:elementary-maps:iv:symmetric}
 
+\inputleannode{ctds:ex:linear-exponential-decay:symmetric-saturation}
 
+\inputleannode{lem:lipschitzWith-symmetricSaturation}
 
+\inputleannode{ctds:ex:linear-exponential-decay:i:saturation-nonneg}
 
 \subsection{The linear--exponential decay function}
 
+\inputleannode{ctds:def:linear-exponential-decay}
 
+\inputleannode{ctds:def:linear-exponential-decay:of-le}
 
+\inputleannode{ctds:ex:linear-exponential-decay:i:initial-value}
 
+\inputleannode{ctds:ex:linear-exponential-decay:i:solution}
 
+\inputleannode{ctds:ex:linear-exponential-decay:i:unique}
 
+\inputleannode{ctds:ex:linear-exponential-decay:i:comparison}
 
+\inputleannode{ctds:ex:linear-exponential-decay:iii:lower}
 
+\inputleannode{ctds:ex:linear-exponential-decay:iii:factor}
 
+\inputleannode{ctds:ex:linear-exponential-decay:iii:upper}
 
+\inputleannode{ctds:ex:linear-exponential-decay:iii:one-le-factor}
 
+\inputleannode{ctds:ex:linear-exponential-decay:iii:factor-monotone}
 
 \subsection{The linear--geometric decay sequence}
 
+\inputleannode{ctds:def:linear-geometric-decay:entry-index}
 
+\inputleannode{ctds:def:linear-geometric-decay}
 
+\inputleannode{ctds:def:linear-geometric-decay:of-le}
 
+\inputleannode{ctds:ex:linear-geometric-decay:i:nonneg}
 
+\inputleannode{ctds:ex:linear-geometric-decay:i:residual}
 
+\inputleannode{ctds:ex:linear-geometric-decay:i:recursion}
 
+\inputleannode{ctds:ex:linear-geometric-decay:i:comparison}
 
 \subsection{The soft linear--exponential decay function}
 
+\inputleannode{ctds:eq:soft-led}
 
+\inputleannode{ctds:eq:soft-led:initial-value}
 
+\inputleannode{ctds:eq:soft-led:solution}
 
 \chapter{Stability of continuous-time systems}
 
@@ -1910,6 +1977,7 @@ A time-invariant $V(x)$ gives a certificate $(t, x) \mapsto V(x)$.
 A weak Lyapunov function for a set asks neither differentiability nor a lower bound: it is
 continuous, vanishes exactly on the set, and does not increase along the trajectories in $C$.
 
+\inputleannode{ctds:sec:weakly-contracting:intro:weak-lyapunov}
 
 \section{Lyapunov's direct method}
 
@@ -2293,6 +2361,7 @@ inside the region where $V$ is controlled.
 A weak Lyapunov function for a set is continuous, vanishes exactly on the set, and does not
 increase along the trajectories in $C$.
 
+\inputleannode{ctds:sec:weakly-contracting:intro:weak-lyapunov:discrete}
 
 \section{Incremental input-to-state stability}
 
@@ -3090,6 +3159,10 @@ polyhedral max norms $\|W x\|_\infty$, $W$ of full column rank, and such a norm 
 finitely many linear functions; the convergence theorem for analytic nonexpansive systems rests on
 this.
 
+\inputleannode{ctds:sec:properties-norms:polyhedral}
+\inputleannode{ctds:ex:polyhedral-norms:unit-disk}
+\inputleannode{ctds:ex:polyhedral-norms:ii}
+\inputleannode{ctds:ex:analytic-velocity-polyhedral:i}
 
 \subsection{Induced norms and log norms of matrices}
 
@@ -3347,6 +3420,7 @@ contractivity of a nonlinear system is checked in practice.
 \inputleannode{thm:regularPairing-pairing-le-of-oneSidedLipschitz-le}
 \inputleannode{thm:oneSidedLipschitz-le-iff-inner}
 \inputleannode{ctds:eq:osLip:product}
+\inputleannode{lem:lipschitzOnWith-oneSidedLipschitz-le}
 
 Affine maps, multiples of the identity among them: the minimal Lipschitz constant is the induced
 norm, the one-sided Lipschitz constant the log norm.
@@ -3356,6 +3430,7 @@ norm, the one-sided Lipschitz constant the log norm.
 \inputleannode{ctds:exa:Lipschitz-osLip:ii:osL}
 
 \inputleannode{thm:regularPairing-logNorm-fderiv-le-iff}
+\inputleannode{thm:regularPairing-pairing-le-of-logNorm-le}
 \inputleannode{thm:oneSidedLipschitz-eq-iSup-logNorm}
 \inputleannode{ctds:eq:Lip:norm-Jacobian}
 \inputleannode{ctds:eq:osLip:norm-Jacobian}
@@ -3674,18 +3749,40 @@ nor the distance to an equilibrium; every equilibrium is stable relative to $C$,
 in $C$ are bounded when there is one, and in any case they grow at most linearly, so one unbounded
 trajectory makes all of them unbounded.
 
+\inputleannode{ctds:thm:monotonicity:i}
+\inputleannode{ctds:thm:monotonicity:ii}
+\inputleannode{ctds:thm:monotonicity:ii:positive-definite}
+\inputleannode{ctds:thm:monotonicity:ii:weak-lyapunov}
+\inputleannode{ctds:thm:monotonicity:iii}
+\inputleannode{ctds:thm:monotonicity:iii:bounded}
+\inputleannode{ctds:thm:monotonicity:iii:stable}
+\inputleannode{ctds:thm:monotonicity:iii:weak-lyapunov-error}
+\inputleannode{ctds:thm:monotonicity:iii:weak-lyapunov-distance}
+\inputleannode{ctds:thm:monotonicity:iv}
+\inputleannode{ctds:thm:monotonicity:iv:unbounded}
 
 In discrete time, for a system nonexpansive on $C$, distances between trajectories in $C$ do not
 increase either.  For a time-invariant system $x(k+1) = T(x(k))$, neither do the residual
 $\|T(x) - x\|$ nor the distance to a fixed point; every fixed point is stable relative to $C$,
 all trajectories in $C$ are bounded when there is one, and they grow at most linearly.
 
+\inputleannode{ctds:thm:discrete-monotonicity:i}
+\inputleannode{ctds:thm:discrete-monotonicity:ii}
+\inputleannode{ctds:thm:discrete-monotonicity:ii:weak-lyapunov}
+\inputleannode{ctds:thm:discrete-monotonicity:iii}
+\inputleannode{ctds:thm:discrete-monotonicity:iii:bounded}
+\inputleannode{ctds:thm:discrete-monotonicity:iii:stable}
+\inputleannode{ctds:thm:discrete-monotonicity:iii:weak-lyapunov-error}
+\inputleannode{ctds:thm:discrete-monotonicity:iii:weak-lyapunov-distance}
+\inputleannode{ctds:thm:discrete-monotonicity:iv}
+\inputleannode{ctds:thm:discrete-monotonicity:iv:unbounded}
 
 \subsection{Dichotomy}
 
 The flow of a nonexpansive system maps the $\omega$-limit set of a bounded trajectory onto
 itself.
 
+\inputleannode{ctds:ex:omegalimit-weakly-contracting:ii}
 
 A nonexpansive system on a closed convex invariant set either has an equilibrium there, and then
 all its trajectories starting in the set are bounded, or has none, and then all of them are
@@ -3693,11 +3790,16 @@ unbounded: for a bounded trajectory, the points of the set within the diameter o
 $\omega$-limit set from every $\omega$-limit point form a compact convex invariant set, which
 contains an equilibrium.
 
+\inputleannode{ctds:thm:dichotomy:C2}
+\inputleannode{ctds:thm:dichotomy:C1}
 
 In discrete time, a continuous map sends the $\omega$-limit set of a bounded orbit onto itself,
 and the same compact convex set is invariant under a nonexpansive map; the Brouwer fixed point
 theorem then gives a fixed point.
 
+\inputleannode{lem:discreteSystem-image-omegaLimitSet}
+\inputleannode{ctds:thm:discrete-dichotomy:C2}
+\inputleannode{ctds:thm:discrete-dichotomy:C1}
 
 \subsection{Geometry of the equilibrium set}
 
@@ -3707,6 +3809,10 @@ equilibria form a compact convex invariant set.  Repeated midpoints give a geode
 equilibria, so the equilibrium set is path-connected; in a strictly convex norm the midpoint
 equilibrium is the midpoint, and the equilibrium set is convex.
 
+\inputleannode{ctds:thm:equilibrium-geometry:midpoint}
+\inputleannode{ctds:thm:equilibrium-geometry:geodesic}
+\inputleannode{ctds:thm:equilibrium-geometry:path-connected}
+\inputleannode{ctds:thm:equilibrium-geometry:convex}
 
 In discrete time the same argument applies to the fixed points of a nonexpansive map of a closed
 convex set into itself, with the Brouwer fixed point theorem in place of the Halpern--Bergman
@@ -3714,18 +3820,29 @@ theorem.  Convexity of the fixed-point set in a strictly convex norm follows dir
 nonexpansivity on a convex set: a convex combination of two fixed points is mapped to a point at
 the same distances from both, hence to itself.
 
+\inputleannode{ctds:thm:fixed-point-geometry:midpoint}
+\inputleannode{ctds:thm:fixed-point-geometry:geodesic}
+\inputleannode{ctds:thm:fixed-point-geometry:path-connected}
+\inputleannode{ctds:thm:fixed-point-geometry:convex}
 
 \subsection{Convergence}
 
 In a polyhedral norm, a bounded real-analytic curve cannot move at a constant positive speed; for
 a real-analytic field, a bounded trajectory with constant speed $\|F(x(t))\|$ is an equilibrium.
 
+\inputleannode{ctds:ex:analytic-velocity-polyhedral:ii}
+\inputleannode{ctds:ex:analytic-velocity-polyhedral:iv}
 
 Local asymptotic stability of an equilibrium spreads to all of a convex invariant set: comparing a
 trajectory with the trajectory from its radial point at a fixed distance from the equilibrium,
 the error decreases by a fixed amount until it enters the region of attraction.  The equilibrium
 is then the only one, and the speed is a weak Lyapunov function that tends to zero.
 
+\inputleannode{ctds:eq:radial-comparison}
+\inputleannode{ctds:thm:convergence:ii}
+\inputleannode{ctds:thm:convergence:ii:unique}
+\inputleannode{ctds:thm:convergence:ii:weak-lyapunov-speed}
+\inputleannode{ctds:thm:convergence:ii:tendsto-speed}
 
 A local exponential estimate with overshoot factor $\kappa$ spreads the same way: each round of
 the radial comparison lowers the error by a fixed amount, so the error follows a delayed
@@ -3733,6 +3850,11 @@ linear--exponential decay function, and the equilibrium is globally asymptotical
 Without overshoot, the error decays at the saturated rate $-c \operatorname{sat}_\delta$, and the
 linear--exponential bound holds without delay.
 
+\inputleannode{ctds:eq:continuous-overshoot-constants}
+\inputleannode{ctds:thm:convergence:iii}
+\inputleannode{ctds:thm:convergence:iii:gas}
+\inputleannode{ctds:eq:continuous-saturated-error}
+\inputleannode{ctds:eq:continuous-linear-exponential}
 
 The local exponential estimate needs only the distance to the equilibrium.  It holds, with
 overshoot factor $\kappa = \kappa_{\mathrm{glb}} \kappa_{\mathrm{loc}}$, when the system is
@@ -3742,12 +3864,33 @@ $W$ function.  A Hurwitz Jacobian at the equilibrium gives such a local norm; wh
 is the global one, there is no overshoot, the error is a global Lyapunov function and the speed a
 local one.
 
+\inputleannode{ctds:ex:mixed-norms-linear-decay:overshoot-factor}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:i}
+\inputleannode{ctds:rem:convergence:ii}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:mem}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:value}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:tendsto-comparison-factor}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:tendsto-overshoot-delay}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:tendsto-threshold}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:no-overshoot-monotone}
+\inputleannode{ctds:ex:mixed-norms-linear-decay:iii:no-overshoot-limit}
+\inputleannode{ctds:rem:convergence:iii:neighborhood}
+\inputleannode{ctds:rem:convergence:iii}
+\inputleannode{ctds:rem:convergence:iii:no-overshoot}
+\inputleannode{ctds:rem:convergence:iii:lyapunov-error}
+\inputleannode{ctds:rem:convergence:iii:lyapunov-speed}
 
 In discrete time, for a nonexpansive map $T$ on a convex set that it maps into itself, the same
 radial comparison spreads local asymptotic stability of a fixed point to the whole set.  The
 fixed point is then the only one, and the residual $\|T(x) - x\|$ is a weak Lyapunov function that
 tends to zero.
 
+\inputleannode{lem:discreteSystem-isContractingOn-radial-comparison}
+\inputleannode{ctds:thm:discrete-convergence:i}
+\inputleannode{ctds:thm:discrete-convergence:i:unique}
+\inputleannode{ctds:thm:discrete-convergence:i:weak-lyapunov-residual}
+\inputleannode{ctds:thm:discrete-convergence:i:tendsto-residual}
 
 \subsection{Fixed-point flows and iterations}
 
@@ -3756,12 +3899,30 @@ equilibria, and its one-sided Lipschitz constant is that of $T$ shifted by $-1$,
 infinitesimally nonexpansive when $T$ is nonexpansive.  For a nonexpansive map with a fixed point,
 the residual $\|T(x) - x\|$ is at most twice the distance to the fixed-point set.
 
+\inputleannode{def:continuousSystem-fixedPointFlow}
+\inputleannode{ctds:ex:discrete-to-continuous-contraction:i}
+\inputleannode{ctds:ex:discrete-to-continuous-contraction:ii}
+\inputleannode{ctds:thm:fixed-point-flow:iii:residual-le}
 
 In a Hilbert space, the fixed-point flow of a nonexpansive map with a fixed point converges to a
 fixed point: an energy estimate bounds the integral of the squared residual by the squared
 distance to the fixed points, which gives residual decay of order $t^{-1/2}$, and a linear error
 bound turns it into exponential convergence.
 
+\inputleannode{ctds:thm:fixed-point-flow:i}
+\inputleannode{ctds:thm:fixed-point-flow:iii:weak-lyapunov-distance}
+\inputleannode{ctds:thm:fixed-point-flow:iii:weak-lyapunov-residual}
+\inputleannode{ctds:eq:fixed-point-flow-residual-energy}
+\inputleannode{ctds:thm:fixed-point-flow:iii:energy-distance}
+\inputleannode{ctds:thm:fixed-point-flow:ii:strict-anti}
+\inputleannode{ctds:thm:fixed-point-flow:ii:residual-decay}
+\inputleannode{ctds:thm:fixed-point-flow:iii:tendsto-residual}
+\inputleannode{ctds:thm:fixed-point-flow:iii:strict-anti}
+\inputleannode{ctds:thm:fixed-point-flow:ii}
+\inputleannode{ctds:thm:fixed-point-flow:iii:tendsto-distance}
+\inputleannode{ctds:thm:fixed-point-flow:iv}
+\inputleannode{ctds:thm:fixed-point-flow:iv:limit}
+\inputleannode{ctds:thm:fixed-point-flow:iv:residual}
 
 In discrete time the unaveraged iteration of a nonexpansive map need not converge, but the
 averaged iteration $x^{+} = (1 - \alpha) x + \alpha T(x)$, $0 < \alpha < 1$, does: the
@@ -3769,6 +3930,23 @@ convex-combination identity gives a one-step energy estimate, hence residual dec
 $k^{-1/2}$, convergence to a fixed point in finite dimension, and geometric convergence under a
 linear error bound.
 
+\inputleannode{ctds:eq:convex-combination-identity}
+\inputleannode{ctds:eq:averaged-weak-iteration}
+\inputleannode{ctds:thm:averaged-iteration:i}
+\inputleannode{ctds:thm:averaged-iteration:i:fixed-points}
+\inputleannode{ctds:thm:averaged-iteration:ii:step-size}
+\inputleannode{ctds:thm:averaged-iteration:ii:antitone}
+\inputleannode{ctds:thm:averaged-iteration:iii:weak-lyapunov-distance}
+\inputleannode{ctds:thm:averaged-iteration:iii:weak-lyapunov-residual}
+\inputleannode{ctds:eq:averaged-iteration-residual-energy}
+\inputleannode{ctds:thm:averaged-iteration:iii:energy-distance}
+\inputleannode{ctds:thm:averaged-iteration:ii:residual-decay}
+\inputleannode{ctds:thm:averaged-iteration:iii:tendsto-residual}
+\inputleannode{ctds:thm:averaged-iteration:iv}
+\inputleannode{ctds:thm:averaged-iteration:iv:limit}
+\inputleannode{ctds:thm:averaged-iteration:iv:residual}
+\inputleannode{ctds:thm:averaged-iteration:ii}
+\inputleannode{ctds:thm:averaged-iteration:iii:tendsto-distance}
 
 The linear error bound holds with explicit constants for basic maps: $\sigma = 1 - \ell$ for an
 $\ell$-Lipschitz map; $\sigma = 1$ and $\sigma = 2$, with equality, for the projection onto a closed
@@ -3779,6 +3957,31 @@ smallest nonzero singular value of $P^{1/2}(A - I_n)P^{-1/2}$, sharply, for an a
 weighted Euclidean norm, which covers the affine averaging maps; and only locally, $\sigma =
 \delta/R$ on $[-R, R]$, for the soft-thresholding map.
 
+\inputleannode{ctds:rem:fixed-point-flow-comments:iii:contraction}
+\inputleannode{ctds:ex:error-bound-examples:i:reflection}
+\inputleannode{ctds:ex:error-bound-examples:i:fixed-points}
+\inputleannode{ctds:ex:error-bound-examples:i:fixed-points-reflection}
+\inputleannode{ctds:ex:error-bound-examples:i}
+\inputleannode{ctds:ex:error-bound-examples:i:reflection-residual}
+\inputleannode{ctds:ex:error-bound-examples:i:flow}
+\inputleannode{ctds:ex:error-bound-examples:i:flow-reflection}
+\inputleannode{ctds:ex:error-bound-examples:i:distance}
+\inputleannode{ctds:ex:error-bound-examples:i:distance-reflection}
+\inputleannode{ctds:ex:error-bound-examples:ii:nonexpansive}
+\inputleannode{ctds:ex:error-bound-examples:ii:fixed-points}
+\inputleannode{ctds:ex:error-bound-examples:ii}
+\inputleannode{ctds:ex:error-bound-examples:ii:flow}
+\inputleannode{ctds:ex:error-bound-examples:ii:averaged}
+\inputleannode{ctds:ex:error-bound-examples:iii}
+\inputleannode{ctds:ex:error-bound-examples:iii:sharp}
+\inputleannode{ctds:ex:error-bound-examples:iv:pos}
+\inputleannode{ctds:ex:error-bound-examples:iv}
+\inputleannode{ctds:ex:error-bound-examples:iv:fixed-point}
+\inputleannode{ctds:ex:error-bound-examples:iv:sigma-pos}
+\inputleannode{ctds:ex:error-bound-examples:v:nonexpansive}
+\inputleannode{ctds:ex:error-bound-examples:v:fixed-points}
+\inputleannode{ctds:ex:error-bound-examples:v}
+\inputleannode{ctds:ex:error-bound-examples:v:not-global}
 
 \subsection{Radial moduli and radial profiles}
 
@@ -3790,6 +3993,22 @@ the Jacobian by $-g(\|x - x^\star\|)$; its integral is a concave radial modulus,
 infinitesimally nonexpansive.  The saturated lower bound $G \ge c_\delta \operatorname{sat}_\delta$
 gives a linear--exponential bound on the error.
 
+\inputleannode{ctds:def:radial-modulus:i}
+\inputleannode{ctds:def:radial-modulus:ii}
+\inputleannode{ctds:ex:radial-pairing:i}
+\inputleannode{ctds:ex:radial-pairing:ii}
+\inputleannode{ctds:lemma:radial-integral}
+\inputleannode{ctds:lemma:radial-integral:monotone}
+\inputleannode{ctds:lemma:radial-integral:average}
+\inputleannode{ctds:lemma:radial-integral:le-gmax}
+\inputleannode{ctds:lemma:radial-integral:tendsto-gmax}
+\inputleannode{ctds:lemma:radial-integral:at-equilibrium}
+\inputleannode{ctds:sec:strictly-contracting:nonexpansive}
+\inputleannode{ctds:rem:radial-profile:concave}
+\inputleannode{ctds:rem:radial-profile:saturation}
+\inputleannode{ctds:rem:radial-profile:largest}
+\inputleannode{ctds:rem:radial-profile:led}
+\inputleannode{ctds:rem:radial-profile:local-exponential}
 
 A radial modulus bounds every trajectory by the comparison flow $\dot\rho = -G(\rho)$, defined
 through the inverse of the travel time $H(u) = \int_u^{r_0} ds/G(s)$ and extended by zero after it
@@ -3797,12 +4016,38 @@ reaches zero.  The equilibrium is then globally asymptotically stable, reached i
 the travel time is finite, and decays exponentially in a linearizing coordinate when both
 integrals of $1/G$ diverge.
 
+\inputleannode{ctds:eq:radial-travel-time}
+\inputleannode{ctds:thm:radial-modulus:comparison-flow}
+\inputleannode{ctds:eq:radial-linearizing-coordinate}
+\inputleannode{ctds:thm:radial-modulus:comparison-flow:initial-value}
+\inputleannode{ctds:thm:radial-modulus:comparison-flow:solution}
+\inputleannode{ctds:thm:radial-modulus:i:travel-time-pos}
+\inputleannode{ctds:thm:radial-modulus:i:vanish}
+\inputleannode{ctds:thm:radial-modulus:i:strict-anti}
+\inputleannode{ctds:thm:radial-modulus:ii:strict-mono}
+\inputleannode{ctds:thm:radial-modulus:ii:onto}
+\inputleannode{ctds:thm:radial-modulus:ii:flow}
+\inputleannode{ctds:thm:radial-modulus:iii}
+\inputleannode{ctds:thm:radial-modulus:travel-time-top}
+\inputleannode{ctds:thm:radial-modulus:change-of-base}
+\inputleannode{ctds:thm:radial-modulus:i:unique}
+\inputleannode{ctds:thm:radial-modulus}
+\inputleannode{ctds:thm:radial-modulus:i:arrival}
+\inputleannode{ctds:thm:radial-modulus:ii}
+\inputleannode{ctds:thm:radial-modulus:i:gas}
+\inputleannode{ctds:thm:radial-modulus:profile-divergence-zero}
+\inputleannode{ctds:thm:radial-modulus:profile-divergence-infinity}
+\inputleannode{ctds:rem:radial-profile:comparison-flow}
 
 A radial profile positive at every radius makes the field strictly infinitesimally contracting,
 and on each closed ball $\overline{B}(x^\star, \delta)$, which is forward invariant, strongly so
 with rate $g(\delta)$; the comparison flow then lies below the linear--exponential envelope with
 that rate.
 
+\inputleannode{ctds:thm:radial-contraction:i}
+\inputleannode{ctds:thm:radial-contraction:ii}
+\inputleannode{ctds:thm:radial-contraction:ii:invariant}
+\inputleannode{ctds:eq:radial-profile-led}
 
 \subsection{Affine averaging and affine flow systems}
 
@@ -3813,3 +4058,23 @@ $z(k+1) = W^{\mathsf T} z(k) + b$ are nonexpansive in $\ell_1$.  The input selec
 the dichotomy: unbounded trajectories, or convergence to a point of the line of equilibria fixed by
 a conserved quantity.
 
+\inputleannode{ctds:lemma:affine-averaging:i:continuous}
+\inputleannode{ctds:lemma:affine-averaging:i:discrete}
+\inputleannode{ctds:lemma:affine-averaging:ii:no-equilibrium}
+\inputleannode{ctds:lemma:affine-averaging:ii:no-fixed-point}
+\inputleannode{ctds:lemma:affine-averaging:ii:unbounded-continuous}
+\inputleannode{ctds:lemma:affine-averaging:ii:unbounded-discrete}
+\inputleannode{ctds:lemma:affine-averaging:iii:equilibria}
+\inputleannode{ctds:lemma:affine-averaging:iii:fixed-points}
+\inputleannode{ctds:lemma:affine-averaging:iii:limit-continuous}
+\inputleannode{ctds:lemma:affine-averaging:iii:limit-discrete}
+\inputleannode{ctds:lemma:affine-flow-systems:i:continuous}
+\inputleannode{ctds:lemma:affine-flow-systems:i:discrete}
+\inputleannode{ctds:lemma:affine-flow-systems:ii:no-equilibrium}
+\inputleannode{ctds:lemma:affine-flow-systems:ii:no-fixed-point}
+\inputleannode{ctds:lemma:affine-flow-systems:ii:unbounded-continuous}
+\inputleannode{ctds:lemma:affine-flow-systems:ii:unbounded-discrete}
+\inputleannode{ctds:lemma:affine-flow-systems:iii:equilibria}
+\inputleannode{ctds:lemma:affine-flow-systems:iii:fixed-points}
+\inputleannode{ctds:lemma:affine-flow-systems:iii:limit-continuous}
+\inputleannode{ctds:lemma:affine-flow-systems:iii:limit-discrete}
