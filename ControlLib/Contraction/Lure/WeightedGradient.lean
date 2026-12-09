@@ -25,7 +25,7 @@ Propositions 9.26-9.27, Corollary 9.28.
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -610,4 +610,4 @@ theorem certifiesAbsoluteRate_le_of_eigenvector
   push Not at hc
   nlinarith [mul_pos (sub_pos.2 hc) hpos]
 
-end CTDS.Lure
+end Lure

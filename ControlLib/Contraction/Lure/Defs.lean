@@ -30,7 +30,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Chapter 9.
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -719,4 +719,4 @@ theorem borderedDesignMatrix_form
     neg_mulVec, one_mulVec, dotProduct_neg]
   ring
 
-end CTDS.Lure
+end Lure

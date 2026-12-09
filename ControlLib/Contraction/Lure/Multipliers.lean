@@ -28,7 +28,7 @@ Sections 9.2 and 9.3, Remarks 9.16 and 9.24, Lemma 9.25.
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -749,4 +749,4 @@ theorem isIncrMultiplier_of_stronglyConvex_smooth
   rw [hnorm, hnorm, hinner] at h
   exact h
 
-end CTDS.Lure
+end Lure

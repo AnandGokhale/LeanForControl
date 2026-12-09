@@ -30,7 +30,7 @@ Lemma 9.14, Theorem 9.15(i), Remark 9.16, Corollary 9.19, Remark 9.20, Lemma 9.2
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -915,4 +915,4 @@ theorem isContractingOn_of_absoluteContractivity_dt_lmi
 
 end Systems
 
-end CTDS.Lure
+end Lure

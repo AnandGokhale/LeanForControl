@@ -25,7 +25,7 @@ is `(-X).PosSemidef`.
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -437,4 +437,4 @@ theorem dotProduct_transpose_mulVec_left
     a ⬝ᵥ (Eᵀ *ᵥ b) = (E *ᵥ a) ⬝ᵥ b := by
   rw [dotProduct_mulVec, vecMul_transpose]
 
-end CTDS.Lure
+end Lure

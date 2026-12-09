@@ -22,7 +22,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -314,4 +314,4 @@ theorem lureLMI_weightedCocoercive
   rw [incrTransform_congr_fromBlocks, ctContractionMatrix, fromBlocks_add]
   simp
 
-end CTDS.Lure
+end Lure

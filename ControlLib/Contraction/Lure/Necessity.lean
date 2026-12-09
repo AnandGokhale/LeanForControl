@@ -24,7 +24,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -238,4 +238,4 @@ theorem absoluteContractivity_dt_necessity
   simp only [mulVec_zero, zero_add, zero_dotProduct, mul_zero, sub_zero] at h
   linarith
 
-end CTDS.Lure
+end Lure

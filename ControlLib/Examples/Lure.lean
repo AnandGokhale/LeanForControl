@@ -23,7 +23,7 @@ Examples 9.3, 9.17, 9.31, 9.35 and the text after Lemma 9.34.
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -491,4 +491,4 @@ theorem twoMass_sectorDesign_infeasible
     intro k
     fin_cases k; rfl
 
-end CTDS.Lure
+end Lure

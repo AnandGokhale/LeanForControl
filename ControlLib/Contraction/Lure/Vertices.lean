@@ -28,7 +28,7 @@ Theorem 9.10, Remark 9.11, Corollary 9.12.
 open Matrix
 open scoped LogNorm
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -979,4 +979,4 @@ theorem lureSkew_three_osL_le_iff
       rw [dotProduct_mulVec_of_skew hK, mul_comm (norm₂ v)]
       exact (neg_le_abs _).trans (hrow i w v fun k hk ↦ hw k (hi k hk))
 
-end CTDS.Lure
+end Lure

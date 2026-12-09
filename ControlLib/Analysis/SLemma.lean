@@ -26,7 +26,7 @@ Section 9.6 (appendix of Chapter 9).
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -744,4 +744,4 @@ theorem sLemma_forms
 
 end SLemma
 
-end CTDS.Lure
+end Lure

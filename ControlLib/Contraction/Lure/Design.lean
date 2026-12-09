@@ -23,7 +23,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
 
 open Matrix
 
-namespace CTDS.Lure
+namespace Lure
 
 variable {m n p q : ℕ}
 
@@ -367,4 +367,4 @@ theorem gain_bound
   · nlinarith [mul_le_mul_of_nonneg_left hsw hy]
   · nlinarith [(norm₂_nonneg (Y *ᵥ v)).trans (hY v), mul_nonneg (norm₂_nonneg w) hs.le]
 
-end CTDS.Lure
+end Lure
