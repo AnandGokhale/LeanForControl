@@ -773,7 +773,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
   (statement := /-- In the setting of \cref{ctds:thm:absolute-contractivity:i-ct}, let $P \succ 0$,
     and let a continuous-time system (\cref{def:continuousSystem}) on $\mathbb{R}^n$ carrying the
     weighted Euclidean norm $\|\cdot\|_{2,P^{1/2}}$ (\cref{def:vectorNorm-weightedEuclidean})
-    have the state equation $\dot x = A x + B u(x)$ (\cref{ctds:eq:vector-field:Lure-implicit}).  Then,
+    have the state equation $\dot x = A x + B u(x)$
+    (\cref{ctds:eq:vector-field:Lure-implicit}).  Then,
     under every input, the system is infinitesimally contracting with rate $c$ on
     $\mathbb{R}^n$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
 
@@ -881,7 +882,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
   (statement := /-- In the setting of \cref{ctds:thm:absolute-contractivity:i-dt}, let
     $P \succ 0$ and $\rho \ge 0$, and let a discrete-time system (\cref{def:discreteSystem}) on
     $\mathbb{R}^n$ carrying $\|\cdot\|_{2,P^{1/2}}$ (\cref{def:vectorNorm-weightedEuclidean}) have
-    the next-state map $x \mapsto A x + B u(x)$ (\cref{ctds:eq:vector-field:Lure-implicit}).  Then, under
+    the next-state map $x \mapsto A x + B u(x)$
+    (\cref{ctds:eq:vector-field:Lure-implicit}).  Then, under
     every input sequence, the system is contracting with factor $\rho$ on $\mathbb{R}^n$
     (\cref{ctds:def:discrete-contractivity}).
 
