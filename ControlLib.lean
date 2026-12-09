@@ -12,7 +12,6 @@ public import ControlLib.Analysis.FrechetDerivative
 public import ControlLib.Analysis.IntegralCurves
 public import ControlLib.Analysis.Integrals
 public import ControlLib.Analysis.Jacobian
-public import ControlLib.Analysis.LambertW
 public import ControlLib.Analysis.LieDerivative
 public import ControlLib.Analysis.Lipschitz
 public import ControlLib.Analysis.Metric.Geodesic
@@ -22,6 +21,10 @@ public import ControlLib.Analysis.Norm
 public import ControlLib.Analysis.OmegaLimit
 public import ControlLib.Analysis.OrderTopology
 public import ControlLib.Analysis.PositiveDefinite
+public import ControlLib.Analysis.SpecialFunctions.Exp
+public import ControlLib.Analysis.SpecialFunctions.LambertW
+public import ControlLib.Analysis.SpecialFunctions.Saturation
+public import ControlLib.Analysis.SpecialFunctions.Tanh
 public import ControlLib.Analysis.SpectralRadius
 public import ControlLib.Analysis.SublevelSet
 public import ControlLib.Analysis.TangentCone

@@ -138,6 +138,25 @@ def IsStrictlyInfinitesimallyContractingOn (s : ContinuousSystem E U Y) (u : ℝ
 
 variable {s : ContinuousSystem E U Y} {u : ℝ → U} {C : Set E} {c : ℝ}
 
+/-- **A time-invariant field with a one-sided Lipschitz bound is infinitesimally contracting**: if
+`F(t, x, u(t)) = f(x)` for all `t` and `x` and `osL(f) ≤ -c` on `C`, the system is infinitesimally
+contracting with rate `c` on `C`.  At `c = 0`: `osL(f) ≤ 0` on `C` makes it infinitesimally
+nonexpansive on `C`. -/
+@[blueprint "lem:continuousSystem-isInfinitesimallyContractingOn-of-oneSidedLipschitz-le"
+  (title := "A time-invariant one-sided Lipschitz field is infinitesimally contracting")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, x, u(t)) = f(x)$ for all $t$ and $x$, and
+    $\operatorname{osL}(f) \le -c$ on $C$ (\cref{def:oneSidedLipschitz}), the system is
+    infinitesimally contracting with rate $c$ on $C$ under $u$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).  In particular
+    $\operatorname{osL}(f) \le 0$ on $C$ makes it infinitesimally nonexpansive on $C$. -/)
+  (proof := /-- The vector field is $f$ at every time. -/)]
+theorem isInfinitesimallyContractingOn_of_oneSidedLipschitz_le {f : E → E}
+    (hF : ∀ t x, s.F t x (u t) = f x)
+    (hf : osL f on C ≤ ((-c : ℝ) : EReal)) :
+    s.IsInfinitesimallyContractingOn u C c :=
+  .of_forall fun t => vectorField_eq_of_timeInvariant hF t ▸ hf
+
 /-- **The Jacobian form of infinitesimal contractivity**: on a convex set `C` with nonempty
 interior, if for almost every `t` the vector field is differentiable at every point of `C`, with
 derivative `DF t` continuous on `C`, the system is infinitesimally contracting with rate `c` on
@@ -363,6 +382,67 @@ theorem IsStrictlyInfinitesimallyContractingOn.isInfinitesimallyContractingOn
   · simp
   · simpa using (hs.2 t x hx y hy hxy).le
 
+/-- **A strictly decreasing scalar field is strictly infinitesimally contracting**: for a system
+on `ℝ` with `F(t, x, u(t)) = f(x)` and `f` strictly decreasing on `C`, the system is strictly
+infinitesimally contracting on `C`, since `(f(x) - f(y)) (x - y) < 0` for distinct `x, y ∈ C`. -/
+@[blueprint "lem:continuousSystem-isStrictlyInfinitesimallyContractingOn-of-strictAntiOn"
+  (title := "A strictly decreasing scalar field is strictly infinitesimally contracting")
+  (latexEnv := "lemma")
+  (statement := /-- Consider a system on $\mathbb{R}$ with $F(t, x, u(t)) = f(x)$ for all $t$ and
+    $x$.  If $f$ is strictly decreasing on $C \subseteq \mathbb{R}$, the system is strictly
+    infinitesimally contracting on $C$ under $u$
+    (\cref{ctds:fact:strong-contractivity:strict}). -/)
+  (proof := /-- The absolute value is differentiable away from $0$, and on $\mathbb{R}$ the
+    pairing of the norm is the product (\cref{lem:normPairing-eq-inner}).  For
+    distinct $x, y \in C$, $f(x) - f(y)$ and $x - y$ have opposite signs, so
+    $\pair{f(x) - f(y)}{x - y} = (f(x) - f(y))(x - y) < 0$. -/)]
+theorem isStrictlyInfinitesimallyContractingOn_of_strictAntiOn {s : ContinuousSystem ℝ U Y}
+    {C : Set ℝ}
+    {f : ℝ → ℝ}
+    (hF : ∀ t x, s.F t x (u t) = f x)
+    (hf : StrictAntiOn f C) :
+    s.IsStrictlyInfinitesimallyContractingOn u C := by
+  refine ⟨fun x hx => DifferentiableAt.norm ℝ differentiableAt_id hx,
+    fun t x hx y hy hxy => ?_⟩
+  -- the pairing of `|·|` is the product, and `f(x) - f(y)` has the sign of `y - x`
+  simp only [vectorField_apply, hF]
+  rw [RegularPairing.normPairing_eq_inner, Real.inner_apply]
+  rcases hxy.lt_or_gt with h | h
+  · exact mul_neg_of_pos_of_neg (sub_pos.2 (hf hx hy h)) (sub_neg.2 h)
+  · exact mul_neg_of_neg_of_pos (sub_neg.2 (hf hy hx h)) (sub_pos.2 h)
+
+/-- **The norm does not increase when the field points inward**: if `⟦F(t, y, u(t)); y⟧_p ≤ 0`
+for every `t` and every `y ∈ C`, for some regular pairing `p`, then along a trajectory on `[a, b]`
+with values in `C` the norm `‖x(t)‖` does not increase.  For a scalar system and the pairing
+`r s` of `|·|`, the condition is `y F(t, y) ≤ 0`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-antitoneOn-norm-of-pairing-nonpos"
+  (title := "The norm does not increase when the field points inward")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\pair{\cdot}{\cdot}$ be a regular pairing (\cref{def:regularPairing})
+    and suppose $\pair{F(t, y, u(t))}{y} \le 0$ for every $t$ and every $y \in C$.  Along every
+    trajectory $x$ on $[a, b]$ (\cref{def:continuousSystem-isTrajectoryOn}) with values in $C$,
+    $t \mapsto \|x(t)\|$ is nonincreasing. -/)
+  (proof := /-- On every segment $[t_0, t_1] \subseteq [a, b]$, $x$ is absolutely continuous
+    with derivative $F(r, x(r), u(r))$ at almost every $r$, and
+    $\pair{F(r, x(r), u(r))}{x(r)} \le 0 \cdot \|x(r)\|^2$.  The exponential bound from a pairing
+    bound (\cref{thm:norm-le-exp-integral-of-pairing-le}) with rate $0$ gives
+    $\|x(t_1)\| \le \|x(t_0)\|$. -/)]
+theorem IsTrajectoryOn.antitoneOn_norm_of_pairing_nonpos [CompleteSpace E] (p : RegularPairing E)
+    {x : ℝ → E} {a b : ℝ}
+    (hF : ∀ t, ∀ y ∈ C, ⟦s.vectorField u t y; y⟧_p ≤ 0)
+    (hx : s.IsTrajectoryOn u x (Icc a b))
+    (hxC : MapsTo x (Icc a b) C) :
+    AntitoneOn (fun t => ‖x t‖) (Icc a b) := by
+  intro t₀ ht₀ t₁ ht₁ ht
+  have hsub : Icc t₀ t₁ ⊆ Icc a b := Icc_subset_Icc ht₀.1 ht₁.2
+  -- the exponential bound with rate `0` on `[t₀, t₁]`
+  simpa using p.norm_le_exp_integral_of_pairing_le (b := 0) intervalIntegrable_const
+    ((hx.mono hsub).absolutelyContinuousOnInterval (uIcc_of_le ht ▸ subset_rfl))
+    (by simpa only [interior_Icc] using (hx.mono hsub).ae_hasDerivAt)
+    (.of_forall fun r hr => by
+      simpa using hF r (x r) (hxC (hsub (Ioo_subset_Icc_self hr))))
+    t₁ ⟨ht, le_rfl⟩
+
 /-- **A smaller rate**: a system infinitesimally contracting with rate `c` on `C` is
 infinitesimally contracting with every rate `c' ≤ c`; in particular strong infinitesimal
 contractivity implies nonexpansiveness, for every norm.
@@ -507,6 +587,25 @@ theorem IsContractingOn.weaken {ρ' : ℝ≥0}
     (hρ : ρ ≤ ρ') :
     s.IsContractingOn u C ρ' :=
   fun k => (hs k).trans (ENNReal.coe_le_coe.2 hρ)
+
+/-- **A time-invariant Lipschitz map is contracting**: if `F(k, x, u(k)) = T(x)` for all `k` and
+`x` and `T` is `ρ`-Lipschitz on `C`, the system is contracting with factor `ρ` on `C`.  At
+`ρ = 1`: a map nonexpansive on `C` makes the system nonexpansive on `C`. -/
+@[blueprint "lem:discreteSystem-isContractingOn-of-lipschitzOnWith"
+  (title := "A time-invariant Lipschitz map is contracting")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(k, x, u(k)) = T(x)$ for all $k$ and $x$, and $T$ is Lipschitz with
+    constant $\rho$ on $C$, the discrete-time system is contracting with factor $\rho$ on $C$
+    under $u$ (\cref{ctds:def:discrete-contractivity}).  In particular a $T$ nonexpansive on $C$
+    makes the system nonexpansive on $C$. -/)
+  (proof := /-- The next-state map is $T$ at every time, and a Lipschitz constant of $T$ on $C$
+    bounds $\operatorname{Lip}(T)$ on $C$ (\cref{lem:lipschitzConstant-le-iff}). -/)]
+theorem isContractingOn_of_lipschitzOnWith {T : E → E}
+    (hF : ∀ k x, s.F k x (u k) = T x)
+    (hT : LipschitzOnWith ρ T C) :
+    s.IsContractingOn u C ρ := fun k => by
+  rw [vectorField_eq_of_timeInvariant hF]
+  exact lipschitzConstant_le_iff.2 hT
 
 /-- **Strongly contracting as contractions**: for `ρ < 1` and next-state maps sending `C` into
 `C`, the system is contracting with factor `ρ` on `C` exactly when every next-state map, restricted

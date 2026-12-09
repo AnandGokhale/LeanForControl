@@ -237,15 +237,11 @@ theorem existsUnique_equilibrium_of_oneSidedLipschitz_le
     ∃! xstar ∈ C, F xstar = 0 := by
   have hfield := vectorField_eq_of_timeInvariant (s := s) (u := fun _ => ()) hF
   have hs : s.IsInfinitesimallyContractingOn (fun _ => ()) C c :=
-    .of_forall fun t => hfield t ▸ hosL
-  -- from every point of `C` the solution exists on `[0, ∞)`, and stays in `C`
-  have hext : ∀ x₀ ∈ C, ∃ y, s.IsTrajectoryOn (fun _ => ()) y (Ici 0) ∧ y 0 = x₀ := by
-    intro x₀ hx₀
-    obtain ⟨y, hy, hy_eq⟩ := hcomplete 0 (fun _ => x₀) le_rfl
-      (isTrajectoryOn_of_subsingleton (subsingleton_Icc_of_ge le_rfl)) hx₀
-    exact ⟨y, hy, hy_eq ⟨le_rfl, le_rfl⟩⟩
+    isInfinitesimallyContractingOn_of_oneSidedLipschitz_le hF hosL
+  -- from every point of `C` the solution exists on `[0, ∞)`
+  -- (`IsForwardCompleteOn.exists_isTrajectoryOn`), and stays in `C`
   have hyC : ∀ y, s.IsTrajectoryOn (fun _ => ()) y (Ici 0) → y 0 ∈ C → ∀ t ≥ 0, y t ∈ C :=
-    fun y hy h0 t ht => hC 0 t y (hy.mono Icc_subset_Ici_self) h0 t ⟨ht, le_rfl⟩
+    fun y hy h0 => hy.mapsTo_of_isForwardInvariant hC h0
   -- such a solution is the flow
   have hφ : ∀ y, s.IsTrajectoryOn (fun _ => ()) y (Ici 0) → y 0 ∈ C → ∀ t ≥ 0,
       s.stateTransitionMap (fun _ => ()) t 0 (y 0) = y t := fun y hy h0 t ht =>
@@ -262,9 +258,9 @@ theorem existsUnique_equilibrium_of_oneSidedLipschitz_le
   have : Nonempty C := hC_ne.to_subtype
   obtain ⟨xbar, hxbar, huniq⟩ := ContractingWith.banach_existsUniqueFixedPt
     (hs.contractingWith_stateTransitionMap hc hC (fun x₀ hx₀ => by
-      obtain ⟨y, hy, hy0⟩ := hext x₀ hx₀
+      obtain ⟨y, hy, hy0⟩ := hcomplete.exists_isTrajectoryOn hx₀
       exact ⟨zero_le_one, y, hy0, hy.mono Icc_subset_Ici_self⟩) zero_lt_one)
-  obtain ⟨y, hy, hy0⟩ := hext xbar xbar.2
+  obtain ⟨y, hy, hy0⟩ := hcomplete.exists_isTrajectoryOn xbar.2
   have hy0C : y 0 ∈ C := hy0 ▸ xbar.2
   -- the solution from `xbar` is `1`-periodic: shifted by `1` it starts at `φ(1; 0, xbar) = xbar`
   have hper : ∀ t ≥ 0, y (t + 1) = y t := fun t ht =>

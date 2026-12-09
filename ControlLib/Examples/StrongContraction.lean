@@ -11,6 +11,7 @@ public import ControlLib.Stability.Continuous.Defs
 public import ControlLib.Stability.Continuous.ISS
 public import ControlLib.Stability.Discrete.Defs
 public import ControlLib.Stability.Discrete.ISS
+import ControlLib.Analysis.SpecialFunctions.Tanh
 import ControlLib.Contraction.Properties.Entrainment
 import ControlLib.Contraction.Properties.Equilibrium
 import ControlLib.Contraction.Properties.IncrementalISS
@@ -1421,8 +1422,6 @@ example {a b κ : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (z : Fin 2 → ℝ) :
     (RegularPairing.ofNorm (WithVectorNorm (lpNorm ℝ 2 : VectorNorm ℝ (Fin 2 → ℝ))))
   rw [RegularPairing.oneSidedLipschitzVec, RegularPairing.ofNorm_oneSidedLipschitz,
     image_withVectorNorm_of_univ] at hosL
-  have htanh : Continuous Real.tanh :=
-    continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
   have hf : Continuous fun z : Fin 2 → ℝ =>
       ![-a * z 0 - b * Real.tanh (z 0) - κ * z 1, κ * z 0 - a * z 1 - b * Real.tanh (z 1)] :=
     by fun_prop
@@ -1652,8 +1651,6 @@ example {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a * b < 1) (ū : Fin 2 → 
   -- the field is continuous
   have hF : Continuous fun z : WithVectorNorm (weightedLinfty hη) =>
       WithVectorNorm.of (weightedLinfty hη) (twoNeuronHopfield a b Real.tanh z.vec ū) := by
-    have htanh : Continuous Real.tanh :=
-      continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
     have hof : Continuous (WithVectorNorm.of (weightedLinfty hη)) :=
       (WithVectorNorm.continuousLinearEquiv _).continuous
     have hvec : Continuous fun z : WithVectorNorm (weightedLinfty hη) => z.vec :=
@@ -1725,8 +1722,6 @@ example {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a * b < 1)
   have hc : 0 < 1 - √(a * b) := sub_pos.2 ((Real.sqrt_lt' one_pos).2 (by simpa using hab))
   -- the field is continuous, so solutions exist on `[t₀, ∞)` (Theorem 4.10 (iii)) and agree
   -- with every solution segment from the same point (Theorem 4.10 (ii))
-  have htanh : Continuous Real.tanh :=
-    continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
   have hof : Continuous (WithVectorNorm.of (weightedLinfty hη)) :=
     (WithVectorNorm.continuousLinearEquiv _).continuous
   have hvec : Continuous fun z : WithVectorNorm (weightedLinfty hη) => z.vec :=
@@ -1809,8 +1804,6 @@ example {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
   -- so the network is infinitesimally contracting with rate `c`
   have hs : s.IsInfinitesimallyContractingOn u univ (1 - √(a * b)) := .of_forall hosL
   -- the field is continuous, so the solution from `x₀` exists on `[0, ∞)` (Theorem 4.10 (iii))
-  have htanh : Continuous Real.tanh :=
-    continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
   have hof : Continuous (WithVectorNorm.of (weightedLinfty hη)) :=
     (WithVectorNorm.continuousLinearEquiv _).continuous
   have hvec : Continuous fun z : WithVectorNorm (weightedLinfty hη) => z.vec :=
@@ -1939,8 +1932,6 @@ example {η : Fin 2 → ℝ} (hη : ∀ i, 0 < η i) (hη_eq : η = ![√2, √(
       simp
   -- `f` is continuous, and `x⋆(v)` is an equilibrium of `f(·, v)` for every stimulus value `v`
   have hFc : ContinuousOn (Function.uncurry (s.F 0)) (univ ×ˢ univ) := by
-    have htanh : Continuous Real.tanh :=
-      continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
     have hof : Continuous (WithVectorNorm.of (weightedLinfty hη)) :=
       (WithVectorNorm.continuousLinearEquiv _).continuous
     have hvec : Continuous fun z : WithVectorNorm (weightedLinfty hη) => z.vec :=
@@ -1999,10 +1990,8 @@ example {η : Fin 2 → ℝ} (hη : ∀ i, 0 < η i) (ΔA : Matrix (Fin 2) (Fin 
     refine (ΔA.toCLM.hasFDerivAt.comp x hΦ).congr_fderiv ?_
     ext v i
     simp [mulVec_mulVec]
-  -- ... continuous in `x`, since `tanh` is
-  have htanh : Continuous Real.tanh :=
-    continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
-  -- so `osL(G)` is the supremum of the log norms of the Jacobians
+  -- ... continuous in `x`, since `tanh` is, so `osL(G)` is the supremum of the log norms of the
+  -- Jacobians
   rw [p.oneSidedLipschitzVec_eq_iSup_logNorm convex_univ (by simp) (fun x _ => hJ x)
     (by fun_prop)]
   refine iSup₂_le fun x _ => EReal.coe_le_coe_iff.2 ?_
@@ -2066,10 +2055,8 @@ example {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     refine (ΔA.toCLM.hasFDerivAt.comp x hΦ).congr_fderiv ?_
     ext v i
     simp [mulVec_mulVec]
-  -- ... continuous in `x`, since `tanh` is
-  have htanh : Continuous Real.tanh :=
-    continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
-  -- so `osL(G)` is the supremum of the log norms of the Jacobians
+  -- ... continuous in `x`, since `tanh` is, so `osL(G)` is the supremum of the log norms of the
+  -- Jacobians
   have hG := RegularPairing.oneSidedLipschitzVec_eq_iSup_logNorm
     (RegularPairing.ofNorm (WithVectorNorm (weightedLinfty hη)))
     (F := fun x => ΔA *ᵥ fun i => Real.tanh (x i)) convex_univ (by simp) (fun x _ => hJ x)
@@ -2153,10 +2140,8 @@ example {a b ε : ℝ} (ha : 0 < a) (hb : 0 < b) (hε : 0 ≤ ε)
     refine (HasFDerivAt.add (hasJacobianAt_twoNeuronHopfield_tanh a b u x)
       (hΦ.const_smul ε)).congr_fderiv (ContinuousLinearMap.ext fun v => ?_)
     simp [add_mulVec, smul_mulVec]
-  -- ... continuous in `x`, since `tanh` is
-  have htanh : Continuous Real.tanh :=
-    continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
-  -- so `osL` is the supremum of the log norms of the Jacobians
+  -- ... continuous in `x`, since `tanh` is, so `osL` is the supremum of the log norms of the
+  -- Jacobians
   rw [p.oneSidedLipschitzVec_eq_iSup_logNorm convex_univ (by simp) (fun x _ => hJ x)
     (by simp only [twoNeuronHopfieldJacobian_eq]; fun_prop)]
   refine le_antisymm (iSup₂_le fun x _ => ?_) (le_iSup₂_of_le 0 (mem_univ _) (le_of_eq ?_))
@@ -2540,10 +2525,8 @@ example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ : 0 < k₀) (hk₁ : 0 < k₁) 
       (isForwardCompleteOn_biochemical hk₀.le hk₁.le hk₂.le hyₘₐₓ.le hu hu_cont
         (fun _ _ => rfl) t₀)
   -- `t` is in the existence interval: the trivial segment at `z₀` extends to `[0, ∞)`
-  obtain ⟨y, hy, hy₀⟩ := hcomplete 0 0 (fun _ => z₀) le_rfl
-    (ContinuousSystem.isTrajectoryOn_of_subsingleton (subsingleton_Icc_of_ge le_rfl)) hz₀
-  have htmem : t ∈ s.existenceInterval u 0 z₀ :=
-    ⟨ht, y, hy₀ ⟨le_rfl, le_rfl⟩, hy.mono Icc_subset_Ici_self⟩
+  obtain ⟨y, hy, hy₀⟩ := (hcomplete 0).exists_isTrajectoryOn hz₀
+  have htmem : t ∈ s.existenceInterval u 0 z₀ := ⟨ht, y, hy₀, hy.mono Icc_subset_Ici_self⟩
   simpa using
     hs.norm_stateTransitionMap_sub_le_of_isTrajectoryOn hinv hzstar hzstarV hz₀ le_rfl htmem
 

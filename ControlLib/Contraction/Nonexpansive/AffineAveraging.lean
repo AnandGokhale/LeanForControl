@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Stochastic
 public import Architect
 
 import ControlLib.Contraction.Norms.OneSidedLipschitz
+import ControlLib.Contraction.Nonexpansive.Convergence
 
 /-!
 # Affine averaging and affine flow systems
@@ -64,6 +65,30 @@ private lemma diag_add_sum_abs_neg_one_sub (hW : W ∈ rowStochastic ℝ n) (i :
   rw [Finset.sum_congr rfl hoff, neg_sub, Matrix.sub_apply, one_apply_eq, sub_add_eq_add_sub,
     Finset.add_sum_erase _ _ (Finset.mem_univ i), hsum i, sub_self]
 
+/-- The one-sided Lipschitz constant of an affine map `x ↦ A x + d` of `ℝⁿ`, in a norm `N`, is
+at most the log norm of `A` in `N`. -/
+private lemma oneSidedLipschitz_mulVec_add_le (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ)
+    (d : n → ℝ) :
+    N.oneSidedLipschitz univ (fun x => A *ᵥ x + d) ≤ N.logNorm A := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · -- on `ℝ⁰` there are no two distinct points
+    exact oneSidedLipschitz_le_of_forall fun x _ y _ hxy =>
+      absurd (WithVectorNorm.ext (Subsingleton.elim _ _)) hxy
+  -- `osL(x ↦ A x + d) = μ(A)` on `ℝⁿ` carrying `N`
+  refine le_of_eq ?_
+  rw [VectorNorm.oneSidedLipschitz, image_univ_of_surjective (WithVectorNorm.equiv N).surjective,
+    VectorNorm.logNorm, ← oneSidedLipschitz_affine]
+  rfl
+
+/-- The minimal Lipschitz constant of an affine map `x ↦ A x + d` of `ℝⁿ`, in a norm `N`, is the
+induced norm of `A` in `N`. -/
+private lemma lipschitzConstant_mulVec_add (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ)
+    (d : n → ℝ) :
+    N.lipschitzConstant univ (fun x => A *ᵥ x + d) = ENNReal.ofReal (N.opNorm A) := by
+  rw [VectorNorm.lipschitzConstant, image_univ_of_surjective (WithVectorNorm.equiv N).surjective,
+    VectorNorm.opNorm, ← lipschitzConstant_affine]
+  rfl
+
 /-- **The continuous-time affine averaging system is infinitesimally nonexpansive in `ℓ∞`**: for
 a row-stochastic `W` and `L = I - W`, the field `x ↦ -L x + d` has `osL∞ ≤ 0`.
 
@@ -87,21 +112,14 @@ theorem oneSidedLipschitz_affineAveraging_nonpos
     (hW : W ∈ rowStochastic ℝ n)
     (d : n → ℝ) :
     (lpNorm ℝ ∞).oneSidedLipschitz univ (fun x => -((1 - W) *ᵥ x) + d) ≤ 0 := by
-  -- the log norm of the linear part: `μ∞(-L) = maxᵢ (∑ⱼ wᵢⱼ - 1) = 0`
-  have hμ : (lpNorm ℝ ∞).logNorm (-(1 - W)) ≤ 0 := by
-    rcases isEmpty_or_nonempty n with hn | hn
-    · simp
-    rw [logNorm_linfty]
-    exact Finset.sup'_le _ _ fun i _ => (diag_add_sum_abs_neg_one_sub hW i).le
-  -- `osL(x ↦ -L x + d) ≤ μ∞(-L)`: Lumer's inequality for the increment `-L (x - y)`
-  rw [← RegularPairing.ofNorm_oneSidedLipschitzVec, ← EReal.coe_zero,
-    RegularPairing.oneSidedLipschitzVec_le_iff]
-  intro x _ y _
-  rw [show -((1 - W) *ᵥ x) + d - (-((1 - W) *ᵥ y) + d) = -(1 - W) *ᵥ (x - y) by
-    rw [neg_mulVec, mulVec_sub]; abel, zero_mul]
-  exact ((RegularPairing.ofNorm _).pairing_le_logNorm
-    ((lpNorm ℝ ∞).toContinuousLinearMap (-(1 - W)))
-    (WithVectorNorm.of _ (x - y))).trans (mul_nonpos_of_nonpos_of_nonneg hμ (sq_nonneg _))
+  -- `osL∞(x ↦ -L x + d) ≤ μ∞(-L)`, the log norm of the linear part
+  simp_rw [← neg_mulVec]
+  refine (oneSidedLipschitz_mulVec_add_le _ _ d).trans (EReal.coe_nonpos.2 ?_)
+  -- `μ∞(-L) = maxᵢ (∑ⱼ wᵢⱼ - 1) = 0`, since `-L = W - I` is Metzler with zero row sums
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  rw [logNorm_linfty]
+  exact Finset.sup'_le _ _ fun i _ => (diag_add_sum_abs_neg_one_sub hW i).le
 
 /-- **The discrete-time affine averaging system is nonexpansive in `ℓ∞`**: for a row-stochastic
 `W`, the map `x ↦ W x + d` is `1`-Lipschitz in `ℓ∞`.
@@ -124,19 +142,14 @@ theorem lipschitzConstant_affineAveraging_le_one
     (hW : W ∈ rowStochastic ℝ n)
     (d : n → ℝ) :
     (lpNorm ℝ ∞).lipschitzConstant univ (fun x => W *ᵥ x + d) ≤ 1 := by
-  -- the induced norm of the linear part: `‖W‖∞ = maxᵢ ∑ⱼ wᵢⱼ = 1`
-  have hW1 : (lpNorm ℝ ∞).opNorm W ≤ 1 := by
-    rcases isEmpty_or_nonempty n with hn | hn
-    · simp
-    obtain ⟨hpos, hsum⟩ := mem_rowStochastic_iff_sum.1 hW
-    rw [opNorm_linfty]
-    exact Finset.sup'_le _ _ fun i _ => by simp [abs_of_nonneg (hpos i _), hsum i]
-  refine (((lpNorm ℝ ∞).lipschitzConstant_le_iff (ℓ := 1)).2 ?_).trans_eq ENNReal.coe_one
-  intro x _ y _
-  rw [show W *ᵥ x + d - (W *ᵥ y + d) = W *ᵥ (x - y) by rw [mulVec_sub]; abel, NNReal.coe_one]
-  calc (lpNorm ℝ ∞) (W *ᵥ (x - y)) ≤ (lpNorm ℝ ∞).opNorm W * (lpNorm ℝ ∞) (x - y) :=
-        (lpNorm ℝ ∞).le_opNorm W (x - y)
-    _ ≤ 1 * (lpNorm ℝ ∞) (x - y) := by gcongr
+  -- `Lip∞(x ↦ W x + d) = ‖W‖∞`, the induced norm of the linear part
+  rw [lipschitzConstant_mulVec_add, ENNReal.ofReal_le_one]
+  -- `‖W‖∞ = maxᵢ ∑ⱼ wᵢⱼ = 1`, since `W` is nonnegative with unit row sums
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  obtain ⟨hpos, hsum⟩ := mem_rowStochastic_iff_sum.1 hW
+  rw [opNorm_linfty]
+  exact Finset.sup'_le _ _ fun i _ => by simp [abs_of_nonneg (hpos i _), hsum i]
 
 omit [DecidableEq n] in
 /-- A set of `ℝⁿ` on which `y ↦ vᵀ y` takes the values `a + k c`, `k ∈ ℕ`, `c ≠ 0`, is
@@ -273,6 +286,23 @@ variable {n Y : Type*} [Fintype n] [DecidableEq n] {W : Matrix n n ℝ} {v d : n
 
 open Matrix
 
+omit [DecidableEq n] in
+/-- A linear function growing at a constant rate: if `uᵀ F(t, y) = c` for all `t` and `y`, then
+`uᵀ x(t) = uᵀ x(0) + t c` along every trajectory on `[0, ∞)`. -/
+private lemma IsTrajectoryOn.dotProduct_eq {u : n → ℝ} {c : ℝ}
+    (hu : ∀ t y, u ⬝ᵥ s.F t y () = c)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0))
+    {t : ℝ}
+    (ht : 0 ≤ t) :
+    u ⬝ᵥ x t = u ⬝ᵥ x 0 + t * c := by
+  -- integrating, `uᵀ x(t) - uᵀ x(0) = ∫₀ᵗ uᵀ F = t c`
+  obtain ⟨hint, heq⟩ := hx 0 t ht Icc_subset_Ici_self
+  have h := ((dotProductBilin ℝ ℝ u).toContinuousLinearMap.intervalIntegral_comp_comm hint).symm
+  rw [← heq] at h
+  simp only [LinearMap.coe_toContinuousLinearMap', dotProductBilin_apply_apply, vectorField_apply,
+    hu, intervalIntegral.integral_const, sub_zero, smul_eq_mul, dotProduct_sub] at h
+  linarith
+
 /-- **Unbounded trajectories when `vᵀ d ≠ 0`, continuous time**: if `vᵀ W = vᵀ` and `vᵀ d ≠ 0`,
 every trajectory of `ẋ = -L x + d`, `L = I - W`, on `[0, ∞)` is unbounded.
 
@@ -296,19 +326,85 @@ theorem IsTrajectoryOn.not_isBounded_affineAveraging
     (hF : ∀ t x, s.F t x () = -((1 - W) *ᵥ x) + d)
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0)) :
     ¬ Bornology.IsBounded (x '' Ici 0) := by
-  -- `vᵀ L = 0`, so `vᵀ (-L y + d) = vᵀ d`
-  have hvF (y : n → ℝ) : v ⬝ᵥ (-((1 - W) *ᵥ y) + d) = v ⬝ᵥ d := by
-    rw [dotProduct_add, dotProduct_neg, dotProduct_mulVec, vecMul_sub, vecMul_one, hv, sub_self,
-      zero_dotProduct, neg_zero, zero_add]
-  refine not_isBounded_of_dotProduct_eq (v := v) (a := v ⬝ᵥ x 0) hvd fun k =>
-    ⟨x k, mem_image_of_mem x (mem_Ici.2 (Nat.cast_nonneg k)), ?_⟩
-  -- integrating, `vᵀ x(k) - vᵀ x(0) = ∫₀ᵏ vᵀ d = k vᵀ d`
-  obtain ⟨hint, heq⟩ := hx 0 k (Nat.cast_nonneg k) Icc_subset_Ici_self
-  have h := ((dotProductBilin ℝ ℝ v).toContinuousLinearMap.intervalIntegral_comp_comm hint).symm
-  rw [← heq] at h
-  simp only [LinearMap.coe_toContinuousLinearMap', dotProductBilin_apply_apply, vectorField, hF,
-    hvF, intervalIntegral.integral_const, sub_zero, smul_eq_mul, dotProduct_sub] at h
-  linarith
+  -- `vᵀ L = 0`, so `vᵀ (-L y + d) = vᵀ d` and `vᵀ x(t) = vᵀ x(0) + t vᵀ d`
+  have hvF (t : ℝ) (y : n → ℝ) : v ⬝ᵥ s.F t y () = v ⬝ᵥ d := by
+    rw [hF, dotProduct_add, dotProduct_neg, dotProduct_mulVec, vecMul_sub, vecMul_one, hv,
+      sub_self, zero_dotProduct, neg_zero, zero_add]
+  exact not_isBounded_of_dotProduct_eq hvd fun k =>
+    ⟨x k, mem_image_of_mem x (mem_Ici.2 k.cast_nonneg), hx.dotProduct_eq hvF k.cast_nonneg⟩
+
+omit [DecidableEq n] in
+/-- The common core of the two convergence results: for `ẋ = -L x + d`, nonexpansive in a
+polyhedral norm `N`, with equilibria the line `p + span {w}` and a conserved quantity `uᵀ x`
+(`uᵀ L = 0`, `uᵀ d = 0`, `uᵀ w = 1`), every trajectory on `[0, ∞)` converges to
+`p + (uᵀ x(0) - uᵀ p) w`. -/
+private lemma IsTrajectoryOn.tendsto_of_conserved_dotProduct {N : VectorNorm ℝ (n → ℝ)}
+    {L : Matrix n n ℝ} {p w u : n → ℝ}
+    (hN : N.IsPolyhedral)
+    (hosL : N.oneSidedLipschitz univ (fun x => -(L *ᵥ x) + d) ≤ 0)
+    (hE : {x : n → ℝ | -(L *ᵥ x) + d = 0} =
+      p +ᵥ ((ℝ ∙ w : Submodule ℝ (n → ℝ)) : Set (n → ℝ)))
+    (hu : u ᵥ* L = 0)
+    (hud : u ⬝ᵥ d = 0)
+    (huw : u ⬝ᵥ w = 1)
+    (hF : ∀ t x, s.F t x () = -(L *ᵥ x) + d)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0)) :
+    Tendsto x atTop (𝓝 (p + (u ⬝ᵥ x 0 - u ⬝ᵥ p) • w)) := by
+  classical
+  -- the system on `ℝⁿ` carrying `N`, and its field `F' y = -L y + d`
+  let s' : ContinuousSystem (WithVectorNorm N) Unit Y :=
+    ⟨fun t y v => WithVectorNorm.of N (s.F t y.vec v), fun t y v => s.h t y.vec v⟩
+  have hcoord (t : ℝ) (y : WithVectorNorm N) (v : Unit) : (s'.F t y v).vec = s.F t y.vec v := rfl
+  let F' : WithVectorNorm N → WithVectorNorm N :=
+    fun y => -(N.toContinuousLinearMap L y) + WithVectorNorm.of N d
+  have hF' (t : ℝ) (y : WithVectorNorm N) : s'.F t y () = F' y :=
+    WithVectorNorm.ext (by simp [s', F', hF])
+  -- forward completeness: the field is globally Lipschitz
+  have hcomplete : s'.IsForwardCompleteOn (fun _ => ()) 0 univ := by
+    rw [← image_univ_of_surjective (f := WithVectorNorm.of N) fun z => ⟨z.vec, rfl⟩,
+      isForwardCompleteOn_iff_vectorNorm hcoord]
+    let T : (n → ℝ) →L[ℝ] n → ℝ := LinearMap.toContinuousLinearMap L.mulVecLin
+    have hv : s.vectorField (fun _ => ()) = fun _ x => -(T x) + d := by
+      ext t x : 2
+      simp [T, hF]
+    refine isForwardComplete_of_lipschitz (K := ‖-T‖₊ + 0) ?_ (fun t => ?_) 0
+    · rw [hv]
+      fun_prop
+    · rw [hv]
+      exact (-T).lipschitzWith.add (LipschitzWith.const d)
+  -- the equilibrium `p`
+  have hp : p ∈ {x : n → ℝ | -(L *ᵥ x) + d = 0} := by
+    rw [hE]
+    simpa using vadd_mem_vadd_set (a := p) (Submodule.zero_mem (ℝ ∙ w))
+  obtain ⟨xinf, ⟨-, hxinf⟩, htend⟩ := IsTrajectoryOn.exists_tendsto_equilibrium_of_isPolyhedral
+    (x := fun t => WithVectorNorm.of N (x t)) hN hF'
+    (fun y _ => ((N.toContinuousLinearMap L).analyticAt y).neg.add analyticAt_const)
+    (by
+      rwa [VectorNorm.oneSidedLipschitz,
+        image_univ_of_surjective (WithVectorNorm.equiv N).surjective] at hosL)
+    isClosed_univ (fun _ _ _ _ _ _ _ => mem_univ _) hcomplete
+    ⟨WithVectorNorm.of N p, mem_univ _, WithVectorNorm.ext (by simpa [F'] using hp)⟩
+    ((isTrajectoryOn_iff_vectorNorm hcoord).2 hx) (mem_univ _)
+  -- back in coordinates, `x(t) → x^∞ = p + β w`
+  have hlim : Tendsto x atTop (𝓝 xinf.vec) :=
+    ((WithVectorNorm.continuousLinearEquiv N).symm.continuous.tendsto xinf).comp htend
+  have hmem : xinf.vec ∈ {x : n → ℝ | -(L *ᵥ x) + d = 0} := by
+    simpa [F'] using congrArg WithVectorNorm.vec hxinf
+  rw [hE, mem_vadd_set] at hmem
+  obtain ⟨_, hy, hxy⟩ := hmem
+  obtain ⟨β, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  -- `uᵀ x` is conserved: `d/dt uᵀ x = uᵀ (-L x + d) = 0`
+  have huF (t : ℝ) (y : n → ℝ) : u ⬝ᵥ s.F t y () = 0 := by
+    rw [hF, dotProduct_add, dotProduct_neg, dotProduct_mulVec, hu, zero_dotProduct, neg_zero, hud,
+      add_zero]
+  have hcons (t : ℝ) (ht : 0 ≤ t) : u ⬝ᵥ x t = u ⬝ᵥ x 0 := by
+    simpa using hx.dotProduct_eq huF ht
+  -- passing to the limit, `uᵀ p + β = uᵀ x(0)`
+  have hβ : u ⬝ᵥ xinf.vec = u ⬝ᵥ x 0 :=
+    tendsto_nhds_unique (((continuous_const.dotProduct continuous_id).tendsto _).comp hlim)
+      (tendsto_const_nhds.congr' ((eventually_ge_atTop 0).mono fun t ht => (hcons t ht).symm))
+  rw [← hxy, vadd_eq_add, dotProduct_add, dotProduct_smul, huw, smul_eq_mul, mul_one] at hβ
+  rwa [← hβ, add_sub_cancel_left, ← vadd_eq_add, hxy]
 
 /-- **Convergence when `vᵀ d = 0`, continuous time**: for a row-stochastic `W` with `Wᵏ → 1 vᵀ`,
 `vᵀ 1 = 1`, and `vᵀ d = 0`, every trajectory of `ẋ = -L x + d`, `L = I - W`, on `[0, ∞)`
@@ -328,13 +424,18 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 6.29
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~6.29~(iii). -/)
-  (proof := /-- The field $-Lx + d$ is affine, hence real analytic, and infinitesimally
-    nonexpansive in $\|\cdot\|_\infty$ (\cref{ctds:lemma:affine-averaging:i:continuous}), a
-    polyhedral norm (\cref{ctds:ex:polyhedral-norms:unit-disk} with $W = I_n$).  It has an
-    equilibrium (\cref{ctds:lemma:affine-averaging:iii:equilibria}), so $x$ is bounded
-    (\cref{ctds:thm:monotonicity:iii:bounded}), and by the convergence theorem for real-analytic
-    fields that are infinitesimally nonexpansive in a polyhedral norm, $x(t)$ converges to an
-    equilibrium $x^\star = L^{\dagger} d + \beta \mathbb{1}_n$.  Since $v^{\mathsf T} L =
+  (proof := /-- Regard the system on $\mathbb{R}^n$ with the norm $\|\cdot\|_\infty$; $x$ is
+    still a trajectory (\cref{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}).  The norm
+    $\|\cdot\|_\infty$ is polyhedral (\cref{ctds:ex:polyhedral-norms:unit-disk} with
+    $W = I_n$).  The field $-Lx + d$ is affine, hence real analytic, and infinitesimally
+    nonexpansive in $\|\cdot\|_\infty$ (\cref{ctds:lemma:affine-averaging:i:continuous}).  Take
+    $C = \mathbb{R}^n$: it is closed and forward invariant, and the system is forward complete
+    since the field is globally Lipschitz
+    (\cref{thm:continuousSystem-isForwardComplete-of-lipschitz},
+    \cref{thm:continuousSystem-isForwardCompleteOn-iff-vectorNorm}).  It has an equilibrium
+    (\cref{ctds:lemma:affine-averaging:iii:equilibria}).  By the analytic--polyhedral
+    convergence theorem (\cref{ctds:thm:convergence:i}), $x(t)$ converges to an equilibrium
+    $x^\star = L^{\dagger} d + \beta \mathbb{1}_n$.  Since $v^{\mathsf T} L =
     \mathbb{0}_n^{\mathsf T}$ (\cref{lem:vecMul-eq-self-of-tendsto-pow}) and $v^{\mathsf T} d = 0$,
     $\frac{d}{dt} v^{\mathsf T} x(t) = 0$: $v^{\mathsf T} x$ is conserved.  Passing to the limit,
     $v^{\mathsf T} L^{\dagger} d + \beta = v^{\mathsf T} x(0)$, using
@@ -348,8 +449,16 @@ theorem IsTrajectoryOn.tendsto_affineAveraging
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0)) :
     Tendsto x atTop
       (𝓝 ((1 - W).pseudoinverse *ᵥ d + (v ⬝ᵥ x 0 - v ⬝ᵥ ((1 - W).pseudoinverse *ᵥ d)) • 1)) := by
-  -- Theorem 6.7 (i) (not yet stated): add its `\cref` to the proof sketch when it is drafted
-  sorry
+  -- `ℓ∞` is the polyhedral max norm with `W = I`; `vᵀ L = vᵀ - vᵀ W = 0`
+  have hN : (lpNorm ℝ ∞ : VectorNorm ℝ (n → ℝ)).IsPolyhedral := by
+    have h := isPolyhedral_comap_lpNorm_top (W := (1 : Matrix n n ℝ))
+      (by simpa using Function.injective_id)
+    simp only [mulVecLin_one] at h
+    rwa [VectorNorm.comap_id] at h
+  refine IsTrajectoryOn.tendsto_of_conserved_dotProduct hN
+    (oneSidedLipschitz_affineAveraging_nonpos hWs d) (setOf_affineAveraging_eq_zero hW hv hvd)
+    ?_ hvd hv hF hx
+  rw [vecMul_sub, vecMul_one, vecMul_eq_self_of_tendsto_pow hW hv, sub_self]
 
 end ContinuousSystem
 
@@ -403,13 +512,10 @@ private lemma tendsto_of_tendsto_pow {u : n → ℝ}
     Tendsto x atTop
       (𝓝 ((1 - W).pseudoinverse *ᵥ d + (v ⬝ᵥ x 0 - v ⬝ᵥ ((1 - W).pseudoinverse *ᵥ d)) • u)) := by
   set p := (1 - W).pseudoinverse *ᵥ d
-  -- `p` solves `L p = d`, since `d ∈ im L`
+  -- `p` solves `L p = d`: `d = L z` lies in `im L`, and `L L† L = L`
   have hp : (1 - W) *ᵥ p = d := by
-    have h := setOf_mulVec_eq (1 - W) ((mem_range_one_sub_iff_of_tendsto_pow hW hvu).2 hvd)
-    have hmem : p ∈ p +ᵥ (LinearMap.ker (1 - W).mulVecLin : Set (n → ℝ)) :=
-      ⟨0, zero_mem _, add_zero p⟩
-    rw [← h] at hmem
-    exact hmem
+    obtain ⟨z, rfl⟩ := (mem_range_one_sub_iff_of_tendsto_pow hW hvu).2 hvd
+    simp only [p, mulVecLin_apply, mulVec_mulVec, ← Matrix.mul_assoc, mul_pseudoinverse_mul_self]
   -- `x(k) - p = Wᵏ (x(0) - p)`
   have hpow (k : ℕ) : x k - p = W ^ k *ᵥ (x 0 - p) := by
     induction k with
@@ -441,8 +547,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 6.29
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~6.29~(iii). -/)
-  (proof := /-- Set $p = L^{\dagger} d$, a fixed point
-    (\cref{ctds:lemma:affine-averaging:iii:fixed-points}): $Lp = d$.  Then
+  (proof := /-- Set $p = L^{\dagger} d$.  Since $v^{\mathsf T} d = 0$, $d = Lz$ for some $z$
+    (\cref{lem:mem-range-one-sub-iff-of-tendsto-pow}), so $Lp = L L^{\dagger} L z = Lz = d$
+    (\cref{lem:mul-pseudoinverse-mul-self}): $p$ is a fixed point.  Then
     $x(k+1) - p = W(x(k) - p)$, so $x(k) - p = W^k (x(0) - p)$ by induction.  Taking the limit,
     $x(k) \to p + \mathbb{1}_n v^{\mathsf T}(x(0) - p)$, which is $x^\star$. -/)]
 theorem IsTrajectory.tendsto_affineAveraging
@@ -487,22 +594,15 @@ theorem oneSidedLipschitz_affineFlow_nonpos
     (hW : W ∈ rowStochastic ℝ n)
     (b : n → ℝ) :
     (lpNorm ℝ 1).oneSidedLipschitz univ (fun z => -((1 - W)ᵀ *ᵥ z) + b) ≤ 0 := by
-  -- the log norm of the linear part: `μ₁(-Lᵀ) = maxⱼ (∑ᵢ wⱼᵢ - 1) = 0`
-  have hμ : (lpNorm ℝ 1).logNorm (-(1 - W)ᵀ) ≤ 0 := by
-    rcases isEmpty_or_nonempty n with hn | hn
-    · simp
-    rw [← transpose_neg, logNorm_l1]
-    simp only [transpose_apply]
-    exact Finset.sup'_le _ _ fun j _ => (diag_add_sum_abs_neg_one_sub hW j).le
-  -- `osL(z ↦ -Lᵀ z + b) ≤ μ₁(-Lᵀ)`: Lumer's inequality for the increment `-Lᵀ (z - y)`
-  rw [← RegularPairing.ofNorm_oneSidedLipschitzVec, ← EReal.coe_zero,
-    RegularPairing.oneSidedLipschitzVec_le_iff]
-  intro z _ y _
-  rw [show -((1 - W)ᵀ *ᵥ z) + b - (-((1 - W)ᵀ *ᵥ y) + b) = -(1 - W)ᵀ *ᵥ (z - y) by
-    rw [neg_mulVec, mulVec_sub]; abel, zero_mul]
-  exact ((RegularPairing.ofNorm _).pairing_le_logNorm
-    ((lpNorm ℝ 1).toContinuousLinearMap (-(1 - W)ᵀ))
-    (WithVectorNorm.of _ (z - y))).trans (mul_nonpos_of_nonpos_of_nonneg hμ (sq_nonneg _))
+  -- `osL₁(z ↦ -Lᵀ z + b) ≤ μ₁(-Lᵀ)`, the log norm of the linear part
+  simp_rw [← neg_mulVec]
+  refine (oneSidedLipschitz_mulVec_add_le _ _ b).trans (EReal.coe_nonpos.2 ?_)
+  -- `μ₁(-Lᵀ) = maxⱼ (∑ᵢ wⱼᵢ - 1) = 0`, since `-Lᵀ = Wᵀ - I` is Metzler with zero column sums
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  rw [← transpose_neg, logNorm_l1]
+  simp only [transpose_apply]
+  exact Finset.sup'_le _ _ fun j _ => (diag_add_sum_abs_neg_one_sub hW j).le
 
 /-- **The discrete-time affine flow system is nonexpansive in `ℓ₁`**: for a row-stochastic `W`,
 the map `z ↦ Wᵀ z + b` is `1`-Lipschitz in `ℓ₁`.
@@ -525,19 +625,14 @@ theorem lipschitzConstant_affineFlow_le_one
     (hW : W ∈ rowStochastic ℝ n)
     (b : n → ℝ) :
     (lpNorm ℝ 1).lipschitzConstant univ (fun z => Wᵀ *ᵥ z + b) ≤ 1 := by
-  -- the induced norm of the linear part: `‖Wᵀ‖₁ = maxⱼ ∑ᵢ wⱼᵢ = 1`
-  have hW1 : (lpNorm ℝ 1).opNorm Wᵀ ≤ 1 := by
-    rcases isEmpty_or_nonempty n with hn | hn
-    · simp
-    obtain ⟨hpos, hsum⟩ := mem_rowStochastic_iff_sum.1 hW
-    rw [opNorm_l1]
-    exact Finset.sup'_le _ _ fun j _ => by simp [abs_of_nonneg (hpos j _), hsum j]
-  refine (((lpNorm ℝ 1).lipschitzConstant_le_iff (ℓ := 1)).2 ?_).trans_eq ENNReal.coe_one
-  intro z _ y _
-  rw [show Wᵀ *ᵥ z + b - (Wᵀ *ᵥ y + b) = Wᵀ *ᵥ (z - y) by rw [mulVec_sub]; abel, NNReal.coe_one]
-  calc (lpNorm ℝ 1) (Wᵀ *ᵥ (z - y)) ≤ (lpNorm ℝ 1).opNorm Wᵀ * (lpNorm ℝ 1) (z - y) :=
-        (lpNorm ℝ 1).le_opNorm Wᵀ (z - y)
-    _ ≤ 1 * (lpNorm ℝ 1) (z - y) := by gcongr
+  -- `Lip₁(z ↦ Wᵀ z + b) = ‖Wᵀ‖₁`, the induced norm of the linear part
+  rw [lipschitzConstant_mulVec_add, ENNReal.ofReal_le_one]
+  -- `‖Wᵀ‖₁ = maxⱼ ∑ᵢ wⱼᵢ = 1`, since `W` is nonnegative with unit row sums
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  obtain ⟨hpos, hsum⟩ := mem_rowStochastic_iff_sum.1 hW
+  rw [opNorm_l1]
+  exact Finset.sup'_le _ _ fun j _ => by simp [abs_of_nonneg (hpos j _), hsum j]
 
 /-- **No equilibrium when `1ᵀ b ≠ 0`**: if `W 1 = 1` and `1ᵀ b ≠ 0`, the field `z ↦ -Lᵀ z + b`,
 `L = I - W`, has no zero.
@@ -717,15 +812,18 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 6.30
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~6.30~(iii). -/)
-  (proof := /-- As for \cref{ctds:lemma:affine-averaging:iii:limit-continuous}, transposed.  The
-    field is affine, hence real analytic, and infinitesimally nonexpansive in $\|\cdot\|_1$
-    (\cref{ctds:lemma:affine-flow-systems:i:continuous}), a polyhedral norm: $\|z\|_1 =
-    \|S z\|_\infty$ for the matrix $S$ whose rows are the $2^n$ vectors of signs
-    (\cref{ctds:ex:polyhedral-norms:unit-disk}).  It has an equilibrium
-    (\cref{ctds:lemma:affine-flow-systems:iii:equilibria}), so $z$ is bounded
-    (\cref{ctds:thm:monotonicity:iii:bounded}), and by the convergence theorem for real-analytic
-    fields that are infinitesimally nonexpansive in a polyhedral norm, $z(t)$ converges to an
-    equilibrium $z^\star = (L^{\mathsf T})^{\dagger} b + \beta v$.  Since
+  (proof := /-- As for \cref{ctds:lemma:affine-averaging:iii:limit-continuous}, transposed and
+    in $\|\cdot\|_1$.  Regard the system on $\mathbb{R}^n$ with the norm $\|\cdot\|_1$; $z$ is
+    still a trajectory (\cref{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}).  The norm
+    $\|\cdot\|_1$ is polyhedral (\cref{ctds:ex:polyhedral-norms:l1}).  The field is affine,
+    hence real analytic, and infinitesimally nonexpansive in $\|\cdot\|_1$
+    (\cref{ctds:lemma:affine-flow-systems:i:continuous}).  Take $C = \mathbb{R}^n$: it is closed
+    and forward invariant, and the system is forward complete since the field is globally
+    Lipschitz (\cref{thm:continuousSystem-isForwardComplete-of-lipschitz},
+    \cref{thm:continuousSystem-isForwardCompleteOn-iff-vectorNorm}).  It has an equilibrium
+    (\cref{ctds:lemma:affine-flow-systems:iii:equilibria}).  By the analytic--polyhedral
+    convergence theorem (\cref{ctds:thm:convergence:i}), $z(t)$ converges to an equilibrium
+    $z^\star = (L^{\mathsf T})^{\dagger} b + \beta v$.  Since
     $\mathbb{1}_n^{\mathsf T} L^{\mathsf T} = \mathbb{0}_n^{\mathsf T}$ and
     $\mathbb{1}_n^{\mathsf T} b = 0$, the total mass $\mathbb{1}_n^{\mathsf T} z$ is conserved.
     Passing to the limit, $\mathbb{1}_n^{\mathsf T} (L^{\mathsf T})^{\dagger} b + \beta =
@@ -740,8 +838,11 @@ theorem IsTrajectoryOn.tendsto_affineFlow
     Tendsto z atTop
       (𝓝 (((1 - W)ᵀ).pseudoinverse *ᵥ b +
         (1 ⬝ᵥ z 0 - 1 ⬝ᵥ (((1 - W)ᵀ).pseudoinverse *ᵥ b)) • v)) := by
-  -- Theorem 6.7 (i) (not yet stated): add its `\cref` to the proof sketch when it is drafted
-  sorry
+  -- the total mass is conserved: `1ᵀ Lᵀ = (L 1)ᵀ = (1 - W 1)ᵀ = 0`
+  refine IsTrajectoryOn.tendsto_of_conserved_dotProduct isPolyhedral_lpNorm_one
+    (oneSidedLipschitz_affineFlow_nonpos hWs b) (setOf_affineFlow_eq_zero hW hv hb) ?_ hb
+    (by rwa [dotProduct_comm]) hF hz
+  rw [vecMul_transpose, sub_mulVec, one_mulVec, (mem_rowStochastic.1 hWs).2, sub_self]
 
 end ContinuousSystem
 
@@ -797,8 +898,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 6.30
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~6.30~(iii). -/)
-  (proof := /-- Set $p = (L^{\mathsf T})^{\dagger} b$, a fixed point
-    (\cref{ctds:lemma:affine-flow-systems:iii:fixed-points}).  Then $z(k) - p =
+  (proof := /-- Set $p = (L^{\mathsf T})^{\dagger} b$.  Since $\mathbb{1}_n^{\mathsf T} b = 0$,
+    $b = L^{\mathsf T} y$ for some $y$ (\cref{lem:mem-range-one-sub-iff-of-tendsto-pow}, for
+    $W^{\mathsf T}$), so $L^{\mathsf T} p = b$ (\cref{lem:mul-pseudoinverse-mul-self}): $p$ is a
+    fixed point.  Then $z(k) - p =
     (W^{\mathsf T})^k (z(0) - p)$ by induction, and $(W^{\mathsf T})^k = (W^k)^{\mathsf T} \to
     v \mathbb{1}_n^{\mathsf T}$.  Taking the limit, $z(k) \to p + v\, \mathbb{1}_n^{\mathsf T}
     (z(0) - p)$, which is $z^\star$. -/)]

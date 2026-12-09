@@ -15,6 +15,9 @@ public import Mathlib.Analysis.Convex.Function
 public import Architect
 
 import ControlLib.Contraction.Norms.OneSidedLipschitz
+import ControlLib.Analysis.Integrals
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Radial moduli and radial profiles
@@ -61,6 +64,10 @@ nonincreasing; its integral `G(r) = ∫₀ʳ g` is then a radial modulus.
   `ContinuousSystem.IsTrajectoryOn.linearizingCoordinate_norm_sub_le` and
   `comparisonFlow_le_linearExponentialDecay_of_mul_symmetricSaturation_le`, the consequences of
   a radial modulus.
+* `pairing_neg_sign_mul_eq`, `ContinuousSystem.isTrajectoryOn_sign_mul_comparisonFlow` — on `ℝ`,
+  the extremal field `-sign(x) G(|x|)` attains the radial modulus inequality and the comparison
+  bound with equality; `comparisonFlow_le_comparisonFlow` — a larger modulus has a smaller
+  comparison flow.
 
 All results hold on a real normed space `E`; the trajectory results need `E` complete.
 -/
@@ -249,6 +256,45 @@ theorem isRadialModulus_iff_forall {p : RegularPairing E}
   rwa [show xstar + v = x₀ from add_sub_cancel xstar x₀, show u - F x₀ = 0 from sub_self _,
     norm_zero, zero_mul, add_zero] at h
 
+/-- **The center of a radial modulus is an equilibrium**: if `G` is a radial modulus for `F` at
+`xstar` and `F` is continuous at `xstar`, then `F(xstar) = 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 6.19 (i). -/
+@[blueprint "ctds:def:radial-modulus:i:equilibrium"
+  (title := "The center of a radial modulus is an equilibrium")
+  (statement := /-- Let $G$ be a radial modulus for $(F, \|\cdot\|)$ at $x^\star$
+    (\cref{ctds:def:radial-modulus:i}), with $F$ continuous at $x^\star$.  Then
+    $F(x^\star) = \mathbf{0}$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~6.19~(i). -/)
+  (proof := /-- Let $w \ne \mathbf{0}$ and $h > 0$.  The radial modulus inequality at
+    $x^\star + h w \ne x^\star$ and positive homogeneity of the pairing in its second argument
+    give $h \, \pair{F(x^\star + h w)}{w} \le -h \|w\| \, G(h \|w\|) \le 0$, so
+    $\pair{F(x^\star + h w)}{w} \le 0$.  Letting $h \to 0^+$, continuity of $F$ at $x^\star$ and
+    of the pairing in its first argument (\cref{lem:regularPairing-continuous-left}) give
+    $\pair{F(x^\star)}{w} \le 0$.  If $F(x^\star) \ne \mathbf{0}$, take $w = F(x^\star)$:
+    $\|F(x^\star)\|^2 = \pair{F(x^\star)}{F(x^\star)} \le 0$, a contradiction. -/)]
+theorem IsRadialModulus.apply_eq_zero {p : RegularPairing E} (hG : p.IsRadialModulus F xstar G)
+    (hF : ContinuousAt F xstar) :
+    F xstar = 0 := by
+  by_contra hw
+  set w := F xstar
+  -- for `h > 0`: `h ⟦F(xstar + h w); w⟧ = ⟦F(xstar + h w); h w⟧ ≤ -h ‖w‖ G(h ‖w‖) ≤ 0`
+  have hle (h : ℝ) (hh : 0 < h) : ⟦F (xstar + h • w); w⟧_p ≤ 0 := by
+    have hhw : h • w ≠ 0 := smul_ne_zero hh.ne' hw
+    have h₁ := hG.pairing_le (xstar + h • w) (by simpa using hhw)
+    rw [add_sub_cancel_left, p.smul_right h hh.le] at h₁
+    nlinarith [norm_pos_iff.2 hhw, hG.pos _ (norm_pos_iff.2 hhw)]
+  -- let `h → 0⁺`: `⟦F(xstar); w⟧ ≤ 0`, while `⟦w; w⟧ = ‖w‖² > 0`
+  have hc : Tendsto (fun h : ℝ => xstar + h • w) (𝓝[>] 0) (𝓝 xstar) := by
+    have : Continuous fun h : ℝ => xstar + h • w := by fun_prop
+    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+  have h := le_of_tendsto (((p.continuous_left w).tendsto _).comp (hF.tendsto.comp hc))
+    (eventually_nhdsWithin_of_forall hle)
+  rw [p.self] at h
+  exact hw (norm_eq_zero.1 (by nlinarith [norm_nonneg w]))
+
 end RegularPairing
 
 namespace ContinuousSystem
@@ -257,17 +303,17 @@ variable [CompleteSpace E] {Y : Type*} {s : ContinuousSystem E Unit Y} {F : E �
   {p : RegularPairing E} {G : ℝ → ℝ}
 
 /-- **The upper-Dini inequality along every trajectory**: for the time-invariant system
-`ẋ = F(x)`, with `F` continuous, `F(xstar) = 0` and a radial modulus `G` at `xstar` for some
-regular pairing, every trajectory on `[t₀, t₁]` satisfies `D⁺‖x(t) - xstar‖ ≤ -G(‖x(t) - xstar‖)`
+`ẋ = F(x)`, with `F` continuous and a radial modulus `G` at `xstar` for some regular pairing,
+every trajectory on `[t₀, t₁]` satisfies `D⁺‖x(t) - xstar‖ ≤ -G(‖x(t) - xstar‖)`
 at every `t ∈ [t₀, t₁)`, not merely almost everywhere.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E6.7 (ii). -/
 @[blueprint "ctds:ex:radial-pairing:ii"
   (title := "The upper-Dini inequality of a radial modulus")
   (statement := /-- Let $E$ be complete and consider the time-invariant system $\dot x = F(x)$,
-    with $F$ continuous and $F(x^\star) = \mathbf{0}$, and let $G$ be a radial modulus for
-    $(F, \|\cdot\|)$ at $x^\star$ (\cref{ctds:def:radial-modulus:i}) for some compatible regular
-    pairing.  Every trajectory $x$ on $[t_0, t_1]$ (\cref{def:continuousSystem-isTrajectoryOn})
+    with $F$ continuous, and let $G$ be a radial modulus for $(F, \|\cdot\|)$ at $x^\star$
+    (\cref{ctds:def:radial-modulus:i}) for some compatible regular pairing.  Every trajectory
+    $x$ on $[t_0, t_1]$ (\cref{def:continuousSystem-isTrajectoryOn})
     satisfies the upper-Dini inequality
     \[ D^{+} \|x(t) - x^\star\| \le -G\bigl(\|x(t) - x^\star\|\bigr) \]
     (\cref{ctds:def:Dini-derivatives}) at every $t \in [t_0, t_1)$, and not merely at almost
@@ -284,24 +330,21 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
     \[ \|x(t) - x^\star\| \, D^{+} \|x(t) - x^\star\| = \pair{F(x(t))}{x(t) - x^\star}_+
       \le -\|x(t) - x^\star\| \, G\bigl(\|x(t) - x^\star\|\bigr), \]
     and dividing by $\|x(t) - x^\star\| > 0$ gives the inequality.  If $x(t) = x^\star$, the right
-    derivative of $x$ at $t$ is $F(x^\star) = \mathbf{0}$, so
+    derivative of $x$ at $t$ is $F(x^\star) = \mathbf{0}$
+    (\cref{ctds:def:radial-modulus:i:equilibrium}), so
     $\|x(t + h) - x^\star\| = o(h)$ as $h \to 0^+$ and
     $D^{+} \|x(t) - x^\star\| = 0 = -G(0)$. -/)]
 theorem IsTrajectoryOn.diniDerivRight_norm_sub_le_of_isRadialModulus {x : ℝ → E} {t₀ t₁ : ℝ}
     (hF : ∀ t x, s.F t x () = F x)
     (hFc : Continuous F)
-    (hFx : F xstar = 0)
     (hG : p.IsRadialModulus F xstar G)
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁)) :
     ∀ t ∈ Ico t₀ t₁, D⁺ (fun r => ‖x r - xstar‖) t ≤ ((-G ‖x t - xstar‖ : ℝ) : EReal) := by
+  have hFx := hG.apply_eq_zero hFc.continuousAt
   intro t ht
   -- `F` is continuous, so `x` is a classical solution: `x - xstar` has right derivative `F(x(t))`
-  have hc : Continuous (Function.uncurry (s.vectorField fun _ => ())) := by
-    have h : Function.uncurry (s.vectorField fun _ => ()) = fun q : ℝ × E => F q.2 := by
-      funext ⟨τ, y⟩
-      exact hF τ y
-    rw [h]
-    exact hFc.comp continuous_snd
+  have hc : Continuous (Function.uncurry (s.vectorField fun _ => ())) :=
+    continuous_uncurry_vectorField_of_timeInvariant hF hFc
   have hxd : HasDerivWithinAt (fun r => x r - xstar) (F (x t)) (Ioi t) t := by
     have h : HasDerivWithinAt x (F (x t)) (Icc t₀ t₁) t := by
       simpa [hF] using (isTrajectoryOn_iff_isIntegralCurveOn_of_continuous hc ordConnected_Icc).1
@@ -338,29 +381,11 @@ namespace IsRadialProfile
 
 variable {F : E → E} {DF : E → E →L[ℝ] E} {xstar : E} {g : ℝ → ℝ}
 
-/-- A radial profile is integrable on every interval of `[0, ∞)`: near `0` by hypothesis, and on
-`[e, r]` with `e > 0` because it is monotone there. -/
+/-- A radial profile is integrable on every interval of `[0, ∞)`. -/
 private lemma intervalIntegrable (hg : IsRadialProfile F DF xstar g) {a b : ℝ} (ha : 0 ≤ a)
     (hb : 0 ≤ b) :
-    IntervalIntegrable g volume a b := by
-  suffices h : ∀ r, 0 ≤ r → IntervalIntegrable g volume 0 r from (h a ha).symm.trans (h b hb)
-  intro r hr
-  obtain ⟨s, hs, hgs⟩ := hg.integrableAtFilter
-  obtain ⟨ε, hε, hεs⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' zero_lt_one).1 hs
-  have hε : (0 : ℝ) < ε := hε
-  rcases hr.eq_or_lt with rfl | hr
-  · exact IntervalIntegrable.refl
-  -- integrable on `(0, e]` with `e < ε`, and monotone, hence integrable, on `[e, r]`
-  set e := min (ε / 2) r
-  have he : 0 < e := lt_min (by linarith) hr
-  have h₁ : IntervalIntegrable g volume 0 e :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le he.le).2 <| hgs.mono_set fun u hu =>
-      hεs ⟨hu.1, hu.2.trans_lt ((min_le_left _ _).trans_lt (by linarith))⟩
-  have h₂ : IntervalIntegrable g volume e r := by
-    refine AntitoneOn.intervalIntegrable (hg.antitoneOn.mono fun u hu => ?_)
-    rw [uIcc_of_le (min_le_right _ _)] at hu
-    exact he.trans_le hu.1
-  exact h₁.trans h₂
+    IntervalIntegrable g volume a b :=
+  hg.antitoneOn.intervalIntegrable_of_integrableAtFilter hg.integrableAtFilter ha hb
 
 /-- On `[y, z]` with `y > 0`, a radial profile is at most `g(y)`, so `∫_y^z g ≤ g(y) (z - y)`. -/
 private lemma integral_le_mul (hg : IsRadialProfile F DF xstar g) {y z : ℝ} (hy : 0 < y)
@@ -383,6 +408,27 @@ private lemma mul_le_integral (hg : IsRadialProfile F DF xstar g) {x y : ℝ} (h
   simpa [hxy.le] using setIntegral_ge_of_const_le_real measurableSet_Ioc (by simp)
     (fun u hu => hg.antitoneOn (hx.trans_lt hu.1) (hx.trans_lt hxy) hu.2)
     (hg.intervalIntegrable hx (hx.trans hxy.le)).1
+
+/-- The radial modulus `G(r) = ∫₀ʳ g` of a radial profile is continuous on `[0, ∞)`. -/
+private lemma continuousOn_integral (hg : IsRadialProfile F DF xstar g) :
+    ContinuousOn (fun r => ∫ s in (0 : ℝ)..r, g s) (Ici 0) :=
+  hg.antitoneOn.continuousOn_primitive_of_integrableAtFilter hg.integrableAtFilter
+
+/-- The radial modulus `G(r) = ∫₀ʳ g` of a radial profile is positive at every `r > 0`:
+`G(r) = ∫₀^m g + ∫_m^r g ≥ m g(m) ≥ m g(r₀) > 0` with `m = min r r₀` and `g(r₀) > 0`. -/
+private lemma integral_pos (hg : IsRadialProfile F DF xstar g) {r : ℝ} (hr : 0 < r) :
+    0 < ∫ s in (0 : ℝ)..r, g s := by
+  obtain ⟨r₀, hr₀, hgr₀⟩ := hg.exists_pos
+  set m := min r r₀
+  have hm : 0 < m := lt_min hr hr₀
+  have hmr : m ≤ r := min_le_left r r₀
+  calc 0 < g r₀ * m := mul_pos hgr₀ hm
+    _ ≤ g m * m := mul_le_mul_of_nonneg_right (hg.antitoneOn hm hr₀ (min_le_right r r₀)) hm.le
+    _ ≤ ∫ s in (0 : ℝ)..m, g s := by simpa using hg.mul_le_integral le_rfl hm.le
+    _ ≤ (∫ s in (0 : ℝ)..m, g s) + ∫ s in m..r, g s := le_add_of_nonneg_right
+        ((mul_nonneg (hg.nonneg r hr) (sub_nonneg.2 hmr)).trans (hg.mul_le_integral hm.le hmr))
+    _ = ∫ s in (0 : ℝ)..r, g s := intervalIntegral.integral_add_adjacent_intervals
+        (hg.intervalIntegrable le_rfl hm.le) (hg.intervalIntegrable hm.le hr.le)
 
 /-- **The integral of a radial profile is a radial modulus**: if `g` is a radial profile for `F`
 at `xstar`, `F` is continuous at `xstar` and `F(xstar) = 0`, then `G(r) = ∫₀ʳ g` is a radial
@@ -434,23 +480,9 @@ theorem isRadialModulus (p : RegularPairing E)
     p.IsRadialModulus F xstar (fun r => ∫ s in (0 : ℝ)..r, g s) := by
   set G : ℝ → ℝ := fun r => ∫ s in (0 : ℝ)..r, g s with hGdef
   -- `G` is continuous on `[0, ∞)`, as a primitive of the locally integrable `g`
-  have hGc : ContinuousOn G (Ici 0) := fun r (hr : 0 ≤ r) => by
-    have hc := intervalIntegral.continuousOn_primitive_interval'
-      (hg.intervalIntegrable le_rfl (by linarith : (0 : ℝ) ≤ r + 1)) left_mem_uIcc
-    rw [uIcc_of_le (by linarith)] at hc
-    refine (hc r ⟨hr, by linarith⟩).mono_of_mem_nhdsWithin (mem_of_superset
-      (inter_mem_nhdsWithin (Ici 0) (Iio_mem_nhds (by linarith : r < r + 1)))
-      fun u hu => ⟨hu.1, hu.2.le⟩)
+  have hGc : ContinuousOn G (Ici 0) := hg.continuousOn_integral
   have hG0 : G 0 = 0 := intervalIntegral.integral_same
-  refine ⟨hGc, hG0, fun r hr => ?_, fun x hx => ?_⟩
-  · -- `G(r) = ∫₀^m g + ∫_m^r g ≥ m g(m) ≥ m g(r₀) > 0` with `m = min r r₀`
-    obtain ⟨r₀, hr₀, hgr₀⟩ := hg.exists_pos
-    have hm : 0 < min r r₀ := lt_min hr hr₀
-    change 0 < ∫ s in (0 : ℝ)..r, g s
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hg.intervalIntegrable le_rfl hm.le)
-      (hg.intervalIntegrable hm.le hr.le)]
-    nlinarith [hg.mul_le_integral le_rfl hm.le, hg.mul_le_integral hm.le (min_le_left r r₀),
-      hg.antitoneOn hm hr₀ (min_le_right r r₀), hg.nonneg r hr, sub_nonneg.2 (min_le_left r r₀)]
+  refine ⟨hGc, hG0, fun r hr => hg.integral_pos hr, fun x hx => ?_⟩
   set v := x - xstar
   set r := ‖v‖
   have hv : v ≠ 0 := sub_ne_zero.2 hx
@@ -595,14 +627,13 @@ theorem integral_le_iSup_mul (hg : IsRadialProfile F DF xstar g) {r : ℝ}
   -- otherwise `g_max` is a real number `m`, positive since `g` is positive somewhere
   obtain ⟨r₀, hr₀, hgr₀⟩ := hg.exists_pos
   have hbot : ⨆ s ∈ Ioi (0 : ℝ), (g s : EReal) ≠ ⊥ :=
-    ne_bot_of_le_ne_bot (EReal.coe_ne_bot (g r₀))
-      (le_iSup₂_of_le (f := fun s (_ : s ∈ Ioi (0 : ℝ)) => (g s : EReal)) r₀ hr₀ le_rfl)
+    ne_bot_of_le_ne_bot (EReal.coe_ne_bot (g r₀)) (le_biSup (fun s => (g s : EReal)) hr₀)
   set m := (⨆ s ∈ Ioi (0 : ℝ), (g s : EReal)).toReal
   rw [← EReal.coe_toReal htop hbot, ← EReal.coe_mul, EReal.coe_le_coe_iff,
     intervalIntegral.integral_of_le hr.le]
   have hm : ∀ s ∈ Ioc 0 r, g s ≤ m := fun s hs => by
     rw [← EReal.coe_le_coe_iff, EReal.coe_toReal htop hbot]
-    exact le_iSup₂_of_le (f := fun s (_ : s ∈ Ioi (0 : ℝ)) => (g s : EReal)) s hs.1 le_rfl
+    exact le_biSup (fun s => (g s : EReal)) hs.1
   calc ∫ s in Ioc 0 r, g s ≤ ∫ _ in Ioc 0 r, m :=
         setIntegral_mono_on (hg.intervalIntegrable le_rfl hr.le).1 (integrableOn_const (by simp))
           measurableSet_Ioc hm
@@ -634,8 +665,7 @@ theorem tendsto_integral_div (hg : IsRadialProfile F DF xstar g) :
       filter_upwards [Ioo_mem_nhdsGT hs] with r hr
       exact hbs.trans_le (EReal.coe_le_coe_iff.2 (hg.antitoneOn hr.1 hs hr.2.le))
     · filter_upwards [self_mem_nhdsWithin] with r hr
-      exact (le_iSup₂_of_le (f := fun s (_ : s ∈ Ioi (0 : ℝ)) => (g s : EReal)) r hr
-        le_rfl).trans_lt hb
+      exact (le_biSup (fun s => (g s : EReal)) hr).trans_lt hb
   -- squeeze: `g(r) ≤ G(r)/r ≤ g_max`
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim tendsto_const_nhds ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
@@ -687,43 +717,6 @@ theorem logNorm_le_neg_iSup [Nontrivial E] (hg : IsRadialProfile F DF xstar g)
 
 /-! ## A radial profile makes the field nonexpansive -/
 
-/-- A field with a radial profile is continuous as soon as it is continuous at `xstar`: it is
-differentiable everywhere else. -/
-private lemma continuous_of_continuousAt (hg : IsRadialProfile F DF xstar g)
-    (hFc : ContinuousAt F xstar) :
-    Continuous F :=
-  continuous_iff_continuousAt.2 fun y => by
-    rcases eq_or_ne y xstar with rfl | hy
-    · exact hFc
-    · exact (hg.hasFDerivAt y hy).continuousAt
-
-/-- On a segment avoiding `xstar`, the increment of a field with a radial profile has nonpositive
-pairing with the increment of the argument: the segment has an open convex neighbourhood avoiding
-`xstar`, on which `μ(DF) ≤ -g ≤ 0`. -/
-private lemma pairing_sub_nonpos (hg : IsRadialProfile F DF xstar g) {a b : E}
-    (hab : xstar ∉ segment ℝ b a) :
-    ⟦F a - F b; a - b⟧ ≤ 0 := by
-  rcases eq_or_ne a b with rfl | hab'
-  · simp
-  have : Nontrivial E := ⟨⟨a, b, hab'⟩⟩
-  -- the neighbourhood: the thickening of the segment by its distance from `xstar`
-  have hne : (segment ℝ b a).Nonempty := ⟨b, left_mem_segment ℝ b a⟩
-  have hcl : IsClosed (segment ℝ b a) := by
-    rw [segment_eq_image']
-    exact (isCompact_Icc.image (by fun_prop)).isClosed
-  have hδ : 0 < Metric.infDist xstar (segment ℝ b a) := (hcl.notMem_iff_infDist_pos hne).1 hab
-  have hC (z : E) (hz : z ∈ Metric.thickening (Metric.infDist xstar (segment ℝ b a))
-      (segment ℝ b a)) : z ≠ xstar := by
-    rintro rfl
-    exact lt_irrefl _ ((Metric.mem_thickening_iff_infDist_lt hne).1 hz)
-  have hmem := Metric.self_subset_thickening hδ (segment ℝ b a)
-  have h := ((RegularPairing.ofNorm E).logNorm_fderiv_le_iff Metric.isOpen_thickening
-    ((convex_segment b a).thickening _) (fun z hz => hg.hasFDerivAt z (hC z hz)) 0).1
-    (fun z hz => (hg.logNorm_le z (hC z hz)).trans
-      (neg_nonpos.2 (hg.nonneg _ (norm_pos_iff.2 (sub_ne_zero.2 (hC z hz))))))
-    a (hmem (right_mem_segment ℝ b a)) b (hmem (left_mem_segment ℝ b a))
-  simpa using h
-
 /-- **A field with a radial profile is infinitesimally nonexpansive**: if `g` is a radial profile
 for `F` at `xstar` and `F` is continuous at `xstar`, then `osL(F) ≤ 0` on `E`.
 
@@ -738,94 +731,18 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 6.
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Section~6.4. -/)
   (proof := /-- By \cref{thm:oneSidedLipschitz-le-iff} it suffices to show
-    $\pair{F(x) - F(y)}{x - y}_+ \le 0$ for all $x, y$.  On a segment not containing $x^\star$,
-    $F$ is differentiable with $\mu(DF) \le -g \le 0$; the segment has an open convex
-    neighbourhood avoiding $x^\star$ (its thickening by its distance from $x^\star$), on which
-    \cref{thm:regularPairing-logNorm-fderiv-le-iff} with the bound $0$ gives
-    $\pair{F(a) - F(b)}{a - b}_+ \le 0$ for its endpoints $a, b$.  If the segment from $y$ to $x$
-    passes through $x^\star$, write $d = x - y$, $z(t) = y + t d$ and $x^\star = z(\theta)$ with
-    $\theta \in [0, 1]$.  For $\varepsilon \in (0, 1)$, split the segment at
-    $a = z((1 - \varepsilon) \theta)$ and $b = z(\theta + \varepsilon (1 - \theta))$: by
-    subadditivity of the pairing,
-    \[ \pair{F(x) - F(y)}{d}_+ \le \pair{F(x) - F(b)}{d}_+ + \pair{F(b) - F(a)}{d}_+
-      + \pair{F(a) - F(y)}{d}_+ . \]
-    Each outer term is at most $0$: either its piece is a single point ($\theta = 0$, resp.
-    $\theta = 1$), or the piece avoids $x^\star$ and has direction a positive multiple of $d$, so
-    the segment bound applies after homogeneity of the pairing in its second argument.  The
-    middle term tends to $\pair{F(x^\star) - F(x^\star)}{d}_+ = 0$ as $\varepsilon \to 0^+$, by
-    continuity of $F$ (continuous at $x^\star$, differentiable elsewhere) and of the pairing in
-    its first argument (\cref{lem:regularPairing-continuous-left}). -/)]
+    $\pair{F(x) - F(y)}{x - y}_+ \le 0$ for all $x, y$.  At every $z \ne x^\star$, $F$ is
+    differentiable with $\mu(DF(z)) \le -g(\|z - x^\star\|) \le 0$, and $F$ is continuous at
+    $x^\star$, so \cref{thm:regularPairing-pairing-le-of-logNorm-le} on $E$ with the bound $0$
+    gives the inequality, also on the segments through $x^\star$. -/)]
 theorem oneSidedLipschitz_nonpos (hFc : ContinuousAt F xstar)
     (hg : IsRadialProfile F DF xstar g) :
     osL F ≤ 0 := by
-  have hF := hg.continuous_of_continuousAt hFc
   rw [← EReal.coe_zero, oneSidedLipschitz_le_iff]
-  intro x _ y _
-  rw [zero_mul]
-  -- a segment avoiding `xstar`
-  by_cases hseg : xstar ∈ segment ℝ y x
-  swap
-  · exact hg.pairing_sub_nonpos hseg
-  rcases eq_or_ne x y with rfl | hxy
-  · simp
-  -- `xstar = z(θ)` on the line `z(t) = y + t d`, `d = x - y`
-  set d := x - y
-  have hd : d ≠ 0 := sub_ne_zero.2 hxy
-  obtain ⟨θ, hθ, hθx⟩ : ∃ θ ∈ Icc (0 : ℝ) 1, y + θ • d = xstar := by
-    rwa [segment_eq_image'] at hseg
-  set z : ℝ → E := fun t => y + t • d with hzdef
-  -- a piece `[z(a), z(b)]` of the line avoiding `xstar` has `⟦F(z(b)) - F(z(a)); d⟧ ≤ 0`
-  have hpiece (a b : ℝ) (hab : a ≤ b) (h : a = b ∨ θ ∉ Icc a b) :
-      ⟦F (z b) - F (z a); d⟧ ≤ 0 := by
-    rcases hab.eq_or_lt with rfl | hab
-    · rw [sub_self, RegularPairing.zero_left]
-    have hzs : xstar ∉ segment ℝ (z a) (z b) := by
-      rw [segment_eq_image']
-      rintro ⟨s, hs, hzs⟩
-      have hθs : (a + s * (b - a)) • d = θ • d := by
-        apply add_left_cancel (a := y)
-        rw [hθx, ← hzs]
-        simp only [z]
-        module
-      have hθs := smul_left_injective ℝ hd hθs
-      refine h.resolve_left hab.ne ⟨?_, ?_⟩ <;> nlinarith [hs.1, hs.2]
-    have h' := hg.pairing_sub_nonpos hzs
-    rw [show z b - z a = (b - a) • d by simp only [z]; module,
-      (RegularPairing.ofNorm E).smul_right _ (sub_pos.2 hab).le] at h'
-    exact nonpos_of_mul_nonpos_right h' (sub_pos.2 hab)
-  -- split at `z((1 - ε) θ)` and `z(θ + ε (1 - θ))`: the outer pieces avoid `xstar`
-  have hsplit (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) :
-      ⟦F x - F y; d⟧ ≤ ⟦F (z (θ + ε * (1 - θ))) - F (z ((1 - ε) * θ)); d⟧ := by
-    set a := (1 - ε) * θ
-    set b := θ + ε * (1 - θ)
-    have h₁ : ⟦F (z a) - F (z 0); d⟧ ≤ 0 := by
-      refine hpiece 0 a (by nlinarith [hθ.1, hε.2]) ?_
-      rcases hθ.1.eq_or_lt with h | h
-      · exact Or.inl (by simp [a, ← h])
-      · exact Or.inr fun hm => by nlinarith [hm.2, hε.1]
-    have h₃ : ⟦F (z 1) - F (z b); d⟧ ≤ 0 := by
-      refine hpiece b 1 (by nlinarith [hθ.2, hε.2]) ?_
-      rcases hθ.2.eq_or_lt with h | h
-      · exact Or.inl (by simp [b, h])
-      · exact Or.inr fun hm => by nlinarith [hm.1, hε.1]
-    have hz : F x - F y = (F (z 1) - F (z b)) + ((F (z b) - F (z a)) + (F (z a) - F (z 0))) := by
-      rw [show z 1 = x by simp [z, d], show z 0 = y by simp [z]]
-      abel
-    -- subadditivity of the pairing in its first argument, twice
-    have h₂ := (RegularPairing.ofNorm E).add_left_le (F (z 1) - F (z b))
-      ((F (z b) - F (z a)) + (F (z a) - F (z 0))) d
-    have h₂' := (RegularPairing.ofNorm E).add_left_le (F (z b) - F (z a)) (F (z a) - F (z 0)) d
-    rw [hz]
-    linarith
-  -- the middle piece tends to `⟦F(xstar) - F(xstar); d⟧ = 0` as `ε → 0⁺`
-  have hc : Continuous fun ε : ℝ => ⟦F (z (θ + ε * (1 - θ))) - F (z ((1 - ε) * θ)); d⟧ :=
-    ((RegularPairing.ofNorm E).continuous_left d).comp
-      ((hF.comp (by fun_prop)).sub (hF.comp (by fun_prop)))
-  refine ge_of_tendsto ?_
-    (by filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with ε hε using hsplit ε hε)
-  have h := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-  simp only [zero_mul, add_zero, sub_zero, one_mul, sub_self, RegularPairing.zero_left] at h
-  exact h
+  -- away from `xstar`, `μ(DF(z)) ≤ -g(‖z - xstar‖) ≤ 0`; at `xstar`, `F` is continuous
+  exact (RegularPairing.ofNorm E).pairing_le_of_logNorm_le_of_continuousWithinAt convex_univ
+    (fun z _ hz => hg.hasFDerivAt z hz) hFc.continuousWithinAt fun z _ hz =>
+      (hg.logNorm_le z hz).trans (neg_nonpos.2 (hg.nonneg _ (norm_pos_iff.2 (sub_ne_zero.2 hz))))
 
 /-! ## The saturated bound of a radial profile -/
 
@@ -968,14 +885,16 @@ theorem IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_isRadialProfile {x 
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0)) :
     ∀ t ∈ Ici (0 : ℝ), ‖x t - xstar‖ ≤
       linearExponentialDecay t ‖x 0 - xstar‖ δ ((∫ r in (0 : ℝ)..δ, g r) / δ) := by
-  have hFcont := hg.continuous_of_continuousAt hFc
+  -- `F` is continuous: differentiable away from `xstar` and continuous at `xstar`
+  have hFcont : Continuous F := continuous_iff_continuousAt.2 fun y =>
+    (eq_or_ne y xstar).elim (fun h => h ▸ hFc) fun hy => (hg.hasFDerivAt y hy).continuousAt
   have hG := hg.isRadialModulus (RegularPairing.ofNorm E) hFc hFx
   -- `D⁺‖x(t) - xstar‖ ≤ -G(‖x(t) - xstar‖) ≤ -c_δ sat_δ(‖x(t) - xstar‖)`, then the comparison
   refine le_linearExponentialDecay_of_diniDerivRight_le (norm_nonneg _) hδ
     (div_pos (hG.pos δ hδ) hδ) ((hx.continuousOn ordConnected_Ici).sub continuousOn_const).norm
     le_rfl fun t (ht : 0 ≤ t) => ?_
   refine (hx.mono (fun u hu => ht.trans hu.1 : Icc t (t + 1) ⊆ Ici 0)
-    |>.diniDerivRight_norm_sub_le_of_isRadialModulus hF hFcont hFx hG t
+    |>.diniDerivRight_norm_sub_le_of_isRadialModulus hF hFcont hG t
       ⟨le_rfl, by linarith⟩).trans ?_
   exact EReal.coe_le_coe_iff.2
     (by linarith [hg.mul_symmetricSaturation_le_integral hδ (norm_nonneg (x t - xstar))])
@@ -1095,6 +1014,204 @@ noncomputable def linearizingCoordinate (G : ℝ → ℝ) (lam rbar r : ℝ) : �
 
 variable {G : ℝ → ℝ} {r₀ : ℝ}
 
+/-- `1 / G` is integrable between two positive radii. -/
+private lemma intervalIntegrable_inv_of_pos (hGc : ContinuousOn G (Ioi 0)) (hG : ∀ r > 0, 0 < G r)
+    {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    IntervalIntegrable (fun s => (G s)⁻¹) volume a b :=
+  ContinuousOn.intervalIntegrable <|
+    (hGc.mono fun s (hs : s ∈ uIcc a b) => (lt_min ha hb).trans_le hs.1).inv₀
+      fun s (hs : s ∈ uIcc a b) => (hG s ((lt_min ha hb).trans_le hs.1)).ne'
+
+/-- The integral of `1 / G` over a nontrivial segment of `(0, ∞)` is positive. -/
+private lemma integral_inv_pos (hGc : ContinuousOn G (Ioi 0)) (hG : ∀ r > 0, 0 < G r)
+    {a b : ℝ} (ha : 0 < a) (hab : a < b) :
+    0 < ∫ s in a..b, (G s)⁻¹ :=
+  intervalIntegral.intervalIntegral_pos_of_pos_on
+    (intervalIntegrable_inv_of_pos hGc hG ha (ha.trans hab))
+    (fun s hs => inv_pos.2 (hG s (ha.trans hs.1))) hab
+
+/-- `H(u) = ∫ᵤ^{r₀} ds / G(s)` is strictly decreasing on `(0, ∞)`. -/
+private lemma strictAntiOn_integral_inv (hGc : ContinuousOn G (Ioi 0)) (hG : ∀ r > 0, 0 < G r)
+    (hr₀ : 0 < r₀) :
+    StrictAntiOn (fun u => ∫ s in u..r₀, (G s)⁻¹) (Ioi 0) :=
+  (hGc.inv₀ fun s hs => (hG s hs).ne').strictAntiOn_integral_left
+    (fun s hs => inv_pos.2 (hG s hs)) hr₀
+
+/-- `H(u) = ∫ᵤ^{r₀} ds / G(s)` has derivative `-1 / G(u)` at every `u > 0`. -/
+private lemma hasDerivAt_integral_inv (hGc : ContinuousOn G (Ioi 0)) (hG : ∀ r > 0, 0 < G r)
+    (hr₀ : 0 < r₀) {u : ℝ} (hu : 0 < u) :
+    HasDerivAt (fun u => ∫ s in u..r₀, (G s)⁻¹) (-(G u)⁻¹) u :=
+  (hGc.inv₀ fun s hs => (hG s hs).ne').hasDerivAt_integral_left hr₀ hu
+
+/-- From `r₀ ≤ 0` the comparison flow is identically `0`. -/
+private lemma comparisonFlow_of_nonpos (hr₀ : r₀ ≤ 0) (t : ℝ) : comparisonFlow G r₀ t = 0 := by
+  rw [comparisonFlow]
+  split_ifs with hex
+  · obtain ⟨u, hu, -⟩ := hex
+    exact absurd (hu.1.trans_le hu.2) hr₀.not_gt
+  · rfl
+
+/-- Where the comparison flow does not vanish, it is a radius `u ∈ (0, r₀]` with `H(u) = t`. -/
+private lemma comparisonFlow_spec {t : ℝ} (h : comparisonFlow G r₀ t ≠ 0) :
+    comparisonFlow G r₀ t ∈ Ioc 0 r₀ ∧ ∫ s in comparisonFlow G r₀ t..r₀, (G s)⁻¹ = t := by
+  rw [comparisonFlow] at h ⊢
+  split_ifs at h ⊢ with hex
+  · exact hex.choose_spec
+  · exact absurd rfl h
+
+/-- **The comparison flow is nonnegative**. -/
+@[blueprint "lem:comparisonFlow-nonneg"
+  (title := "The comparison flow is nonnegative")
+  (latexEnv := "lemma")
+  (statement := /-- For every $G$, $r_0$ and $t$, the comparison flow
+    (\cref{ctds:thm:radial-modulus:comparison-flow}) satisfies $\rho(t) \ge 0$. -/)
+  (proof := /-- Either $\rho(t) = 0$, or $\rho(t)$ is a radius in $(0, r_0]$. -/)]
+theorem comparisonFlow_nonneg {t : ℝ} : 0 ≤ comparisonFlow G r₀ t := by
+  by_cases h : comparisonFlow G r₀ t = 0
+  · exact h.ge
+  · exact (comparisonFlow_spec h).1.1.le
+
+/-- **The comparison flow stays below its initial radius**: `ρ(t) ≤ r₀` for `r₀ ≥ 0`. -/
+@[blueprint "lem:comparisonFlow-le"
+  (title := "The comparison flow stays below its initial radius")
+  (latexEnv := "lemma")
+  (statement := /-- For every $G$, $r_0 \ge 0$ and $t$, the comparison flow
+    (\cref{ctds:thm:radial-modulus:comparison-flow}) satisfies $\rho(t) \le r_0$. -/)
+  (proof := /-- Either $\rho(t) = 0 \le r_0$, or $\rho(t)$ is a radius in $(0, r_0]$. -/)]
+theorem comparisonFlow_le
+    (hr₀ : 0 ≤ r₀)
+    {t : ℝ} :
+    comparisonFlow G r₀ t ≤ r₀ := by
+  by_cases h : comparisonFlow G r₀ t = 0
+  · exact h.trans_le hr₀
+  · exact (comparisonFlow_spec h).1.2
+
+/-- **The comparison flow inverts the integral of `1 / G`**: for `G` positive and continuous on
+`(0, ∞)`, the comparison flow at `t = H(u) = ∫ᵤ^{r₀} ds / G(s)`, `u ∈ (0, r₀]`, is `u`. -/
+@[blueprint "lem:comparisonFlow-eq-of-integral-inv-eq"
+  (title := "The comparison flow inverts the integral of $1/G$")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G$ be positive and continuous on $(0, \infty)$, $r_0 \in \mathbb{R}$,
+    $u \in (0, r_0]$ and $t = \int_u^{r_0} ds/G(s)$.  The comparison flow
+    (\cref{ctds:thm:radial-modulus:comparison-flow}) satisfies $\rho(t) = u$. -/)
+  (proof := /-- Some radius in $(0, r_0]$ has integral $t$, so $\rho(t)$ is one; the map
+    $H(v) = \int_v^{r_0} ds/G(s)$ is strictly decreasing on $(0, \infty)$
+    (\cref{lem:continuousOn-strictAntiOn-integral-left}), hence injective, so $\rho(t) = u$. -/)]
+theorem comparisonFlow_eq_of_integral_inv_eq {u t : ℝ}
+    (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r)
+    (hu : u ∈ Ioc 0 r₀)
+    (hut : ∫ s in u..r₀, (G s)⁻¹ = t) :
+    comparisonFlow G r₀ t = u := by
+  rw [comparisonFlow]
+  split_ifs with hex
+  · exact (strictAntiOn_integral_inv hGc hG (hu.1.trans_le hu.2)).injOn hex.choose_spec.1.1 hu.1
+      (hex.choose_spec.2.trans hut.symm)
+  · exact absurd ⟨u, hu, hut⟩ hex
+
+/-- If `0 ≤ t ≤ H(a)` with `a ∈ (0, r₀]`, then `ρ(t) ≥ a` (intermediate value theorem). -/
+private lemma le_comparisonFlow (hGc : ContinuousOn G (Ioi 0)) (hG : ∀ r > 0, 0 < G r)
+    {a t : ℝ} (ha : 0 < a) (har : a ≤ r₀) (ht : 0 ≤ t) (hta : t ≤ ∫ s in a..r₀, (G s)⁻¹) :
+    a ≤ comparisonFlow G r₀ t := by
+  obtain ⟨u, hu, hut⟩ := intermediate_value_Icc' har
+    (fun u hu => (hasDerivAt_integral_inv hGc hG (ha.trans_le har)
+      (ha.trans_le hu.1)).continuousAt.continuousWithinAt)
+    (⟨by simpa using ht, hta⟩ : t ∈ Icc (∫ s in r₀..r₀, (G s)⁻¹) (∫ s in a..r₀, (G s)⁻¹))
+  rw [comparisonFlow_eq_of_integral_inv_eq hGc hG ⟨ha.trans_le hu.1, hu.2⟩ hut]
+  exact hu.1
+
+/-- If `t > H(b)` with `b ∈ (0, r₀]`, then `ρ(t) < b`. -/
+private lemma comparisonFlow_lt (hGc : ContinuousOn G (Ioi 0)) (hG : ∀ r > 0, 0 < G r)
+    {b t : ℝ} (hb : 0 < b) (hbr : b ≤ r₀) (ht : ∫ s in b..r₀, (G s)⁻¹ < t) :
+    comparisonFlow G r₀ t < b := by
+  by_cases h : comparisonFlow G r₀ t = 0
+  · rw [h]
+    exact hb
+  obtain ⟨hmem, heq⟩ := comparisonFlow_spec h
+  exact ((strictAntiOn_integral_inv hGc hG (hb.trans_le hbr)).lt_iff_gt hb hmem.1).1
+    (heq.symm ▸ ht)
+
+/-- **The comparison flow is continuous** on `[0, ∞)`, for `G` positive and continuous on
+`(0, ∞)`. -/
+@[blueprint "lem:continuousOn-comparisonFlow"
+  (title := "The comparison flow is continuous")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G$ be positive and continuous on $(0, \infty)$ and
+    $r_0 \in \mathbb{R}$.  The comparison flow $\rho$ of $G$ from $r_0$
+    (\cref{ctds:thm:radial-modulus:comparison-flow}) is continuous on $[0, \infty)$. -/)
+  (proof := /-- If $r_0 \le 0$, then $\rho = 0$.  Let $r_0 > 0$ and
+    $H(u) = \int_u^{r_0} ds/G(s)$, continuous and strictly decreasing on $(0, \infty)$.  At
+    $t_0 \ge 0$: for $a' < \rho(t_0)$, pick $a$ between them; then $t_0 < H(a)$, and for $t$
+    near $t_0$, $t \le H(a)$, so $\rho(t) \ge a > a'$ by the intermediate value theorem.  For
+    $b' > \rho(t_0)$ with $b' \le r_0$, $H(b') < t_0$, and for $t$ near $t_0$, $t > H(b')$,
+    so $\rho(t) < b'$. -/)]
+theorem continuousOn_comparisonFlow
+    (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r) :
+    ContinuousOn (comparisonFlow G r₀) (Ici 0) := by
+  intro t₀ (ht₀ : 0 ≤ t₀)
+  rcases le_or_gt r₀ 0 with hr₀ | hr₀
+  · rw [show comparisonFlow G r₀ = fun _ => 0 from funext (comparisonFlow_of_nonpos hr₀)]
+    exact continuousWithinAt_const
+  refine tendsto_order.2 ⟨fun a' ha' => ?_, fun b' hb' => ?_⟩
+  · -- below: `ρ(t) ≥ a` while `t ≤ H(a)`, for `a` between `a'` and `ρ(t₀)`
+    rcases lt_or_ge a' 0 with ha0 | ha0
+    · exact Eventually.of_forall fun t => ha0.trans_le comparisonFlow_nonneg
+    obtain ⟨hmem, heq⟩ := comparisonFlow_spec (ha0.trans_lt ha').ne'
+    have hm : (a' + comparisonFlow G r₀ t₀) / 2 < comparisonFlow G r₀ t₀ := by linarith
+    have hta : t₀ < ∫ s in (a' + comparisonFlow G r₀ t₀) / 2..r₀, (G s)⁻¹ :=
+      heq.symm.trans_lt (((strictAntiOn_integral_inv hGc hG hr₀).lt_iff_gt hmem.1
+        (show (0 : ℝ) < (a' + comparisonFlow G r₀ t₀) / 2 by linarith [hmem.1])).2 hm)
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (gt_mem_nhds hta)]
+      with t (ht : 0 ≤ t) hta
+    exact (by linarith : a' < (a' + comparisonFlow G r₀ t₀) / 2).trans_le
+      (le_comparisonFlow hGc hG (by linarith [hmem.1]) (by linarith [hmem.2]) ht hta.le)
+  · -- above: `ρ(t) < b'` once `t > H(b')`, and `H(b') < t₀` since `ρ(t₀) < b'`
+    rcases lt_or_ge r₀ b' with hrb | hbr
+    · exact Eventually.of_forall fun t => (comparisonFlow_le hr₀.le).trans_lt hrb
+    have hb0 : 0 < b' := comparisonFlow_nonneg.trans_lt hb'
+    have hHb : ∫ s in b'..r₀, (G s)⁻¹ < t₀ := by
+      by_contra hle
+      exact (le_comparisonFlow hGc hG hb0 hbr ht₀ (not_lt.1 hle)).not_gt hb'
+    filter_upwards [nhdsWithin_le_nhds (lt_mem_nhds hHb)] with t ht
+    exact comparisonFlow_lt hGc hG hb0 hbr ht
+
+/-- Where it is positive, the comparison flow has right derivative `-G(ρ(t))`: it is the inverse
+of `H`, whose derivative is `-1 / G`. -/
+private lemma hasDerivWithinAt_comparisonFlow (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r) {t : ℝ} (ht : 0 ≤ t) (hpos : 0 < comparisonFlow G r₀ t) :
+    HasDerivWithinAt (comparisonFlow G r₀) (-G (comparisonFlow G r₀ t)) (Ici t) t := by
+  obtain ⟨hmem, heq⟩ := comparisonFlow_spec hpos.ne'
+  have hr₀ : 0 < r₀ := hpos.trans_le hmem.2
+  -- `H(ρ(s)) = s` for `s ≥ t` up to `H(ρ(t) / 2) > t`
+  have hta : t < ∫ s in comparisonFlow G r₀ t / 2..r₀, (G s)⁻¹ :=
+    heq.symm.trans_lt (((strictAntiOn_integral_inv hGc hG hr₀).lt_iff_gt hmem.1
+      (half_pos hpos)).2 (half_lt_self hpos))
+  have hfg : ∀ᶠ s in 𝓝[Ici t] t, ∫ u in comparisonFlow G r₀ s..r₀, (G u)⁻¹ = s := by
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (gt_mem_nhds hta)]
+      with s (hs : t ≤ s) hsa
+    exact (comparisonFlow_spec ((half_pos hpos).trans_le (le_comparisonFlow hGc hG
+      (half_pos hpos) (by linarith [hmem.2]) (ht.trans hs) hsa.le)).ne').2
+  have hρ : Tendsto (comparisonFlow G r₀) (𝓝[Ici t] t) (𝓝[univ] (comparisonFlow G r₀ t)) := by
+    rw [nhdsWithin_univ]
+    exact ((continuousOn_comparisonFlow hGc hG) t ht).mono (Ici_subset_Ici.2 ht)
+  have h : HasDerivWithinAt (comparisonFlow G r₀) (-(G (comparisonFlow G r₀ t))⁻¹)⁻¹ (Ici t) t :=
+    ((hasDerivAt_integral_inv hGc hG hr₀ hpos).hasFDerivAt_equiv
+      (neg_ne_zero.2 (inv_ne_zero (hG _ hpos).ne'))).hasFDerivWithinAt.of_local_left_inverse hρ
+      self_mem_Ici hfg
+  rwa [inv_neg, inv_inv] at h
+
+/-- Where it vanishes, the comparison flow stays `0`, so its right derivative is `0`. -/
+private lemma hasDerivWithinAt_comparisonFlow_of_eq_zero (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r) {t : ℝ} (ht : 0 ≤ t) (h0 : comparisonFlow G r₀ t = 0) :
+    HasDerivWithinAt (comparisonFlow G r₀) 0 (Ici t) t := by
+  refine (hasDerivWithinAt_const t (Ici t) (0 : ℝ)).congr (fun s (hs : t ≤ s) => ?_) h0
+  by_contra hne
+  obtain ⟨hmem, heq⟩ := comparisonFlow_spec hne
+  have h := le_comparisonFlow hGc hG hmem.1 hmem.2 ht (heq.symm ▸ hs)
+  rw [h0] at h
+  exact hmem.1.not_ge h
+
 /-- The comparison flow starts at `r₀`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.21. -/
@@ -1115,7 +1232,9 @@ theorem comparisonFlow_zero
     (hG : ∀ r > 0, 0 < G r)
     (hr₀ : 0 ≤ r₀) :
     comparisonFlow G r₀ 0 = r₀ := by
-  sorry
+  rcases hr₀.eq_or_lt with rfl | hr₀
+  · exact comparisonFlow_of_nonpos le_rfl 0
+  · exact comparisonFlow_eq_of_integral_inv_eq hGc hG ⟨hr₀, le_rfl⟩ intervalIntegral.integral_same
 
 /-- **The comparison flow solves `ρ̇ = -G(ρ)`**: for `G` continuous on `[0, ∞)`, positive on
 `(0, ∞)`, with `G(0) = 0`, the comparison flow from any `r₀` is a trajectory on `[0, ∞)` of the
@@ -1152,7 +1271,51 @@ theorem isTrajectoryOn_comparisonFlow
     (hG : ∀ r > 0, 0 < G r) :
     (ContinuousSystem.autonomous (fun _ ρ => -G ρ) (fun _ _ => ())).IsTrajectoryOn
       (fun _ => ()) (comparisonFlow G r₀) (Ici 0) := by
-  sorry
+  have hGc' : ContinuousOn G (Ioi 0) := hGc.mono Ioi_subset_Ici_self
+  intro a b hab hsub
+  have hc : ContinuousOn (comparisonFlow G r₀) (Icc a b) :=
+    (continuousOn_comparisonFlow hGc' hG).mono hsub
+  have hcG : ContinuousOn (fun τ => -G (comparisonFlow G r₀ τ)) (Icc a b) :=
+    (hGc.comp hc fun τ _ => comparisonFlow_nonneg).neg
+  simp only [ContinuousSystem.vectorField_apply, ContinuousSystem.autonomous_F]
+  refine ⟨hcG.intervalIntegrable_of_Icc hab, ?_⟩
+  -- the right derivative is `-G(ρ)` at every time, `0 = -G(0)` once `ρ` vanishes
+  refine (intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hab hc (fun τ hτ => ?_)
+    (hcG.intervalIntegrable_of_Icc hab)).symm
+  have hτ : 0 ≤ τ := (hsub ⟨le_rfl, hab⟩).trans hτ.1.le
+  rcases comparisonFlow_nonneg.eq_or_lt with h | h
+  · rw [← h, hG₀, neg_zero]
+    exact (hasDerivWithinAt_comparisonFlow_of_eq_zero hGc' hG hτ h.symm).mono Ioi_subset_Ici_self
+  · exact (hasDerivWithinAt_comparisonFlow hGc' hG hτ h).mono Ioi_subset_Ici_self
+
+/-- Between two positive radii, the interval integral of `1 / G` is its lower integral. -/
+private lemma ofReal_integral_inv (hGc : ContinuousOn G (Ioi 0)) (hG : ∀ r > 0, 0 < G r)
+    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ENNReal.ofReal (∫ s in a..b, (G s)⁻¹) = ∫⁻ s in Ioc a b, ENNReal.ofReal (G s)⁻¹ := by
+  rw [intervalIntegral.integral_of_le hab]
+  exact ofReal_integral_eq_lintegral_ofReal
+    (intervalIntegrable_inv_of_pos hGc hG ha (ha.trans_le hab)).1
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs => (inv_pos.2 (hG s (ha.trans hs.1))).le)
+
+/-- **Additivity of the travel time**: for `G` positive and continuous on `(0, ∞)` and
+`0 < u ≤ r`, the travel time from `r` is the travel time from `u` plus `∫ᵤʳ ds / G(s)`. -/
+@[blueprint "lem:travelTime-eq-add"
+  (title := "Additivity of the travel time")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G$ be positive and continuous on $(0, \infty)$ and $0 < u \le r$.  The
+    travel time (\cref{ctds:eq:radial-travel-time}) satisfies
+    \[ T(r) = T(u) + \int_u^r \frac{ds}{G(s)} . \] -/)
+  (proof := /-- $(0, r]$ is the disjoint union of $(0, u]$ and $(u, r]$, and on $(u, r]$ the
+    lower integral of the continuous positive $1/G$ is its interval integral. -/)]
+theorem travelTime_eq_add {u r : ℝ}
+    (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r)
+    (hu : 0 < u)
+    (hur : u ≤ r) :
+    travelTime G r = travelTime G u + ENNReal.ofReal (∫ s in u..r, (G s)⁻¹) := by
+  rw [ofReal_integral_inv hGc hG hu hur, travelTime, travelTime,
+    ← lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl),
+    Ioc_union_Ioc_eq_Ioc hu.le hur]
 
 /-- **The travel time is positive**: for `G` positive and continuous on `(0, ∞)` and `r > 0`,
 `T(r) ∈ (0, +∞]`.
@@ -1172,8 +1335,34 @@ theorem travelTime_pos
     (hG : ∀ r > 0, 0 < G r)
     {r : ℝ}
     (hr : 0 < r) :
-    0 < travelTime G r := by
-  sorry
+    0 < travelTime G r :=
+  calc 0 < ENNReal.ofReal (∫ s in r / 2..r, (G s)⁻¹) :=
+        ENNReal.ofReal_pos.2 (integral_inv_pos hGc hG (half_pos hr) (half_lt_self hr))
+    _ = ∫⁻ s in Ioc (r / 2) r, ENNReal.ofReal (G s)⁻¹ :=
+        ofReal_integral_inv hGc hG (half_pos hr) (half_le_self hr.le)
+    _ ≤ travelTime G r := lintegral_mono_set (Ioc_subset_Ioc_left (half_pos hr).le)
+
+/-- `H(u) = ∫ᵤ^{r₀} ds / G(s)` stays below the travel time `T(r₀)`. -/
+private lemma ofReal_integral_inv_lt_travelTime (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r) {u : ℝ} (hu : 0 < u) (hur : u ≤ r₀) :
+    ENNReal.ofReal (∫ s in u..r₀, (G s)⁻¹) < travelTime G r₀ := by
+  rw [travelTime_eq_add hGc hG hu hur, add_comm]
+  exact ENNReal.lt_add_right ENNReal.ofReal_ne_top (travelTime_pos hGc hG hu).ne'
+
+/-- `H(u) = ∫ᵤ^{r₀} ds / G(s)` increases to the travel time `T(r₀)` as `u → 0⁺` (monotone
+convergence). -/
+private lemma tendsto_ofReal_integral_inv (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r) (hr₀ : 0 < r₀) :
+    Tendsto (fun u => ENNReal.ofReal (∫ s in u..r₀, (G s)⁻¹)) (𝓝[>] 0) (𝓝 (travelTime G r₀)) := by
+  have hcov : AECover (volume.restrict (Ioc 0 r₀)) (𝓝[>] 0) fun u => Ioc u r₀ :=
+    aecover_Ioc_of_Ioc (tendsto_id.mono_left nhdsWithin_le_nhds) tendsto_const_nhds
+  refine (hcov.lintegral_tendsto_of_countably_generated
+    ((ENNReal.continuous_ofReal.comp_continuousOn ((hGc.mono Ioc_subset_Ioi_self).inv₀
+      fun s hs => (hG s hs.1).ne')).aemeasurable measurableSet_Ioc)).congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT hr₀] with u hu
+  rw [Measure.restrict_restrict measurableSet_Ioc,
+    inter_eq_left.2 (Ioc_subset_Ioc_left hu.1.le), ofReal_integral_inv hGc hG hu.1 hu.2]
+  rfl
 
 /-- **The comparison flow vanishes exactly from the travel time on**: for `G` positive and
 continuous on `(0, ∞)` and `t ≥ 0`, `ρ(t) = 0` if and only if `T(r₀) ≤ t`.
@@ -1201,7 +1390,17 @@ theorem comparisonFlow_eq_zero_iff
     {t : ℝ}
     (ht : 0 ≤ t) :
     comparisonFlow G r₀ t = 0 ↔ travelTime G r₀ ≤ ENNReal.ofReal t := by
-  sorry
+  rcases le_or_gt r₀ 0 with hr₀ | hr₀
+  · simp [comparisonFlow_of_nonpos hr₀, travelTime, Ioc_eq_empty hr₀.not_gt]
+  refine ⟨fun h => not_lt.1 fun htT => ?_, fun h => by_contra fun hne => ?_⟩
+  · -- `ofReal t < T(r₀) = lim_{u → 0⁺} H(u)`: some `H(a) > t`, and `t = H(u)` by continuity
+    obtain ⟨a, hta, ha⟩ := (((tendsto_ofReal_integral_inv hGc hG hr₀).eventually
+      (lt_mem_nhds htT)).and (Ioc_mem_nhdsGT hr₀)).exists
+    have h' := le_comparisonFlow hGc hG ha.1 ha.2 ht (ENNReal.ofReal_lt_ofReal_iff'.1 hta).1.le
+    rw [h] at h'
+    exact ha.1.not_ge h'
+  · obtain ⟨hmem, heq⟩ := comparisonFlow_spec hne
+    exact (ofReal_integral_inv_lt_travelTime hGc hG hmem.1 hmem.2).not_ge (by rwa [heq])
 
 /-- **The comparison flow decreases strictly while positive**.
 
@@ -1223,7 +1422,13 @@ theorem strictAntiOn_comparisonFlow
     (hGc : ContinuousOn G (Ioi 0))
     (hG : ∀ r > 0, 0 < G r) :
     StrictAntiOn (comparisonFlow G r₀) {t | 0 < comparisonFlow G r₀ t} := by
-  sorry
+  intro t₁ h₁ t₂ h₂ h
+  have h₁ : 0 < comparisonFlow G r₀ t₁ := h₁
+  have h₂ : 0 < comparisonFlow G r₀ t₂ := h₂
+  obtain ⟨hmem₁, heq₁⟩ := comparisonFlow_spec h₁.ne'
+  obtain ⟨hmem₂, heq₂⟩ := comparisonFlow_spec h₂.ne'
+  exact ((strictAntiOn_integral_inv hGc hG (h₁.trans_le hmem₁.2)).lt_iff_gt h₁ h₂).1
+    (heq₁.trans_lt (h.trans_eq heq₂.symm))
 
 /-- **The linearizing coordinate is strictly increasing** on `[0, ∞)`, for `G` positive and
 continuous on `(0, ∞)`, `lam > 0` and `rbar > 0`.
@@ -1247,7 +1452,21 @@ theorem strictMonoOn_linearizingCoordinate {lam rbar : ℝ}
     (hlam : 0 < lam)
     (hrbar : 0 < rbar) :
     StrictMonoOn (linearizingCoordinate G lam rbar) (Ici 0) := by
-  sorry
+  intro r₁ (hr₁ : 0 ≤ r₁) r₂ (hr₂ : 0 ≤ r₂) h
+  have hr₂ : 0 < r₂ := hr₁.trans_lt h
+  rw [linearizingCoordinate, linearizingCoordinate, ite_eq_left hr₂]
+  split_ifs with hr₁
+  · -- `∫_{rbar}^{r₂} - ∫_{rbar}^{r₁} = ∫_{r₁}^{r₂} > 0`
+    rw [Real.exp_lt_exp, mul_lt_mul_iff_right₀ hlam, ← sub_pos,
+      intervalIntegral.integral_interval_sub_left (intervalIntegrable_inv_of_pos hGc hG hrbar hr₂)
+        (intervalIntegrable_inv_of_pos hGc hG hrbar hr₁)]
+    exact integral_inv_pos hGc hG hr₁ h
+  · exact Real.exp_pos _
+
+/-- A divergent travel time forces a positive radius. -/
+private lemma pos_of_travelTime_eq_top {rbar : ℝ} (h₀ : travelTime G rbar = ⊤) : 0 < rbar := by
+  by_contra h
+  simp [travelTime, Ioc_eq_empty h] at h₀
 
 /-- **The linearizing coordinate maps `[0, ∞)` onto itself** when both integrals of `1 / G`, at
 `0` and at `∞`, diverge (6.52); with `strictMonoOn_linearizingCoordinate`, `Ψ` is an increasing
@@ -1282,7 +1501,104 @@ theorem image_linearizingCoordinate {lam rbar : ℝ}
     (h₀ : travelTime G rbar = ⊤)
     (hinf : ∫⁻ s in Ioi rbar, ENNReal.ofReal (G s)⁻¹ = ⊤) :
     linearizingCoordinate G lam rbar '' Ici 0 = Ici 0 := by
-  sorry
+  have hrbar := pos_of_travelTime_eq_top h₀
+  refine Subset.antisymm (image_subset_iff.2 fun r _ => ?_) fun y (hy : 0 ≤ y) => ?_
+  · change 0 ≤ linearizingCoordinate G lam rbar r
+    rw [linearizingCoordinate]
+    split_ifs
+    exacts [(Real.exp_pos _).le, le_rfl]
+  rcases hy.eq_or_lt with rfl | hy
+  · exact ⟨0, mem_Ici.2 le_rfl, by simp [linearizingCoordinate]⟩
+  -- `Ψ(r) = y` when `∫_{rbar}^r ds / G(s) = v`, with `v = log y / lam`
+  set v := Real.log y / lam
+  -- `∫_a^{rbar} ds / G(s) > -v` for some `a ∈ (0, rbar]`, the travel time `T(rbar)` being infinite
+  obtain ⟨a, hav, ha⟩ := (((tendsto_ofReal_integral_inv hGc hG hrbar).eventually
+    (lt_mem_nhds (show ENNReal.ofReal (-v) < travelTime G rbar by
+      rw [h₀]; exact ENNReal.ofReal_lt_top))).and (Ioc_mem_nhdsGT hrbar)).exists
+  -- `∫_{rbar}^b ds / G(s) > v` for some `b ≥ rbar`, the integral over `(rbar, ∞)` being infinite
+  have hcov : AECover (volume.restrict (Ioi rbar)) atTop fun b => Iic b := aecover_Iic tendsto_id
+  obtain ⟨b, hbv, hb⟩ := (((hcov.lintegral_tendsto_of_countably_generated
+    ((ENNReal.continuous_ofReal.comp_continuousOn ((hGc.mono (Ioi_subset_Ioi hrbar.le)).inv₀
+      fun s hs => (hG s (hrbar.trans hs)).ne')).aemeasurable measurableSet_Ioi)).eventually
+    (lt_mem_nhds (show ENNReal.ofReal v < ∫⁻ s in Ioi rbar, ENNReal.ofReal (G s)⁻¹ by
+      rw [hinf]; exact ENNReal.ofReal_lt_top))).and (Ici_mem_atTop rbar)).exists
+  rw [Measure.restrict_restrict measurableSet_Iic, inter_comm, Ioi_inter_Iic] at hbv
+  replace hbv : ENNReal.ofReal v < ENNReal.ofReal (∫ s in rbar..b, (G s)⁻¹) := by
+    rwa [ofReal_integral_inv hGc hG hrbar hb]
+  -- the intermediate value theorem for `r ↦ ∫_{rbar}^r ds / G(s)` on `[a, b]`
+  have hab : a ≤ b := ha.2.trans hb
+  have hc := intervalIntegral.continuousOn_primitive_interval'
+    (intervalIntegrable_inv_of_pos hGc hG ha.1 (ha.1.trans_le hab)) (show rbar ∈ uIcc a b from
+      Icc_subset_uIcc ⟨ha.2, hb⟩)
+  rw [uIcc_of_le hab] at hc
+  obtain ⟨r, hr, hrv⟩ := intermediate_value_Icc hab hc
+    (⟨by rw [intervalIntegral.integral_symm]; linarith [(ENNReal.ofReal_lt_ofReal_iff'.1 hav).1],
+      (ENNReal.ofReal_lt_ofReal_iff'.1 hbv).1.le⟩ :
+      v ∈ Icc (∫ s in rbar..a, (G s)⁻¹) (∫ s in rbar..b, (G s)⁻¹))
+  refine ⟨r, (ha.1.trans_le hr.1).le, ?_⟩
+  rw [linearizingCoordinate, ite_eq_left (ha.1.trans_le hr.1),
+    show ∫ s in rbar..r, (G s)⁻¹ = v from hrv, mul_div_cancel₀ _ hlam.ne', Real.exp_log hy]
+
+/-- **The travel time is infinite at one radius if and only if at every radius**: for `G`
+positive and continuous on `(0, ∞)` and `r > 0`, `T(r) = +∞` if and only if `T(r') = +∞` for
+every `r' > 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.21. -/
+@[blueprint "ctds:thm:radial-modulus:travel-time-top"
+  (title := "Infinite travel time at one radius or at all")
+  (statement := /-- Let $G$ be positive and continuous on $(0, \infty)$ and $\bar r > 0$.  Then
+    $\int_0^{\bar r} ds/G(s) = +\infty$ if and only if the travel time
+    (\cref{ctds:eq:radial-travel-time}) is infinite at every radius: $T(r) = +\infty$ for every
+    $r > 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~6.21. -/)
+  (proof := /-- ($\Leftarrow$) is the case $r = \bar r$.  ($\Rightarrow$): for $r > 0$ the two
+    travel times differ by the integral of $1/G$ over the segment between $r$ and $\bar r$,
+    which is finite, $1/G$ being continuous on that compact segment of $(0, \infty)$
+    (additivity of the lower integral over the disjoint intervals $(0, \min\{r, \bar r\}]$ and
+    $(\min\{r, \bar r\}, \max\{r, \bar r\}]$). -/)]
+theorem travelTime_eq_top_iff {rbar : ℝ}
+    (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ r > 0, 0 < G r)
+    (hrbar : 0 < rbar) :
+    travelTime G rbar = ⊤ ↔ ∀ r > 0, travelTime G r = ⊤ := by
+  refine ⟨fun h r hr => ?_, fun h => h rbar hrbar⟩
+  -- the two travel times differ by the finite integral of `1 / G` between `r` and `rbar`
+  rcases le_total r rbar with hle | hle
+  · rw [travelTime_eq_add hGc hG hr hle, ENNReal.add_eq_top] at h
+    exact h.resolve_right ENNReal.ofReal_ne_top
+  · rw [travelTime_eq_add hGc hG hrbar hle, h, top_add]
+
+/-- **A modulus below a linear one has infinite travel time**: if `0 < G(s) ≤ c s` for `s > 0`,
+with `c > 0`, then `T(r) = +∞` for every `r > 0`. -/
+@[blueprint "lem:travelTime-eq-top-of-le-mul"
+  (title := "A modulus below a linear one has infinite travel time")
+  (latexEnv := "lemma")
+  (statement := /-- Let $c > 0$ and $0 < G(s) \le c s$ for every $s > 0$.  The travel time
+    (\cref{ctds:eq:radial-travel-time}) satisfies $T(r) = +\infty$ for every $r > 0$. -/)
+  (proof := /-- $1/G(s) \ge 1/(c s)$ on $(0, r]$, and $s \mapsto 1/(c s)$ is not integrable on
+    $(0, r]$, so its lower integral, and with it $T(r)$, is infinite. -/)]
+theorem travelTime_eq_top_of_le_mul {c r : ℝ}
+    (hc : 0 < c)
+    (hr : 0 < r)
+    (hG : ∀ s > 0, 0 < G s)
+    (hle : ∀ s > 0, G s ≤ c * s) :
+    travelTime G r = ⊤ := by
+  refine eq_top_mono (setLIntegral_mono' measurableSet_Ioc fun s hs =>
+    ENNReal.ofReal_le_ofReal ((inv_le_inv₀ (mul_pos hc hs.1) (hG s hs.1)).2 (hle s hs.1)))
+    (by_contra fun h => ?_)
+  -- `s ↦ 1 / (c s)` is not integrable on `(0, r]`
+  have hi := (lintegral_ofReal_ne_top_iff_integrable
+    (by fun_prop : Measurable fun s : ℝ => (c * s)⁻¹).aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs =>
+      (inv_pos.2 (mul_pos hc hs.1)).le)).1 h
+  have hinv : IntervalIntegrable (fun s : ℝ => s⁻¹) volume 0 r := by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hr.le]
+    refine (hi.const_mul c).congr (ae_of_all _ fun s => ?_)
+    simp only
+    rw [mul_inv, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+  exact (intervalIntegrable_inv_iff.1 hinv).elim hr.ne fun h₀ => h₀ left_mem_uIcc
 
 /-- **The linearizing coordinate linearizes the comparison flow**: if the travel time is
 infinite, then `Ψ(ρ(t)) = Ψ(r₀) e^{-lam t}` for `t ≥ 0`.
@@ -1316,7 +1632,48 @@ theorem linearizingCoordinate_comparisonFlow {lam rbar t : ℝ}
     (ht : 0 ≤ t) :
     linearizingCoordinate G lam rbar (comparisonFlow G r₀ t) =
       linearizingCoordinate G lam rbar r₀ * Real.exp (-lam * t) := by
-  sorry
+  rcases le_or_gt r₀ 0 with hr₀ | hr₀
+  · simp [comparisonFlow_of_nonpos hr₀, linearizingCoordinate, hr₀.not_gt]
+  -- the travel time from `r₀` is infinite, so `ρ(t) ∈ (0, r₀]` with `H(ρ(t)) = t`
+  have hrbar := pos_of_travelTime_eq_top h₀
+  have hne : comparisonFlow G r₀ t ≠ 0 := by
+    rw [Ne, comparisonFlow_eq_zero_iff hGc hG ht, (travelTime_eq_top_iff hGc hG hrbar).1 h₀ r₀ hr₀]
+    exact not_le.2 ENNReal.ofReal_lt_top
+  obtain ⟨hmem, heq⟩ := comparisonFlow_spec hne
+  rw [linearizingCoordinate, linearizingCoordinate, ite_eq_left hmem.1, ite_eq_left hr₀,
+    ← Real.exp_add,
+    ← intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_inv_of_pos hGc hG hrbar hmem.1)
+      (intervalIntegrable_inv_of_pos hGc hG hmem.1 hr₀), heq]
+  ring_nf
+
+/-- **The comparison flow from the linearizing coordinate**: if the travel time is infinite and
+`ρ ≥ 0` satisfies `Ψ(ρ) = Ψ(r₀) e^{-lam t}`, `lam > 0`, then the comparison flow at `t ≥ 0` is
+`ρ`. -/
+@[blueprint "lem:comparisonFlow-eq-of-linearizingCoordinate"
+  (title := "The comparison flow from the linearizing coordinate")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G$ be positive and continuous on $(0, \infty)$, $\lambda > 0$, and let
+    $\bar r$ satisfy $T(\bar r) = +\infty$ (\cref{ctds:eq:radial-travel-time}).  If $t \ge 0$,
+    $\varrho \ge 0$ and $\Psi(\varrho) = \Psi(r_0) e^{-\lambda t}$, with $\Psi$ the linearizing
+    coordinate (\cref{ctds:eq:radial-linearizing-coordinate}), then the comparison flow
+    (\cref{ctds:thm:radial-modulus:comparison-flow}) satisfies $\rho(t) = \varrho$. -/)
+  (proof := /-- $\Psi(\rho(t)) = \Psi(r_0) e^{-\lambda t} = \Psi(\varrho)$
+    (\cref{ctds:thm:radial-modulus:ii:flow}), and $\Psi$ is injective on $[0, \infty)$
+    (\cref{ctds:thm:radial-modulus:ii:strict-mono}; $\bar r > 0$ since $T(\bar r)$ is
+    infinite). -/)]
+theorem comparisonFlow_eq_of_linearizingCoordinate {lam rbar t ρ : ℝ}
+    (hGc : ContinuousOn G (Ioi 0))
+    (hG : ∀ s > 0, 0 < G s)
+    (hlam : 0 < lam)
+    (h₀ : travelTime G rbar = ⊤)
+    (ht : 0 ≤ t)
+    (hρ : 0 ≤ ρ)
+    (hΨ : linearizingCoordinate G lam rbar ρ =
+      linearizingCoordinate G lam rbar r₀ * Real.exp (-lam * t)) :
+    comparisonFlow G r₀ t = ρ :=
+  (strictMonoOn_linearizingCoordinate hGc hG hlam (pos_of_travelTime_eq_top h₀)).injOn
+    comparisonFlow_nonneg hρ ((linearizingCoordinate_comparisonFlow hGc hG h₀ ht).trans hΨ.symm)
 
 /-- **The linear–exponential envelope of the comparison flow**: if `G ≥ c sat_δ` on `[0, ∞)`
 with `c, δ > 0`, then the comparison flow from `r₀ ≥ 0` satisfies `ρ(t) ≤ led(t; r₀, δ, c)`.
@@ -1352,33 +1709,41 @@ theorem comparisonFlow_le_linearExponentialDecay_of_mul_symmetricSaturation_le {
     (hG : ∀ r ≥ 0, c * symmetricSaturation δ r ≤ G r)
     (hr₀ : 0 ≤ r₀) :
     ∀ t ∈ Ici (0 : ℝ), comparisonFlow G r₀ t ≤ linearExponentialDecay t r₀ δ c := by
-  sorry
+  have hGpos : ∀ r > 0, 0 < G r := fun r hr => (mul_pos hc (by
+    rw [symmetricSaturation_of_nonneg hr.le]
+    exact lt_min hr hδ)).trans_le (hG r hr.le)
+  -- `D⁺ρ = -G(ρ) ≤ -c sat_δ(ρ)` while `ρ > 0`, and `D⁺ρ = 0 = -c sat_δ(0)` once `ρ = 0`
+  refine le_linearExponentialDecay_of_diniDerivRight_le hr₀ hδ hc
+    (continuousOn_comparisonFlow hGc hGpos) (comparisonFlow_zero hGc hGpos hr₀).le
+    fun t (ht : 0 ≤ t) => ?_
+  rcases comparisonFlow_nonneg.eq_or_lt with h | h
+  · rw [diniDerivRight_of_hasDerivWithinAt
+      (hasDerivWithinAt_comparisonFlow_of_eq_zero hGc hGpos ht h.symm), ← h,
+      symmetricSaturation_of_nonneg le_rfl, min_eq_left hδ.le, mul_zero]
+  · rw [diniDerivRight_of_hasDerivWithinAt (hasDerivWithinAt_comparisonFlow hGc hGpos ht h)]
+    exact EReal.coe_le_coe_iff.2 (by linarith [hG _ h.le])
 
-/-- **The travel time is infinite at one radius if and only if at every radius**: for `G`
-positive and continuous on `(0, ∞)` and `r > 0`, `T(r) = +∞` if and only if `T(r') = +∞` for
-every `r' > 0`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.21. -/
-@[blueprint "ctds:thm:radial-modulus:travel-time-top"
-  (title := "Infinite travel time at one radius or at all")
-  (statement := /-- Let $G$ be positive and continuous on $(0, \infty)$ and $\bar r > 0$.  Then
-    $\int_0^{\bar r} ds/G(s) = +\infty$ if and only if the travel time
-    (\cref{ctds:eq:radial-travel-time}) is infinite at every radius: $T(r) = +\infty$ for every
-    $r > 0$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~6.21. -/)
-  (proof := /-- ($\Leftarrow$) is the case $r = \bar r$.  ($\Rightarrow$): for $r > 0$ the two
-    travel times differ by the integral of $1/G$ over the segment between $r$ and $\bar r$,
-    which is finite, $1/G$ being continuous on that compact segment of $(0, \infty)$
-    (additivity of the lower integral over the disjoint intervals $(0, \min\{r, \bar r\}]$ and
-    $(\min\{r, \bar r\}, \max\{r, \bar r\}]$). -/)]
-theorem travelTime_eq_top_iff {rbar : ℝ}
+/-- **The linearizing coordinate from an antiderivative**: if `Φ' = 1 / G` on `(0, ∞)`, then
+`Ψ(r) = exp(lam (Φ(r) - Φ(rbar)))` for `r, rbar > 0`. -/
+@[blueprint "lem:linearizingCoordinate-eq-of-hasDerivAt"
+  (title := "The linearizing coordinate from an antiderivative")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G$ be positive and continuous on $(0, \infty)$ and let $\Phi$ have
+    derivative $\Phi'(s) = 1/G(s)$ at every $s > 0$.  For $\bar r, r > 0$ the linearizing
+    coordinate (\cref{ctds:eq:radial-linearizing-coordinate}) is
+    \[ \Psi(r) = e^{\lambda (\Phi(r) - \Phi(\bar r))} . \] -/)
+  (proof := /-- The fundamental theorem of calculus: $\int_{\bar r}^r ds/G(s) =
+    \Phi(r) - \Phi(\bar r)$, $1/G$ being continuous on the segment between $\bar r$ and $r$. -/)]
+theorem linearizingCoordinate_eq_of_hasDerivAt {Φ : ℝ → ℝ} {lam rbar r : ℝ}
     (hGc : ContinuousOn G (Ioi 0))
-    (hG : ∀ r > 0, 0 < G r)
-    (hrbar : 0 < rbar) :
-    travelTime G rbar = ⊤ ↔ ∀ r > 0, travelTime G r = ⊤ := by
-  sorry
+    (hG : ∀ s > 0, 0 < G s)
+    (hΦ : ∀ s > 0, HasDerivAt Φ (G s)⁻¹ s)
+    (hrbar : 0 < rbar)
+    (hr : 0 < r) :
+    linearizingCoordinate G lam rbar r = Real.exp (lam * (Φ r - Φ rbar)) := by
+  have hpos : ∀ s ∈ uIcc rbar r, 0 < s := fun s hs => (lt_min hrbar hr).trans_le hs.1
+  rw [linearizingCoordinate, ite_eq_left hr, intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun s hs => hΦ s (hpos s hs)) (intervalIntegrable_inv_of_pos hGc hG hrbar hr)]
 
 /-- **Changing the base point multiplies the linearizing coordinate by a positive constant**:
 `Ψ_{rbar'}(r) = exp(lam ∫_{rbar'}^{rbar} ds / G(s)) Ψ_{rbar}(r)`.
@@ -1407,7 +1772,12 @@ theorem linearizingCoordinate_eq_exp_mul {lam rbar rbar' : ℝ}
     (r : ℝ) :
     linearizingCoordinate G lam rbar' r =
       Real.exp (lam * ∫ s in rbar'..rbar, (G s)⁻¹) * linearizingCoordinate G lam rbar r := by
-  sorry
+  rw [linearizingCoordinate, linearizingCoordinate]
+  split_ifs with hr
+  · rw [← Real.exp_add, ← mul_add, intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_inv_of_pos hGc hG hrbar' hrbar)
+      (intervalIntegrable_inv_of_pos hGc hG hrbar hr)]
+  · rw [mul_zero]
 
 end ComparisonFlow
 
@@ -1437,7 +1807,10 @@ theorem IsRadialModulus.eq_of_apply_eq_zero {p : RegularPairing E} {F : E → E}
     (hG : p.IsRadialModulus F xstar G)
     (hz : F z = 0) :
     z = xstar := by
-  sorry
+  by_contra h
+  have h₁ := hG.pairing_le z h
+  rw [hz, p.zero_left] at h₁
+  nlinarith [hG.pos _ (norm_pos_iff.2 (sub_ne_zero.2 h)), norm_pos_iff.2 (sub_ne_zero.2 h)]
 
 end RegularPairing
 
@@ -1451,7 +1824,7 @@ variable [CompleteSpace E] {Y : Type*} {s : ContinuousSystem E Unit Y} {F : E �
   {p : RegularPairing E} {G : ℝ → ℝ}
 
 /-- **Radial modulus and comparison flow**: for the time-invariant system `ẋ = F(x)`, with `F`
-continuous, `F(xstar) = 0` and a radial modulus `G` at `xstar`, every trajectory on `[0, t₁]`
+continuous and a radial modulus `G` at `xstar`, every trajectory on `[0, t₁]`
 stays below the comparison flow of `G` from `‖x(0) - xstar‖`:
 `‖x(t) - xstar‖ ≤ ρ(t)` for `t ∈ [0, t₁]`.
 
@@ -1459,7 +1832,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
 @[blueprint "ctds:thm:radial-modulus"
   (title := "Radial modulus and comparison flow")
   (statement := /-- Let $E$ be complete and consider the time-invariant system
-    $\dot x = F(x)$, with $F$ continuous and $F(x^\star) = \mathbf{0}$, and let $G$ be a radial
+    $\dot x = F(x)$, with $F$ continuous, and let $G$ be a radial
     modulus for $(F, \|\cdot\|)$ at $x^\star$ (\cref{ctds:def:radial-modulus:i}).  Every
     trajectory $x$ on $[0, t_1]$ (\cref{def:continuousSystem-isTrajectoryOn}) satisfies
     \[ \|x(t) - x^\star\| \le \rho(t), \qquad t \in [0, t_1], \]
@@ -1472,27 +1845,100 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
     Theorem~6.21. -/)
   (proof := /-- Write $r(t) = \|x(t) - x^\star\|$ and $r_0 = r(0)$.  By
     \cref{ctds:ex:radial-pairing:ii}, $D^{+} r(t) \le -G(r(t)) \le 0$ at every
-    $t \in [0, t_1)$, and $r$ is continuous, so $r$ is nonincreasing.  If $r_0 = 0$, then
-    $r = 0 = \rho$.  Let $r_0 > 0$ and, for $0 < u \le r_0$, $H(u) = \int_u^{r_0} ds/G(s)$,
-    finite, strictly decreasing and continuously differentiable with $H'(u) = -1/G(u)$.  While
-    $r > 0$, $0 < r(t) \le r_0$, and $H \circ r$ is defined; $x$ is a classical solution
-    ($F$ continuous), so $r$ is locally Lipschitz, and $(H \circ r)' = -\dot r / G(r) \ge 1$ at
-    almost every time, so that $H(r(t)) \ge t$ (equivalently, by the Dini chain rule for the
-    decreasing map $H$, the lower right Dini derivative of $H \circ r$ is at least $1$
-    everywhere).  While $\rho > 0$, $H(\rho(t)) = t$ by definition of $\rho$; since $H$ is
-    decreasing, $r(t) \le \rho(t)$.  Once $\rho$ has reached zero, at the travel time $T(r_0)$
-    (\cref{ctds:thm:radial-modulus:i:vanish}), so has $r$: otherwise
-    $t \le H(r(t)) < T(r_0) \le t$, because $H(u) < T(r_0)$ for $u \in (0, r_0]$
-    (\cref{ctds:thm:radial-modulus:i:travel-time-pos} at $u$).  No Lipschitz or monotonicity
-    property of $G$ is used. -/)]
+    $t \in [0, t_1)$, and $r$ is continuous, so $r$ is nonincreasing
+    (\cref{thm:le-mul-exp-of-diniDerivRight-le} with $K = 0$).  Fix $t \in [0, t_1]$; if
+    $r(t) = 0$ there is nothing to prove, $\rho$ being nonnegative.  Let $r(t) > 0$, so that
+    $0 < r(t) \le r(s) \le r_0$ for $s \in [0, t]$, and for $u > 0$ let
+    $H(u) = \int_u^{r_0} ds/G(s)$, strictly decreasing and differentiable with
+    $H'(u) = -1/G(u)$.  The function $v(s) = s - H(r(s))$ is continuous on $[0, t]$, with
+    $v(0) = -H(r_0) = 0$, and $D^{+} v(s) \le 0$ for $s \in [0, t)$: given $m \in (0, 1/2]$,
+    for small $h > 0$ the Dini bound gives $r(s) - r(s + h) \ge (1 - m) G(r(s)) h$, and the
+    derivative of $H$ at $r(s)$ gives
+    \[ H(r(s + h)) - H(r(s)) \ge (1 - m) \, \frac{r(s) - r(s + h)}{G(r(s))}
+      \ge (1 - m)^2 h \ge (1 - 2m) h . \]
+    (This is the Dini chain rule for the decreasing map $H$: the lower right Dini derivative of
+    $H \circ r$ is at least $1$.)  Grönwall's inequality in Dini form with $K = 0$ gives
+    $v(t) \le v(0) = 0$, that is, $t \le H(r(t))$.  So $t \in [0, H(r(t))]$, and by the
+    intermediate value theorem $H(u) = t$ for some $u \in [r(t), r_0]$; by definition of the
+    comparison flow ($H$ being injective), $\rho(t) = u \ge r(t)$.  No Lipschitz or
+    monotonicity property of $G$ is used. -/)]
 theorem IsTrajectoryOn.norm_sub_le_comparisonFlow {x : ℝ → E} {t₁ : ℝ}
     (hF : ∀ t x, s.F t x () = F x)
     (hFc : Continuous F)
-    (hFx : F xstar = 0)
     (hG : p.IsRadialModulus F xstar G)
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t₁)) :
     ∀ t ∈ Icc 0 t₁, ‖x t - xstar‖ ≤ comparisonFlow G ‖x 0 - xstar‖ t := by
-  sorry
+  have hGc : ContinuousOn G (Ioi 0) := hG.continuousOn.mono Ioi_subset_Ici_self
+  -- `r(t) = ‖x(t) - xstar‖` is continuous with `D⁺ r ≤ -G(r) ≤ 0`, so it is nonincreasing
+  have hrc : ContinuousOn (fun t => ‖x t - xstar‖) (Icc 0 t₁) :=
+    ((hx.continuousOn ordConnected_Icc).sub continuousOn_const).norm
+  have hD := hx.diniDerivRight_norm_sub_le_of_isRadialModulus hF hFc hG
+  have hanti {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ t₁) :
+      ‖x b - xstar‖ ≤ ‖x a - xstar‖ := by
+    refine (le_mul_exp_of_diniDerivRight_le (K := 0) (hrc.mono (Icc_subset_Icc ha hb))
+      (fun u hu => (hD u ⟨ha.trans hu.1, hu.2.trans_le hb⟩).trans ?_) b ⟨hab, le_rfl⟩).trans
+      (by simp)
+    rw [zero_mul, EReal.coe_le_coe_iff, neg_nonpos]
+    rcases (norm_nonneg (x u - xstar)).eq_or_lt with h | h
+    · rw [← h, hG.apply_zero]
+    · exact (hG.pos _ h).le
+  intro t ht
+  rcases (norm_nonneg (x t - xstar)).eq_or_lt with h0 | hpos
+  · rw [← h0]
+    exact comparisonFlow_nonneg
+  have hr₀ : 0 < ‖x 0 - xstar‖ := hpos.trans_le (hanti le_rfl ht.1 ht.2)
+  -- `H(u) = ∫ᵤ^{r₀} ds / G(s)`; while `r > 0`, `v(u) = u - H(r(u))` has `D⁺ v ≤ 0`
+  set H : ℝ → ℝ := fun u => ∫ s in u..‖x 0 - xstar‖, (G s)⁻¹ with hHdef
+  have hv := le_mul_exp_of_diniDerivRight_le (K := 0) (v := fun u => u - H ‖x u - xstar‖)
+    (a := 0) (b := t) ?_ ?_ t ⟨ht.1, le_rfl⟩
+  · -- so `t ≤ H(r(t))`, and the comparison flow, the inverse of `H`, is at least `r(t)`
+    simp only [hHdef, intervalIntegral.integral_same, sub_zero, zero_mul, Real.exp_zero,
+      mul_one, sub_nonpos] at hv
+    exact le_comparisonFlow hGc hG.pos hpos (hanti le_rfl ht.1 ht.2) ht.1 hv
+  · have hHc : ContinuousOn H (Ioi 0) := fun b hb =>
+      (hasDerivAt_integral_inv hGc hG.pos hr₀ hb).continuousAt.continuousWithinAt
+    exact continuousOn_id.sub (hHc.comp (hrc.mono (Icc_subset_Icc le_rfl ht.2))
+      fun u hu => hpos.trans_le (hanti hu.1 hu.2 ht.2))
+  intro u hu
+  have ha : 0 < ‖x u - xstar‖ := hpos.trans_le (hanti hu.1 hu.2.le ht.2)
+  have hg := hG.pos _ ha
+  rw [zero_mul]
+  refine diniDerivRight_le_iff.2 fun ε hε => ?_
+  set m := min (1 / 2) (ε / 2) with hm
+  have hm0 : 0 < m := lt_min (by norm_num) (by linarith)
+  have hm1 : m ≤ 1 / 2 := min_le_left _ _
+  have hm2 : m ≤ ε / 2 := min_le_right _ _
+  -- the right quotients of `r` are eventually at most `-(1 - m) G(r(u))`
+  have h1 := diniDerivRight_le_iff.1 (hD u ⟨hu.1, hu.2.trans_le ht.2⟩) _ (mul_pos hm0 hg)
+  -- `H` has derivative `-1 / G(r(u))` at `r(u)`
+  have h2 := (hasDerivAt_iff_isLittleO.1 (hasDerivAt_integral_inv hGc hG.pos hr₀ ha)).def
+    (div_pos hm0 hg)
+  -- `r(u + h) → r(u)` as `h → 0⁺`
+  have hr : Tendsto (fun h => ‖x (u + h) - xstar‖) (𝓝[>] 0) (𝓝 ‖x u - xstar‖) := by
+    refine (hrc u ⟨hu.1, hu.2.le.trans ht.2⟩).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+    · exact ((continuous_const.add continuous_id).tendsto' 0 u (add_zero u)).mono_left
+        nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 (hu.2.trans_le ht.2))] with h hh
+      exact ⟨by linarith [hu.1, hh.1], by linarith [hh.2]⟩
+  filter_upwards [h1, hr.eventually h2, self_mem_nhdsWithin] with h hh1 hh2 (hh : 0 < h)
+  set a := ‖x u - xstar‖
+  set b := ‖x (u + h) - xstar‖
+  -- by the Dini bound, `r(u) - r(u + h) ≥ (1 - m) G(r(u)) h > 0`
+  have hd : (1 - m) * G a * h ≤ a - b := by linarith [(div_le_iff₀ hh).1 hh1]
+  have hba : b - a < 0 := by nlinarith [mul_pos hh hg]
+  -- by the derivative of `H`, `H(r(u + h)) - H(r(u)) ≥ (1 - m) (r(u) - r(u + h)) / G(r(u))`
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, smul_eq_mul, abs_of_neg hba] at hh2
+  have hH : (1 - m) ^ 2 * h ≤ H b - H a :=
+    calc (1 - m) ^ 2 * h = (1 - m) * ((1 - m) * G a * h) / G a := by field_simp
+      _ ≤ (1 - m) * (a - b) / G a :=
+          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hd (by linarith)) hg.le
+      _ ≤ H b - H a := by
+          have hq := (abs_le.1 hh2).1
+          simp only [hHdef, div_eq_mul_inv] at hq ⊢
+          linarith
+  -- so `v(u + h) - v(u) = h - (H(r(u + h)) - H(r(u))) ≤ (1 - (1 - m)²) h ≤ 2 m h ≤ ε h`
+  rw [div_le_iff₀ hh]
+  nlinarith [mul_nonneg hh.le (sq_nonneg m), mul_le_mul_of_nonneg_left hm2 hh.le]
 
 /-- **Arrival in finite time**: under the hypotheses of
 `IsTrajectoryOn.norm_sub_le_comparisonFlow`, a trajectory on `[0, t₁]` is at `xstar` at every
@@ -1516,11 +1962,15 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
 theorem IsTrajectoryOn.eq_of_travelTime_le {x : ℝ → E} {t₁ : ℝ}
     (hF : ∀ t x, s.F t x () = F x)
     (hFc : Continuous F)
-    (hFx : F xstar = 0)
     (hG : p.IsRadialModulus F xstar G)
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t₁)) :
     ∀ t ∈ Icc 0 t₁, travelTime G ‖x 0 - xstar‖ ≤ ENNReal.ofReal t → x t = xstar := by
-  sorry
+  intro t ht hT
+  have h := hx.norm_sub_le_comparisonFlow hF hFc hG t ht
+  -- the comparison flow vanishes from the travel time on
+  rw [(comparisonFlow_eq_zero_iff (hG.continuousOn.mono Ioi_subset_Ici_self) hG.pos ht.1).2 hT]
+    at h
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
 /-- **Exponential decay in the linearizing coordinate**: under the hypotheses of
 `IsTrajectoryOn.norm_sub_le_comparisonFlow`, if `lam > 0` and `∫₀^{rbar} ds / G(s) = +∞`, every
@@ -1549,27 +1999,35 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
 theorem IsTrajectoryOn.linearizingCoordinate_norm_sub_le {x : ℝ → E} {t₁ lam rbar : ℝ}
     (hF : ∀ t x, s.F t x () = F x)
     (hFc : Continuous F)
-    (hFx : F xstar = 0)
     (hG : p.IsRadialModulus F xstar G)
     (hlam : 0 < lam)
     (h₀ : travelTime G rbar = ⊤)
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t₁)) :
     ∀ t ∈ Icc 0 t₁, linearizingCoordinate G lam rbar ‖x t - xstar‖ ≤
       linearizingCoordinate G lam rbar ‖x 0 - xstar‖ * Real.exp (-lam * t) := by
-  sorry
+  intro t ht
+  have hGc : ContinuousOn G (Ioi 0) := hG.continuousOn.mono Ioi_subset_Ici_self
+  -- `Ψ` is increasing on `[0, ∞)` and `‖x(t) - xstar‖ ≤ ρ(t)`; along `ρ`, `Ψ` decays exponentially
+  calc linearizingCoordinate G lam rbar ‖x t - xstar‖
+      ≤ linearizingCoordinate G lam rbar (comparisonFlow G ‖x 0 - xstar‖ t) :=
+        (strictMonoOn_linearizingCoordinate hGc hG.pos hlam
+          (pos_of_travelTime_eq_top h₀)).monotoneOn (norm_nonneg _) comparisonFlow_nonneg
+          (hx.norm_sub_le_comparisonFlow hF hFc hG t ht)
+    _ = linearizingCoordinate G lam rbar ‖x 0 - xstar‖ * Real.exp (-lam * t) :=
+        linearizingCoordinate_comparisonFlow hGc hG.pos h₀ ht.1
 
 end Comparison
 
 /-- **A radial modulus makes the equilibrium globally asymptotically stable**: for the
 time-invariant system `ẋ = F(x)` on a finite-dimensional space, with `F` continuous,
-`F(xstar) = 0` and a radial modulus `G` at `xstar`, the equilibrium `xstar` is globally
+and a radial modulus `G` at `xstar`, the equilibrium `xstar` is globally
 asymptotically stable.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.21 (i). -/
 @[blueprint "ctds:thm:radial-modulus:i:gas"
   (title := "Global asymptotic stability under a radial modulus")
   (statement := /-- Let $E$ be finite-dimensional and consider the time-invariant system
-    $\dot x = F(x)$, with $F$ continuous and $F(x^\star) = \mathbf{0}$, and let $G$ be a radial
+    $\dot x = F(x)$, with $F$ continuous, and let $G$ be a radial
     modulus for $(F, \|\cdot\|)$ at $x^\star$ (\cref{ctds:def:radial-modulus:i}).  Then
     $x^\star$ is globally asymptotically stable
     (\cref{def:continuousSystem-globallyAsymptoticallyStable}); it is the only equilibrium
@@ -1594,18 +2052,339 @@ theorem globallyAsymptoticallyStable_of_isRadialModulus [FiniteDimensional ℝ E
     {G : ℝ → ℝ}
     (hF : ∀ t x, s.F t x () = F x)
     (hFc : Continuous F)
-    (hFx : F xstar = 0)
     (hG : p.IsRadialModulus F xstar G) :
     s.GloballyAsymptoticallyStable xstar := by
-  sorry
+  have hGc : ContinuousOn G (Ioi 0) := hG.continuousOn.mono Ioi_subset_Ici_self
+  -- shifting time by `t₀`, every trajectory segment stays below the comparison flow, so within
+  -- its initial distance to `xstar`
+  have hρ {t₀ t₁ : ℝ} {x : ℝ → E} (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁)) (t : ℝ)
+      (ht : t ∈ Icc t₀ t₁) :
+      ‖x t - xstar‖ ≤ comparisonFlow G ‖x t₀ - xstar‖ (t - t₀) := by
+    have hy := hx.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) t₀
+      fun τ (hτ : τ ∈ Icc 0 (t₁ - t₀)) => ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
+    simpa using hy.norm_sub_le_comparisonFlow hF hFc hG (t - t₀)
+      ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have hball {t₀ t₁ : ℝ} {x : ℝ → E} (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁)) (t : ℝ)
+      (ht : t ∈ Icc t₀ t₁) : ‖x t - xstar‖ ≤ ‖x t₀ - xstar‖ :=
+    (hρ hx t ht).trans (comparisonFlow_le (norm_nonneg _))
+  refine ⟨fun ε hε t₀ _ => ⟨ε, hε, fun t₁ x hx _ hx₀ t ht => (hball hx t ht).trans_lt hx₀⟩,
+    fun t₀ _ => ⟨?_, fun x hx _ => ?_⟩⟩
+  · -- forward completeness: segments from `x₀` stay in the compact ball `B̄(xstar, ‖x₀ - xstar‖)`
+    refine ContinuousSystem.isForwardCompleteOn_of_forall_mapsTo_isCompact ?_ fun x₀ _ T =>
+      ⟨Metric.closedBall xstar ‖x₀ - xstar‖, isCompact_closedBall _ _,
+        fun t₁ _ x hx hx₀ t ht => ?_⟩
+    · exact (continuous_uncurry_vectorField_of_timeInvariant hF hFc).continuousOn
+    · rw [Metric.mem_closedBall, dist_eq_norm, ← hx₀]
+      exact hball hx t ht
+  -- attractivity: `ρ(t) < ε` once `t > ∫_ε^{r₀} ds / G(s)`
+  refine Metric.tendsto_atTop.2 fun ε hε => ?_
+  rcases le_or_gt ε ‖x t₀ - xstar‖ with hεr | hεr
+  · have hH : 0 ≤ ∫ s in ε..‖x t₀ - xstar‖, (G s)⁻¹ := intervalIntegral.integral_nonneg hεr
+      fun s hs => (inv_pos.2 (hG.pos s (hε.trans_le hs.1))).le
+    refine ⟨t₀ + (∫ s in ε..‖x t₀ - xstar‖, (G s)⁻¹) + 1, fun t ht => ?_⟩
+    rw [dist_eq_norm]
+    exact (hρ (hx.mono Icc_subset_Ici_self) t ⟨by linarith, le_rfl⟩).trans_lt
+      (comparisonFlow_lt hGc hG.pos hε hεr (by linarith))
+  · refine ⟨t₀, fun t ht => ?_⟩
+    rw [dist_eq_norm]
+    exact (hball (hx.mono Icc_subset_Ici_self) t ⟨ht, le_rfl⟩).trans_lt hεr
 
 end ContinuousSystem
+
+/-! ## The extremal field of a radial modulus and the ordering of comparison flows -/
+
+/-- **The derivative of the extremal field**: if `G(0) = 0` and `G` has derivative `g(r)` at
+every `r ≥ 0`, then `F(x) = -sign(x) G(|x|)` has derivative `F'(x) = -g(|x|)` at every `x`. -/
+@[blueprint "lem:hasDerivAt-neg-sign-mul-abs"
+  (title := "The derivative of the extremal field")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G(0) = 0$ and let $G$ have derivative $g(r)$ at every $r \ge 0$.  Then
+    $F(x) = -\operatorname{sign}(x) \, G(|x|)$ has derivative $F'(x) = -g(|x|)$ at every
+    $x \in \mathbb{R}$. -/)
+  (proof := /-- $F = -G$ on $[0, \infty)$ and $F(x) = G(-x)$ on $(-\infty, 0]$, both using
+    $G(0) = 0$ at the origin.  Away from $0$ the chain rule gives $F'(x) = -g(|x|)$; at $0$ the
+    one-sided derivatives are both $-g(0)$, so they glue. -/)]
+theorem hasDerivAt_neg_sign_mul_abs {G g : ℝ → ℝ}
+    (hG₀ : G 0 = 0)
+    (hG : ∀ r ≥ 0, HasDerivAt G (g r) r)
+    (x : ℝ) :
+    HasDerivAt (fun x => -Real.sign x * G |x|) (-g |x|) x := by
+  -- `F = -G` on `[0, ∞)` and `F = G(-·)` on `(-∞, 0]`
+  have hpos : EqOn (fun x => -Real.sign x * G |x|) (fun x => -G x) (Ici 0) := by
+    intro y (hy : 0 ≤ y)
+    rcases hy.eq_or_lt with rfl | hy
+    · simp [hG₀]
+    · simp [Real.sign_of_pos hy, abs_of_pos hy]
+  have hneg : EqOn (fun x => -Real.sign x * G |x|) (fun x => G (-x)) (Iic 0) := by
+    intro y (hy : y ≤ 0)
+    rcases hy.eq_or_lt with rfl | hy
+    · simp [hG₀]
+    · simp [Real.sign_of_neg hy, abs_of_neg hy]
+  have hdneg (x : ℝ) (hx : x ≤ 0) : HasDerivAt (fun x => G (-x)) (-g |x|) x := by
+    rw [abs_of_nonpos hx]
+    exact ((hG (-x) (neg_nonneg.2 hx)).comp x (hasDerivAt_neg x)).congr_deriv (by simp)
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · exact (hdneg x hx.le).congr_of_eventuallyEq (eventuallyEq_of_mem (Iic_mem_nhds hx) hneg)
+  · have hright := ((hG 0 le_rfl).neg.hasDerivWithinAt (s := Ici 0)).congr hpos (hpos self_mem_Ici)
+    have hleft := ((hdneg 0 le_rfl).hasDerivWithinAt (s := Iic 0)).congr hneg (hneg self_mem_Iic)
+    rw [abs_zero] at hleft
+    simpa [Iic_union_Ici] using hleft.union hright
+  · rw [abs_of_pos hx]
+    exact (hG x hx.le).neg.congr_of_eventuallyEq (eventuallyEq_of_mem (Ici_mem_nhds hx) hpos)
+
+/-- **The extremal field attains the radial modulus inequality**: on `ℝ`, for every `G`, the
+scalar field `F(x) = -sign(x) G(|x|)` satisfies `⟦F(x); x⟧ = -|x| G(|x|)`, the radial modulus
+inequality at `0` with equality.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 6.4. -/
+@[blueprint "ctds:sec:strictly-contracting:extremal-modulus"
+  (title := "The extremal field attains the radial modulus inequality")
+  (statement := /-- Let $G : \mathbb{R} \to \mathbb{R}$.  On $\mathbb{R}$, with the regular
+    pairing of the absolute value (\cref{def:regularPairing-ofNorm}), the \emph{extremal vector
+    field} $F(x) = -\operatorname{sign}(x) \, G(|x|)$ satisfies
+    \[ \pair{F(x)}{x} = -|x| \, G(|x|), \qquad x \in \mathbb{R}: \]
+    the radial modulus inequality (\cref{ctds:def:radial-modulus:i}) at $x^\star = 0$ holds with
+    equality.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~6.4. -/)
+  (proof := /-- The absolute value is the norm of the inner product $\langle a, b \rangle = ab$
+    on $\mathbb{R}$, so the pairing of the norm is the product (\cref{lem:normPairing-eq-inner}):
+    $\pair{F(x)}{x} = -\operatorname{sign}(x) \, x \, G(|x|) = -|x| \, G(|x|)$, since
+    $\operatorname{sign}(x) \, x = |x|$. -/)]
+theorem pairing_neg_sign_mul_eq (G : ℝ → ℝ) (x : ℝ) :
+    ⟦-Real.sign x * G |x|; x⟧ = -|x| * G |x| := by
+  -- the pairing of `|·|` is the product, and `sign(x) x = |x|`
+  rw [RegularPairing.normPairing_eq_inner, Real.inner_apply]
+  rcases lt_trichotomy x 0 with h | rfl | h
+  · rw [Real.sign_of_neg h, abs_of_neg h]
+    ring
+  · simp
+  · rw [Real.sign_of_pos h, abs_of_pos h]
+    ring
+
+namespace ContinuousSystem
+
+/-- **The extremal field attains the comparison bound**: for `G` continuous on `[0, ∞)`, positive
+on `(0, ∞)`, with `G(0) = 0`, and every `x₀`, `x(t) = sign(x₀) ρ(t)` is a trajectory on `[0, ∞)` of
+`ẋ = -sign(x) G(|x|)`, where `ρ` is the comparison flow of `G` from `|x₀|`; so `|x(t)| = ρ(t)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 6.4. -/
+@[blueprint "ctds:sec:strictly-contracting:extremal-flow"
+  (title := "The extremal field attains the comparison bound")
+  (statement := /-- Let $G$ be continuous on $[0, \infty)$, with $G(0) = 0$ and $G(r) > 0$ for
+    $r > 0$, and consider the scalar system $\dot x = -\operatorname{sign}(x) \, G(|x|)$.  For
+    every $x_0 \in \mathbb{R}$,
+    \[ x(t) = \operatorname{sign}(x_0) \, \rho(t) \]
+    is a trajectory on $[0, \infty)$ (\cref{def:continuousSystem-isTrajectoryOn}), where $\rho$ is
+    the comparison flow of $G$ from $|x_0|$ (\cref{ctds:thm:radial-modulus:comparison-flow}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~6.4. -/)
+  (proof := /-- Write $\sigma = \operatorname{sign}(x_0)$ and $F(x) = -\operatorname{sign}(x) \,
+    G(|x|)$.  The comparison flow $\rho$ is a trajectory on $[0, \infty)$ of
+    $\dot\rho = -G(\rho)$ (\cref{ctds:thm:radial-modulus:comparison-flow:solution}) with values in
+    $[0, \infty)$.  If $x_0 = 0$, then $\sigma = 0$ and $x = 0$ is a constant trajectory, since
+    $F(0) = 0$.  Otherwise $\sigma = \pm 1$, and $F(\sigma \rho(t)) = -\sigma G(\rho(t))$: where
+    $\rho(t) > 0$ because $\operatorname{sign}(\sigma \rho(t)) = \sigma$ and
+    $|\sigma \rho(t)| = \rho(t)$, and where $\rho(t) = 0$ because both sides vanish, $G(0) = 0$.
+    Multiplying the integral equation of $\rho$ by $\sigma$ gives
+    $\sigma \rho(t) = \sigma \rho(t_0) + \int_{t_0}^{t} F(\sigma \rho(s)) \, ds$, the integral
+    equation of a trajectory of $\dot x = F(x)$.  (Since $\rho \ge 0$, $|x(t)| = \rho(t)$: the
+    comparison bound of \cref{ctds:thm:radial-modulus} holds with equality.) -/)]
+theorem isTrajectoryOn_sign_mul_comparisonFlow {Y : Type*} {s : ContinuousSystem ℝ Unit Y}
+    {G : ℝ → ℝ}
+    (hGc : ContinuousOn G (Ici 0))
+    (hG₀ : G 0 = 0)
+    (hG : ∀ r > 0, 0 < G r)
+    (hF : ∀ t x, s.F t x () = -Real.sign x * G |x|)
+    (x₀ : ℝ) :
+    s.IsTrajectoryOn (fun _ => ()) (fun t => Real.sign x₀ * comparisonFlow G |x₀| t) (Ici 0) := by
+  -- along `σ ρ`, `σ = sign(x₀)`, the field is `σ` times the field `-G(ρ)` of the comparison
+  -- equation: `F(σ r) = -σ G(r)` for `r ≥ 0`
+  have hfield (r : ℝ) (hr : 0 ≤ r) :
+      -Real.sign (Real.sign x₀ * r) * G |Real.sign x₀ * r| = Real.sign x₀ * -G r := by
+    rcases hr.eq_or_lt with rfl | hr
+    · simp [hG₀]
+    rcases lt_trichotomy x₀ 0 with h | rfl | h
+    · rw [Real.sign_of_neg h, neg_one_mul, Real.sign_neg, Real.sign_of_pos hr, abs_neg,
+        abs_of_pos hr]
+      ring
+    · simp [Real.sign_zero, hG₀]
+    · rw [Real.sign_of_pos h, one_mul, Real.sign_of_pos hr, abs_of_pos hr]
+      ring
+  intro a b hab hsub
+  obtain ⟨hi, he⟩ := isTrajectoryOn_comparisonFlow (r₀ := |x₀|) hGc hG₀ hG a b hab hsub
+  simp only [vectorField_apply, autonomous_F, hF] at hi he ⊢
+  simp_rw [hfield _ comparisonFlow_nonneg]
+  exact ⟨hi.const_mul _, by rw [intervalIntegral.integral_const_mul, ← he]; ring⟩
+
+end ContinuousSystem
+
+/-- **The extremal field realizes the comparison flow**: along `ẋ = -sign(x) G(|x|)`, with unique
+solutions, `|x(t)| = ρ(t)`, the comparison flow of `G` from `|x(0)|`: the trajectory is
+`sign(x(0)) ρ`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-abs-eq-comparisonFlow"
+  (title := "The extremal field realizes the comparison flow")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G$ be continuous on $[0, \infty)$, with $G(0) = 0$ and $G(r) > 0$ for
+    $r > 0$, and let the scalar system $\dot x = -\operatorname{sign}(x) \, G(|x|)$ have unique
+    solutions.  Every trajectory $x$ on $[0, t_1]$ satisfies $|x(t)| = \rho(t)$ for
+    $t \in [0, t_1]$, where $\rho$ is the comparison flow of $G$ from $|x(0)|$
+    (\cref{ctds:thm:radial-modulus:comparison-flow}). -/)
+  (proof := /-- $\operatorname{sign}(x(0)) \, \rho$ is a trajectory
+    (\cref{ctds:sec:strictly-contracting:extremal-flow}) with the same initial value
+    $\operatorname{sign}(x(0)) \, |x(0)| = x(0)$
+    (\cref{ctds:thm:radial-modulus:comparison-flow:initial-value}), so it is $x$.  Hence
+    $|x(t)| = |\operatorname{sign}(x(0))| \, \rho(t) = \rho(t)$: if $x(0) = 0$, then $\rho = 0$,
+    the travel time from $0$ being $0$ (\cref{ctds:thm:radial-modulus:i:vanish}); otherwise
+    $|\operatorname{sign}(x(0))| = 1$ and $\rho \ge 0$. -/)]
+theorem ContinuousSystem.IsTrajectoryOn.abs_eq_comparisonFlow {Y : Type*}
+    {s : ContinuousSystem ℝ Unit Y} {G : ℝ → ℝ} {x : ℝ → ℝ} {t₁ : ℝ}
+    (hGc : ContinuousOn G (Ici 0))
+    (hG₀ : G 0 = 0)
+    (hG : ∀ r > 0, 0 < G r)
+    (hF : ∀ t x, s.F t x () = -Real.sign x * G |x|)
+    (huniq : s.HasUniqueSolutionsOn (fun _ => ()) univ)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t₁)) :
+    ∀ t ∈ Icc 0 t₁, |x t| = comparisonFlow G |x 0| t := by
+  intro t ht
+  have hGc' : ContinuousOn G (Ioi 0) := hGc.mono Ioi_subset_Ici_self
+  -- `x = sign(x(0)) ρ`, both being trajectories from `x(0) = sign(x(0)) |x(0)|`
+  have h₀ : x 0 = Real.sign (x 0) * comparisonFlow G |x 0| 0 := by
+    rw [comparisonFlow_zero hGc' hG (abs_nonneg _)]
+    rcases lt_trichotomy (x 0) 0 with h | h | h
+    · rw [Real.sign_of_neg h, abs_of_neg h]
+      ring
+    · simp [h]
+    · rw [Real.sign_of_pos h, abs_of_pos h, one_mul]
+  rw [huniq 0 t₁ _ _ hx ((ContinuousSystem.isTrajectoryOn_sign_mul_comparisonFlow hGc hG₀
+    hG hF (x 0)).mono Icc_subset_Ici_self) (mapsTo_univ _ _) (mapsTo_univ _ _) h₀ ht, abs_mul]
+  rcases eq_or_ne (x 0) 0 with h | h
+  · -- from `0`, `ρ = 0`: the travel time from `0` is `0`
+    rw [h, abs_zero, (comparisonFlow_eq_zero_iff hGc' hG ht.1).2 (by simp [travelTime])]
+    simp
+  · -- `|sign(x(0))| = 1`, and `ρ ≥ 0`
+    rcases Real.sign_apply_eq_of_ne_zero _ h with hs | hs <;>
+      simp [hs, abs_of_nonneg comparisonFlow_nonneg]
+
+/-- **A larger modulus has a smaller comparison flow**: if `G₁` and `G₂` are continuous on
+`[0, ∞)` and vanish at `0`, `G₂` is positive on `(0, ∞)`, and `G₂ ≤ G₁` there, then their comparison
+flows from a common `r₀` satisfy `ρ₁(t) ≤ ρ₂(t)` for `t ≥ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 6.4. -/
+@[blueprint "ctds:sec:strictly-contracting:flow-order"
+  (title := "A larger modulus has a smaller comparison flow")
+  (statement := /-- Let $G_1, G_2$ be continuous on $[0, \infty)$, with $G_i(0) = 0$,
+    $G_2(r) > 0$ for $r > 0$, and
+    \[ G_2(r) \le G_1(r), \qquad r > 0 \]
+    (so $G_1$ is positive on $(0, \infty)$ as well).
+    For every $r_0 \in \mathbb{R}$, the comparison flows $\rho_1, \rho_2$ of $G_1, G_2$ from $r_0$
+    (\cref{ctds:thm:radial-modulus:comparison-flow}) satisfy
+    \[ \rho_1(t) \le \rho_2(t), \qquad t \ge 0 . \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~6.4. -/)
+  (proof := /-- $G_1 \ge G_2 > 0$ on $(0, \infty)$.  If $r_0 \le 0$, both flows vanish, as there
+    is no radius in $(0, r_0]$.  Let $r_0 > 0$ and consider the scalar system $\dot x = F_1(x)$
+    with the extremal field
+    $F_1(x) = -\operatorname{sign}(x) \, G_1(|x|)$, continuous since $G_1$ is continuous on
+    $[0, \infty)$ with $G_1(0) = 0$.  By \cref{ctds:sec:strictly-contracting:extremal-modulus},
+    $\pair{F_1(x)}{x} = -|x| \, G_1(|x|) \le -|x| \, G_2(|x|)$ for $x \ne 0$, so $G_2$ is a radial
+    modulus for $(F_1, |\cdot|)$ at $0$ (\cref{ctds:def:radial-modulus:i}).  By
+    \cref{ctds:sec:strictly-contracting:extremal-flow} with $x_0 = r_0$, $x = \rho_1$ is a
+    trajectory of $\dot x = F_1(x)$ on $[0, \infty)$, hence on every $[0, t]$, and
+    $x(0) = r_0$ (\cref{ctds:thm:radial-modulus:comparison-flow:initial-value}).
+    \cref{ctds:thm:radial-modulus}, applied with the modulus $G_2$, gives
+    $\rho_1(t) = |x(t)| \le \rho_2(t)$. -/)]
+theorem comparisonFlow_le_comparisonFlow {G₁ G₂ : ℝ → ℝ} {r₀ : ℝ}
+    (hG₁c : ContinuousOn G₁ (Ici 0))
+    (hG₁₀ : G₁ 0 = 0)
+    (hG₂c : ContinuousOn G₂ (Ici 0))
+    (hG₂₀ : G₂ 0 = 0)
+    (hG₂ : ∀ r > 0, 0 < G₂ r)
+    (hle : ∀ r > 0, G₂ r ≤ G₁ r) :
+    ∀ t ∈ Ici (0 : ℝ), comparisonFlow G₁ r₀ t ≤ comparisonFlow G₂ r₀ t := by
+  intro t ht
+  rcases le_or_gt r₀ 0 with hr₀ | hr₀
+  · rw [comparisonFlow_of_nonpos hr₀, comparisonFlow_of_nonpos hr₀]
+  have hG₁ : ∀ r > 0, 0 < G₁ r := fun r hr => (hG₂ r hr).trans_le (hle r hr)
+  -- the extremal field `F₁(x) = -sign(x) G₁(|x|)` is continuous
+  have hφ : Continuous fun x : ℝ => G₁ |x| :=
+    hG₁c.comp_continuous continuous_abs fun x => abs_nonneg x
+  have hFc : Continuous fun x : ℝ => -Real.sign x * G₁ |x| := by
+    refine continuous_iff_continuousAt.2 fun x => ?_
+    rcases lt_trichotomy x 0 with h | rfl | h
+    · refine hφ.continuousAt.congr ?_
+      filter_upwards [gt_mem_nhds h] with y hy
+      rw [Real.sign_of_neg hy]
+      ring
+    · -- `|F₁(y)| ≤ |G₁(|y|)|`, which tends to `|G₁(0)| = 0`
+      rw [ContinuousAt, show -Real.sign 0 * G₁ |0| = 0 by simp [Real.sign_zero]]
+      refine squeeze_zero_norm (a := fun y => abs (G₁ |y|)) (fun y => ?_)
+        (by simpa [hG₁₀] using (hφ.tendsto 0).abs)
+      rw [Real.norm_eq_abs, abs_mul, abs_neg]
+      rcases Real.sign_apply_eq y with h | h | h <;> simp [h]
+    · refine hφ.continuousAt.neg.congr ?_
+      filter_upwards [lt_mem_nhds h] with y hy
+      simp [Real.sign_of_pos hy]
+  -- `G₂` is a radial modulus for `F₁` at `0`: `⟦F₁(x); x⟧ = -|x| G₁(|x|) ≤ -|x| G₂(|x|)`
+  have hrad : (RegularPairing.ofNorm ℝ).IsRadialModulus (fun x => -Real.sign x * G₁ |x|) 0 G₂ :=
+    ⟨hG₂c, hG₂₀, hG₂, fun x hx => by
+      rw [sub_zero, Real.norm_eq_abs, pairing_neg_sign_mul_eq, neg_mul, neg_mul]
+      exact neg_le_neg (mul_le_mul_of_nonneg_left (hle _ (abs_pos.2 hx)) (abs_nonneg x))⟩
+  -- `ρ₁ = sign(r₀) ρ₁` (`r₀ > 0`) is a trajectory of `ẋ = F₁(x)`, so the comparison bound with
+  -- the modulus `G₂` gives `|ρ₁(t)| ≤ ρ₂(t)`
+  have hx := ContinuousSystem.isTrajectoryOn_sign_mul_comparisonFlow
+    (s := ContinuousSystem.autonomous (fun _ x : ℝ => -Real.sign x * G₁ |x|) (fun _ _ => ()))
+    hG₁c hG₁₀ hG₁ (fun _ _ => rfl) r₀
+  have h := (hx.mono Icc_subset_Ici_self).norm_sub_le_comparisonFlow (fun _ _ => rfl) hFc hrad
+    t ⟨ht, le_rfl⟩
+  simpa [Real.sign_of_pos hr₀, abs_of_pos hr₀,
+    comparisonFlow_zero (hG₁c.mono Ioi_subset_Ici_self) hG₁ hr₀.le,
+    abs_of_nonneg comparisonFlow_nonneg] using h
 
 namespace IsRadialProfile
 
 open scoped ENNReal
 
 variable {F : E → E} {DF : E → E →L[ℝ] E} {xstar : E} {g : ℝ → ℝ}
+
+/-- With `g_max < ∞`, the radial modulus of a radial profile satisfies `G(s) ≤ m s` for `s ≥ 0`,
+with `m = g_max` a positive real number. -/
+private lemma exists_integral_le_mul (hg : IsRadialProfile F DF xstar g)
+    (hgmax : ⨆ r ∈ Ioi (0 : ℝ), (g r : EReal) < ⊤) :
+    ∃ m > 0, ∀ s ≥ 0, ∫ t in (0 : ℝ)..s, g t ≤ m * s := by
+  obtain ⟨r₀, hr₀, hgr₀⟩ := hg.exists_pos
+  have hle : (g r₀ : EReal) ≤ ⨆ r ∈ Ioi (0 : ℝ), (g r : EReal) :=
+    le_biSup (fun s => (g s : EReal)) hr₀
+  have hbot := ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) hle
+  rw [← EReal.coe_toReal hgmax.ne hbot] at hle
+  refine ⟨_, hgr₀.trans_le (EReal.coe_le_coe_iff.1 hle), fun s hs => ?_⟩
+  have h := hg.integral_le_iSup_mul hs
+  rwa [← EReal.coe_toReal hgmax.ne hbot, ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
+
+/-- With `g_max < ∞`, `1 / G` has infinite lower integral over every set of positive radii on
+which `s ↦ 1 / s` is not integrable, since `1 / G(s) ≥ 1 / (g_max s)` there. -/
+private lemma lintegral_inv_integral_eq_top (hg : IsRadialProfile F DF xstar g)
+    (hgmax : ⨆ r ∈ Ioi (0 : ℝ), (g r : EReal) < ⊤) {S : Set ℝ}
+    (hS : MeasurableSet S) (hS₀ : S ⊆ Ioi 0) (hSinv : ¬ IntegrableOn (fun s => s⁻¹) S) :
+    ∫⁻ s in S, ENNReal.ofReal (∫ t in (0 : ℝ)..s, g t)⁻¹ = ⊤ := by
+  obtain ⟨m, hm, hGm⟩ := hg.exists_integral_le_mul hgmax
+  have h : ∫⁻ s in S, ENNReal.ofReal s⁻¹ = ⊤ := by
+    by_contra h
+    exact hSinv ((lintegral_ofReal_ne_top_iff_integrable measurable_inv.aestronglyMeasurable
+      (ae_restrict_of_forall_mem hS fun s hs => (inv_pos.2 (hS₀ hs)).le)).1 h)
+  refine top_unique ?_
+  calc ⊤ = ENNReal.ofReal m⁻¹ * ∫⁻ s in S, ENNReal.ofReal s⁻¹ := by
+        rw [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 (inv_pos.2 hm)).ne']
+    _ = ∫⁻ s in S, ENNReal.ofReal (m⁻¹ * s⁻¹) := by
+        simp_rw [ENNReal.ofReal_mul (inv_pos.2 hm).le]
+        exact (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
+    _ ≤ ∫⁻ s in S, ENNReal.ofReal (∫ t in (0 : ℝ)..s, g t)⁻¹ :=
+        setLIntegral_mono' hS fun s hs => ENNReal.ofReal_le_ofReal (by
+          rw [← mul_inv]
+          exact inv_anti₀ (hg.integral_pos (hS₀ hs)) (hGm s (hS₀ hs).le))
 
 /-- **A bounded radial profile has infinite travel time**: if `g` is a radial profile with
 `g_max < ∞`, its radial modulus `G(r) = ∫₀ʳ g` has `∫₀ʳ ds / G(s) = +∞` for every `r > 0`.
@@ -1629,8 +2408,11 @@ theorem travelTime_eq_top (hg : IsRadialProfile F DF xstar g)
     (hgmax : ⨆ r ∈ Ioi (0 : ℝ), (g r : EReal) < ⊤)
     {r : ℝ}
     (hr : 0 < r) :
-    travelTime (fun r => ∫ s in (0 : ℝ)..r, g s) r = ⊤ := by
-  sorry
+    travelTime (fun r => ∫ s in (0 : ℝ)..r, g s) r = ⊤ :=
+  -- `s ↦ 1 / s` is not integrable on `(0, r]`
+  hg.lintegral_inv_integral_eq_top hgmax measurableSet_Ioc (fun _ hs => hs.1) fun h =>
+    (intervalIntegrable_inv_iff.1 ((intervalIntegrable_iff_integrableOn_Ioc_of_le hr.le).2 h)).elim
+      hr.ne fun h₀ => h₀ left_mem_uIcc
 
 /-- **A bounded radial profile diverges at infinity**: if `g` is a radial profile with
 `g_max < ∞`, its radial modulus `G(r) = ∫₀ʳ g` has `∫_{rbar}^∞ ds / G(s) = +∞` for every
@@ -1656,8 +2438,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
 theorem lintegral_Ioi_eq_top (hg : IsRadialProfile F DF xstar g)
     (hgmax : ⨆ r ∈ Ioi (0 : ℝ), (g r : EReal) < ⊤)
     (rbar : ℝ) :
-    ∫⁻ s in Ioi rbar, ENNReal.ofReal (∫ t in (0 : ℝ)..s, g t)⁻¹ = ⊤ := by
-  sorry
+    ∫⁻ s in Ioi rbar, ENNReal.ofReal (∫ t in (0 : ℝ)..s, g t)⁻¹ = ⊤ :=
+  -- `s ↦ 1 / s` is not integrable on `(max rbar 1, ∞)`
+  top_unique <| (hg.lintegral_inv_integral_eq_top hgmax measurableSet_Ioi
+    (fun _ hs => zero_lt_one.trans_le ((le_max_right rbar 1).trans hs.le))
+    not_integrableOn_Ioi_inv).ge.trans (lintegral_mono_set (Ioi_subset_Ioi (le_max_left rbar 1)))
 
 /-- **The comparison flow of a radial profile below the saturated envelope**: for a radial
 profile `g`, `δ > 0` and `c_δ = G(δ)/δ`, the comparison flow of `G(r) = ∫₀ʳ g` from `r₀ ≥ 0`
@@ -1688,8 +2473,10 @@ theorem comparisonFlow_le_linearExponentialDecay (hg : IsRadialProfile F DF xsta
     (hδ : 0 < δ)
     (hr₀ : 0 ≤ r₀) :
     ∀ t ∈ Ici (0 : ℝ), comparisonFlow (fun r => ∫ s in (0 : ℝ)..r, g s) r₀ t ≤
-      linearExponentialDecay t r₀ δ ((∫ r in (0 : ℝ)..δ, g r) / δ) := by
-  sorry
+      linearExponentialDecay t r₀ δ ((∫ r in (0 : ℝ)..δ, g r) / δ) :=
+  comparisonFlow_le_linearExponentialDecay_of_mul_symmetricSaturation_le
+    (hg.continuousOn_integral.mono Ioi_subset_Ici_self) (div_pos (hg.integral_pos hδ) hδ) hδ
+    (fun _ hr => hg.mul_symmetricSaturation_le_integral hδ hr) hr₀
 
 end IsRadialProfile
 
@@ -1699,6 +2486,21 @@ namespace ContinuousSystem
 
 variable {Y : Type*} {s : ContinuousSystem E Unit Y} {F : E → E} {DF : E → E →L[ℝ] E}
   {xstar : E} {g : ℝ → ℝ}
+
+/-- On the closed ball `B̄(xstar, R)`, a radial profile bounds the increments of the field with the
+rate `g(R)`: `⟦F x - F y; x - y⟧ ≤ -g(R) ‖x - y‖²`, by the Jacobian test with the excised point
+`xstar`, since `μ(DF(z)) ≤ -g(‖z - xstar‖) ≤ -g(R)` for `z ≠ xstar` in the ball. -/
+private lemma pairing_sub_le_of_isRadialProfile (hFc : ContinuousAt F xstar)
+    (hg : IsRadialProfile F DF xstar g) {R : ℝ} {x y : E} (hx : x ∈ Metric.closedBall xstar R)
+    (hy : y ∈ Metric.closedBall xstar R) :
+    ⟦F x - F y; x - y⟧ ≤ -g R * ‖x - y‖ ^ 2 :=
+  (RegularPairing.ofNorm E).pairing_le_of_logNorm_le_of_continuousWithinAt
+    (convex_closedBall xstar R) (fun z _ hz => hg.hasFDerivAt z hz) hFc.continuousWithinAt
+    (fun z hz hzx => by
+      have hpos : 0 < ‖z - xstar‖ := norm_pos_iff.2 (sub_ne_zero.2 hzx)
+      have hzR := mem_closedBall_iff_norm.1 hz
+      exact (hg.logNorm_le z hzx).trans (neg_le_neg (hg.antitoneOn hpos (hpos.trans_le hzR) hzR)))
+    x hx y hy
 
 /-- **Radial profile and strict contraction**: for the time-invariant system `ẋ = F(x)` with a
 radial profile `g` at `xstar` that is positive on `(0, ∞)`, `F` continuous at `xstar`, and a norm
@@ -1731,7 +2533,19 @@ theorem isStrictlyInfinitesimallyContractingOn_of_isRadialProfile
     (hgpos : ∀ r > 0, 0 < g r)
     (hnorm : ∀ x : E, x ≠ 0 → DifferentiableAt ℝ (fun y => ‖y‖) x) :
     s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ := by
-  sorry
+  refine ⟨hnorm, fun t x _ y _ hxy => ?_⟩
+  simp only [vectorField_apply, hF]
+  -- `R = max(‖x - xstar‖, ‖y - xstar‖)` is positive, as `x` and `y` are not both `xstar`
+  set R := max ‖x - xstar‖ ‖y - xstar‖
+  have hR : 0 < R := by
+    by_contra! h
+    rw [max_le_iff, norm_le_zero_iff, norm_le_zero_iff, sub_eq_zero, sub_eq_zero] at h
+    exact hxy (h.1.trans h.2.symm)
+  calc ⟦F x - F y; x - y⟧
+      ≤ -g R * ‖x - y‖ ^ 2 := pairing_sub_le_of_isRadialProfile hFc hg
+        (mem_closedBall_iff_norm.2 (le_max_left _ _)) (mem_closedBall_iff_norm.2 (le_max_right _ _))
+    _ < 0 := mul_neg_of_neg_of_pos (neg_neg_of_pos (hgpos R hR))
+        (pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy)) 2)
 
 /-- **Radial profile and a local rate of contraction**: for the time-invariant system
 `ẋ = F(x)` with a radial profile `g` at `xstar` and `F` continuous at `xstar`, the system is
@@ -1753,9 +2567,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
   (proof := /-- The vector field at every time is $F$, so it suffices to show
     $\operatorname{osL}(F) \le -g(\delta)$ on $\overline{B}(x^\star, \delta)$, that is,
     $\pair{F(x) - F(y)}{x - y} \le -g(\delta) \|x - y\|^2$ for $x, y$ in the ball
-    (\cref{thm:oneSidedLipschitz-le-iff}).  If $\delta \le 0$ the ball has at most one point and
-    there is nothing to prove.  Let $\delta > 0$.  The ball is convex; at every $z \ne x^\star$ in
-    it, $F$ is differentiable and $0 < \|z - x^\star\| \le \delta$, so, $g$ being nonincreasing,
+    (\cref{thm:oneSidedLipschitz-le-iff}).  The ball is convex; at every $z \ne x^\star$ in it,
+    $F$ is differentiable and $0 < \|z - x^\star\| \le \delta$, so, $g$ being nonincreasing,
     $\mu(DF(z)) \le -g(\|z - x^\star\|) \le -g(\delta)$.  $F$ is continuous at $x^\star$, and
     \cref{thm:regularPairing-pairing-le-of-logNorm-le} on the ball with $b = -g(\delta)$ gives the
     bound, whether or not $F$ is differentiable at $x^\star$. -/)]
@@ -1764,7 +2577,9 @@ theorem isInfinitesimallyContractingOn_closedBall_of_isRadialProfile {δ : ℝ}
     (hFc : ContinuousAt F xstar)
     (hg : IsRadialProfile F DF xstar g) :
     s.IsInfinitesimallyContractingOn (fun _ => ()) (Metric.closedBall xstar δ) (g δ) := by
-  sorry
+  refine Eventually.of_forall fun t => ?_
+  rw [show s.vectorField (fun _ => ()) t = F from funext fun x => hF t x, oneSidedLipschitz_le_iff]
+  exact fun x hx y hy => pairing_sub_le_of_isRadialProfile hFc hg hx hy
 
 end ContinuousSystem
 
@@ -1774,15 +2589,15 @@ variable [CompleteSpace E] {Y : Type*} {s : ContinuousSystem E Unit Y} {F : E �
   {p : RegularPairing E} {G : ℝ → ℝ}
 
 /-- **The closed balls around the equilibrium are forward invariant under a radial modulus**:
-for the time-invariant system `ẋ = F(x)`, with `F` continuous, `F(xstar) = 0` and a radial
-modulus `G` at `xstar`, every closed ball `B̄(xstar, δ)` is forward invariant.  In particular
+for the time-invariant system `ẋ = F(x)`, with `F` continuous and a radial modulus `G` at
+`xstar`, every closed ball `B̄(xstar, δ)` is forward invariant.  In particular
 this holds for a radial profile, whose integral is a radial modulus.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.23 (ii). -/
 @[blueprint "ctds:thm:radial-contraction:ii:invariant"
   (title := "Forward invariant balls under a radial modulus")
   (statement := /-- Let $E$ be complete and consider the time-invariant system
-    $\dot x = F(x)$, with $F$ continuous and $F(x^\star) = \mathbf{0}$, and let $G$ be a radial
+    $\dot x = F(x)$, with $F$ continuous, and let $G$ be a radial
     modulus for $(F, \|\cdot\|)$ at $x^\star$ (\cref{ctds:def:radial-modulus:i}).  For every
     $\delta$, the closed ball $\overline{B}(x^\star, \delta)$ is forward invariant
     (\cref{def:continuousSystem-isForwardInvariant}).  By \cref{ctds:lemma:radial-integral},
@@ -1794,18 +2609,25 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
     The system is time-invariant, so $t \mapsto x(t + t_0)$ is a trajectory on
     $[0, t_1 - t_0]$ (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}).  By
     \cref{ctds:thm:radial-modulus}, $\|x(t + t_0) - x^\star\| \le \rho(t)$, where $\rho$ is the
-    comparison flow of $G$ from $r_0 = \|x(t_0) - x^\star\|$; and $\rho(t) \le r_0$, since
-    $\rho(0) = r_0$ (\cref{ctds:thm:radial-modulus:comparison-flow:initial-value}), $\rho$ is
-    nonincreasing while positive (\cref{ctds:thm:radial-modulus:i:strict-anti}) and vanishes
-    afterwards (\cref{ctds:thm:radial-modulus:i:vanish}).  Hence
+    comparison flow of $G$ from $r_0 = \|x(t_0) - x^\star\|$; and $\rho(t) \le r_0$, since by
+    definition $\rho(t)$ is either a radius in $(0, r_0]$ or $0$
+    (\cref{ctds:thm:radial-modulus:comparison-flow}).  Hence
     $\|x(t) - x^\star\| \le r_0 \le \delta$ on $[t_0, t_1]$. -/)]
 theorem isForwardInvariant_closedBall_of_isRadialModulus {δ : ℝ}
     (hF : ∀ t x, s.F t x () = F x)
     (hFc : Continuous F)
-    (hFx : F xstar = 0)
     (hG : p.IsRadialModulus F xstar G) :
     s.IsForwardInvariant (fun _ => ()) (Metric.closedBall xstar δ) := by
-  sorry
+  intro t₀ t₁ x hx hx₀ t ht
+  -- the shifted trajectory `τ ↦ x(τ + t₀)` on `[0, t₁ - t₀]` stays below the comparison flow
+  have hy := hx.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) t₀
+    (J := Icc 0 (t₁ - t₀)) fun τ hτ => ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
+  have h := hy.norm_sub_le_comparisonFlow hF hFc hG (t - t₀)
+    ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  simp only [sub_add_cancel, zero_add] at h
+  -- and the comparison flow from `r₀` stays at most `r₀`
+  rw [mem_closedBall_iff_norm] at hx₀ ⊢
+  exact h.trans ((comparisonFlow_le (norm_nonneg _)).trans hx₀)
 
 end ContinuousSystem
 
@@ -1849,6 +2671,20 @@ theorem comparisonFlow_le_linearExponentialDecay_of_pos (hg : IsRadialProfile F 
     (hr₀ : 0 ≤ r₀) :
     ∀ t ∈ Ici (0 : ℝ), comparisonFlow (fun r => ∫ s in (0 : ℝ)..r, g s) r₀ t ≤
       linearExponentialDecay t r₀ δ (g δ) := by
-  sorry
+  refine comparisonFlow_le_linearExponentialDecay_of_mul_symmetricSaturation_le
+    (hg.continuousOn_integral.mono Ioi_subset_Ici_self) hgδ hδ (fun r hr => ?_) hr₀
+  rw [symmetricSaturation_of_nonneg hr]
+  rcases le_or_gt r δ with hrδ | hrδ
+  · -- `G(r) ≥ r g(r) ≥ r g(δ)`
+    rw [min_eq_left hrδ]
+    rcases hr.eq_or_lt with rfl | hr
+    · simp
+    calc g δ * r ≤ g r * r := mul_le_mul_of_nonneg_right (hg.antitoneOn hr hδ hrδ) hr.le
+      _ ≤ ∫ s in (0 : ℝ)..r, g s := (le_div_iff₀ hr).1 (hg.apply_le_integral_div hr)
+  · -- `G(r) ≥ G(δ) ≥ δ g(δ)`
+    rw [min_eq_right hrδ.le]
+    calc g δ * δ ≤ ∫ s in (0 : ℝ)..δ, g s := (le_div_iff₀ hδ).1 (hg.apply_le_integral_div hδ)
+      _ ≤ ∫ s in (0 : ℝ)..r, g s :=
+        hg.monotoneOn_integral (mem_Ici.2 hδ.le) (mem_Ici.2 hr) hrδ.le
 
 end IsRadialProfile

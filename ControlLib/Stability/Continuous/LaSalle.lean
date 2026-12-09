@@ -82,15 +82,6 @@ section Complete
 
 variable [CompleteSpace E]
 
-/-! ## Trajectories in a forward invariant set -/
-
-/-- A trajectory on `[t₀, ∞)` that starts in a forward invariant `Ω` stays in `Ω`: apply the
-invariance to the segment `[t₀, t]`. -/
-private lemma mem_of_isForwardInvariant {s : ContinuousSystem E Unit Y} {Ω : Set E}
-    (hΩ : s.IsForwardInvariant (fun _ => ()) Ω) {t₀ : ℝ} {φ : ℝ → E}
-    (hφ : s.IsTrajectoryOn (fun _ => ()) φ (Ici t₀)) (hφ₀ : φ t₀ ∈ Ω) : ∀ t ≥ t₀, φ t ∈ Ω :=
-  fun t ht => hΩ t₀ t φ (hφ.mono Icc_subset_Ici_self) hφ₀ t ⟨ht, le_rfl⟩
-
 /-! ## The ω-limit set of a trajectory -/
 
 open scoped LogNorm in
@@ -145,7 +136,7 @@ theorem isForwardInvariant_omegaLimitSet {s : ContinuousSystem E Unit Y} {f : E 
     (hΩ : IsClosed Ω) (hΩ_inv : s.IsForwardInvariant (fun _ => ()) Ω) {t₀ : ℝ} {φ : ℝ → E}
     (hφ : s.IsTrajectoryOn (fun _ => ()) φ (Ici t₀)) (hφ₀ : φ t₀ ∈ Ω) :
     s.IsForwardInvariant (fun _ => ()) (omegaLimitSet φ) := by
-  have h_in := mem_of_isForwardInvariant hΩ_inv hφ hφ₀
+  have h_in : ∀ t ≥ t₀, φ t ∈ Ω := hφ.mapsTo_of_isForwardInvariant hΩ_inv hφ₀
   -- `osL f ≤ K` on `Ω`: the system is infinitesimally contracting with rate `-K` on `Ω`
   have hcontr : s.IsContractingOn (fun _ => ()) Ω (fun x y => ‖x - y‖) (-K) :=
     IsInfinitesimallyContractingOn.isContractingOn
@@ -168,7 +159,7 @@ theorem isForwardInvariant_omegaLimitSet {s : ContinuousSystem E Unit Y} {f : E 
   have hr₀ : t₀ ≤ r := (le_max_right T t₀).trans hr_ge
   -- The trajectory restarted at time `r`, re-anchored to `a`.
   have hu : s.IsTrajectoryOn (fun _ => ()) (fun σ => φ (σ + (r - a))) (Icc a b) :=
-    hφ.comp_add_of_mapsTo (fun t t' => funext fun x => funext fun _ => by rw [hF, hF]) (r - a)
+    hφ.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) (r - a)
       fun σ hσ => mem_Ici.2 (by linarith [hσ.1])
   refine ⟨t + (r - a), by linarith [(le_max_left T t₀).trans hr_ge, ht.1], hball ?_⟩
   rw [mem_ball, dist_eq_norm] at hr ⊢
@@ -245,7 +236,7 @@ theorem isForwardInvariant_closure_image {s : ContinuousSystem E Unit Y} {f : E 
       dist (x (τ k)) (ψ a) * Real.exp (L * (t - a)) := by
     -- The equation does not depend on time, so the shifted curve is a trajectory.
     have hu : s.IsTrajectoryOn (fun _ => ()) (fun σ => x (σ + (τ k - a))) (Icc a b) :=
-      hx.comp_add_of_mapsTo (fun t t' => funext fun x => funext fun _ => by rw [hF, hF])
+      hx.comp_add_of_mapsTo (F_eq_of_timeInvariant hF)
         (τ k - a) fun σ hσ => mem_Ici.2 (by linarith [hσ.1, mem_Ici.1 (hτ₀ k)])
     simpa only [show a + (τ k - a) = τ k by ring] using hu.dist_le_mul_exp hψ
       (by rw [hv]; exact fun _ _ => hL)
@@ -346,7 +337,7 @@ theorem fderiv_apply_eq_zero_of_mem_omegaLimitSet {s : ContinuousSystem E Unit Y
     {t₀ : ℝ} {φ : ℝ → E} (hφ : s.IsTrajectoryOn (fun _ => ()) φ (Ici t₀)) (hφ₀ : φ t₀ ∈ Ω) :
     ∀ y ∈ omegaLimitSet φ, fderiv ℝ V y (f y) = 0 := by
   have hv : s.vectorField (fun _ => ()) = fun _ x => f x := funext fun t => funext fun x => hF t x
-  have h_in := mem_of_isForwardInvariant hΩ_inv hφ hφ₀
+  have h_in : ∀ t ≥ t₀, φ t ∈ Ω := hφ.mapsTo_of_isForwardInvariant hΩ_inv hφ₀
   have hV_lip : LocallyLipschitzOn Ω V := locallyLipschitzOn_of_contDiffAt hV_c1
   -- `V(φ(t)) → L`
   obtain ⟨L, -, hL⟩ := exists_tendsto_comp_of_fderiv_nonpos hF hV_c1 hΩ h_nonpos hφ h_in
@@ -454,7 +445,7 @@ theorem lasalle_invariance_principle {s : ContinuousSystem E Unit Y} {f : E → 
     ∃ b : ℝ, Tendsto φ atTop
       (𝓝ˢ (⋃₀ {N | N ⊆ {x ∈ Ω | fderiv ℝ V x (f x) = 0} ∩ V ⁻¹' {b} ∧
         s.IsForwardInvariant (fun _ => ()) N})) := by
-  have h_in := mem_of_isForwardInvariant hΩ_inv hφ hφ₀
+  have h_in : ∀ t ≥ t₀, φ t ∈ Ω := hφ.mapsTo_of_isForwardInvariant hΩ_inv hφ₀
   -- `V(φ(t)) → b`
   obtain ⟨b, -, hb⟩ := exists_tendsto_comp_of_fderiv_nonpos hF hV_c1 hΩ h_nonpos hφ h_in
   have h_ev : ∀ᶠ t in atTop, φ t ∈ Ω := (eventually_ge_atTop t₀).mono h_in
@@ -869,7 +860,7 @@ theorem krasovskii_lasalle {s : ContinuousSystem E Unit Y} {f : E → E}
   set K := W ∩ closedBall 0 R
   have hK : IsCompact K := (isCompact_closedBall 0 R).inter_left hW
   have hxK : ∀ t ≥ 0, x t ∈ K := fun t ht =>
-    ⟨hW_inv 0 t x (hx.mono Icc_subset_Ici_self) hx₀ t ⟨ht, le_rfl⟩,
+    ⟨hx.mapsTo_of_isForwardInvariant hW_inv hx₀ ht,
       hR t x (hx.mono Icc_subset_Ici_self) rfl ⟨ht, le_rfl⟩⟩
   -- LaSalle's invariance principle on the closure `Ω` of the trajectory, which lies in `K`.
   set Ω := closure (x '' Ici 0)
@@ -1018,8 +1009,7 @@ theorem tendsto_infDist_critical_of_neg_gradient {s : ContinuousSystem H Unit Y}
   set W := {x | V x ≤ b}
   have hW_inv : s.IsForwardInvariant (fun _ => ()) W :=
     isForwardInvariant_sublevel_of_neg_gradient hF hV₁ b
-  have hxW : ∀ t ≥ 0, x t ∈ W := fun t ht =>
-    hW_inv 0 t x (hx.mono Icc_subset_Ici_self) hx₀ t ⟨ht, le_rfl⟩
+  have hxW : ∀ t ≥ 0, x t ∈ W := hx.mapsTo_of_isForwardInvariant hW_inv hx₀
   have h_nonpos : ∀ y ∈ W, fderiv ℝ V y (-gradient V y) ≤ 0 := fun y _ =>
     (fderiv_apply_neg_gradient V y).trans_le (neg_nonpos.2 (sq_nonneg _))
   -- `V(x(t))` converges, to some `b_inf ≤ V(x(0)) ≤ b`.

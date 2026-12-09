@@ -124,7 +124,7 @@ theorem exists_midpoint_equilibrium_of_oneSidedLipschitz_nonpos {xstar ystar : E
   -- increase
   have hM_inv : s.IsForwardInvariant (fun _ => ()) M := by
     rintro t₀ t₁ x hx ⟨⟨hx₀C, hx₀x⟩, hx₀y⟩ t ht
-    have hxC : MapsTo x (Icc t₀ t₁) C := fun τ hτ => hC_inv t₀ t₁ x hx hx₀C τ hτ
+    have hxC : MapsTo x (Icc t₀ t₁) C := hC_inv t₀ t₁ x hx hx₀C
     have hle {zstar : E} (hz : zstar ∈ C) (hFz : F zstar = 0)
         (h₀ : x t₀ ∈ closedBall zstar (d / 2)) : x t ∈ closedBall zstar (d / 2) := by
       rw [mem_closedBall, dist_eq_norm] at h₀ ⊢

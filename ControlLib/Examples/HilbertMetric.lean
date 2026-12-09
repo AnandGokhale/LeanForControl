@@ -6,6 +6,7 @@ Authors: Anand Gokhale
 module
 
 public import ControlLib.Analysis.Metric.HilbertMetric
+public import ControlLib.Analysis.SpecialFunctions.Tanh
 public import ControlLib.MatrixAlgebra.PerronFrobenius
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Calculus.MeanValue

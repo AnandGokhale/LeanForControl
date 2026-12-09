@@ -5,6 +5,7 @@ Authors: Anand Gokhale
 -/
 module
 
+public import ControlLib.Analysis.SpecialFunctions.Saturation
 public import ControlLib.Systems.Continuous
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Data.EReal.Basic
@@ -13,18 +14,15 @@ public import Architect
 import ControlLib.ODEs.ComparisonLemma
 
 /-!
-# Saturated decay: the saturation and the linear–exponential and linear–geometric profiles
+# Saturated decay: the linear–exponential and linear–geometric profiles
 
-The saturation `sat_{[a,b]}` clips each component of a vector to an interval `[a i, b i]`.  Its
-symmetric scalar case `sat_δ(r) = sign(r) min {|r|, δ}` drives the comparison equations
+The symmetric saturation `sat_δ(r) = sign(r) min {|r|, δ}` (`Analysis/SpecialFunctions/Saturation`)
+drives the comparison equations
 `ṙ = -c sat_{h₁}(r)` in continuous time and `r(k+1) = r(k) - (1 - q) sat_{h₁}(r(k))` in discrete
 time, whose solutions are a linear transient followed by an exponential or geometric tail.
 
 ## Main definitions
 
-* `saturation a b x` — the componentwise saturation `min (b i) (max (a i) (x i))`, with bounds in
-  `EReal`.
-* `symmetricSaturation δ r` — the symmetric saturation `sat_δ` of a real number.
 * `linearExponentialDecay t h₀ h₁ c` — `h₀ - c h₁ t` up to `t⋆ = max (0, (h₀/h₁ - 1)/c)`, then
   `min {h₀, h₁} e^{-c(t - t⋆)}`.
 * `exponentialEnvelopeFactor u` — `1` for `u ≤ 1`, `e^{u-1}/u` for `u > 1`.
@@ -51,137 +49,6 @@ time, whose solutions are a linear transient followed by an exponential or geome
 
 open Set Filter Topology
 
-/-! ## The saturation -/
-
-/-- The **saturation** of `x : ι → ℝ` to the box `[a, b]`, for `a i ∈ [-∞, +∞)` and
-`b i ∈ (-∞, +∞]`: componentwise `min (b i) (max (a i) (x i))`.  With `a i ≤ b i` the value is
-finite; otherwise it is an unspecified real number.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4 (iv),
-equation (1.23). -/
-@[blueprint "ctds:eq:saturation"
-  (title := "Saturation")
-  (statement := /-- Given $a \in (\mathbb{R} \cup \{-\infty\})^{n}$ and
-    $b \in (\mathbb{R} \cup \{+\infty\})^{n}$, the \emph{saturation function}
-    $\operatorname{sat}_{[a,b]} : \mathbb{R}^{n} \to \mathbb{R}^{n}$ is defined componentwise by
-    \[ \bigl(\operatorname{sat}_{[a,b]}(x)\bigr)_i = \min\bigl\{b_i, \max\{a_i, x_i\}\bigr\}. \]
-    With $a_i \le b_i$ the value is finite; otherwise it is an unspecified real number.  The
-    index set is any type.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E1.4~(iv), equation~(1.23). -/)]
-noncomputable def saturation {ι : Type*} (a b : ι → EReal) (x : ι → ℝ) : ι → ℝ :=
-  fun i => (min (b i) (max (a i) (x i : EReal))).toReal
-
-/-- The components of the saturation: `min (b i) (max (a i) (x i))`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4 (iv),
-equation (1.23). -/
-@[blueprint "ctds:eq:saturation:apply"
-  (title := "Components of the saturation")
-  (latexEnv := "lemma")
-  (statement := /-- $\bigl(\operatorname{sat}_{[a,b]}(x)\bigr)_i$ (\cref{ctds:eq:saturation}) is
-    $\min\{b_i, \max\{a_i, x_i\}\}$, read as a real number.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E1.4~(iv), equation~(1.23). -/)
-  (proof := /-- The definition. -/)]
-theorem saturation_apply {ι : Type*} (a b : ι → EReal) (x : ι → ℝ) (i : ι) :
-    saturation a b x i = (min (b i) (max (a i) (x i : EReal))).toReal :=
-  rfl
-
-/- Proof sketch: Case split on the sign of $x_i$ and on $|x_i| \le \delta$. -/
-/-- The symmetric saturation has components `sign (x i) * min |x i| δ`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4(iv). -/
-@[blueprint "ctds:ex:elementary-maps:iv:symmetric"
-  (title := "Components of the symmetric saturation")
-  (latexEnv := "lemma")
-  (statement := /-- For $\delta > 0$, the symmetric saturation
-    $\operatorname{sat}_{\delta} = \operatorname{sat}_{[-\delta \mathbb{1}_n, \delta \mathbb{1}_n]}$
-    (\cref{ctds:eq:saturation}) has components
-    $\operatorname{sign}(x_i) \min\{|x_i|, \delta\}$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E1.4~(iv). -/)
-  (proof := /-- Case split on the sign of $x_i$ and on $|x_i| \le \delta$. -/)]
-theorem saturation_symmetric {n : ℕ} {δ : ℝ}
-    (hδ : 0 < δ)
-    (x : Fin n → ℝ)
-    (i : Fin n) :
-    saturation (fun _ => ((-δ : ℝ) : EReal)) (fun _ => (δ : EReal)) x i =
-      Real.sign (x i) * min |x i| δ := by
-  rw [saturation_apply, ← EReal.coe_strictMono.monotone.map_max,
-    ← EReal.coe_strictMono.monotone.map_min, EReal.toReal_coe]
-  rcases lt_trichotomy (x i) 0 with h | h | h
-  · rw [Real.sign_of_neg h, abs_of_neg h, min_def, max_def, min_def]
-    split_ifs <;> linarith
-  · rw [h, Real.sign_zero, abs_zero, zero_mul, max_eq_right (by linarith), min_eq_right hδ.le]
-  · rw [Real.sign_of_pos h, abs_of_pos h, min_def, max_def, min_def]
-    split_ifs <;> linarith
-
-/-- The **symmetric saturation** `sat_δ` of a real number `r`: the saturation of `r` to
-`[-δ, δ]`, seen as a vector with one component.  For `δ > 0` it is `sign r * min |r| δ`
-(`saturation_symmetric`).
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4 (iv). -/
-@[blueprint "ctds:ex:linear-exponential-decay:symmetric-saturation"
-  (title := "Symmetric saturation of a real number")
-  (statement := /-- For $\delta > 0$, the \emph{symmetric saturation}
-    $\operatorname{sat}_{\delta} : \mathbb{R} \to \mathbb{R}$ is the saturation
-    $\operatorname{sat}_{[-\delta, \delta]}$ (\cref{ctds:eq:saturation}) in dimension one,
-    \[ \operatorname{sat}_{\delta}(r) = \operatorname{sign}(r) \min\{|r|, \delta\}
-      \]
-    (\cref{ctds:ex:elementary-maps:iv:symmetric}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E1.4~(iv). -/)]
-noncomputable def symmetricSaturation (δ r : ℝ) : ℝ :=
-  saturation (fun _ : Fin 1 => ((-δ : ℝ) : EReal)) (fun _ => (δ : EReal)) (fun _ => r) 0
-
-/-- The symmetric saturation is `1`-Lipschitz: it is `min δ (max (-δ) r)`. -/
-@[blueprint "lem:lipschitzWith-symmetricSaturation"
-  (title := "The symmetric saturation is nonexpansive")
-  (latexEnv := "lemma")
-  (statement := /-- For every $\delta$, the symmetric saturation $\operatorname{sat}_{\delta}$
-    (\cref{ctds:ex:linear-exponential-decay:symmetric-saturation}) is $1$-Lipschitz. -/)
-  (proof := /-- By \cref{ctds:eq:saturation:apply},
-    $\operatorname{sat}_{\delta}(r) = \min\{\delta, \max\{-\delta, r\}\}$, a composition of
-    $1$-Lipschitz maps. -/)]
-theorem lipschitzWith_symmetricSaturation (δ : ℝ) :
-    LipschitzWith 1 (symmetricSaturation δ) := by
-  have h : symmetricSaturation δ = fun r => min δ (max (-δ) r) := by
-    funext r
-    change (min (δ : EReal) (max ((-δ : ℝ) : EReal) (r : EReal))).toReal = _
-    rw [← EReal.coe_strictMono.monotone.map_max, ← EReal.coe_strictMono.monotone.map_min,
-      EReal.toReal_coe]
-  rw [h]
-  exact (LipschitzWith.id.const_max (-δ)).const_min δ
-
-/-- On nonnegative numbers the symmetric saturation is `min r δ`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E6.3 (i). -/
-@[blueprint "ctds:ex:linear-exponential-decay:i:saturation-nonneg"
-  (title := "Symmetric saturation of a nonnegative number")
-  (latexEnv := "lemma")
-  (statement := /-- For $r \ge 0$,
-    $\operatorname{sat}_{\delta}(r) = \min\{r, \delta\}$
-    (\cref{ctds:ex:linear-exponential-decay:symmetric-saturation}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E6.3~(i). -/)
-  (proof := /-- By \cref{ctds:eq:saturation:apply} the value is
-    $\min\{\delta, \max\{-\delta, r\}\}$.  If $\delta \ge 0$, then $\max\{-\delta, r\} = r$.  If
-    $\delta < 0$, then $\max\{-\delta, r\} \ge -\delta > \delta$, so both sides equal
-    $\delta$. -/)]
-theorem symmetricSaturation_of_nonneg {δ r : ℝ}
-    (hr : 0 ≤ r) :
-    symmetricSaturation δ r = min r δ := by
-  change (min (δ : EReal) (max ((-δ : ℝ) : EReal) (r : EReal))).toReal = _
-  rw [← EReal.coe_strictMono.monotone.map_max, ← EReal.coe_strictMono.monotone.map_min,
-    EReal.toReal_coe, min_def, max_def, min_def]
-  split_ifs <;> linarith
-
 /-! ## The linear–exponential decay function -/
 
 /-- The **linear–exponential decay function** `led(t; h₀, h₁, c)`: the linear transient
@@ -206,6 +73,22 @@ noncomputable def linearExponentialDecay (t h₀ h₁ c : ℝ) : ℝ :=
   let tstar := max 0 ((h₀ / h₁ - 1) / c)
   if t ≤ tstar then h₀ - c * h₁ * t else min h₀ h₁ * Real.exp (-c * (t - tstar))
 
+/-- Below the threshold there is no linear transient: `t⋆ = 0` when `h₀ ≤ h₁`. -/
+private lemma linearExponentialDecay_switchingTime_of_le {h₀ h₁ c : ℝ}
+    (hh₁ : 0 < h₁)
+    (hc : 0 < c)
+    (hh : h₀ ≤ h₁) :
+    max 0 ((h₀ / h₁ - 1) / c) = 0 :=
+  max_eq_left (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ((div_le_one hh₁).2 hh)) hc.le)
+
+/-- Above the threshold the linear transient lasts `t⋆ = (h₀/h₁ - 1)/c` when `h₁ ≤ h₀`. -/
+private lemma linearExponentialDecay_switchingTime_of_ge {h₀ h₁ c : ℝ}
+    (hh₁ : 0 < h₁)
+    (hc : 0 < c)
+    (hh : h₁ ≤ h₀) :
+    max 0 ((h₀ / h₁ - 1) / c) = (h₀ / h₁ - 1) / c :=
+  max_eq_right (div_nonneg (sub_nonneg.2 ((one_le_div hh₁).2 hh)) hc.le)
+
 /-- Without saturation the linear–exponential decay function is the exponential `h₀ e^{-ct}`:
 if `h₀ ≤ h₁`, then `t⋆ = 0` and `led(t; h₀, h₁, c) = h₀ e^{-ct}` for `t ≥ 0`.
 
@@ -228,10 +111,8 @@ theorem linearExponentialDecay_of_le {t h₀ h₁ c : ℝ}
     (hh : h₀ ≤ h₁)
     (ht : 0 ≤ t) :
     linearExponentialDecay t h₀ h₁ c = h₀ * Real.exp (-c * t) := by
-  have hT : max 0 ((h₀ / h₁ - 1) / c) = 0 :=
-    max_eq_left (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ((div_le_one hh₁).2 hh)) hc.le)
   dsimp only [linearExponentialDecay]
-  rw [hT]
+  rw [linearExponentialDecay_switchingTime_of_le hh₁ hc hh]
   rcases ht.eq_or_lt with rfl | ht
   · simp
   · rw [ite_eq_right (not_le.2 ht), min_eq_left hh, sub_zero]
@@ -290,11 +171,9 @@ theorem isTrajectoryOn_linearExponentialDecay {h₀ h₁ c : ℝ}
   -- at the switching time the linear transient has reached `min {h₀, h₁}`
   have hval : h₀ - c * h₁ * T = min h₀ h₁ := by
     rcases le_total h₀ h₁ with h | h
-    · rw [hT, max_eq_left (div_nonpos_of_nonpos_of_nonneg
-        (sub_nonpos.2 ((div_le_one hh₁).2 h)) hc.le), min_eq_left h]
-      ring
-    · rw [hT, max_eq_right (div_nonneg (sub_nonneg.2 ((one_le_div hh₁).2 h)) hc.le),
-        min_eq_right h]
+    · rw [hT, linearExponentialDecay_switchingTime_of_le hh₁ hc h, min_eq_left h, mul_zero,
+        sub_zero]
+    · rw [hT, linearExponentialDecay_switchingTime_of_ge hh₁ hc h, min_eq_right h]
       field_simp
       ring
   have hcont : Continuous fun s => linearExponentialDecay s h₀ h₁ c := by
@@ -308,14 +187,13 @@ theorem isTrajectoryOn_linearExponentialDecay {h₀ h₁ c : ℝ}
     intro t ht
     rcases lt_or_ge t T with htT | htT
     · -- linear transient: `h₀ > h₁` and `r(t) ≥ h₁`
-      have hh : h₁ < h₀ := by
-        by_contra h
-        rw [hT, max_eq_left (div_nonpos_of_nonpos_of_nonneg
-          (sub_nonpos.2 ((div_le_one hh₁).2 (not_lt.1 h))) hc.le)] at htT
+      have hh : h₁ < h₀ := lt_of_not_ge fun h => by
+        rw [hT, linearExponentialDecay_switchingTime_of_le hh₁ hc h] at htT
         linarith
       have hr : h₁ ≤ linearExponentialDecay t h₀ h₁ c := by
         rw [hled, ite_eq_left htT.le]
-        nlinarith [mul_le_mul_of_nonneg_left htT.le (mul_pos hc hh₁).le, min_eq_right hh.le]
+        calc h₁ = h₀ - c * h₁ * T := by rw [hval, min_eq_right hh.le]
+          _ ≤ h₀ - c * h₁ * t := by gcongr
       rw [symmetricSaturation_of_nonneg (hh₁.le.trans hr), min_eq_right hr]
       have heq : (fun s => linearExponentialDecay s h₀ h₁ c) =ᶠ[𝓝 t]
           fun s => h₀ - c * h₁ * s := by
@@ -334,8 +212,8 @@ theorem isTrajectoryOn_linearExponentialDecay {h₀ h₁ c : ℝ}
       have hr : linearExponentialDecay t h₀ h₁ c ≤ h₁ := by
         rw [heq t self_mem_Ici]
         calc min h₀ h₁ * Real.exp (-c * (t - T)) ≤ min h₀ h₁ * 1 :=
-              mul_le_mul_of_nonneg_left
-                (Real.exp_le_one_iff.2 (by nlinarith [sub_nonneg.2 htT])) hmin
+              mul_le_mul_of_nonneg_left (Real.exp_le_one_iff.2
+                (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hc.le) (sub_nonneg.2 htT))) hmin
           _ ≤ h₁ := by rw [mul_one]; exact min_le_right _ _
       rw [symmetricSaturation_of_nonneg
           (by rw [heq t self_mem_Ici]; exact mul_nonneg hmin (Real.exp_pos _).le),
@@ -386,7 +264,7 @@ theorem ContinuousSystem.IsTrajectoryOn.eqOn_linearExponentialDecay {h₀ h₁ c
   have hu : (ContinuousSystem.autonomous (fun _ ρ => -c * symmetricSaturation h₁ ρ)
       (fun _ _ => ())).HasUniqueSolutions (fun _ => ()) :=
     ContinuousSystem.hasUniqueSolutions_of_lipschitz fun _ =>
-      (lipschitzWith_smul (-c)).comp (lipschitzWith_symmetricSaturation h₁)
+      lipschitzWith_mul_symmetricSaturation (-c) h₁
   intro t ht
   exact hu 0 t r _ (hr.mono Icc_subset_Ici_self)
     ((isTrajectoryOn_linearExponentialDecay hh₀ hh₁ hc).mono Icc_subset_Ici_self)
@@ -425,17 +303,45 @@ theorem le_linearExponentialDecay_of_diniDerivRight_le {h₀ h₁ c : ℝ} {z : 
     (hz₀ : z 0 ≤ h₀)
     (hD : ∀ t ∈ Ici 0, D⁺ z t ≤ (-c * symmetricSaturation h₁ (z t) : ℝ)) :
     ∀ t ∈ Ici 0, z t ≤ linearExponentialDecay t h₀ h₁ c := by
-  have hf : LipschitzWith (‖-c‖₊ * 1) fun r => -c * symmetricSaturation h₁ r :=
-    (lipschitzWith_smul (-c)).comp (lipschitzWith_symmetricSaturation h₁)
+  have hf := lipschitzWith_mul_symmetricSaturation (-c) h₁
   -- `led` is a classical solution of `ṙ = -c sat_{h₁}(r)` on `[0, ∞)`
   have hr : IsIntegralCurveOn (fun t => linearExponentialDecay t h₀ h₁ c)
       (fun _ r => -c * symmetricSaturation h₁ r) (Ici 0) :=
     (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
-      (by exact hf.continuous.comp continuous_snd) ordConnected_Ici).1
+      (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant (fun _ _ => rfl)
+        hf.continuous) ordConnected_Ici).1
     (isTrajectoryOn_linearExponentialDecay hh₀ hh₁ hc)
   exact nonlinear_comparison_Ici (J := univ) (locallyLipschitzOn_univ.2 hf.locallyLipschitz) hz
     (mapsTo_univ _ _) hr (mapsTo_univ _ _) (hz₀.trans_eq (linearExponentialDecay_zero h₀ h₁ c).symm)
     hD
+
+/-- The linear–exponential decay function lies above its linear transient:
+`h₀ - c h₁ s ≤ led(s; h₀, h₁, c)` for `s ≥ 0`. -/
+@[blueprint "lem:sub-mul-le-linearExponentialDecay"
+  (title := "The linear--exponential decay lies above its linear transient")
+  (latexEnv := "lemma")
+  (statement := /-- Let $h_0 \ge 0$, $h_1 > 0$ and $c > 0$.  For $s \ge 0$,
+    \[ h_0 - c h_1 s \le \operatorname{led}(s; h_0, h_1, c) \]
+    (\cref{ctds:def:linear-exponential-decay}). -/)
+  (proof := /-- $z(s) = h_0 - c h_1 s$ is continuous with $z(0) = h_0$ and
+    $D^{+} z = -c h_1 \le -c \operatorname{sat}_{h_1}(z)$, since
+    $\operatorname{sat}_{h_1}(z) = \min\{h_1, \max\{-h_1, z\}\} \le h_1$
+    (\cref{lem:symmetricSaturation-eq-min-max}).  The comparison
+    (\cref{ctds:ex:linear-exponential-decay:i:comparison}) gives
+    $z(s) \le \operatorname{led}(s; h_0, h_1, c)$. -/)]
+theorem sub_mul_le_linearExponentialDecay {s h₀ h₁ c : ℝ}
+    (hh₀ : 0 ≤ h₀)
+    (hh₁ : 0 < h₁)
+    (hc : 0 < c)
+    (hs : 0 ≤ s) :
+    h₀ - c * h₁ * s ≤ linearExponentialDecay s h₀ h₁ c := by
+  refine le_linearExponentialDecay_of_diniDerivRight_le hh₀ hh₁ hc
+    (by fun_prop : Continuous fun s => h₀ - c * h₁ * s).continuousOn (by simp)
+    (fun τ _ => ?_) s hs
+  have hd : HasDerivAt (fun s => h₀ - c * h₁ * s) (-c * h₁) τ := by
+    simpa using ((hasDerivAt_id' τ).const_mul (c * h₁)).const_sub h₀
+  rw [hd.diniDeriv_eq.1, symmetricSaturation_eq_min_max]
+  exact EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonpos_left (min_le_left _ _) (by linarith))
 
 /-- The linear–exponential decay function decays no faster than the unsaturated exponential:
 `h₀ e^{-ct} ≤ led(t; h₀, h₁, c)` for `t ≥ 0`.
@@ -521,7 +427,7 @@ theorem linearExponentialDecay_le_exponentialEnvelopeFactor_mul {t h₀ h₁ c :
     field_simp
   rw [henv]
   dsimp only [linearExponentialDecay]
-  rw [max_eq_right (div_nonneg (by linarith) hc.le), min_eq_right hh.le]
+  rw [linearExponentialDecay_switchingTime_of_ge hh₁ hc hh.le, min_eq_right hh.le]
   split_ifs
   · -- linear transient: `h₀ - c h₁ t = h₁ (1 + s) ≤ h₁ eˢ` with `s = u - 1 - ct`
     calc h₀ - c * h₁ * t = h₁ * ((h₀ / h₁ - 1 - c * t) + 1) := by field_simp; ring
@@ -548,8 +454,9 @@ theorem one_le_exponentialEnvelopeFactor (u : ℝ) :
   split_ifs with hu
   · exact le_rfl
   · rw [not_le] at hu
-    rw [le_div_iff₀ (by linarith)]
-    linarith [Real.add_one_le_exp (u - 1)]
+    rw [le_div_iff₀ (by linarith), one_mul]
+    calc u = (u - 1) + 1 := by ring
+      _ ≤ Real.exp (u - 1) := Real.add_one_le_exp _
 
 /-- The exponential-envelope factor is nondecreasing in the ratio `u`.
 
@@ -575,10 +482,12 @@ theorem monotone_exponentialEnvelopeFactor :
   have ha' : 1 < a := not_le.1 ha
   rw [exponentialEnvelopeFactor, exponentialEnvelopeFactor, ite_eq_right ha,
     ite_eq_right fun hb => ha (hab.trans hb), div_le_div_iff₀ (by linarith) (by linarith)]
-  -- `e^{b-a} ≥ 1 + (b - a) ≥ 1 + (b - a)/a = b/a`
-  have h : b ≤ a * Real.exp (b - a) := by
-    nlinarith [mul_le_mul_of_nonneg_left (Real.add_one_le_exp (b - a)) (by linarith : (0 : ℝ) ≤ a),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ a - 1) (sub_nonneg.2 hab)]
+  -- `e^{b-a} ≥ 1 + (b - a) ≥ 1 + (b - a)/a = b/a`, multiplied by `a > 0`
+  have h : b ≤ a * Real.exp (b - a) := calc
+    b ≤ b + (a - 1) * (b - a) :=
+      le_add_of_nonneg_right (mul_nonneg (by linarith) (sub_nonneg.2 hab))
+    _ = a * ((b - a) + 1) := by ring
+    _ ≤ a * Real.exp (b - a) := mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) (by linarith)
   calc Real.exp (a - 1) * b ≤ Real.exp (a - 1) * (a * Real.exp (b - a)) :=
         mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
     _ = Real.exp (b - 1) * a := by
@@ -688,9 +597,28 @@ theorem linearGeometricDecay_of_le {h₀ h₁ q : ℝ}
     (k : ℕ) :
     linearGeometricDecay k h₀ h₁ q = h₀ * q ^ k := by
   have hN : linearGeometricDecay.entryIndex h₀ h₁ q = 0 :=
-    Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg (by linarith) (by nlinarith))
+    Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hh)
+      (mul_nonneg (sub_nonneg.2 hq₁.le) hh₁.le))
   rw [linearGeometricDecay_tail hq₀ (hN ▸ k.zero_le), hN, Nat.cast_zero, zero_mul, sub_zero,
     Nat.sub_zero, mul_comm]
+
+/-- The linear–geometric decay sequence tends to `0`. -/
+@[blueprint "lem:tendsto-linearGeometricDecay-atTop"
+  (title := "The linear--geometric decay sequence tends to zero")
+  (latexEnv := "lemma")
+  (statement := /-- Let $q \in [0, 1)$.  Then
+    $\operatorname{lgd}(k; h_0, h_1, q) \to 0$ as $k \to \infty$
+    (\cref{ctds:def:linear-geometric-decay}). -/)
+  (proof := /-- From the entry index $N$ on, the sequence is
+    $q^{k - N} (h_0 - N \zeta)$, the deadbeat tail included, and $q^{k - N} \to 0$. -/)]
+theorem tendsto_linearGeometricDecay_atTop {h₀ h₁ q : ℝ}
+    (hq₀ : 0 ≤ q)
+    (hq₁ : q < 1) :
+    Tendsto (fun k => linearGeometricDecay k h₀ h₁ q) atTop (𝓝 0) := by
+  refine (tendsto_add_atTop_iff_nat (linearGeometricDecay.entryIndex h₀ h₁ q)).1 ?_
+  simp only [linearGeometricDecay_tail hq₀ (Nat.le_add_left _ _), Nat.add_sub_cancel]
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq₀ hq₁).mul_const
+    (h₀ - linearGeometricDecay.entryIndex h₀ h₁ q * ((1 - q) * h₁))
 
 /-- The linear–geometric decay sequence is nonnegative.
 
@@ -718,15 +646,16 @@ theorem linearGeometricDecay_nonneg {ℓ₀ ℓ₁ q : ℝ}
   rcases le_or_gt ℓ₀ ℓ₁ with h | h
   · rw [linearGeometricDecay_of_le hℓ₁ hq₀ hq₁ h]
     positivity
-  have hr := (linearGeometricDecay_residual_mem_Ioc hℓ₁ hq₁ h).1
-  have hqℓ₁ : 0 ≤ q * ℓ₁ := mul_nonneg hq₀ hℓ₁.le
+  -- the residual at the entry index is positive: `ℓ₀ - Nζ > q ℓ₁ ≥ 0`
+  have hr : 0 ≤ ℓ₀ - linearGeometricDecay.entryIndex ℓ₀ ℓ₁ q * ((1 - q) * ℓ₁) :=
+    (mul_nonneg hq₀ hℓ₁.le).trans (linearGeometricDecay_residual_mem_Ioc hℓ₁ hq₁ h).1.le
   rcases le_total k (linearGeometricDecay.entryIndex ℓ₀ ℓ₁ q) with hk | hk
-  · rw [linearGeometricDecay_transient hk]
-    have : (k : ℝ) * ((1 - q) * ℓ₁) ≤ linearGeometricDecay.entryIndex ℓ₀ ℓ₁ q * ((1 - q) * ℓ₁) :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast hk) (mul_nonneg (by linarith) hℓ₁.le)
-    linarith
+  · -- the linear transient decreases down to the residual
+    rw [linearGeometricDecay_transient hk]
+    exact hr.trans (sub_le_sub_left (mul_le_mul_of_nonneg_right (by exact_mod_cast hk)
+      (mul_nonneg (sub_nonneg.2 hq₁.le) hℓ₁.le)) ℓ₀)
   · rw [linearGeometricDecay_tail hq₀ hk]
-    exact mul_nonneg (pow_nonneg hq₀ _) (by linarith)
+    exact mul_nonneg (pow_nonneg hq₀ _) hr
 
 /-- After the linear transient the sequence lies in `(q ℓ₁, ℓ₁]`: if `ℓ₀ > ℓ₁`, then
 `q ℓ₁ < lgd(N) ≤ ℓ₁`.
@@ -794,29 +723,90 @@ theorem linearGeometricDecay_eq_iterate {ℓ₀ ℓ₁ q : ℝ}
     intro k
     rw [symmetricSaturation_of_nonneg (linearGeometricDecay_nonneg hℓ₀ hℓ₁ hq₀ hq₁ k)]
     rcases le_or_gt ℓ₀ ℓ₁ with h | h
-    · rw [linearGeometricDecay_of_le hℓ₁ hq₀ hq₁ h, linearGeometricDecay_of_le hℓ₁ hq₀ hq₁ h,
-        min_eq_left (by
-          nlinarith [mul_nonneg hℓ₀ (sub_nonneg.2 (pow_le_one₀ (n := k) hq₀ hq₁.le))])]
+    · -- no transient: `ℓ₀ qᵏ ≤ ℓ₀ ≤ ℓ₁`, and the map multiplies by `q`
+      rw [linearGeometricDecay_of_le hℓ₁ hq₀ hq₁ h, linearGeometricDecay_of_le hℓ₁ hq₀ hq₁ h,
+        min_eq_left ((mul_le_of_le_one_right hℓ₀ (pow_le_one₀ hq₀ hq₁.le)).trans h)]
       ring
     obtain ⟨hlo, hhi⟩ := linearGeometricDecay_residual_mem_Ioc hℓ₁ hq₁ h
     rcases lt_or_ge k (linearGeometricDecay.entryIndex ℓ₀ ℓ₁ q) with hk | hk
-    · have : (k : ℝ) * ((1 - q) * ℓ₁) < ℓ₀ - ℓ₁ := by
+    · -- before the entry index, `ℓ₀ - kζ > ℓ₁` (minimality of `N`), so the map subtracts `ζ`
+      have : (k : ℝ) * ((1 - q) * ℓ₁) < ℓ₀ - ℓ₁ := by
         rw [← lt_div_iff₀ (mul_pos (by linarith) hℓ₁)]
         exact Nat.lt_ceil.1 hk
       rw [linearGeometricDecay_transient hk, linearGeometricDecay_transient hk.le,
         min_eq_right (by linarith)]
       push_cast
       ring
-    · have hr : 0 ≤ ℓ₀ - linearGeometricDecay.entryIndex ℓ₀ ℓ₁ q * ((1 - q) * ℓ₁) := by
-        nlinarith
+    · -- from the entry index on, `q^{k-N} (ℓ₀ - Nζ) ≤ ℓ₀ - Nζ ≤ ℓ₁`, so the map multiplies by `q`
+      have hr : 0 ≤ ℓ₀ - linearGeometricDecay.entryIndex ℓ₀ ℓ₁ q * ((1 - q) * ℓ₁) :=
+        (mul_nonneg hq₀ hℓ₁.le).trans hlo.le
       rw [linearGeometricDecay_tail hq₀ (hk.trans k.le_succ), linearGeometricDecay_tail hq₀ hk,
-        min_eq_left (by nlinarith [mul_nonneg hr (sub_nonneg.2 (pow_le_one₀
-          (n := k - linearGeometricDecay.entryIndex ℓ₀ ℓ₁ q) hq₀ hq₁.le))]),
+        min_eq_left ((mul_le_of_le_one_left hr (pow_le_one₀ hq₀ hq₁.le)).trans hhi),
         Nat.succ_sub hk, pow_succ]
       ring
   induction k with
   | zero => simp [linearGeometricDecay_transient (Nat.zero_le _)]
   | succ k ih => rw [Function.iterate_succ_apply', ← ih, hstep]
+
+/-- The linear–geometric decay sequence lies above its linear transient:
+`h₀ - (1 - q) h₁ k ≤ lgd(k; h₀, h₁, q)`. -/
+@[blueprint "lem:sub-mul-le-linearGeometricDecay"
+  (title := "The linear--geometric decay lies above its linear transient")
+  (latexEnv := "lemma")
+  (statement := /-- Let $h_0 \ge 0$, $h_1 > 0$ and $q \in [0, 1)$.  For every $k$,
+    \[ h_0 - (1 - q) h_1 k \le \operatorname{lgd}(k; h_0, h_1, q) \]
+    (\cref{ctds:def:linear-geometric-decay}). -/)
+  (proof := /-- By induction on $k$.  The sequence is nonnegative
+    (\cref{ctds:ex:linear-geometric-decay:i:nonneg}) and solves
+    $r(k+1) = r(k) - (1 - q) \min\{r(k), h_1\}$
+    (\cref{ctds:ex:linear-geometric-decay:i:recursion},
+    \cref{ctds:ex:linear-exponential-decay:i:saturation-nonneg}), so each step decreases it by
+    at most $(1 - q) h_1$. -/)]
+theorem sub_mul_le_linearGeometricDecay {h₀ h₁ q : ℝ}
+    (hh₀ : 0 ≤ h₀)
+    (hh₁ : 0 < h₁)
+    (hq₀ : 0 ≤ q)
+    (hq₁ : q < 1)
+    (k : ℕ) :
+    h₀ - (1 - q) * h₁ * k ≤ linearGeometricDecay k h₀ h₁ q := by
+  induction k with
+  | zero => rw [linearGeometricDecay_eq_iterate hh₀ hh₁ hq₀ hq₁]; simp
+  | succ k ih =>
+    rw [linearGeometricDecay_eq_iterate hh₀ hh₁ hq₀ hq₁, Function.iterate_succ_apply',
+      ← linearGeometricDecay_eq_iterate hh₀ hh₁ hq₀ hq₁,
+      symmetricSaturation_of_nonneg (linearGeometricDecay_nonneg hh₀ hh₁ hq₀ hq₁ k)]
+    push_cast
+    nlinarith [min_le_right (linearGeometricDecay k h₀ h₁ q) h₁]
+
+/-- **The averages of `1, q, q², …` do not increase**: `ℓ (1 - qᵐ) ≤ m (1 - q^ℓ)` for `ℓ ≤ m` and
+`q ∈ [0, 1]`. -/
+@[blueprint "lem:mul-one-sub-pow-le-mul-one-sub-pow"
+  (title := "The averages of a geometric sequence do not increase")
+  (latexEnv := "lemma")
+  (statement := /-- Let $q \in [0, 1]$ and $\ell \le m$ be natural numbers.  Then
+    \[ \ell \, (1 - q^{m}) \le m \, (1 - q^{\ell}), \]
+    that is, for $q < 1$ the averages $\frac1n (1 + q + \dots + q^{n-1})$ do not increase in
+    $n$. -/)
+  (proof := /-- By induction on $m \ge \ell$.  The step from $m$ to $m + 1$ needs
+    $\ell q^{m} (1 - q) \le 1 - q^{\ell}$: each of the $\ell$ terms of
+    $1 + q + \dots + q^{\ell - 1}$ is at least $q^{m}$, and the sum times $1 - q$ is
+    $1 - q^{\ell}$. -/)]
+theorem mul_one_sub_pow_le_mul_one_sub_pow {q : ℝ} {ℓ m : ℕ}
+    (hq₀ : 0 ≤ q)
+    (hq₁ : q ≤ 1)
+    (hℓm : ℓ ≤ m) :
+    (ℓ : ℝ) * (1 - q ^ m) ≤ m * (1 - q ^ ℓ) := by
+  induction m, hℓm using Nat.le_induction with
+  | base => exact le_rfl
+  | succ m hℓm ih =>
+    -- `ℓ qᵐ (1 - q) ≤ (1 - q) (1 + q + ⋯ + q^{ℓ-1}) = 1 - q^ℓ`
+    have hsum : (ℓ : ℝ) * q ^ m ≤ ∑ i ∈ Finset.range ℓ, q ^ i := by
+      simpa using Finset.card_nsmul_le_sum (Finset.range ℓ) (q ^ ·) (q ^ m) fun i hi =>
+        pow_le_pow_of_le_one hq₀ hq₁ ((Finset.mem_range.1 hi).le.trans hℓm)
+    have hgeom := geom_sum_mul_neg q ℓ
+    push_cast
+    rw [pow_succ]
+    linarith [mul_le_mul_of_nonneg_right hsum (sub_nonneg.2 hq₁)]
 
 /-- **Linear–geometric scalar comparison**: a sequence with `d(0) ≤ ℓ₀` and
 `d(k+1) - d(k) ≤ -(1 - q) sat_{ℓ₁}(d(k))` stays below the linear–geometric decay sequence.
@@ -834,11 +824,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Exercise~E6.5~(i). -/)
-  (proof := /-- The map $g(r) = r - (1 - q) \operatorname{sat}_{\ell_1}(r)$ is nondecreasing: by
-    \cref{ctds:eq:saturation:apply}, $\operatorname{sat}_{\ell_1}(r) =
-    \min\{\ell_1, \max\{-\ell_1, r\}\}$, and a case split on the position of $r \le s$ relative
-    to $\pm\ell_1$ gives $0 \le \operatorname{sat}_{\ell_1}(s) - \operatorname{sat}_{\ell_1}(r)
-    \le s - r$, so $g(s) - g(r) \ge q (s - r) \ge 0$.  By induction, $d(k + 1) \le g(d(k)) \le
+  (proof := /-- The map $g(r) = r - (1 - q) \operatorname{sat}_{\ell_1}(r)$ is nondecreasing:
+    $\operatorname{sat}_{\ell_1}$ is $1$-Lipschitz (\cref{lem:lipschitzWith-symmetricSaturation}),
+    so for $r \le s$, $\operatorname{sat}_{\ell_1}(s) - \operatorname{sat}_{\ell_1}(r) \le s - r$
+    and $g(s) - g(r) \ge q (s - r) \ge 0$.  By induction, $d(k + 1) \le g(d(k)) \le
     g(\operatorname{lgd}(k)) = \operatorname{lgd}(k + 1)$
     (\cref{ctds:ex:linear-geometric-decay:i:recursion}). -/)]
 theorem le_linearGeometricDecay_of_sub_le {ℓ₀ ℓ₁ q : ℝ} {d : ℕ → ℝ}
@@ -850,12 +839,18 @@ theorem le_linearGeometricDecay_of_sub_le {ℓ₀ ℓ₁ q : ℝ} {d : ℕ → �
     (hd : ∀ k, d (k + 1) - d k ≤ -(1 - q) * symmetricSaturation ℓ₁ (d k))
     (k : ℕ) :
     d k ≤ linearGeometricDecay k ℓ₀ ℓ₁ q := by
-  have hsat : ∀ r, symmetricSaturation ℓ₁ r = min ℓ₁ (max (-ℓ₁) r) := fun r => by
-    rw [symmetricSaturation, saturation_apply, ← EReal.coe_strictMono.monotone.map_max,
-      ← EReal.coe_strictMono.monotone.map_min, EReal.toReal_coe]
+  -- `g(r) = r - (1 - q) sat(r)` is nondecreasing: `sat` is `1`-Lipschitz, so for `r ≤ s`,
+  -- `sat(s) ≤ sat(r) + (s - r)` and `g(s) - g(r) ≥ q (s - r) ≥ 0`
   have hg : Monotone fun r => r - (1 - q) * symmetricSaturation ℓ₁ r := fun r s hrs => by
-    simp only [hsat, min_def, max_def]
-    split_ifs <;> nlinarith
+    have hlip : symmetricSaturation ℓ₁ s ≤ symmetricSaturation ℓ₁ r + (s - r) := by
+      simpa [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hrs)] using
+        (lipschitzWith_symmetricSaturation ℓ₁).le_add_mul s r
+    calc r - (1 - q) * symmetricSaturation ℓ₁ r
+        ≤ r - (1 - q) * symmetricSaturation ℓ₁ r + q * (s - r) :=
+          le_add_of_nonneg_right (mul_nonneg hq₀ (sub_nonneg.2 hrs))
+      _ = s - (1 - q) * (symmetricSaturation ℓ₁ r + (s - r)) := by ring
+      _ ≤ s - (1 - q) * symmetricSaturation ℓ₁ s :=
+          sub_le_sub_left (mul_le_mul_of_nonneg_left hlip (sub_nonneg.2 hq₁.le)) s
   induction k with
   | zero => simpa [linearGeometricDecay_transient (Nat.zero_le _)] using hd₀
   | succ k ih => calc
@@ -904,7 +899,8 @@ theorem softLinearExponentialDecay_zero {r₀ h₁ : ℝ}
     (hh₁ : h₁ ≠ 0)
     (c : ℝ) :
     softLinearExponentialDecay 0 r₀ h₁ c = r₀ := by
-  sorry
+  rw [softLinearExponentialDecay, mul_zero, Real.exp_zero, mul_one, add_sub_cancel,
+    Real.log_exp, mul_div_cancel₀ _ hh₁]
 
 /-- The soft linear–exponential decay function solves `ṙ = -c h₁ (1 - e^{-r/h₁})` on `[0, ∞)`.
 
@@ -928,7 +924,68 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
 theorem isTrajectoryOn_softLinearExponentialDecay {r₀ h₁ c : ℝ}
     (hr₀ : 0 ≤ r₀)
     (hh₁ : 0 < h₁) :
-    (ContinuousSystem.autonomous (fun _ r => -(c * h₁ * (1 - Real.exp (-r / h₁))))
+    (ContinuousSystem.autonomous (fun _ r => -(c * h₁ * (1 - Real.exp (-(r / h₁)))))
       (fun _ _ => ())).IsTrajectoryOn (fun _ => ())
       (fun t => softLinearExponentialDecay t r₀ h₁ c) (Ici 0) := by
-  sorry
+  refine (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
+    (by exact (by fun_prop : Continuous fun p : ℝ × ℝ =>
+      -(c * h₁ * (1 - Real.exp (-(p.2 / h₁)))))) ordConnected_Ici).2 fun t _ => ?_
+  -- `r(t) = h₁ log u(t)` with `u(t) = 1 + A e^{-ct} > 0` and `A = e^{r₀/h₁} - 1 ≥ 0`
+  set A := Real.exp (r₀ / h₁) - 1
+  have hA : 0 ≤ A := sub_nonneg.2 (Real.one_le_exp (div_nonneg hr₀ hh₁.le))
+  have hu : 0 < 1 + A * Real.exp (-c * t) := by positivity
+  have hd : HasDerivAt (fun s => softLinearExponentialDecay s r₀ h₁ c)
+      (h₁ * ((A * (Real.exp (-c * t) * (-c * 1))) / (1 + A * Real.exp (-c * t)))) t :=
+    ((((hasDerivAt_id' t).const_mul (-c)).exp.const_mul A).const_add 1).log hu.ne' |>.const_mul h₁
+  refine hd.hasDerivWithinAt.congr_deriv ?_
+  change _ = -(c * h₁ * (1 - Real.exp (-(softLinearExponentialDecay t r₀ h₁ c / h₁))))
+  rw [softLinearExponentialDecay, mul_div_cancel_left₀ _ hh₁.ne', Real.exp_neg,
+    Real.exp_log hu]
+  field_simp
+  ring
+
+/-- **A larger threshold gives a smaller linear–geometric bound**: for `q ∈ [0, 1)`, the
+linear–geometric decay sequence `lgd(k; ℓ₀, ℓ₁, q)` is nonincreasing in the threshold `ℓ₁ > 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E6.6 (iii). -/
+@[blueprint "ctds:ex:mixed-norms-linear-geometric:iii:antitone"
+  (title := "A larger threshold gives a smaller linear--geometric bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $q \in [0, 1)$ and $k \in \mathbb{N}$.  Then
+    $\ell_1 \mapsto \operatorname{lgd}(k; \ell_0, \ell_1, q)$
+    (\cref{ctds:def:linear-geometric-decay}) is nonincreasing on $\ell_1 > 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E6.6~(iii). -/)
+  (proof := /-- If $\ell_0 < 0$, then $\ell_0 \le \ell_1$ and
+    $\operatorname{lgd}(k) = \ell_0 q^{k}$ does not depend on $\ell_1$
+    (\cref{ctds:def:linear-geometric-decay:of-le}).  Let $\ell_0 \ge 0$ and
+    $0 < \ell_1 \le \ell_1'$.  The sequence $d = \operatorname{lgd}(\cdot; \ell_0, \ell_1', q)$
+    is nonnegative (\cref{ctds:ex:linear-geometric-decay:i:nonneg}) and solves
+    $d(k+1) = d(k) - (1 - q) \operatorname{sat}_{\ell_1'}(d(k))$
+    (\cref{ctds:ex:linear-geometric-decay:i:recursion}).  On nonnegative values
+    $\operatorname{sat}_{\ell_1}(d) = \min\{d, \ell_1\} \le \min\{d, \ell_1'\}$
+    (\cref{ctds:ex:linear-exponential-decay:i:saturation-nonneg}), so
+    \[ d(k+1) - d(k) \le -(1 - q) \operatorname{sat}_{\ell_1}\bigl(d(k)\bigr), \]
+    and the linear--geometric comparison
+    (\cref{ctds:ex:linear-geometric-decay:i:comparison}) with $d(0) = \ell_0$ gives
+    $d(k) \le \operatorname{lgd}(k; \ell_0, \ell_1, q)$. -/)]
+theorem antitoneOn_linearGeometricDecay_threshold {ℓ₀ q : ℝ}
+    (hq₀ : 0 ≤ q)
+    (hq₁ : q < 1)
+    (k : ℕ) :
+    AntitoneOn (fun ℓ₁ => linearGeometricDecay k ℓ₀ ℓ₁ q) (Ioi 0) := by
+  intro ℓ₁ hℓ₁ ℓ₁' hℓ₁' hle
+  rcases lt_or_ge ℓ₀ 0 with hℓ₀ | hℓ₀
+  · simp only [linearGeometricDecay_of_le hℓ₁ hq₀ hq₁ (hℓ₀.le.trans hℓ₁.le),
+      linearGeometricDecay_of_le hℓ₁' hq₀ hq₁ (hℓ₀.le.trans hℓ₁'.le), le_refl]
+  refine le_linearGeometricDecay_of_sub_le (d := fun j => linearGeometricDecay j ℓ₀ ℓ₁' q) hℓ₀ hℓ₁
+    hq₀ hq₁ (by simp [linearGeometricDecay_transient (Nat.zero_le _)]) (fun j => ?_) k
+  -- `d(j+1) - d(j) = -(1 - q) min {d(j), ℓ₁'} ≤ -(1 - q) min {d(j), ℓ₁}`
+  have hd := linearGeometricDecay_nonneg hℓ₀ hℓ₁' hq₀ hq₁ j
+  rw [linearGeometricDecay_eq_iterate hℓ₀ hℓ₁' hq₀ hq₁ (j + 1), Function.iterate_succ_apply',
+    ← linearGeometricDecay_eq_iterate hℓ₀ hℓ₁' hq₀ hq₁, symmetricSaturation_of_nonneg hd,
+    symmetricSaturation_of_nonneg hd]
+  calc _ = -(1 - q) * min (linearGeometricDecay j ℓ₀ ℓ₁' q) ℓ₁' := by ring
+    _ ≤ -(1 - q) * min (linearGeometricDecay j ℓ₀ ℓ₁' q) ℓ₁ :=
+      mul_le_mul_of_nonpos_left (min_le_min_left _ hle) (by linarith)

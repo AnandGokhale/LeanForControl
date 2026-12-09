@@ -545,15 +545,6 @@ theorem norm_saturation_sub_le {n : ℕ} {a b : Fin n → EReal} {p : ℝ≥0∞
     gcongr with i
     simpa using hcomp i
 
-/- Proof sketch: $\min\{+\infty, \max\{0, x_i\}\} = \max\{0, x_i\}$. -/
-/-- The saturation to `[0, +∞]` is the positive part (rectified linear unit).
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4(iv). -/
-theorem saturation_zero_top {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
-    saturation 0 (fun _ => ⊤) x i = max 0 (x i) := by
-  rw [saturation_apply, Pi.zero_apply, ← EReal.coe_zero, ← EReal.coe_strictMono.monotone.map_max,
-    min_top_left, EReal.toReal_coe]
-
 /- Proof sketch: $\operatorname{proj}_C$ is nonexpansive (it is the proximal operator of the
 indicator of $C$) and $x \mapsto \ell x + v$ is $\ell$-Lipschitz. -/
 /-- The projected affine map `x ↦ proj[C] (ℓ x + v)` is a contraction with factor `ℓ`.

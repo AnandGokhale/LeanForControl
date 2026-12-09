@@ -328,6 +328,93 @@ theorem LipschitzOnWith.oneSidedLipschitz_le {K : ℝ≥0} (hF : LipschitzOnWith
         EReal.coe_ennreal_le_coe_ennreal_iff.2 (lipschitzConstant_le_iff.2 hF)
     _ = ((K : ℝ) : EReal) := rfl
 
+/-- **The mean value step for a regular pairing along a segment**: let `t ↦ F (y + t w)` be
+continuous at `t = a` from the left, and let `F` have derivative `DF z` at every `z = y + t w`,
+`t ∈ [0, a)`, with `⟦DF z w; w⟧_p ≤ β t`.  If `B` is continuous on `[0, a]` and its right slopes
+at each `t ∈ [0, a)` are eventually above `β t - ρ` for every `ρ > 0`, then
+`⟦F (y + a w) - F y; w⟧_p ≤ B a - B 0`. -/
+@[blueprint "lem:regularPairing-pairing-sub-le-of-hasFDerivAt-segment"
+  (title := "Mean value step for a regular pairing along a segment")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\pair{\cdot}{\cdot}$ be a regular pairing (\cref{def:regularPairing}),
+    $y, w \in E$, $a \ge 0$ and $z(t) = y + t w$.  Suppose $t \mapsto F(z(t))$ is continuous at
+    $a$ from the left, and for every $t \in [0, a)$, $F$ is differentiable at $z(t)$ with
+    $\pair{DF(z(t)) w}{w} \le \beta(t)$.  Let $B$ be continuous on $[0, a]$ with
+    $\liminf_{s \to t^+} \bigl(B(s) - B(t)\bigr) / (s - t) \ge \beta(t)$ for every
+    $t \in [0, a)$.  Then
+    \[ \pair{F(z(a)) - F(y)}{w} \le B(a) - B(0) . \] -/)
+  (proof := /-- The function $\psi(t) = \pair{F(z(t)) - F(y)}{w} - \bigl(B(t) - B(0)\bigr)$ is
+    continuous on $[0, a]$ and vanishes at $0$.  At $t \in [0, a)$, subadditivity and homogeneity
+    of the pairing bound the right difference quotient of its first term by
+    $\pair{\bigl(F(z(s)) - F(z(t))\bigr) / (s - t)}{w}$, which tends to
+    $\pair{DF(z(t)) w}{w} \le \beta(t)$ by continuity of the pairing in its first argument
+    (\cref{lem:regularPairing-continuous-left}); the difference quotients of $B$ are eventually
+    above $\beta(t) - \rho$.  So the right slopes of $\psi$ are eventually below every
+    positive number, and the mean value inequality gives $\psi(a) \le 0$. -/)]
+theorem RegularPairing.pairing_sub_le_of_hasFDerivAt_segment (p : RegularPairing E)
+    {DF : E → E →L[ℝ] E} {β B : ℝ → ℝ} {a : ℝ} {y w : E} (ha : 0 ≤ a)
+    (hc : ContinuousWithinAt (fun t : ℝ => F (y + t • w)) (Icc 0 a) a)
+    (hF : ∀ t ∈ Ico (0 : ℝ) a, HasFDerivAt F (DF (y + t • w)) (y + t • w))
+    (hβ : ∀ t ∈ Ico (0 : ℝ) a, ⟦DF (y + t • w) w; w⟧_p ≤ β t)
+    (hBc : ContinuousOn B (Icc 0 a))
+    (hB : ∀ t ∈ Ico (0 : ℝ) a, ∀ ρ > 0, ∀ᶠ s in 𝓝[>] t, β t - ρ < slope B t s) :
+    ⟦F (y + a • w) - F y; w⟧_p ≤ B a - B 0 := by
+  have hd (t : ℝ) (ht : t ∈ Ico (0 : ℝ) a) :
+      HasDerivAt (fun s : ℝ => F (y + s • w)) (DF (y + t • w) w) t := by
+    simpa [Function.comp_def] using (hF t ht).comp_hasDerivAt t
+      (((hasDerivAt_id t).smul_const w).const_add y)
+  -- along the segment, `ψ t = ⟦F (y + t w) - F y; w⟧ - (B t - B 0)` starts at `0` and has right
+  -- slopes eventually below every positive number, so the mean value inequality gives `ψ a ≤ 0`
+  let ψ : ℝ → ℝ := fun t => p (F (y + t • w) - F y) w - (B t - B 0)
+  have hψ : ∀ t ∈ Icc (0 : ℝ) a, ψ t ≤ 0 := by
+    refine image_le_of_liminf_slope_right_le_deriv_boundary (B := fun _ => 0) (B' := fun _ => 0)
+      (fun t ht => ?_) (by simp [ψ]) continuousOn_const
+      (fun _ _ => hasDerivWithinAt_const _ _ _) fun t ht r hr => ?_
+    · refine ((p.continuous_left w).continuousAt.comp_continuousWithinAt
+        (ContinuousWithinAt.sub ?_ continuousWithinAt_const)).sub
+        ((hBc t ht).sub continuousWithinAt_const)
+      rcases ht.2.lt_or_eq with hta | rfl
+      · exact (hd t ⟨ht.1, hta⟩).continuousAt.continuousWithinAt
+      · exact hc
+    · -- the difference quotients of `s ↦ F (y + s w)` tend to `DF (y + t w) w`, whose pairing
+      -- with `w` is at most `β t`; those of `B` are eventually above `β t - r / 2`
+      have hlim := ((p.continuous_left w).tendsto _).comp
+        ((hd t ht).tendsto_slope.mono_left (nhdsGT_le_nhdsNE t))
+      have hL : p (DF (y + t • w) w) w < β t + r / 2 := (hβ t ht).trans_lt (by linarith)
+      refine (Filter.Eventually.frequently ?_)
+      filter_upwards [hlim.eventually (gt_mem_nhds hL), hB t ht (r / 2) (half_pos hr),
+        self_mem_nhdsWithin] with s hs hBs (hst : t < s)
+      have hst' : 0 < s - t := sub_pos.2 hst
+      -- subadditivity and homogeneity of the pairing in its first argument
+      have hsub : p (F (y + s • w) - F y) w ≤
+          (s - t) * p (slope (fun s : ℝ => F (y + s • w)) t s) w + p (F (y + t • w) - F y) w := by
+        rw [slope_def_module, ← p.smul_left _ hst'.le, smul_inv_smul₀ hst'.ne']
+        simpa using p.add_left_le (F (y + s • w) - F (y + t • w)) (F (y + t • w) - F y) w
+      simp only [Function.comp_apply] at hs
+      rw [slope_def_field] at hBs ⊢
+      rw [lt_div_iff₀ hst'] at hBs
+      rw [div_lt_iff₀ hst']
+      simp only [ψ]
+      nlinarith [mul_lt_mul_of_pos_left hs hst']
+  simpa [ψ, sub_nonpos] using hψ a ⟨ha, le_rfl⟩
+
+/-- The mean value step with a constant bound `μ(DF z) ≤ b` along the segment. -/
+private lemma RegularPairing.pairing_sub_le_of_logNorm_le_segment (p : RegularPairing E)
+    {DF : E → E →L[ℝ] E} {b a : ℝ} {y w : E} (ha : 0 ≤ a)
+    (hc : ContinuousWithinAt (fun t : ℝ => F (y + t • w)) (Icc 0 a) a)
+    (hF : ∀ t ∈ Ico (0 : ℝ) a, HasFDerivAt F (DF (y + t • w)) (y + t • w))
+    (hb : ∀ t ∈ Ico (0 : ℝ) a, μ (DF (y + t • w)) ≤ b) :
+    ⟦F (y + a • w) - F y; w⟧_p ≤ a * (b * ‖w‖ ^ 2) := by
+  -- Lumer's inequality, and `B t = t b ‖w‖²`, whose slopes are `b ‖w‖²`
+  have h := p.pairing_sub_le_of_hasFDerivAt_segment (B := fun t => t * (b * ‖w‖ ^ 2)) ha hc hF
+    (fun t ht => (p.pairing_le_logNorm _ w).trans
+      (mul_le_mul_of_nonneg_right (hb t ht) (sq_nonneg _)))
+    (by fun_prop) fun t _ ρ hρ => ?_
+  · simpa using h
+  filter_upwards [self_mem_nhdsWithin] with s (hst : t < s)
+  rw [slope_def_field, ← sub_mul, mul_div_cancel_left₀ _ (sub_pos.2 hst).ne']
+  linarith
+
 /-- **The Jacobian test with one excised point**: on a convex set `C`, if `F` has derivative
 `DF x` with `μ(DF x) ≤ b` at every `x ∈ C` other than one point `xstar`, and `F` is continuous
 within `C` at `xstar`, then `⟦F x - F y; x - y⟧_p ≤ b ‖x - y‖²` for all `x, y ∈ C`, for every
@@ -341,26 +428,25 @@ regular pairing `p`.  Neither openness of `C` nor differentiability of `F` at `x
     $x^\star$.  Then
     \[ \pair{F(x) - F(y)}{x - y} \le b \, \|x - y\|^2, \qquad x, y \in C . \] -/)
   (proof := /-- Fix $x, y \in C$, write $d = x - y$ and $z(t) = y + t d$, which lies in $C$ for
-    $t \in [0, 1]$.  On a parameter interval $[a, a'] \subseteq [0, 1]$ whose image avoids
-    $x^\star$, $F$ is differentiable at every $z(t)$.  Consider
-    $\psi(t) = \pair{F(z(t)) - F(z(a))}{d} - (t - a) \, b \, \|d\|^2$: it is continuous, vanishes
-    at $a$, and its right slopes are eventually below every positive number, by subadditivity
-    and homogeneity of the pairing, continuity of the pairing in its first argument
+    $t \in [0, 1]$.  \emph{Mean value step.}  Let $a \ge 0$ be such that $F$ is differentiable at
+    $z(t)$ with $\mu\bigl(DF(z(t))\bigr) \le b$ for $t \in [0, a)$, and $t \mapsto F(z(t))$ is
+    continuous at $a$ from the left.  Then
+    $\psi(t) = \pair{F(z(t)) - F(y)}{d} - t \, b \, \|d\|^2$ is continuous on $[0, a]$, vanishes
+    at $0$, and its right slopes on $[0, a)$ are eventually below every positive number, by
+    subadditivity and homogeneity of the pairing, continuity of the pairing in its first argument
     (\cref{lem:regularPairing-continuous-left}) and Lumer's inequality
     $\pair{DF(z) d}{d} \le \mu(DF(z)) \|d\|^2 \le b \|d\|^2$
     (\cref{thm:regularPairing-pairing-le-logNorm}).  The mean value inequality gives
-    \[ \pair{F(z(a')) - F(z(a))}{d} \le (a' - a) \, b \, \|d\|^2 . \]
-    If the segment avoids $x^\star$, take $[a, a'] = [0, 1]$.  Otherwise $d \ne 0$ (else both
-    sides vanish) and $x^\star = z(\theta)$ for one $\theta \in [0, 1]$.  For
-    $\varepsilon \in (0, 1)$ split $[0, 1]$ at $a_\varepsilon = (1 - \varepsilon) \theta$ and
-    $a'_\varepsilon = \theta + \varepsilon (1 - \theta)$, so that
-    $a'_\varepsilon - a_\varepsilon = \varepsilon$; the outer pieces avoid $x^\star$ or are single
-    points.  Subadditivity of the pairing gives
-    \[ \pair{F(x) - F(y)}{d} \le (1 - \varepsilon) \, b \, \|d\|^2
-      + \pair{F(z(a'_\varepsilon)) - F(z(a_\varepsilon))}{d} . \]
-    As $\varepsilon \to 0^+$, $z(a_\varepsilon)$ and $z(a'_\varepsilon)$ tend to $x^\star$ within
-    $C$, so the last term tends to $\pair{\mathbf{0}}{d} = 0$, by continuity of $F$ within $C$ at
-    $x^\star$ and of the pairing in its first argument.  The limit is the claim. -/)]
+    \[ \pair{F(z(a)) - F(y)}{d} \le a \, b \, \|d\|^2 . \]
+    If the segment avoids $x^\star$, take $a = 1$.  Otherwise $x^\star = z(\theta)$ for one
+    $\theta \in [0, 1]$, and $d \ne 0$ (else both sides vanish), so $z(t) \ne x^\star$ for
+    $t \ne \theta$.  The step from $y$ with $a = \theta$, and the step from $x$ in the direction
+    $-d$ with $a = 1 - \theta$ (the point $x - t d = z(1 - t)$), both end at $x^\star$, where
+    $F$ is continuous within $C$; they give
+    $\pair{F(x^\star) - F(y)}{d} \le \theta \, b \, \|d\|^2$ and
+    $\pair{F(x^\star) - F(x)}{-d} \le (1 - \theta) \, b \, \|d\|^2$.  Since
+    $\pair{u}{v} = \pair{-u}{-v}$, subadditivity of the pairing at $F(x^\star)$ adds the two
+    bounds to the claim. -/)]
 theorem RegularPairing.pairing_le_of_logNorm_le_of_continuousWithinAt (p : RegularPairing E)
     {DF : E → E →L[ℝ] E} {xstar : E} {b : ℝ}
     (hCc : Convex ℝ C)
@@ -368,7 +454,56 @@ theorem RegularPairing.pairing_le_of_logNorm_le_of_continuousWithinAt (p : Regul
     (hFc : ContinuousWithinAt F C xstar)
     (hb : ∀ x ∈ C, x ≠ xstar → μ (DF x) ≤ b) :
     ∀ x ∈ C, ∀ y ∈ C, ⟦F x - F y; x - y⟧_p ≤ b * ‖x - y‖ ^ 2 := by
-  sorry
+  intro x hx y hy
+  set d := x - y
+  have hz (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : y + t • d ∈ C := hCc.add_smul_sub_mem hy hx ht
+  by_cases hs : ∃ θ ∈ Icc (0 : ℝ) 1, y + θ • d = xstar
+  · obtain ⟨θ, hθ, rfl⟩ := hs
+    rcases eq_or_ne d 0 with hd | hd
+    · -- `x = y`: both sides vanish
+      have hxy : x = y := sub_eq_zero.1 hd
+      simp [hxy, hd]
+    -- the points `y + t d` and `x - t d` before `x⋆` are not `x⋆`
+    have hne {t : ℝ} (ht : t ≠ θ) : y + t • d ≠ y + θ • d := fun h =>
+      ht (smul_left_injective ℝ hd (add_left_cancel h))
+    have hx' (t : ℝ) : x + t • -d = y + (1 - t) • d := by
+      simp only [d, smul_neg, sub_smul, one_smul]; abel
+    -- the mean value step from `y` up to `x⋆`, and from `x` back down to `x⋆`
+    have h₁ : ⟦F (y + θ • d) - F y; d⟧_p ≤ θ * (b * ‖d‖ ^ 2) :=
+      p.pairing_sub_le_of_logNorm_le_segment hθ.1
+        (hFc.comp_of_eq (by fun_prop : Continuous fun t : ℝ => y + t • d).continuousWithinAt
+          (fun t ht => hz t ⟨ht.1, ht.2.trans hθ.2⟩) rfl)
+        (fun t ht => hF _ (hz t ⟨ht.1, ht.2.le.trans hθ.2⟩) (hne ht.2.ne))
+        (fun t ht => hb _ (hz t ⟨ht.1, ht.2.le.trans hθ.2⟩) (hne ht.2.ne))
+    have h₂ : ⟦F (x + (1 - θ) • -d) - F x; -d⟧_p ≤ (1 - θ) * (b * ‖-d‖ ^ 2) := by
+      -- for `t ∈ [0, 1 - θ)`, the point `x - t d = y + (1 - t) d` lies in `C` and is not `x⋆`
+      have h1t (t : ℝ) (ht : t ∈ Ico (0 : ℝ) (1 - θ)) :
+          y + (1 - t) • d ∈ C ∧ y + (1 - t) • d ≠ y + θ • d :=
+        ⟨hz _ ⟨by linarith [ht.2, hθ.1], by linarith [ht.1]⟩, hne (by linarith [ht.2])⟩
+      refine p.pairing_sub_le_of_logNorm_le_segment (DF := DF) (sub_nonneg.2 hθ.2) ?_
+        (fun t ht => hx' t ▸ hF _ (h1t t ht).1 (h1t t ht).2)
+        (fun t ht => hx' t ▸ hb _ (h1t t ht).1 (h1t t ht).2)
+      simp_rw [hx']
+      exact hFc.comp_of_eq ((by fun_prop : Continuous fun t : ℝ => y + (1 - t) • d)
+        ).continuousWithinAt (fun t ht => hz _ ⟨by linarith [ht.2, hθ.1], by linarith [ht.1]⟩)
+        (by simp)
+    rw [hx', sub_sub_cancel, norm_neg] at h₂
+    -- subadditivity of the pairing at `x⋆`, and `⟦u; v⟧ = ⟦-u; -v⟧`
+    calc ⟦F x - F y; d⟧_p
+        ≤ ⟦F x - F (y + θ • d); d⟧_p + ⟦F (y + θ • d) - F y; d⟧_p := by
+          simpa using p.add_left_le (F x - F (y + θ • d)) (F (y + θ • d) - F y) d
+      _ = ⟦F (y + θ • d) - F x; -d⟧_p + ⟦F (y + θ • d) - F y; d⟧_p := by
+          rw [← p.neg_neg, neg_sub]
+      _ ≤ (1 - θ) * (b * ‖d‖ ^ 2) + θ * (b * ‖d‖ ^ 2) := add_le_add h₂ h₁
+      _ = b * ‖d‖ ^ 2 := by ring
+  · -- the segment avoids `x⋆`: one mean value step from `y` to `x`
+    simp only [not_exists, not_and] at hs
+    have h := p.pairing_sub_le_of_logNorm_le_segment zero_le_one
+      (((hF _ (hz 1 ⟨zero_le_one, le_rfl⟩) (hs 1 ⟨zero_le_one, le_rfl⟩)).continuousAt.comp_of_eq
+        (by fun_prop : Continuous fun t : ℝ => y + t • d).continuousAt rfl).continuousWithinAt)
+      (fun t ht => hF _ (hz t (Ico_subset_Icc_self ht)) (hs t (Ico_subset_Icc_self ht)))
+      (fun t ht => hb _ (hz t (Ico_subset_Icc_self ht)) (hs t (Ico_subset_Icc_self ht)))
+    simpa [d] using h
 
 section Jacobian
 
@@ -386,27 +521,9 @@ the norm.  So the increment condition does not depend on the pairing. -/
   (proof := /-- The pairing is continuous in its first argument
     (\cref{lem:regularPairing-continuous-left}).
 
-    ($\Rightarrow$) Fix $x, y \in C$ and set $w = x - y$.  By convexity the segment
-    $y + t w$, $t \in [0, 1]$, lies in $C$.  Let
-    \[ \psi(t) = \pair{F(y + t w) - F(y)}{w} - t \, b \|w\|^2 . \]
-    Then $\psi(0) = \pair{0}{w} = 0$, and $\psi$ is continuous on $[0, 1]$, since $F$ is
-    differentiable, hence continuous, along the segment.  We show that at every $t \in [0, 1)$ the
-    right difference quotients of $\psi$ are eventually below every $r > 0$; the mean value
-    inequality for right difference quotients then gives $\psi(1) \le 0$, which is the claim.
-
-    Fix $t$ and let $s > t$.  Writing
-    $F(y + s w) - F(y) = \bigl(F(y + s w) - F(y + t w)\bigr) + \bigl(F(y + t w) - F(y)\bigr)$,
-    subadditivity and positive homogeneity of the pairing in its first argument give
-    \[ \frac{\psi(s) - \psi(t)}{s - t} \le \pair{q(s)}{w} - b \|w\|^2, \qquad
-      q(s) = \frac{F(y + s w) - F(y + t w)}{s - t}. \]
-    By the chain rule, $q(s) \to DF(y + t w) w$ as $s \to t^+$, so by continuity of the pairing,
-    $\pair{q(s)}{w} \to \pair{DF(y + t w) w}{w}$.  Lumer's inequality
-    (\cref{thm:regularPairing-pairing-le-logNorm}) and the hypothesis give
-    \[ \pair{DF(y + t w) w}{w} \le \mu\bigl(DF(y + t w)\bigr) \|w\|^2 \le b \|w\|^2 , \]
-    so eventually $\pair{q(s)}{w} < b \|w\|^2 + r$, and the difference quotient of $\psi$ is
-    below $r$.
-
-    This is the integral argument
+    ($\Rightarrow$) This is \cref{thm:regularPairing-pairing-le-of-logNorm-le} with the
+    excised point $x^\star = x$, where $F$ is differentiable, hence continuous.  Its mean value
+    argument is, with $w = x - y$, the integral argument
     $\pair{\int_0^1 DF(y + s w) w \, ds}{w} \le \int_0^1 \pair{DF(y + s w) w}{w} \, ds$ carried out
     one step at a time: subadditivity replaces the inequality for the integral, and the mean value
     inequality replaces integration.  It uses neither completeness of $E$ nor continuity of $DF$.
@@ -423,49 +540,9 @@ theorem RegularPairing.logNorm_fderiv_le_iff (p : RegularPairing E) (hCo : IsOpe
     (b : ℝ) :
     (∀ x ∈ C, μ (DF x) ≤ b) ↔ ∀ x ∈ C, ∀ y ∈ C, ⟦F x - F y; x - y⟧_p ≤ b * ‖x - y‖ ^ 2 := by
   constructor
-  · intro hb x hx y hy
-    set w := x - y
-    have hz (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : y + t • w ∈ C := hCc.add_smul_sub_mem hy hx ht
-    have hd (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-        HasDerivAt (fun s : ℝ => F (y + s • w)) (DF (y + t • w) w) t := by
-      simpa [Function.comp_def] using (hF _ (hz t ht)).comp_hasDerivAt t
-        (((hasDerivAt_id t).smul_const w).const_add y)
-    -- along the segment, `ψ t = ⟦F (y + t w) - F y; w⟧ - t b ‖w‖²` starts at `0` and has right
-    -- slopes `≤ 0`, so the mean value inequality gives `ψ 1 ≤ 0`
-    let ψ : ℝ → ℝ := fun t => p (F (y + t • w) - F y) w - t * (b * ‖w‖ ^ 2)
-    have hψ : ∀ t ∈ Icc (0 : ℝ) 1, ψ t ≤ 0 := by
-      refine image_le_of_liminf_slope_right_le_deriv_boundary (B := fun _ => 0) (B' := fun _ => 0)
-        (fun t ht => ?_) (by simp [ψ]) continuousOn_const
-        (fun _ _ => hasDerivWithinAt_const _ _ _) fun t ht r hr => ?_
-      · exact (((p.continuous_left w).continuousAt.comp
-          ((hd t ht).continuousAt.sub continuousAt_const)).sub
-          (continuousAt_id.mul continuousAt_const)).continuousWithinAt
-      · have ht' : t ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self ht
-        -- the difference quotients of `s ↦ F (y + s w)` tend to `DF (y + t w) w`, and Lumer
-        -- bounds `⟦DF (y + t w) w; w⟧ ≤ μ (DF (y + t w)) ‖w‖² ≤ b ‖w‖²`
-        have hlim := ((p.continuous_left w).tendsto _).comp
-          ((hd t ht').tendsto_slope.mono_left (nhdsGT_le_nhdsNE t))
-        have hL : p (DF (y + t • w) w) w < b * ‖w‖ ^ 2 + r :=
-          ((p.pairing_le_logNorm _ w).trans (mul_le_mul_of_nonneg_right
-            (hb _ (hz t ht')) (sq_nonneg _))).trans_lt (lt_add_of_pos_right _ hr)
-        refine (Filter.Eventually.frequently ?_)
-        filter_upwards [hlim.eventually (gt_mem_nhds hL), self_mem_nhdsWithin]
-          with s hs (hst : t < s)
-        have hst' : 0 < s - t := sub_pos.2 hst
-        -- subadditivity and homogeneity of the pairing in its first argument
-        have hsub : p (F (y + s • w) - F y) w ≤
-            (s - t) * p (slope (fun s : ℝ => F (y + s • w)) t s) w + p (F (y + t • w) - F y) w := by
-          rw [slope_def_module, ← p.smul_left _ hst'.le, smul_inv_smul₀ hst'.ne']
-          simpa using p.add_left_le (F (y + s • w) - F (y + t • w)) (F (y + t • w) - F y) w
-        simp only [Function.comp_apply] at hs
-        rw [slope_def_field]
-        calc (ψ s - ψ t) / (s - t)
-            ≤ p (slope (fun s : ℝ => F (y + s • w)) t s) w - b * ‖w‖ ^ 2 := by
-              rw [div_le_iff₀ hst']
-              simp only [ψ]
-              nlinarith [hsub]
-          _ < r := by linarith
-    simpa [ψ, w] using hψ 1 ⟨zero_le_one, le_rfl⟩
+  · intro hb x hx
+    exact p.pairing_le_of_logNorm_le_of_continuousWithinAt hCc (fun z hz _ => hF z hz)
+      (hF x hx).continuousAt.continuousWithinAt (fun z hz _ => hb z hz) x hx
   · -- `⟦DF x v; v⟧` is the limit of `⟦(F (x + t v) - F x) / t; v⟧ ≤ b ‖v‖²` as `t → 0⁺`
     intro hb x hx
     refine p.logNorm_le fun v => (hF x hx).apply_le_of_increment_le (hCo.mem_nhds hx)
@@ -636,6 +713,51 @@ theorem RegularPairing.oneSidedLipschitz_eq_iSup_logNorm (p : RegularPairing E)
   simp only [p.oneSidedLipschitz_le_iff, iSup₂_le_iff, EReal.coe_le_coe_iff, key]
 
 end Jacobian
+
+/-- **A negative log norm at a point persists nearby**: if `F` is continuously differentiable
+near `x⋆` and `μ(DF(x⋆)) < 0`, then `osL(F) ≤ -c` on some open ball `B(x⋆, r)`, for some
+`c > 0` and `r > 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 6.8 (iii). -/
+@[blueprint "ctds:rem:convergence:iii:neighborhood"
+  (title := "A negative log norm at a point persists nearby")
+  (latexEnv := "lemma")
+  (statement := /-- Let $F : E \to E$ be continuously differentiable near $x^\star$, with
+    $\mu(DF(x^\star)) < 0$ (\cref{def:logNorm}).  Then there are $c > 0$ and $r > 0$ such that
+    $\operatorname{osL}(F) \le -c$ on the open ball $B(x^\star, r)$
+    (\cref{def:oneSidedLipschitz}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~6.8~(iii). -/)
+  (proof := /-- If $E = \{0\}$, $\operatorname{osL}(F) = -\infty$ on every set, and any $c, r > 0$
+    do.  Otherwise let $c = -\mu(DF(x^\star))/2 > 0$.  On a neighborhood of $x^\star$, $F$ is
+    differentiable with derivative $DF$ continuous at $x^\star$.  Since
+    $|\mu(A) - \mu(B)| \le \|A - B\|$ (\cref{lem:abs-logNorm-sub-logNorm-le}), there is $r > 0$
+    such that $F$ is differentiable on $B(x^\star, r)$ and $\mu(DF(x)) \le -c$ there.  The ball
+    is open and convex, so the Jacobian test (\cref{thm:oneSidedLipschitz-eq-iSup-logNorm})
+    gives $\operatorname{osL}(F) \le -c$ on it. -/)]
+theorem exists_oneSidedLipschitz_ball_le_of_logNorm_fderiv_neg {xstar : E}
+    (hF₁ : ContDiffAt ℝ 1 F xstar)
+    (hμ : μ (fderiv ℝ F xstar) < 0) :
+    ∃ c > 0, ∃ r > 0, osL F on (Metric.ball xstar r) ≤ ((-c : ℝ) : EReal) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨1, one_pos, 1, one_pos, oneSidedLipschitz_le_of_forall fun x _ y _ hxy =>
+      absurd (Subsingleton.elim x y) hxy⟩
+  -- near `x⋆`, `F` has a derivative `f'`, continuous at `x⋆`, with `f'(x⋆) = DF(x⋆)`
+  obtain ⟨f', ⟨u, hu, hf'⟩, hcont⟩ :=
+    contDiffAt_succ_iff_hasFDerivAt.1 (by simpa using hF₁ : ContDiffAt ℝ (0 + 1) F xstar)
+  have hf'x : f' xstar = fderiv ℝ F xstar := (hf' xstar (mem_of_mem_nhds hu)).fderiv.symm
+  -- `μ(f'(x)) → μ(DF(x⋆)) < -c` with `c = -μ(DF(x⋆))/2`
+  set c := -μ (fderiv ℝ F xstar) / 2 with hc
+  have hlim : Tendsto (fun x => μ (f' x)) (𝓝 xstar) (𝓝 (μ (fderiv ℝ F xstar))) :=
+    hf'x ▸ (lipschitzWith_logNorm.continuous.tendsto _).comp hcont.continuousAt.tendsto
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    ((hlim.eventually (gt_mem_nhds (by linarith : μ (fderiv ℝ F xstar) < -c))).and hu)
+  -- the Jacobian test on the open convex ball
+  refine ⟨c, by linarith, r, hr, ?_⟩
+  exact (oneSidedLipschitz_le_iff_logNorm_le Metric.isOpen_ball (convex_ball xstar r)
+    (fun x hx => hf' x (hball x hx).2) _).2 fun x hx => (hball x hx).1.le
+
 
 /-! #### Properties -/
 
@@ -1142,6 +1264,45 @@ theorem lipschitzConstant_eq_iSup_opNorm (N : VectorNorm ℝ (n → ℝ)) (hCo :
     exact ENNReal.ofReal_le_ofReal ((hG x hx).le_of_lipschitzOn
       ((e.isOpenMap C hCo).mem_nhds (mem_image_of_mem e hx))
       (lipschitzOnWith_lipschitzConstant hL))
+
+/-- **`osL` of an affine map of `ℝⁿ` in a norm**: `osL(x ↦ A x + d) = μ(A)` on `ℝⁿ`, with `μ` the
+log norm in `N`. -/
+@[blueprint "lem:vectorNorm-oneSidedLipschitz-mulVec-add"
+  (title := "One-sided Lipschitz constant of an affine map in a norm of $\\mathbb{R}^n$")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}), $n \ge 1$,
+    $A \in \mathbb{R}^{n \times n}$ and $d \in \mathbb{R}^n$.  The one-sided Lipschitz constant
+    (\cref{def:vectorNorm-oneSidedLipschitz}) of $x \mapsto A x + d$ on $\mathbb{R}^n$ in $N$ is
+    the log norm (\cref{def:vectorNorm-logNorm}): $\operatorname{osL}(x \mapsto A x + d) = \mu(A)$.
+    -/)
+  (proof := /-- \cref{thm:oneSidedLipschitz-affine} on $\mathbb{R}^n$ carrying $N$
+    (\cref{def:withVectorNorm}), where $A$ acts as a bounded linear operator. -/)]
+theorem oneSidedLipschitz_mulVec_add (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ)
+    (d : n → ℝ) :
+    N.oneSidedLipschitz univ (fun x => A *ᵥ x + d) = N.logNorm A := by
+  rw [VectorNorm.oneSidedLipschitz, image_univ_of_surjective (WithVectorNorm.equiv N).surjective,
+    VectorNorm.logNorm, ← oneSidedLipschitz_affine]
+  rfl
+
+omit [Nonempty n] in
+/-- **`Lip` of an affine map of `ℝⁿ` in a norm**: `Lip(x ↦ A x + d) = ‖A‖` on `ℝⁿ`, with `‖·‖` the
+induced norm in `N`. -/
+@[blueprint "lem:vectorNorm-lipschitzConstant-mulVec-add"
+  (title := "Minimal Lipschitz constant of an affine map in a norm of $\\mathbb{R}^n$")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}),
+    $A \in \mathbb{R}^{n \times n}$ and $d \in \mathbb{R}^n$.  The minimal Lipschitz constant
+    (\cref{def:vectorNorm-lipschitzConstant}) of $x \mapsto A x + d$ on $\mathbb{R}^n$ in $N$ is
+    the induced norm (\cref{def:vectorNorm-opNorm}):
+    $\operatorname{Lip}(x \mapsto A x + d) = \|A\|$. -/)
+  (proof := /-- \cref{ctds:exa:Lipschitz-osLip:ii:Lip} on $\mathbb{R}^n$ carrying $N$
+    (\cref{def:withVectorNorm}), where $A$ acts as a bounded linear operator. -/)]
+theorem lipschitzConstant_mulVec_add (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ)
+    (d : n → ℝ) :
+    N.lipschitzConstant univ (fun x => A *ᵥ x + d) = ENNReal.ofReal (N.opNorm A) := by
+  rw [VectorNorm.lipschitzConstant, image_univ_of_surjective (WithVectorNorm.equiv N).surjective,
+    VectorNorm.opNorm, ← lipschitzConstant_affine]
+  rfl
 
 /-- **`osL` in a norm of `ℝⁿ` through any pairing**: on an open convex set, for `F` differentiable
 on `C`, the one-sided Lipschitz constant of `F` in the norm `N` is at most `b` iff

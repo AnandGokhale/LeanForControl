@@ -371,6 +371,39 @@ lemma mapsTo_trajectoryFrom {s : DiscreteSystem E U Y} {u : ℕ → U} {C : Set 
   | zero => exact hx₀
   | succ n ih => exact hC _ ih
 
+/-- **Trajectories stay in a set that the next-state maps preserve**: if every next-state map
+from time `k₀` on sends `C` into `C`, a trajectory on `[k₀, ∞)` that starts in `C` stays in `C`. -/
+@[blueprint "lem:discreteSystem-isTrajectoryOn-mapsTo-of-mapsTo-vectorField"
+  (title := "Trajectories stay in a set that the next-state maps preserve")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(k, C, u(k)) \subseteq C$ for every $k \ge k_0$, every trajectory $x$ on
+    $[k_0, \infty)$ (\cref{def:discreteSystem-isTrajectoryOn}) with $x(k_0) \in C$ satisfies
+    $x(k) \in C$ for every $k \ge k_0$. -/)
+  (proof := /-- Induction on $k$: $x(k + 1) = F(k, x(k), u(k)) \in C$ when $x(k) \in C$. -/)]
+lemma IsTrajectoryOn.mapsTo_of_mapsTo_vectorField {s : DiscreteSystem E U Y} {u : ℕ → U}
+    {C : Set E} {x : ℕ → E} {k₀ : ℕ}
+    (hx : s.IsTrajectoryOn u x (Set.Ici k₀))
+    (hC : ∀ k ≥ k₀, Set.MapsTo (s.vectorField u k) C C)
+    (hx₀ : x k₀ ∈ C) :
+    Set.MapsTo x (Set.Ici k₀) C := fun k (hk : k₀ ≤ k) => by
+  induction k, hk using Nat.le_induction with
+  | base => exact hx₀
+  | succ k hk ih => exact (hx k hk).symm ▸ hC k hk ih
+
+/-- A time-invariant system: if `F(k, x, u(k)) = f(x)` for all `k` and `x`, the next-state map
+at every time is `f`. -/
+@[blueprint "lem:discreteSystem-vectorField-eq-of-timeInvariant"
+  (title := "The next-state map of a time-invariant system")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(k, x, u(k)) = f(x)$ for all $k$ and $x$, then the next-state map
+    $F(k, \cdot, u(k))$ (\cref{def:discreteSystem-vectorField}) is $f$ at every time $k$. -/)
+  (proof := /-- Function extensionality. -/)]
+lemma vectorField_eq_of_timeInvariant {s : DiscreteSystem E U Y} {u : ℕ → U} {f : E → E}
+    (hF : ∀ k x, s.F k x (u k) = f x)
+    (k : ℕ) :
+    s.vectorField u k = f :=
+  funext (hF k)
+
 /-- A trajectory of a time-invariant system is the sequence of iterates of its map. -/
 @[blueprint "lem:discreteSystem-isTrajectoryOn-eq-iterate"
   (title := "Trajectories of a time-invariant discrete-time system are iterates")

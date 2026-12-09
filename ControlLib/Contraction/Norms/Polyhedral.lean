@@ -70,6 +70,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
 theorem isPolyhedral_comap_lpNorm_top {m : Type*} [Fintype m] {W : Matrix m n ℝ}
     (hW : Function.Injective W.mulVecLin) :
     ((lpNorm ℝ ⊤).comap W.mulVecLin hW).IsPolyhedral := by
+  -- `‖W x‖∞ ≤ 1` iff `wᵢᵀ x ≤ 1` and `-wᵢᵀ x ≤ 1` for every `i`: the `2m` inequalities
+  -- `A x ≤ 1`, with `A` stacking `W` on top of `-W`
   let e := Fintype.equivFin (m ⊕ m)
   refine ⟨Fintype.card (m ⊕ m),
     Matrix.of fun k j => Sum.elim (W · j) (-W · j) (e.symm k), 1, ?_⟩
@@ -78,6 +80,68 @@ theorem isPolyhedral_comap_lpNorm_top {m : Type*} [Fintype m] {W : Matrix m n �
     pi_norm_le_iff_of_nonneg zero_le_one, Real.norm_eq_abs, abs_le, Pi.le_def, Pi.one_apply]
   rw [← e.forall_congr_right, Sum.forall, and_comm]
   simp [mulVec, dotProduct, neg_le, forall_and]
+
+/-- **The `ℓ∞` norm is polyhedral.** -/
+@[blueprint "lem:isPolyhedral-lpNorm-top"
+  (title := "The $\\ell_\\infty$ norm is polyhedral")
+  (latexEnv := "lemma")
+  (statement := /-- The norm $\|\cdot\|_\infty$ on $\mathbb{R}^n$ is polyhedral
+    (\cref{ctds:sec:properties-norms:polyhedral}). -/)
+  (proof := /-- $\|\cdot\|_\infty$ is the polyhedral max norm $\|\cdot\|_{I_n}$, which is
+    polyhedral by \cref{ctds:ex:polyhedral-norms:unit-disk}. -/)]
+theorem isPolyhedral_lpNorm_top : (lpNorm ℝ ⊤ : VectorNorm ℝ (n → ℝ)).IsPolyhedral := by
+  classical
+  -- `‖·‖∞` is the polyhedral max norm `‖I x‖∞`
+  have hinj : Function.Injective (1 : Matrix n n ℝ).mulVecLin := by
+    simpa using Function.injective_id
+  rw [show lpNorm ℝ ⊤ = (lpNorm ℝ ⊤).comap (1 : Matrix n n ℝ).mulVecLin hinj from
+    ext fun x => by simp [comap_apply]]
+  exact isPolyhedral_comap_lpNorm_top hinj
+
+/-- **The `ℓ₁` norm is polyhedral.**
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.52. -/
+@[blueprint "ctds:ex:polyhedral-norms:l1"
+  (title := "The $\\ell_1$ norm is polyhedral")
+  (statement := /-- The norm $\|\cdot\|_1$ on $\mathbb{R}^n$ is polyhedral
+    (\cref{ctds:sec:properties-norms:polyhedral}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.52. -/)
+  (proof := /-- Let $S \in \mathbb{R}^{2^n \times n}$ have as rows the $2^n$ vectors of
+    $\{-1, +1\}^n$.  For every $x$, $\max_{s \in \{-1,+1\}^n} |s^\top x| = \sum_{i=1}^n |x_i|$:
+    each $|s^\top x| \le \sum_i |x_i|$ by the triangle inequality, with equality for
+    $s_i = \operatorname{sign}(x_i)$ (and $s_i = 1$ where $x_i = 0$).  So
+    $\|x\|_1 = \|S x\|_\infty$; in particular $S$ has full column rank, and $\|\cdot\|_1$ is the
+    polyhedral max norm $\|\cdot\|_S$, which is polyhedral by
+    \cref{ctds:ex:polyhedral-norms:unit-disk}. -/)]
+theorem isPolyhedral_lpNorm_one : (lpNorm ℝ 1 : VectorNorm ℝ (n → ℝ)).IsPolyhedral := by
+  classical
+  -- the sign matrix: its rows are the vectors of `{-1, +1}ⁿ`, indexed by `n → Bool`
+  let S : Matrix (n → Bool) n ℝ := Matrix.of fun s i => if s i then 1 else -1
+  -- `‖S x‖∞ = max_s |sᵀ x| = ‖x‖₁`
+  have hS (x : n → ℝ) : lpNorm ℝ ⊤ (S *ᵥ x) = lpNorm ℝ 1 x := by
+    rw [lpNorm_top_apply, lpNorm_one_apply]
+    refine le_antisymm (ciSup_le fun s => ?_) ?_
+    · -- each `|sᵀ x| ≤ ∑ᵢ |xᵢ|`, by the triangle inequality
+      calc ‖(S *ᵥ x) s‖ ≤ ∑ i, ‖S s i * x i‖ := norm_sum_le _ _
+        _ = ∑ i, ‖x i‖ := by congr! 1 with i; by_cases h : s i <;> simp [S, h]
+    · -- with equality for `sᵢ = sign xᵢ`
+      refine le_ciSup_of_le (Finite.bddAbove_range _) (fun i => decide (0 ≤ x i)) ?_
+      calc ∑ i, ‖x i‖ = ∑ i, S (fun i => decide (0 ≤ x i)) i * x i := by
+            congr! 1 with i
+            by_cases h : 0 ≤ x i
+            · simp [S, h, abs_of_nonneg h]
+            · simp [S, h, abs_of_neg (not_le.1 h)]
+        _ ≤ ‖(S *ᵥ x) fun i => decide (0 ≤ x i)‖ := Real.le_norm_self _
+  -- so `S` has full column rank, and `‖·‖₁` is the polyhedral max norm `‖·‖_S`
+  have hinj : Function.Injective S.mulVecLin := by
+    rw [injective_iff_map_eq_zero]
+    intro x hx
+    rw [mulVecLin_apply] at hx
+    simpa [hx] using (hS x).symm
+  rw [show lpNorm ℝ 1 = (lpNorm ℝ ⊤).comap S.mulVecLin hinj from ext fun x => (hS x).symm]
+  exact isPolyhedral_comap_lpNorm_top hinj
 
 /-- **Every polyhedral norm is a polyhedral max norm**: a norm on `ℝⁿ` whose unit disk is a
 polyhedron is `x ↦ ‖W x‖∞` for a matrix `W` with full column rank.
@@ -117,6 +181,7 @@ theorem IsPolyhedral.exists_eq_comap_lpNorm_top {N : VectorNorm ℝ (n → ℝ)}
       inv_mul_cancel₀ (map_pos_of_ne_zero N₁ hx).ne']
   have hAy (v : n → ℝ) : N v ≤ 1 ↔ ∀ i, (A *ᵥ v) i ≤ y i := by
     simpa [Pi.le_def] using Set.ext_iff.1 hB v
+  -- `0` lies in the unit disk, so every `yᵢ ≥ 0`
   have hy (i : Fin m) : 0 ≤ y i := by simpa using (hAy 0).1 (by simp) i
   -- each inequality is homogeneous: `aᵢᵀ v ≤ yᵢ ‖v‖`
   have hhom (i : Fin m) (v : n → ℝ) : (A *ᵥ v) i ≤ y i * N v := by
@@ -126,7 +191,7 @@ theorem IsPolyhedral.exists_eq_comap_lpNorm_top {N : VectorNorm ℝ (n → ℝ)}
     have := (hAy _).1 (hunit N hv).le i
     rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, inv_mul_le_iff₀ hNv] at this
     linarith
-  -- the rows `aᵢ / yᵢ`
+  -- the rows `wᵢ = aᵢ / yᵢ` (`wᵢ = 0` if `yᵢ = 0`) describe the unit disk by `wᵢᵀ x ≤ 1`
   set W : Matrix (Fin m) n ℝ := diagonal (fun i => (y i)⁻¹) * A
   have hrow (v : n → ℝ) : N v ≤ 1 ↔ ∀ i, (W *ᵥ v) i ≤ 1 := by
     rw [hAy]
@@ -136,12 +201,14 @@ theorem IsPolyhedral.exists_eq_comap_lpNorm_top {N : VectorNorm ℝ (n → ℝ)}
     · rw [← h, _root_.inv_zero, zero_mul]
       exact iff_of_true (by simpa [← h] using hhom i v) zero_le_one
     · rw [inv_mul_le_iff₀ h, mul_one]
+  -- the unit disk is symmetric, so it is also `{x | -wᵢᵀ x ≤ 1}`: it is that of `‖W x‖∞`
   have hball (v : n → ℝ) : N v ≤ 1 ↔ lpNorm ℝ ⊤ (W *ᵥ v) ≤ 1 := by
     rw [lpNorm_apply, PiLp.norm_toLp, pi_norm_le_iff_of_nonneg zero_le_one]
     simp_rw [Real.norm_eq_abs, abs_le, forall_and]
     refine ⟨fun h => ⟨fun i => ?_, (hrow v).1 h⟩, fun h => (hrow v).2 h.2⟩
     have := (hrow (-v)).1 (by rwa [map_neg_eq_map]) i
     rwa [mulVec_neg, Pi.neg_apply, neg_le] at this
+  -- `W` has full column rank: if `W v = 0`, every multiple of `v` lies in the unit disk
   have hW : Function.Injective W.mulVecLin := by
     rw [injective_iff_map_eq_zero]
     intro v hv
@@ -187,6 +254,7 @@ theorem isGreatest_dotProduct_comap_lpNorm_top {m : Type*} [Fintype m] [Nonempty
     (hW : Function.Injective W.mulVecLin)
     (x : n → ℝ) :
     IsGreatest ((· ⬝ᵥ x) '' (range W ∪ range (-W))) ((lpNorm ℝ ⊤).comap W.mulVecLin hW x) := by
+  -- `‖x‖_W = maxᵢ |wᵢᵀ x|` and `|a| = max {a, -a}`
   rw [comap_apply, mulVecLin_apply, lpNorm_top_apply]
   have hle (i : m) : |(W *ᵥ x) i| ≤ ⨆ i, ‖(W *ᵥ x) i‖ :=
     le_ciSup (f := fun i => ‖(W *ᵥ x) i‖) (Finite.bddAbove_range _) i
@@ -195,11 +263,13 @@ theorem isGreatest_dotProduct_comap_lpNorm_top {m : Type*} [Fintype m] [Nonempty
     rw [← Pi.neg_apply, ← neg_mulVec]
     rfl
   refine ⟨?_, ?_⟩
-  · rw [← hi, Real.norm_eq_abs]
+  · -- the maximum is attained at `±wᵢ`, for a row `i` maximizing `|wᵢᵀ x|`
+    rw [← hi, Real.norm_eq_abs]
     rcases le_total 0 ((W *ᵥ x) i) with h | h
     · exact ⟨W i, .inl ⟨i, rfl⟩, (abs_of_nonneg h).symm⟩
     · exact ⟨_, .inr ⟨i, rfl⟩, (hneg i).trans (abs_of_nonpos h).symm⟩
-  · rintro _ ⟨w, ⟨j, rfl⟩ | ⟨j, rfl⟩, rfl⟩
+  · -- every `±wⱼᵀ x ≤ |wⱼᵀ x| ≤ ‖x‖_W`
+    rintro _ ⟨w, ⟨j, rfl⟩ | ⟨j, rfl⟩, rfl⟩
     · exact (le_abs_self _).trans (hle j)
     · exact (hneg j).trans_le ((neg_le_abs _).trans (hle j))
 

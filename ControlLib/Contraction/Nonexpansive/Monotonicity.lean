@@ -272,13 +272,13 @@ theorem IsTrajectoryOn.antitoneOn_norm_sub_of_oneSidedLipschitz_nonpos {x : ℝ 
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁))
     (hxC : MapsTo x (Icc t₀ t₁) C) :
     AntitoneOn (fun t => ‖x t - xstar‖) (Icc t₀ t₁) := by
-  -- `x` and the constant trajectory at `x⋆`, for the system nonexpansive on `C`
-  refine IsInfinitesimallyContractingOn.antitoneOn_norm_sub (y := fun _ => xstar)
-    (.of_forall fun t => ?_) hx
+  -- the system is infinitesimally nonexpansive on `C`, its vector field being `F` at all times
+  have hs : s.IsInfinitesimallyContractingOn (fun _ => ()) C 0 :=
+    isInfinitesimallyContractingOn_of_oneSidedLipschitz_le hF (by simpa using hosL)
+  -- `x` and the constant trajectory at `x⋆`
+  exact hs.antitoneOn_norm_sub (y := fun _ => xstar) hx
     (isTrajectoryOn_const fun t => by rw [vectorField_eq_of_timeInvariant hF, hFxstar]) hxC
-    (fun _ _ => hxstar)
-  rw [vectorField_eq_of_timeInvariant hF]
-  simpa using hosL
+    fun _ _ => hxstar
 
 /-- **Trajectories are bounded when there is an equilibrium**: for the time-invariant system
 `ẋ = F(x)`, with `osL(F) ≤ 0` on `C` and an equilibrium `x⋆ ∈ C`, every trajectory on `[t₀, ∞)`
@@ -453,13 +453,12 @@ theorem IsTrajectoryOn.norm_le_of_oneSidedLipschitz_nonpos {x : ℝ → E} {t₀
     (hxC : MapsTo x (Icc t₀ t₁) C) :
     ∀ t ∈ Icc t₀ t₁, ‖x t‖ ≤ ‖x t₀‖ + (t - t₀) * ‖F (x t₀)‖ := by
   intro t ht
-  -- the finite-length estimate with rate `0`: `‖x(t) - x(t₀)‖ ≤ (t - t₀) ‖F(x(t₀))‖`
-  have hlen := IsTrajectoryOn.norm_sub_le_integral_of_oneSidedLipschitz_le (c := 0) hF hFc
-    (by simpa using hosL) hx hxC le_rfl ht.1 ht.2
-  simp only [neg_zero, zero_mul, Real.exp_zero, intervalIntegral.integral_const, smul_eq_mul,
-    mul_one] at hlen
   calc ‖x t‖ ≤ ‖x t₀‖ + ‖x t - x t₀‖ := norm_le_norm_add_norm_sub' _ _
-    _ ≤ ‖x t₀‖ + (t - t₀) * ‖F (x t₀)‖ := by rw [mul_comm]; gcongr
+    _ ≤ ‖x t₀‖ + (t - t₀) * ‖F (x t₀)‖ := by
+      -- the finite-length estimate with rate `0`: `‖x(t) - x(t₀)‖ ≤ (t - t₀) ‖F(x(t₀))‖`
+      gcongr
+      simpa [mul_comm] using IsTrajectoryOn.norm_sub_le_integral_of_oneSidedLipschitz_le (c := 0)
+        hF hFc (by simpa using hosL) hx hxC le_rfl ht.1 ht.2
 
 end TimeInvariant
 
@@ -647,9 +646,7 @@ theorem IsTrajectoryOn.antitoneOn_norm_sub_of_lipschitzOnWith {x : ℕ → E} {k
     (hxC : MapsTo x (Icc k₀ k₁) C) :
     AntitoneOn (fun k => ‖x k - xstar‖) (Icc k₀ k₁) := by
   -- the system is nonexpansive on `C`, its next-state maps all being `T`
-  have hs : s.IsContractingOn (fun _ => ()) C 1 := fun k => by
-    rw [show s.vectorField (fun _ => ()) k = T from funext (hF k)]
-    exact lipschitzConstant_le_iff.2 hT
+  have hs : s.IsContractingOn (fun _ => ()) C 1 := isContractingOn_of_lipschitzOnWith hF hT
   -- `x` and the constant trajectory at `x⋆`
   simpa only [dist_eq_norm] using hs.antitoneOn_dist (y := fun _ => xstar) hx
     (fun k _ => by simp [hF, hfix.eq]) hxC fun _ _ => hxstar
@@ -713,10 +710,8 @@ theorem stableOn_of_lipschitzOnWith
   intro ε hε k₀
   refine ⟨ε, hε, fun x hx hx₀ hxε k hk => ?_⟩
   -- `x` stays in `C`, since `T(C) ⊆ C`
-  have hxC : MapsTo x (Ici k₀) C := fun j (hj : k₀ ≤ j) => by
-    induction j, hj using Nat.le_induction with
-    | base => exact hx₀
-    | succ j hj ih => rw [hx j hj, vectorField_apply, hF]; exact hTC ih
+  have hxC := hx.mapsTo_of_mapsTo_vectorField
+    (fun k _ => vectorField_eq_of_timeInvariant hF k ▸ hTC) hx₀
   exact (IsTrajectoryOn.antitoneOn_norm_sub_of_lipschitzOnWith (k₁ := k) hF hT hxstar hfix
     (fun j hj => hx j (Ico_subset_Ici_self hj)) (hxC.mono_left Icc_subset_Ici_self) ⟨le_rfl, hk⟩
     ⟨hk, le_rfl⟩ hk).trans_lt hxε
@@ -768,8 +763,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.
     Theorem~6.12 (iii). -/)
   (proof := /-- $V_{E_T}$ is $1$-Lipschitz, hence continuous, and nonnegative, being a
     distance.  Zero set: for $x \in C$, $\operatorname{dist}(x, E_T) = 0$ means, $E_T$ being
-    nonempty, that $x$ is a limit of points $z_k \in E_T$; then
-    $\|T(x) - z_k\| = \|T(x) - T(z_k)\| \le \|x - z_k\| \to 0$, so $T(x) = x$ and $x \in E_T$.
+    nonempty, that $x$ is a limit of points $z_k \in E_T$; by continuity of $T$ on $C$,
+    $T(x) - x = \lim (T(z_k) - z_k) = 0$, so $x \in E_T$.
     Conversely $V_{E_T}$ vanishes on $E_T$.  Decrease: for a trajectory segment $x$ in $C$,
     $j \le k$ and $z \in E_T$, \cref{ctds:thm:discrete-monotonicity:iii} at the fixed point $z$
     gives $\operatorname{dist}(x(k), E_T) \le \|x(k) - z\| \le \|x(j) - z\|$; take the infimum
@@ -784,16 +779,15 @@ theorem isWeakLyapunovFunctionOn_infDist_of_lipschitzOnWith
   have hne : {z ∈ C | IsFixedPt T z}.Nonempty := ⟨xstar, hxstar, hfix⟩
   refine ⟨(continuous_infDist_pt _).continuousOn, fun _ _ => infDist_nonneg, ?_,
     fun k₀ k₁ x hx hxC a ha b hb hab => ?_⟩
-  · -- a point of `C` at distance `0` from `E_T` is a limit of fixed points `z n`, which tend to
-    -- `T(x)` as well, `T` being Lipschitz on `C`
+  · -- a point of `C` at distance `0` from `E_T` is a limit of fixed points of `T`, so a fixed
+    -- point, `T` being Lipschitz, hence continuous, on `C`
     ext x
     simp only [mem_ofPred_eq, ← mem_closure_iff_infDist_zero hne]
     refine ⟨fun ⟨hx, hcl⟩ => ⟨hx, ?_⟩, fun hx => ⟨hx.1, subset_closure hx⟩⟩
-    obtain ⟨z, hzE, hzx⟩ := mem_closure_iff_seq_limit.1 hcl
-    have hTz : Tendsto (fun n => T (z n)) atTop (𝓝 (T x)) :=
-      (hT.continuousOn x hx).tendsto.comp
-        (tendsto_nhdsWithin_iff.2 ⟨hzx, .of_forall fun n => (hzE n).1⟩)
-    exact tendsto_nhds_unique (hTz.congr fun n => (hzE n).2) hzx
+    have hT0 : T x - x ∈ closure {0} :=
+      (((hT.continuousOn.sub continuousOn_id) x hx).mono (sep_subset _ _)).mem_closure hcl
+        fun z hz => sub_eq_zero.2 hz.2
+    rwa [closure_singleton, mem_singleton_iff, sub_eq_zero] at hT0
   · -- the error to every fixed point `z ∈ E_T` does not increase
     rw [le_infDist hne]
     intro z hz

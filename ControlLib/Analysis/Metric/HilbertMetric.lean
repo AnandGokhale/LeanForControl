@@ -17,6 +17,8 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.MetricSpace.Antilipschitz
 public import Architect
 
+import ControlLib.Analysis.SpecialFunctions.Tanh
+
 /-!
 # Hilbert's projective metric and Birkhoff's contraction theorem
 
@@ -404,35 +406,6 @@ end Invariance
 section LogMean
 
 variable {ι : Type*}
-
-/-- The hyperbolic tangent is strictly increasing. -/
-@[blueprint "lem:real-tanh-strictMono"
-  (title := "The hyperbolic tangent is strictly increasing")
-  (latexEnv := "lemma")
-  (statement := /-- $\tanh : \mathbb{R} \to \mathbb{R}$ is strictly increasing. -/)
-  (proof := /-- For $x < y$, with $\tanh = \sinh / \cosh$ and $\cosh > 0$, cross-multiplying
-    turns $\tanh x < \tanh y$ into $\sinh x \cosh y < \sinh y \cosh x$, that is,
-    $\sinh(y - x) > 0$. -/)]
-theorem Real.tanh_strictMono : StrictMono tanh := by
-  intro x y hxy
-  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, div_lt_div_iff₀ (cosh_pos x) (cosh_pos y)]
-  have h := sinh_sub y x
-  have : 0 < sinh (y - x) := sinh_pos_iff.2 (by linarith)
-  linarith
-
-/-- **The derivative of the hyperbolic tangent**: `tanh' = 1 - tanh²`. -/
-@[blueprint "lem:real-hasDerivAt-tanh"
-  (title := "Derivative of the hyperbolic tangent")
-  (latexEnv := "lemma")
-  (statement := /-- At every $x \in \mathbb{R}$, $\tanh$ has derivative $1 - \tanh^2 x$. -/)
-  (proof := /-- With $\tanh = \sinh / \cosh$, the quotient rule gives
-    $(\cosh^2 x - \sinh^2 x) / \cosh^2 x = 1 - \tanh^2 x$. -/)]
-theorem Real.hasDerivAt_tanh (x : ℝ) : HasDerivAt tanh (1 - tanh x ^ 2) x := by
-  have h := (hasDerivAt_sinh x).div (hasDerivAt_cosh x) (cosh_pos x).ne'
-  rw [show sinh / cosh = tanh from funext fun y => (tanh_eq_sinh_div_cosh y).symm] at h
-  convert h using 1
-  rw [tanh_eq_sinh_div_cosh]
-  field_simp [(cosh_pos x).ne']
 
 /-- **Weight-change bound**: for probability vectors `u, v` with positive entries, half their
 `ℓ¹` distance is at most `tanh (hilbertDist u v / 4)`.

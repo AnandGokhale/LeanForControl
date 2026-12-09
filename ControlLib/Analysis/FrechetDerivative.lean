@@ -211,6 +211,105 @@ end Directional
 
 section InnerProduct
 
+/-- **A scalar map with a continuous derivative everywhere is `C¹`.** -/
+@[blueprint "lem:contDiff-one-of-hasDerivAt"
+  (title := "A continuous derivative everywhere gives a C1 map")
+  (latexEnv := "lemma")
+  (statement := /-- If $f : \mathbb{K} \to F$ has derivative $f'(x)$ at every $x$ and $f'$ is
+    continuous, then $f$ is $C^1$. -/)
+  (proof := /-- The Fr\'echet derivative of $f$ at $x$ is $h \mapsto h f'(x)$, which depends
+    continuously on $x$. -/)]
+theorem contDiff_one_of_hasDerivAt {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f f' : 𝕜 → F}
+    (hf : ∀ x, HasDerivAt f (f' x) x)
+    (hf' : Continuous f') :
+    ContDiff 𝕜 1 f :=
+  contDiff_one_iff_hasFDerivAt.2 ⟨fun x => (1 : 𝕜 →L[𝕜] 𝕜).smulRight (f' x), by fun_prop,
+    fun x => (hf x).hasFDerivAt⟩
+
+/-- **A polynomial bound on the derivative integrates**: if `f(0) = 0` and `|f'(u)| ≤ C |u|ᵏ`,
+then `|f(s)| ≤ C |s|ᵏ⁺¹`. -/
+@[blueprint "lem:abs-le-mul-abs-pow-of-hasDerivAt"
+  (title := "A polynomial bound on the derivative integrates")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f : \mathbb{R} \to \mathbb{R}$ be differentiable with $f(0) = 0$ and
+    $|f'(u)| \le C |u|^{k}$ for all $u$, where $C \ge 0$.  Then
+    $|f(s)| \le C |s|^{k+1}$ for all $s$. -/)
+  (proof := /-- On the segment between $0$ and $s$, $|f'| \le C |s|^{k}$, so the mean value
+    inequality gives $|f(s) - f(0)| \le C |s|^{k} |s|$. -/)]
+theorem abs_le_mul_abs_pow_of_hasDerivAt {f f' : ℝ → ℝ} {C : ℝ} {k : ℕ}
+    (hC : 0 ≤ C)
+    (h₀ : f 0 = 0)
+    (hf : ∀ u, HasDerivAt f (f' u) u)
+    (hf' : ∀ u, |f' u| ≤ C * |u| ^ k)
+    (s : ℝ) :
+    |f s| ≤ C * |s| ^ (k + 1) := by
+  have := (convex_Icc (-|s|) |s|).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (C := C * |s| ^ k) (fun u _ => (hf u).hasDerivWithinAt) (fun u hu => (hf' u).trans
+      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) (abs_le.2 hu) k) hC))
+    (x := 0) (y := s) ⟨neg_nonpos.2 (abs_nonneg s), abs_nonneg s⟩ ⟨neg_abs_le s, le_abs_self s⟩
+  simpa [h₀, pow_succ, mul_assoc] using this
+
+/-- **The slope at a zero**: if `f(0) = 0` and `f` has derivative `d` at `0`, then
+`f(y)/y → d` as `y → 0⁺`. -/
+@[blueprint "lem:tendsto-div-nhdsGT-of-hasDerivAt"
+  (title := "The slope at a zero")
+  (latexEnv := "lemma")
+  (statement := /-- If $f : \mathbb{R} \to \mathbb{R}$ vanishes at $0$ and has derivative $d$
+    there, then $f(y)/y \to d$ as $y \to 0^{+}$. -/)
+  (proof := /-- $f(y)/y$ is the difference quotient of $f$ at $0$. -/)]
+theorem tendsto_div_nhdsGT_of_hasDerivAt {f : ℝ → ℝ} {d : ℝ}
+    (h₀ : f 0 = 0)
+    (hf : HasDerivAt f d 0) :
+    Tendsto (fun y => f y / y) (𝓝[>] 0) (𝓝 d) := by
+  simpa [h₀, div_eq_inv_mul] using hf.tendsto_slope_zero_right
+
+/-- **Average growth from the limiting derivative**: if `u' → L` at `∞`, then `u(t)/t → L`. -/
+@[blueprint "lem:tendsto-div-of-tendsto-deriv"
+  (title := "Average growth from the limiting derivative")
+  (latexEnv := "lemma")
+  (statement := /-- Let $u$ have derivative $u'(t)$ at every $t > a$.  If $u'(t) \to L$ as
+    $t \to \infty$, then $u(t)/t \to L$. -/)
+  (proof := /-- Given $c > 0$, choose $T \ge \max(a + 1, 0)$ with $|u' - L| \le c/2$ on
+    $[T, \infty)$.  By the mean value inequality,
+    $|u(t) - Lt| \le |u(T) - LT| + \tfrac{c}{2}(t - T) \le ct$ for $t$ large, so
+    $u(t) - Lt = o(t)$ and $u(t)/t = L + (u(t) - Lt)/t \to L$. -/)]
+theorem tendsto_div_of_tendsto_deriv {u u' : ℝ → ℝ} {a L : ℝ}
+    (hu : ∀ t ∈ Ioi a, HasDerivAt u (u' t) t)
+    (hu' : Tendsto u' atTop (𝓝 L)) :
+    Tendsto (fun t => u t / t) atTop (𝓝 L) := by
+  have hv : (fun t => u t - L * t) =o[atTop] fun t => t := by
+    refine IsLittleO.of_bound fun c hc => ?_
+    -- from `T'` on, `|u' - L| ≤ c/2`, so `u - L t` moves by at most `c/2` per unit time
+    obtain ⟨T, hT⟩ := Metric.tendsto_atTop.1 hu' (c / 2) (half_pos hc)
+    set T' := max (max T (a + 1)) 0
+    have hmvt (t : ℝ) (ht : T' ≤ t) :
+        |(u t - L * t) - (u T' - L * T')| ≤ c / 2 * |t - T'| := by
+      refine (convex_Icc T' t).norm_image_sub_le_of_norm_hasDerivWithin_le
+        (f := fun t => u t - L * t) (f' := fun t => u' t - L)
+        (fun τ hτ => ((hu τ ?_).sub ((hasDerivAt_id' τ).const_mul L)).hasDerivWithinAt.congr_deriv
+          (by ring)) (fun τ hτ => ?_) ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩
+      · exact lt_of_lt_of_le (by linarith) ((le_max_right T (a + 1)).trans
+          ((le_max_left _ _).trans hτ.1))
+      · rw [Real.norm_eq_abs, ← Real.dist_eq]
+        exact (hT τ ((le_max_left T (a + 1)).trans ((le_max_left _ _).trans hτ.1))).le
+    -- for `t ≥ 2 |u(T') - L T'| / c`, the starting value is at most `c t / 2`
+    filter_upwards [eventually_ge_atTop T', eventually_ge_atTop (2 * |u T' - L * T'| / c)]
+      with t h1 h2
+    have h3 := hmvt t h1
+    rw [abs_of_nonneg (sub_nonneg.2 h1)] at h3
+    have h4 : 2 * |u T' - L * T'| ≤ c * t := by rwa [div_le_iff₀' hc] at h2
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ((le_max_right _ _).trans h1)]
+    calc |u t - L * t| ≤ |u T' - L * T'| + c / 2 * (t - T') := by
+          linarith [abs_sub_abs_le_abs_sub (u t - L * t) (u T' - L * T')]
+      _ ≤ c * t := by
+          linarith [mul_nonneg (half_pos hc).le (le_max_right _ _ : (0 : ℝ) ≤ T')]
+  rw [← zero_add L]
+  refine (hv.tendsto_div_nhds_zero.add_const L).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  field_simp
+  ring
+
 /-- **The gradient of a quadratic form**: `‖∂/∂x ⟪x, M x⟫‖ ≤ 2‖M‖‖x‖`. -/
 @[blueprint "lem:norm-fderiv-inner-apply-self-le"
   (title := "Gradient of a quadratic form")

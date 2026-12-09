@@ -670,11 +670,9 @@ theorem exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le [FiniteDimensional ℝ
       _ ≤ (T' - t₀) * (Real.exp (Mb * (T' - t₀)) * MF) := by
           rw [abs_of_nonneg (sub_nonneg.2 ht.1), mul_comm]
           exact mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-  -- the constant `x₀` is a trajectory on `[t₀, t₀]`; it extends to `[t₀, ∞)`
-  obtain ⟨x, hx, hxx₀⟩ := isForwardCompleteOn_of_forall_mapsTo_isCompact
-    (hF.mono (prod_mono (Ici_subset_Ici.2 ht₀) subset_rfl)) hbound t₀
-    (fun _ => x₀) le_rfl (isTrajectoryOn_of_subsingleton (subsingleton_Icc_of_ge le_rfl)) rfl
-  exact ⟨x, hx, hxx₀ (left_mem_Icc.2 le_rfl)⟩
+  -- the system is forward complete from `x₀` at `t₀`, so a trajectory from `x₀` exists on `[t₀, ∞)`
+  exact (isForwardCompleteOn_of_forall_mapsTo_isCompact
+    (hF.mono (prod_mono (Ici_subset_Ici.2 ht₀) subset_rfl)) hbound).exists_isTrajectoryOn rfl
 
 /-- **Uniqueness of solutions for all forward time**: if `osL (F(t, ·, u(t))) ≤ b(t)` for `t ≥ 0`,
 with `b` continuous, two trajectories on `[t₀, ∞)`, `t₀ ≥ 0`, that agree at `t₀` agree on

@@ -33,6 +33,7 @@ LaSalle's invariance principle and the convergence theorems for nonexpansive sys
   ω-limit set.
 * `tendsto_nhdsSet_of_omegaLimitSet_subset` — `φ` eventually in a compact set converges to every
   set containing its ω-limit set.
+* `Filter.tendsto_add_atTop_iff` — a time shift does not change a limit at `+∞`.
 * `nonempty_omegaLimitSet_of_isBounded`, `isCompact_omegaLimitSet_of_isBounded`,
   `tendsto_infDist_omegaLimitSet_of_isBounded` — in a proper metric space, a bounded curve or
   sequence has a nonempty compact ω-limit set, which it approaches.
@@ -125,6 +126,22 @@ lemma omegaLimitSet_subset_of_eventually_mem {φ : τ → X} {Ω : Set X} (hΩ :
   obtain ⟨t, h_out, h_in⟩ :=
     ((mem_omegaLimitSet_iff.mp hy _ (hΩ.isOpen_compl.mem_nhds hyΩ)).and_eventually h_ev).exists
   exact h_out h_in
+
+/-- **A time shift does not change a limit at `+∞`**: in an ordered additive group such as `ℝ`,
+`t ↦ φ(t + k)` tends to `l` as `t → ∞` exactly when `φ` does.  Mathlib's
+`Filter.tendsto_add_atTop_iff_nat` is the case of `ℕ`. -/
+@[blueprint "lem:filter-tendsto-add-atTop-iff"
+  (title := "A time shift does not change a limit at infinity")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\alpha$ be an ordered additive group, for instance $\mathbb{R}$, let
+    $\varphi$ be a function on $\alpha$ and $k \in \alpha$.  Then $\varphi(t + k) \to l$ as
+    $t \to \infty$ if and only if $\varphi(t) \to l$ as $t \to \infty$. -/)
+  (proof := /-- The map $t \mapsto t + k$ sends the filter at $+\infty$ onto itself. -/)]
+theorem Filter.tendsto_add_atTop_iff {α β : Type*} [AddCommGroup α] [PartialOrder α]
+    [IsOrderedAddMonoid α] [IsDirectedOrder α] {φ : α → β} {l : Filter β} (k : α) :
+    Tendsto (fun t => φ (t + k)) atTop l ↔ Tendsto φ atTop l :=
+  show Tendsto (φ ∘ fun t => t + k) atTop l ↔ Tendsto φ atTop l by
+    rw [← tendsto_map'_iff, map_add_atTop_eq]
 
 /-- If `φ` is eventually in a compact set, it converges to every set `M` containing its ω-limit
 set: it is eventually inside each open neighbourhood of `M`. -/

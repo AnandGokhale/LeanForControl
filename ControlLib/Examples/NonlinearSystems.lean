@@ -138,15 +138,13 @@ example {s : ContinuousSystem ℝ Unit Unit} (hF : ∀ t x, s.F t x () = -x / (1
   obtain ⟨y, hy, hy₀⟩ : ∃ y : ℝ → ℝ, s.IsTrajectoryOn (fun _ => ()) y (Ici 0) ∧ y 0 = x₀ := by
     have hf : ContDiff ℝ 1 fun x : ℝ => -x / (1 + x ^ 2) :=
       contDiff_id.neg.div (by fun_prop) fun x => by positivity
-    obtain ⟨y, hy, hyx⟩ := ContinuousSystem.isForwardCompleteOn_of_mapsTo_isCompact hF
+    exact (ContinuousSystem.isForwardCompleteOn_of_mapsTo_isCompact hF
       isOpen_univ hf.locallyLipschitz.locallyLipschitzOn (isCompact_closedBall 0 x₀)
       (subset_univ _) (singleton_subset_iff.2 (by simp [abs_of_pos hx₀]))
       (fun t₁ x hx hx0 _ t ht => by
         rw [mem_singleton_iff] at hx0
         simpa [hx0, abs_of_pos hx₀] using sq_le_sq.1 (hdec t₁ x hx t ht))
-      0 (fun _ => x₀) le_rfl (ContinuousSystem.isTrajectoryOn_of_subsingleton
-        (subsingleton_Icc_of_ge le_rfl)) rfl
-    exact ⟨y, hy, hyx ⟨le_rfl, le_rfl⟩⟩
+      (t₀ := 0)).exists_isTrajectoryOn rfl
   -- with `T = x₀²/4`: `y² = x²` decreases at rate at most `2`, so `y(T)² ≥ x₀² - 2T = x₀²/2`
   have hT : (0 : ℝ) ≤ x₀ ^ 2 / 4 := by positivity
   have hlow := (hy.mono Icc_subset_Ici_self).sub_le_integral_of_fderiv_le hT

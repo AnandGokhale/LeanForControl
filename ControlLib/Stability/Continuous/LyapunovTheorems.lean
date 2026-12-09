@@ -1013,7 +1013,7 @@ private lemma antitoneOn_of_antitoneOn_Icc_zero {s : ContinuousSystem E Unit Y} 
   intro a ha b hb hab
   -- the shifted trajectory `x (· + t₀)` starts at time `0`
   have hx' : s.IsTrajectoryOn (fun _ => ()) (fun t => x (t + t₀)) (Icc 0 (t₁ - t₀)) :=
-    hx.comp_add_of_mapsTo (fun _ _ => funext₂ fun y u => by rw [hF, hF]) t₀ fun t ht =>
+    hx.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) t₀ fun t ht =>
       ⟨by linarith [ht.1], by linarith [ht.2]⟩
   simpa using h_dec (t₁ - t₀) _ hx' (fun t ht => hxA ⟨by linarith [ht.1], by linarith [ht.2]⟩)
     (a := a - t₀) ⟨by linarith [ha.1], by linarith [ha.2]⟩
@@ -1110,8 +1110,8 @@ theorem globallyAsymptoticallyStableOn_of_antitone_of_exists_lt
   -- Convergence.  The trajectory stays in the compact set `K (V (x t₀))`, where `V(x(t))`
   -- does not increase.
   set b := V (x t₀)
-  have hxK : ∀ t ∈ Ici t₀, x t ∈ K b := fun t ht =>
-    hK_inv b t₀ t x (hx.mono Icc_subset_Ici_self) ⟨hx₀, le_rfl⟩ t ⟨ht, le_rfl⟩
+  have hxK : ∀ t ∈ Ici t₀, x t ∈ K b :=
+    hx.mapsTo_of_isForwardInvariant (hK_inv b) ⟨hx₀, le_rfl⟩
   have hVx : AntitoneOn (fun t => V (x t)) (Ici t₀) := fun t ht t' ht' htt' =>
     antitoneOn_of_antitoneOn_Icc_zero hF h_dec (hx.mono Icc_subset_Ici_self)
       (fun τ hτ => (hxK τ hτ.1).1) ⟨ht, htt'⟩
@@ -1145,7 +1145,7 @@ theorem globallyAsymptoticallyStableOn_of_antitone_of_exists_lt
   -- `x (τ (φ n)) → z = y 0`, so `x (τ (φ n) + h) → y h`.
   have h_unif := tendstoUniformlyOn_of_tendsto_initial hF (hV_proper b) (hf.mono (hKD b))
     (x := fun n t => x (t + τ (φ n))) (y := y)
-    (fun n => hx.comp_add_of_mapsTo (fun _ _ => funext₂ fun y u => by rw [hF, hF]) (τ (φ n))
+    (fun n => hx.comp_add_of_mapsTo (F_eq_of_timeInvariant hF) (τ (φ n))
       fun t ht => (hτU (φ n)).2.trans (by linarith [ht.1]))
     (fun n t ht => hxK _ ((hτU (φ n)).2.trans (by linarith [ht.1]))) hyh hyK
     (by simp only [zero_add, hy0]; exact hz)
