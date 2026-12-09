@@ -1,7 +1,7 @@
-name = "LeanForControl"
+name = "ControlLib"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["LeanForControl"]
+defaultTargets = ["ControlLib"]
 lintDriver = "runLinter"
 
 [leanOptions]
@@ -35,7 +35,7 @@ scope = "leanprover-community"
 rev = "v4.36.0"
 
 [[lean_lib]]
-name = "LeanForControl"
+name = "ControlLib"
 
 [[lean_exe]]
 name = "runLinter"

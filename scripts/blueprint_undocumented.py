@@ -1,7 +1,7 @@
 # Public theorems of 40+ lines that carry no blueprint proof sketch, longest first.
 # Node detection is a 60-line-lookback heuristic: spot-check "NO NODE" before trusting it.
 import re, pathlib, collections
-root = pathlib.Path("LeanForControl")
+root = pathlib.Path("ControlLib")
 rows = []
 for f in sorted(root.rglob("*.lean")):
     lines = f.read_text().split("\n")
@@ -23,7 +23,7 @@ print(f"PUBLIC theorems >= 40 lines with no blueprint proof sketch: {len(pub)}\n
 print(f"{'len':>4} {'node?':>6}  file / name")
 print("-"*86)
 for n,f,name,_,bp,_ in pub:
-    print(f"{n:4d} {'has node' if bp else 'NO NODE':>8}  {f.replace('LeanForControl/','')} :: {name[:40]}")
+    print(f"{n:4d} {'has node' if bp else 'NO NODE':>8}  {f.replace('ControlLib/','')} :: {name[:40]}")
 print("\n--- by directory ---")
 for d,k in collections.Counter(str(pathlib.Path(r[1]).parent) for r in pub).most_common():
     print(f"{k:4d}  {d}")

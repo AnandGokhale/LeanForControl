@@ -18,14 +18,14 @@
 # You can create any custom variable you would like, and they will be accessible
 # in the templates via {{ site.myvariable }}.
 
-title: LeanForControl
+title: ControlLib
 #email: your-email@example.com
 description: by Anand Gokhale and Francesco Bullo
 baseurl: "" # the subpath of your site, e.g. /blog
-url: "https://AnandGokhale.github.io/LeanForControl" # the base hostname & protocol for your site, e.g. http://example.com
+url: "https://AnandGokhale.github.io/ControlLib" # the base hostname & protocol for your site, e.g. http://example.com
 twitter_username:
 github_username: AnandGokhale
-repository: AnandGokhale/LeanForControl
+repository: AnandGokhale/ControlLib
 
 # Build settings
 remote_theme: pages-themes/cayman@v0.2.0 

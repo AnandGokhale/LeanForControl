@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Keep only LeanForControl's pages in a doc-gen4 output directory.
+"""Keep only ControlLib's pages in a doc-gen4 output directory.
 
-doc-gen4 renders every module that LeanForControl imports (Mathlib, Lean core, ...), which
+doc-gen4 renders every module that ControlLib imports (Mathlib, Lean core, ...), which
 makes the site several gigabytes. This script deletes those pages and points every link to
 them at the official Mathlib documentation, which hosts the same modules:
 
 - module pages and directories of other packages are deleted;
-- the search index keeps only LeanForControl's declarations, modules and instances;
-- the navigation bar lists only LeanForControl;
+- the search index keeps only ControlLib's declarations, modules and instances;
+- the navigation bar lists only ControlLib;
 - every relative link to a deleted page now goes to the Mathlib documentation.
 
 The Mathlib documentation follows Mathlib's master branch, so a declaration renamed since the
-version LeanForControl pins can be missing there.
+version ControlLib pins can be missing there.
 
 Usage: python3 scripts/prune_api_docs.py <doc-dir>
 """
@@ -23,7 +23,7 @@ import shutil
 import sys
 from pathlib import Path
 
-PROJECT = "LeanForControl"
+PROJECT = "ControlLib"
 EXTERNAL = "https://leanprover-community.github.io/mathlib4_docs/"
 INDEX = Path("declarations") / "declaration-data.bmp"
 

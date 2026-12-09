@@ -1,4 +1,4 @@
-# Contributing to LeanForControl
+# Contributing to ControlLib
 
 This document covers two things: the rules CI actually enforces, and the design
 conventions this library has settled on so far. If you're only fixing a typo or a single
@@ -19,7 +19,7 @@ See `README.md` for how to build the project and the three ways to browse it
    lake exe cache get   # first time only
    lake build
    lake exe mk_all      # green `lake build` ≠ green CI: Lean tolerates duplicate
-                        # imports and a stale `LeanForControl.lean`; `mk_all` does not
+                        # imports and a stale `ControlLib.lean`; `mk_all` does not
    ```
 2. **No `sorry`, no `admit`.** A proof that doesn't go through isn't done.
 3. **Every public declaration needs a docstring** — the `docBlame` linter enforces this
@@ -32,7 +32,7 @@ See `README.md` for how to build the project and the three ways to browse it
    - Write a doc comment on the axiom stating what standard result it captures and why
      it's reasonable to take as given (a citation is good; "obviously true" is not).
    - Put it in a central `Axioms.lean` file for its subject area (e.g.
-     `LeanForControl/Comparison/Axioms.lean`) — not inline in a proof
+     `ControlLib/Comparison/Axioms.lean`) — not inline in a proof
      file, so the full list of assumptions stays auditable in one place.
    - Say so explicitly in the PR description: which axiom, why it's needed, why it's
      standard.
@@ -88,7 +88,7 @@ and the codebase less consistent.
   from them go in files grouped by result, not by definition (e.g. `Autonomous.lean`,
   `LaSalle.lean`, `NonAutonomous.lean`).
 - **Generic infrastructure stays generic.** The comparison-function library (class K,
-  K∞, KL, L) lives in `LeanForControl/Comparison/`, decoupled from any specific stability
+  K∞, KL, L) lives in `ControlLib/Comparison/`, decoupled from any specific stability
   theory, so both the autonomous and non-autonomous stability work can reuse it. If
   you're building something reusable across subject areas, it belongs in its own
   directory, not buried inside the file that first needed it.
@@ -139,7 +139,7 @@ and the codebase less consistent.
   natural one, but don't manufacture provenance for a lemma that exists because a proof
   needed it. Say what it's for instead, in a sentence, if that isn't obvious from the
   statement. (An earlier version of this rule asked for an explicit `Original.` marker in
-  that case; it produced twenty copies of "formalization infrastructure for LeanForControl"
+  that case; it produced twenty copies of "formalization infrastructure for ControlLib"
   and no information, so it's gone.)
 
   **Not a CI check** — `docBlame` verifies a docstring exists, not what it says. Treat

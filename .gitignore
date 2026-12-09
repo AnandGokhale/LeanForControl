@@ -55,8 +55,8 @@ __pycache__/
 /audit/
 
 # Notes shared privately, not part of the library.
-LeanForControl/Contraction/improvements.md
-LeanForControl/Contraction/coverage.md
+ControlLib/Contraction/improvements.md
+ControlLib/Contraction/coverage.md
 
 # arXiv paper draft (kept out of the repo)
 paper/
