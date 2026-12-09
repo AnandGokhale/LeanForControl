@@ -80,6 +80,15 @@ public import ControlLib.LinearSystems.Controllability.Defs
 public import ControlLib.LinearSystems.Controllability.Hautus
 public import ControlLib.LinearSystems.Controllability.Reachability
 public import ControlLib.LinearSystems.Discrete
+public import ControlLib.LinearSystems.FrequencyDomain.Criterion
+public import ControlLib.LinearSystems.FrequencyDomain.Defs
+public import ControlLib.LinearSystems.FrequencyDomain.Examples
+public import ControlLib.LinearSystems.FrequencyDomain.ImagAxisIntegral
+public import ControlLib.LinearSystems.FrequencyDomain.LogDeriv
+public import ControlLib.LinearSystems.FrequencyDomain.Margins
+public import ControlLib.LinearSystems.FrequencyDomain.PhaseLift
+public import ControlLib.LinearSystems.FrequencyDomain.SemicircleIntegral
+public import ControlLib.LinearSystems.FrequencyDomain.StateSpace
 public import ControlLib.LinearSystems.KalmanDecomposition.Decomposition
 public import ControlLib.LinearSystems.KalmanDecomposition.DecompositionExamples
 public import ControlLib.LinearSystems.KalmanDecomposition.Defs
