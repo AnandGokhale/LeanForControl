@@ -63,3 +63,6 @@ paper/
 
 # CTDS LaTeX drop (private working copy)
 CTDS-LaTeX-*/
+
+# Personal planning for the CTDS formalization; kept locally, not tracked.
+/CTDS/
