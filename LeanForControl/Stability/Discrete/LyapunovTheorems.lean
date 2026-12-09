@@ -1,8 +1,15 @@
-import LeanForControl.Analysis.PositiveDefinite
-import LeanForControl.Stability.Discrete.Defs
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.MetricSpace.ProperSpace
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.Analysis.PositiveDefinite
+public import LeanForControl.Stability.Discrete.Defs
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Architect
 
 /-!
 # `Stability.Discrete.LyapunovTheorems` — Lyapunov's direct method in discrete time
@@ -15,6 +22,12 @@ Lyapunov's theorems for a time-invariant input-free discrete-time system, a
 * `globallyAsymptoticallyStable_of_lyapunov` — the same globally, with compact sublevel sets;
 * `locallyExponentiallyStable_of_lyapunov`, `globallyExponentiallyStable_of_lyapunov` —
   `c₁ ‖x - x_eq‖ᵖ ≤ V x ≤ c₂ ‖x - x_eq‖ᵖ` and `ΔV ≤ -c₃ V`.
+
+Each has a version relative to a set `C` that `f` maps into itself (`uniformlyStableOn_of_lyapunov`,
+…, `globallyExponentiallyStableOn_of_lyapunov`): the hypotheses are asked only on `C`, near `x_eq`
+within `C` for the local ones, and the conclusions are the `…On C` notions.  The stability and
+local asymptotic versions ask `C` closed; the global asymptotic one asks `x_eq ∈ C`.  The
+theorems above are the case `C = univ`.
 
 For a time-invariant system the bound in the stability theorem does not depend on the initial
 time, so it concludes `UniformlyStable`.
@@ -44,6 +57,8 @@ stability needs some.
 
 The exponent `p` only needs to be positive; the reference asks for `p ≥ 1`.
 -/
+
+@[expose] public section
 
 open Filter Topology Metric Set
 
@@ -102,176 +117,198 @@ private lemma le_one_sub_mul_of_deltaV {a b c₃ : ℝ} (h : a - b ≤ -c₃ * b
 
 /-! ## The theorems for iterates -/
 
-/-- Global exponential stability of the iterates. -/
-private lemma iterate_globallyExponentiallyStable {f : E → E} {x_eq : E} {V : E → ℝ}
-    {c₁ c₂ c₃ p : ℝ} (hc₁ : 0 < c₁) (hc₁₂ : c₁ ≤ c₂) (hp : 0 < p) (hc₃ : 0 < c₃)
-    (hc₃_lt : c₃ < 1)
-    (hV_lower : ∀ x, c₁ * ‖x - x_eq‖ ^ p ≤ V x) (hV_upper : ∀ x, V x ≤ c₂ * ‖x - x_eq‖ ^ p)
-    (hΔV : ∀ x, V (f x) - V x ≤ -c₃ * V x) :
-    ∃ C > 0, ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧
-      ∀ (x₀ : E) (k : ℕ), ‖f^[k] x₀ - x_eq‖ ≤ C * ρ ^ k * ‖x₀ - x_eq‖ := by
+/-- Global exponential stability of the iterates from a forward invariant set `C`. -/
+private lemma iterate_globallyExponentiallyStable {f : E → E} {C : Set E} {x_eq : E}
+    {V : E → ℝ} {c₁ c₂ c₃ p : ℝ} (hC : MapsTo f C C) (hc₁ : 0 < c₁) (hc₁₂ : c₁ ≤ c₂)
+    (hp : 0 < p) (hc₃ : 0 < c₃) (hc₃_lt : c₃ < 1)
+    (hV_lower : ∀ x ∈ C, c₁ * ‖x - x_eq‖ ^ p ≤ V x)
+    (hV_upper : ∀ x ∈ C, V x ≤ c₂ * ‖x - x_eq‖ ^ p)
+    (hΔV : ∀ x ∈ C, V (f x) - V x ≤ -c₃ * V x) :
+    ∃ C₀ > 0, ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧
+      ∀ x₀ ∈ C, ∀ k : ℕ, ‖f^[k] x₀ - x_eq‖ ≤ C₀ * ρ ^ k * ‖x₀ - x_eq‖ := by
   set q := 1 - c₃ with hq_def
   have hq_pos : 0 < q := by linarith
-  -- Step 1. `V(x_k) ≤ qᵏ V(x₀)`, by induction on `k`.
-  have hV_iter : ∀ x₀ : E, ∀ k : ℕ, V (f^[k] x₀) ≤ q ^ k * V x₀ := by
-    intro x₀ k
+  -- Step 1. `V(x_k) ≤ qᵏ V(x₀)`, by induction on `k`; the iterates stay in `C`.
+  have hV_iter : ∀ x₀ ∈ C, ∀ k : ℕ, V (f^[k] x₀) ≤ q ^ k * V x₀ := by
+    intro x₀ hx₀ k
     induction k with
     | zero => simp
     | succ k ih =>
       rw [Function.iterate_succ_apply', pow_succ']
-      calc V (f (f^[k] x₀)) ≤ q * V (f^[k] x₀) := le_one_sub_mul_of_deltaV (hΔV _)
+      calc V (f (f^[k] x₀)) ≤ q * V (f^[k] x₀) :=
+            le_one_sub_mul_of_deltaV (hΔV _ (hC.iterate k hx₀))
         _ ≤ q * (q ^ k * V x₀) := by gcongr
         _ = q * q ^ k * V x₀ := by ring
   -- Step 2. Sandwich and take `p`-th roots.
   refine ⟨(c₂ / c₁) ^ p⁻¹, Real.rpow_pos_of_pos (div_pos (hc₁.trans_le hc₁₂) hc₁) _,
     q ^ p⁻¹, Real.rpow_pos_of_pos hq_pos _,
-    Real.rpow_lt_one hq_pos.le (by linarith) (inv_pos.mpr hp), fun x₀ k => ?_⟩
+    Real.rpow_lt_one hq_pos.le (by linarith) (inv_pos.mpr hp), fun x₀ hx₀ k => ?_⟩
   have h_sandwich : c₁ * ‖f^[k] x₀ - x_eq‖ ^ p ≤ q ^ k * (c₂ * ‖x₀ - x_eq‖ ^ p) :=
-    (hV_lower _).trans ((hV_iter x₀ k).trans (by gcongr; exact hV_upper x₀))
+    (hV_lower _ (hC.iterate k hx₀)).trans
+      ((hV_iter x₀ hx₀ k).trans (by gcongr; exact hV_upper x₀ hx₀))
   exact le_of_rpow_sandwich k hc₁ (hc₁.le.trans hc₁₂) hp hq_pos.le (norm_nonneg _)
     (norm_nonneg _) h_sandwich
 
-/-- Local exponential stability of the iterates. -/
-private lemma iterate_locallyExponentiallyStable {f : E → E} {x_eq : E} {V : E → ℝ}
-    {D : Set E} {c₁ c₂ c₃ p : ℝ} (hD : D ∈ 𝓝 x_eq) (hf_eq : f x_eq = x_eq)
-    (hf_cont : ContinuousAt f x_eq) (hc₁ : 0 < c₁) (hc₁₂ : c₁ ≤ c₂) (hp : 0 < p)
-    (hc₃ : 0 < c₃) (hc₃_lt : c₃ < 1)
+/-- Local exponential stability of the iterates from a forward invariant set `C`. -/
+private lemma iterate_locallyExponentiallyStable {f : E → E} {C : Set E} {x_eq : E}
+    {V : E → ℝ} {D : Set E} {c₁ c₂ c₃ p : ℝ} (hC : MapsTo f C C) (hD : D ∈ 𝓝[C] x_eq)
+    (hf_eq : f x_eq = x_eq) (hf_cont : ContinuousWithinAt f C x_eq) (hc₁ : 0 < c₁)
+    (hc₁₂ : c₁ ≤ c₂) (hp : 0 < p) (hc₃ : 0 < c₃) (hc₃_lt : c₃ < 1)
     (hV_lower : ∀ x ∈ D, c₁ * ‖x - x_eq‖ ^ p ≤ V x)
     (hV_upper : ∀ x ∈ D, V x ≤ c₂ * ‖x - x_eq‖ ^ p)
     (hΔV : ∀ x ∈ D, V (f x) - V x ≤ -c₃ * V x) :
-    ∃ δ > 0, ∃ C > 0, ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧
-      ∀ x₀ : E, ‖x₀ - x_eq‖ ≤ δ → ∀ k : ℕ, ‖f^[k] x₀ - x_eq‖ ≤ C * ρ ^ k * ‖x₀ - x_eq‖ := by
+    ∃ δ > 0, ∃ C₀ > 0, ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ x₀ ∈ C, ‖x₀ - x_eq‖ ≤ δ →
+      ∀ k : ℕ, ‖f^[k] x₀ - x_eq‖ ≤ C₀ * ρ ^ k * ‖x₀ - x_eq‖ := by
   set q := 1 - c₃ with hq_def
   have hq_pos : 0 < q := by linarith
   have hc₂ : 0 < c₂ := hc₁.trans_le hc₁₂
-  -- Step 1. A radius `r₀` such that `B(x_eq, r₀) ⊆ D` and `f (B(x_eq, r₀)) ⊆ D`.
-  obtain ⟨r, hr, h_ball_D⟩ := Metric.mem_nhds_iff.mp hD
-  obtain ⟨r', hr', h_step⟩ := Metric.continuousAt_iff.mp hf_cont r hr
+  -- Step 1. A radius `r₀` such that `B(x_eq, r₀) ∩ C ⊆ D` and `f (B(x_eq, r₀) ∩ C) ⊆ D`.
+  obtain ⟨r, hr, h_ball_D⟩ := Metric.mem_nhdsWithin_iff.mp hD
+  obtain ⟨r', hr', h_step⟩ := Metric.continuousWithinAt_iff.mp hf_cont r hr
   set r₀ := min r r' with hr₀_def
   have hr₀ : 0 < r₀ := lt_min hr hr'
-  have h_mem_D : ∀ x, ‖x - x_eq‖ < r₀ → x ∈ D := fun x hx =>
-    h_ball_D (mem_ball_iff_norm.mpr (hx.trans_le (min_le_left _ _)))
-  have h_step_D : ∀ x, ‖x - x_eq‖ < r₀ → f x ∈ D := fun x hx => by
-    have h := h_step (x := x) (by rw [dist_eq_norm]; exact hx.trans_le (min_le_right _ _))
+  have h_mem_D : ∀ x ∈ C, ‖x - x_eq‖ < r₀ → x ∈ D := fun x hxC hx =>
+    h_ball_D ⟨mem_ball_iff_norm.mpr (hx.trans_le (min_le_left _ _)), hxC⟩
+  have h_step_D : ∀ x ∈ C, ‖x - x_eq‖ < r₀ → f x ∈ D := fun x hxC hx => by
+    have h := h_step hxC (by rw [dist_eq_norm]; exact hx.trans_le (min_le_right _ _))
     rw [hf_eq] at h
-    exact h_ball_D h
-  -- Step 2. The constants `C = (c₂ / c₁)^(1/p) ≥ 1`, `ρ = q^(1/p) < 1` and `δ = r₀ / (2C)`.
-  set C := (c₂ / c₁) ^ p⁻¹ with hC_def
+    exact h_ball_D ⟨h, hC hxC⟩
+  -- Step 2. The constants `C₀ = (c₂ / c₁)^(1/p) ≥ 1`, `ρ = q^(1/p) < 1` and `δ = r₀ / (2C₀)`.
+  set C₀ := (c₂ / c₁) ^ p⁻¹ with hC₀_def
   set ρ := q ^ p⁻¹ with hρ_def
-  have hC_one : 1 ≤ C := Real.one_le_rpow ((one_le_div hc₁).mpr hc₁₂) (inv_pos.mpr hp).le
-  have hC_pos : 0 < C := one_pos.trans_le hC_one
+  have hC₀_one : 1 ≤ C₀ := Real.one_le_rpow ((one_le_div hc₁).mpr hc₁₂) (inv_pos.mpr hp).le
+  have hC₀_pos : 0 < C₀ := one_pos.trans_le hC₀_one
   have hρ_pos : 0 < ρ := Real.rpow_pos_of_pos hq_pos _
   have hρ_lt : ρ < 1 := Real.rpow_lt_one hq_pos.le (by linarith) (inv_pos.mpr hp)
-  set δ := r₀ / (2 * C) with hδ_def
+  set δ := r₀ / (2 * C₀) with hδ_def
   have hδ_pos : 0 < δ := div_pos hr₀ (by positivity)
-  have hCδ : C * δ = r₀ / 2 := by rw [hδ_def]; field_simp
+  have hC₀δ : C₀ * δ = r₀ / 2 := by rw [hδ_def]; field_simp
   have hδ_lt : δ < r₀ := by
-    calc δ ≤ C * δ := le_mul_of_one_le_left hδ_pos.le hC_one
-      _ = r₀ / 2 := hCδ
+    calc δ ≤ C₀ * δ := le_mul_of_one_le_left hδ_pos.le hC₀_one
+      _ = r₀ / 2 := hC₀δ
       _ < r₀ := half_lt_self hr₀
-  -- Step 3. From a `δ`-start the iterates stay in `B(x_eq, r₀)` and `V` contracts by `q`.
-  have h_traj : ∀ x₀ : E, ‖x₀ - x_eq‖ ≤ δ → ∀ k : ℕ,
+  -- Step 3. From a `δ`-start in `C` the iterates stay in `B(x_eq, r₀) ∩ C` and `V` contracts
+  -- by `q`.
+  have h_traj : ∀ x₀ ∈ C, ‖x₀ - x_eq‖ ≤ δ → ∀ k : ℕ,
       ‖f^[k] x₀ - x_eq‖ < r₀ ∧ V (f^[k] x₀) ≤ q ^ k * V x₀ := by
-    intro x₀ hx₀ k
-    have hx₀_D : x₀ ∈ D := h_mem_D x₀ (hx₀.trans_lt hδ_lt)
+    intro x₀ hx₀C hx₀ k
+    have hx₀_D : x₀ ∈ D := h_mem_D x₀ hx₀C (hx₀.trans_lt hδ_lt)
     induction k with
     | zero => exact ⟨by simpa using hx₀.trans_lt hδ_lt, by simp⟩
     | succ k ih =>
       obtain ⟨h_in, h_V⟩ := ih
+      have h_kC : f^[k] x₀ ∈ C := hC.iterate k hx₀C
       rw [Function.iterate_succ_apply']
       -- the decrease applies at `x_k ∈ D`
       have h_V_succ : V (f (f^[k] x₀)) ≤ q ^ (k + 1) * V x₀ := by
         rw [pow_succ']
         calc V (f (f^[k] x₀)) ≤ q * V (f^[k] x₀) :=
-              le_one_sub_mul_of_deltaV (hΔV _ (h_mem_D _ h_in))
+              le_one_sub_mul_of_deltaV (hΔV _ (h_mem_D _ h_kC h_in))
           _ ≤ q * (q ^ k * V x₀) := by gcongr
           _ = q * q ^ k * V x₀ := by ring
-      -- `x_{k+1} = f x_k ∈ D`, so the sandwich bounds its distance by `C ρ^(k+1) δ ≤ r₀ / 2`
+      -- `x_{k+1} = f x_k ∈ D`, so the sandwich bounds its distance by `C₀ ρ^(k+1) δ ≤ r₀ / 2`
       have h_sandwich : c₁ * ‖f (f^[k] x₀) - x_eq‖ ^ p ≤ q ^ (k + 1) * (c₂ * ‖x₀ - x_eq‖ ^ p) :=
-        (hV_lower _ (h_step_D _ h_in)).trans (h_V_succ.trans (by gcongr; exact hV_upper x₀ hx₀_D))
+        (hV_lower _ (h_step_D _ h_kC h_in)).trans
+          (h_V_succ.trans (by gcongr; exact hV_upper x₀ hx₀_D))
       have h_dist := le_of_rpow_sandwich (k + 1) hc₁ hc₂.le hp hq_pos.le (norm_nonneg _)
         (norm_nonneg _) h_sandwich
       refine ⟨?_, h_V_succ⟩
-      calc ‖f (f^[k] x₀) - x_eq‖ ≤ C * ρ ^ (k + 1) * ‖x₀ - x_eq‖ := h_dist
-        _ ≤ C * 1 * δ := by
+      calc ‖f (f^[k] x₀) - x_eq‖ ≤ C₀ * ρ ^ (k + 1) * ‖x₀ - x_eq‖ := h_dist
+        _ ≤ C₀ * 1 * δ := by
           gcongr
           exact pow_le_one₀ hρ_pos.le hρ_lt.le
-        _ = r₀ / 2 := by rw [mul_one, hCδ]
+        _ = r₀ / 2 := by rw [mul_one, hC₀δ]
         _ < r₀ := half_lt_self hr₀
   -- Step 4. The geometric bound, from the sandwich at `x_k ∈ D`.
-  refine ⟨δ, hδ_pos, C, hC_pos, ρ, hρ_pos, hρ_lt, fun x₀ hx₀ k => ?_⟩
-  obtain ⟨h_in, h_V⟩ := h_traj x₀ hx₀ k
-  have hx₀_D : x₀ ∈ D := h_mem_D x₀ (hx₀.trans_lt hδ_lt)
+  refine ⟨δ, hδ_pos, C₀, hC₀_pos, ρ, hρ_pos, hρ_lt, fun x₀ hx₀C hx₀ k => ?_⟩
+  obtain ⟨h_in, h_V⟩ := h_traj x₀ hx₀C hx₀ k
+  have hx₀_D : x₀ ∈ D := h_mem_D x₀ hx₀C (hx₀.trans_lt hδ_lt)
   exact le_of_rpow_sandwich k hc₁ hc₂.le hp hq_pos.le (norm_nonneg _) (norm_nonneg _)
-    ((hV_lower _ (h_mem_D _ h_in)).trans (h_V.trans (by gcongr; exact hV_upper x₀ hx₀_D)))
+    ((hV_lower _ (h_mem_D _ (hC.iterate k hx₀C) h_in)).trans
+      (h_V.trans (by gcongr; exact hV_upper x₀ hx₀_D)))
 
-/-- Stability of the iterates, with `δ` depending only on `ε`. -/
-private lemma iterate_stable [ProperSpace E] {f : E → E} {x_eq : E} {V : E → ℝ}
-    {D : Set E} (hD : D ∈ 𝓝 x_eq) (hf_eq : f x_eq = x_eq) (hf_cont : ContinuousAt f x_eq)
+/-- Stability of the iterates from a closed forward invariant set `C`, with `δ` depending only
+on `ε`. -/
+private lemma iterate_stable [ProperSpace E] {f : E → E} {C : Set E} {x_eq : E} {V : E → ℝ}
+    {D : Set E} (hC : MapsTo f C C) (hC_closed : IsClosed C) (hD : D ∈ 𝓝[C] x_eq)
+    (hf_eq : f x_eq = x_eq) (hf_cont : ContinuousWithinAt f C x_eq)
     (hV : IsPositiveDefiniteOn V x_eq D) (hΔV : ∀ x ∈ D, x ≠ x_eq → V (f x) - V x ≤ 0) :
-    ∀ ε > 0, ∃ δ > 0, ∀ x₀ : E, ‖x₀ - x_eq‖ ≤ δ → ∀ k : ℕ, ‖f^[k] x₀ - x_eq‖ < ε := by
+    ∀ ε > 0, ∃ δ > 0, ∀ x₀ ∈ C, ‖x₀ - x_eq‖ ≤ δ → ∀ k : ℕ, ‖f^[k] x₀ - x_eq‖ < ε := by
   /- The continuous-time argument stops a trajectory at the first time it reaches a sphere; in
      discrete time it could jump over the sphere instead.  Continuity of `f` at `x_eq` rules
      that out for one step from a small ball, and a level set of `V` below its minimum on an
-     annulus then traps the trajectory in that ball. -/
+     annulus then traps the trajectory in that ball.  Everything happens inside `C`, which the
+     iterates never leave; closedness of `C` makes the annulus within `C` compact. -/
   obtain ⟨hV_cont, hV_zero, hV_pos⟩ := hV
   intro ε hε
-  -- Step 1. Radii `s ≤ ε' ≤ ε` with `closedBall x_eq ε' ⊆ D` and `f (ball x_eq s) ⊆ ball x_eq ε'`.
-  obtain ⟨r, hr, h_ball_D⟩ := Metric.mem_nhds_iff.mp hD
+  -- Step 1. Radii `s ≤ ε' ≤ ε` with `closedBall x_eq ε' ∩ C ⊆ D` and
+  -- `f (ball x_eq s ∩ C) ⊆ ball x_eq ε'`.
+  obtain ⟨r, hr, h_ball_D⟩ := Metric.mem_nhdsWithin_iff.mp hD
   set ε' := min ε (r / 2) with hε'_def
   have hε' : 0 < ε' := lt_min hε (half_pos hr)
-  have h_closedBall_D : closedBall x_eq ε' ⊆ D := fun x hx =>
-    h_ball_D ((mem_closedBall.mp hx).trans_lt ((min_le_right _ _).trans_lt (half_lt_self hr)))
-  obtain ⟨r', hr', h_step⟩ := Metric.continuousAt_iff.mp hf_cont ε' hε'
+  have h_closedBall_D : closedBall x_eq ε' ∩ C ⊆ D := fun x hx =>
+    h_ball_D ⟨(mem_closedBall.mp hx.1).trans_lt
+      ((min_le_right _ _).trans_lt (half_lt_self hr)), hx.2⟩
+  obtain ⟨r', hr', h_step⟩ := Metric.continuousWithinAt_iff.mp hf_cont ε' hε'
   set s := min r' ε' / 2 with hs_def
   have hs : 0 < s := half_pos (lt_min hr' hε')
   have hs_lt_r' : s < r' := (half_lt_self (lt_min hr' hε')).trans_le (min_le_left _ _)
   have hs_lt_ε' : s < ε' := (half_lt_self (lt_min hr' hε')).trans_le (min_le_right _ _)
-  -- Step 2. `V` has a positive lower bound `m` on the annulus `A = {s ≤ ‖x - x_eq‖ ≤ ε'}`.
-  set A := closedBall x_eq ε' \ ball x_eq s with hA_def
-  have hA_D : A ⊆ D := sdiff_subset.trans h_closedBall_D
-  have hA_ne : ∀ x ∈ A, x ≠ x_eq := fun x hx h_eq => hx.2 (h_eq ▸ mem_ball_self hs)
+  -- Step 2. `V` has a positive lower bound `m` on the annulus within `C`,
+  -- `A = {s ≤ ‖x - x_eq‖ ≤ ε'} ∩ C`, which is compact since `C` is closed.
+  set A := (closedBall x_eq ε' \ ball x_eq s) ∩ C with hA_def
+  have hA_D : A ⊆ D := fun x hx => h_closedBall_D ⟨hx.1.1, hx.2⟩
+  have hA_ne : ∀ x ∈ A, x ≠ x_eq := fun x hx h_eq => hx.1.2 (h_eq ▸ mem_ball_self hs)
   obtain ⟨m, hm_pos, hm_le⟩ : ∃ m > 0, ∀ x ∈ A, m ≤ V x := by
     by_cases hA : A.Nonempty
     · obtain ⟨x_min, hx_min, h_min⟩ :=
-        (isCompact_closedBall x_eq ε' |>.diff isOpen_ball).exists_isMinOn hA (hV_cont.mono hA_D)
+        ((isCompact_closedBall x_eq ε').diff isOpen_ball |>.inter_right hC_closed).exists_isMinOn
+          hA (hV_cont.mono hA_D)
       exact ⟨V x_min, hV_pos _ (hA_D hx_min) (hA_ne _ hx_min), fun x hx => h_min hx⟩
     · exact ⟨1, one_pos, fun x hx => absurd ⟨x, hx⟩ hA⟩
-  -- Step 3. `δ < s` such that `V < m` on `closedBall x_eq δ`, by continuity of `V` at `x_eq`.
-  obtain ⟨η, hη, h_V_small⟩ := Metric.continuousAt_iff.mp (hV_cont.continuousAt hD) m hm_pos
+  -- Step 3. `δ < s` such that `V < m` on `closedBall x_eq δ ∩ C`, by continuity of `V` at
+  -- `x_eq` within `C`.  If `x_eq ∉ C`, it is not in the closure of the closed set `C`, and
+  -- continuity within `C` holds trivially.
+  have hV_at : ContinuousWithinAt V C x_eq := by
+    by_cases h : x_eq ∈ C
+    · exact (hV_cont x_eq (mem_of_mem_nhdsWithin h hD)).mono_of_mem_nhdsWithin hD
+    · exact continuousWithinAt_of_notMem_closure (by rwa [hC_closed.closure_eq])
+  obtain ⟨η, hη, h_V_small⟩ := Metric.continuousWithinAt_iff.mp hV_at m hm_pos
   set δ := min η s / 2 with hδ_def
   have hδ : 0 < δ := half_pos (lt_min hη hs)
   have hδ_lt_η : δ < η := (half_lt_self (lt_min hη hs)).trans_le (min_le_left _ _)
   have hδ_lt_s : δ < s := (half_lt_self (lt_min hη hs)).trans_le (min_le_right _ _)
-  refine ⟨δ, hδ, fun x₀ hx₀ k => ?_⟩
+  refine ⟨δ, hδ, fun x₀ hx₀C hx₀ k => ?_⟩
   -- Step 4. By induction, `‖x_k - x_eq‖ < s` and `V(x_k) < m`.
   have h_trap : ∀ k : ℕ, ‖f^[k] x₀ - x_eq‖ < s ∧ V (f^[k] x₀) < m := by
     intro k
     induction k with
     | zero =>
-      have h_V₀ := h_V_small (x := x₀) (by rw [dist_eq_norm]; exact hx₀.trans_lt hδ_lt_η)
+      have h_V₀ := h_V_small hx₀C (by rw [dist_eq_norm]; exact hx₀.trans_lt hδ_lt_η)
       rw [hV_zero, Real.dist_eq, sub_zero] at h_V₀
       exact ⟨by simpa using hx₀.trans_lt hδ_lt_s, by simpa using (le_abs_self _).trans_lt h_V₀⟩
     | succ k ih =>
       obtain ⟨h_in, h_V⟩ := ih
+      have hyC : f^[k] x₀ ∈ C := hC.iterate k hx₀C
       rw [Function.iterate_succ_apply']
       set y := f^[k] x₀ with hy_def
       have hy_D : y ∈ D :=
-        h_closedBall_D (mem_closedBall_iff_norm.mpr (h_in.trans hs_lt_ε').le)
-      -- one step from the ball of radius `s` lands within `ε'` of `x_eq`
+        h_closedBall_D ⟨mem_closedBall_iff_norm.mpr (h_in.trans hs_lt_ε').le, hyC⟩
+      -- one step from the ball of radius `s` within `C` lands within `ε'` of `x_eq`
       have h_fy_near : ‖f y - x_eq‖ < ε' := by
-        have h := h_step (x := y) (by rw [dist_eq_norm]; exact h_in.trans hs_lt_r')
+        have h := h_step hyC (by rw [dist_eq_norm]; exact h_in.trans hs_lt_r')
         rwa [hf_eq, dist_eq_norm] at h
       -- `V` does not increase along the step
       have h_V_fy : V (f y) < m := by
         rcases eq_or_ne y x_eq with h_eq | h_ne
         · rw [h_eq, hf_eq, hV_zero]; exact hm_pos
         · linarith [hΔV y hy_D h_ne]
-      -- so `f y` is not in the annulus, hence within `s` of `x_eq`
+      -- so `f y ∈ C` is not in the annulus, hence within `s` of `x_eq`
       refine ⟨?_, h_V_fy⟩
       by_contra h_far
       have h_fy_A : f y ∈ A :=
-        ⟨mem_closedBall_iff_norm.mpr h_fy_near.le, fun h => h_far (mem_ball_iff_norm.mp h)⟩
+        ⟨⟨mem_closedBall_iff_norm.mpr h_fy_near.le, fun h => h_far (mem_ball_iff_norm.mp h)⟩,
+          hC hyC⟩
       exact (hm_le _ h_fy_A).not_gt h_V_fy
   exact (h_trap k).1.trans (hs_lt_ε'.trans_le (min_le_left _ _))
 
@@ -284,8 +321,8 @@ point `y` has `V y = L`, and by continuity of `f` at `y` so does `f y`; strict d
 `x_eq` then forces `y = x_eq`.  A sequence in a compact set whose only cluster point is `x_eq`
 converges to it. -/
 private lemma tendsto_of_lyapunov_strict_decrease {f : E → E} {x_eq : E}
-    {V : E → ℝ} {K : Set E} (hK : IsCompact K) (hf_cont : ∀ y ∈ K, ContinuousAt f y)
-    (hV_cont : ∀ y ∈ K, ContinuousAt V y) (h_dec : ∀ x ∈ K, V (f x) ≤ V x)
+    {V : E → ℝ} {K : Set E} (hK : IsCompact K) (hf_cont : ContinuousOn f K)
+    (hV_cont : ContinuousOn V K) (h_dec : ∀ x ∈ K, V (f x) ≤ V x)
     (h_strict : ∀ x ∈ K, x ≠ x_eq → V (f x) < V x) {x₀ : E}
     (h_in : ∀ k : ℕ, f^[k] x₀ ∈ K) :
     Tendsto (fun k : ℕ => f^[k] x₀) atTop (𝓝 x_eq) := by
@@ -295,53 +332,54 @@ private lemma tendsto_of_lyapunov_strict_decrease {f : E → E} {x_eq : E}
   have hVx_anti : Antitone (fun k => V (x k)) :=
     antitone_nat_of_succ_le fun k => by rw [hx_succ]; exact h_dec _ (h_in k)
   have hVx_bdd : BddBelow (Set.range fun k => V (x k)) := by
-    obtain ⟨b, hb⟩ := hK.bddBelow_image (continuousOn_of_forall_continuousAt hV_cont)
+    obtain ⟨b, hb⟩ := hK.bddBelow_image hV_cont
     exact ⟨b, by rintro _ ⟨k, rfl⟩; exact hb ⟨x k, h_in k, rfl⟩⟩
   set L := ⨅ k, V (x k) with hL_def
   have hL : Tendsto (fun k => V (x k)) atTop (𝓝 L) := tendsto_atTop_ciInf hVx_anti hVx_bdd
   -- Step 2. Every cluster point of the iterates is `x_eq`.
   refine hK.tendsto_nhds_of_unique_mapClusterPt (Eventually.of_forall h_in) fun y hyK hy => ?_
   obtain ⟨ψ, hψ, hψ_tendsto⟩ := hy.tendsto_subseq
+  have hψ_K : Tendsto (x ∘ ψ) atTop (𝓝[K] y) :=
+    tendsto_nhdsWithin_iff.mpr ⟨hψ_tendsto, Eventually.of_forall fun j => h_in _⟩
   -- `V y = L`: along the subsequence, `V(x_{ψ j}) → V y` and `→ L`
   have hVy : V y = L :=
-    tendsto_nhds_unique ((hV_cont y hyK).tendsto.comp hψ_tendsto) (hL.comp hψ.tendsto_atTop)
+    tendsto_nhds_unique ((hV_cont y hyK).tendsto.comp hψ_K) (hL.comp hψ.tendsto_atTop)
   -- the next states `x_{ψ j + 1} = f(x_{ψ j})` converge to `f y`, which lies in `K`
   have hfy_tendsto : Tendsto (fun j => x (ψ j + 1)) atTop (𝓝 (f y)) := by
     simp_rw [hx_succ]
-    exact (hf_cont y hyK).tendsto.comp hψ_tendsto
+    exact (hf_cont y hyK).tendsto.comp hψ_K
   have hfyK : f y ∈ K :=
     hK.isClosed.mem_of_tendsto hfy_tendsto (Eventually.of_forall fun j => h_in _)
   -- `V (f y) = L`: along the shifted subsequence, `V(x_{ψ j + 1}) → V (f y)` and `→ L`
   have hVfy : V (f y) = L :=
-    tendsto_nhds_unique ((hV_cont _ hfyK).tendsto.comp hfy_tendsto)
+    tendsto_nhds_unique ((hV_cont _ hfyK).tendsto.comp
+        (tendsto_nhdsWithin_iff.mpr ⟨hfy_tendsto, Eventually.of_forall fun j => h_in _⟩))
       ((hL.comp (tendsto_add_atTop_nat 1)).comp hψ.tendsto_atTop)
   -- so `V` does not decrease at `y`, which forces `y = x_eq`
   by_contra hne
   exact (h_strict y hyK hne).ne (hVfy.trans hVy.symm)
 
-/-- Local attractivity of the iterates. -/
-private lemma iterate_attractive [ProperSpace E] {f : E → E} {x_eq : E} {V : E → ℝ}
-    {D : Set E} (hD : D ∈ 𝓝 x_eq) (hf_eq : f x_eq = x_eq) (hf_cont : ContinuousOn f D)
+/-- Local attractivity of the iterates from a closed forward invariant set `C`. -/
+private lemma iterate_attractive [ProperSpace E] {f : E → E} {C : Set E} {x_eq : E} {V : E → ℝ}
+    {D : Set E} (hC : MapsTo f C C) (hC_closed : IsClosed C) (hD : D ∈ 𝓝[C] x_eq)
+    (hf_eq : f x_eq = x_eq) (hf_cont : ContinuousOn f D) (hf_at : ContinuousWithinAt f C x_eq)
     (hV : IsPositiveDefiniteOn V x_eq D) (hΔV : ∀ x ∈ D, x ≠ x_eq → V (f x) - V x < 0) :
-    ∃ δ > 0, ∀ x₀ : E, ‖x₀ - x_eq‖ ≤ δ → Tendsto (fun k : ℕ => f^[k] x₀) atTop (𝓝 x_eq) := by
-  have h_stable := iterate_stable hD hf_eq (hf_cont.continuousAt hD) hV
+    ∃ δ > 0, ∀ x₀ ∈ C, ‖x₀ - x_eq‖ ≤ δ →
+      Tendsto (fun k : ℕ => f^[k] x₀) atTop (𝓝 x_eq) := by
+  have h_stable := iterate_stable hC hC_closed hD hf_eq hf_at hV
     fun x hx hne => (hΔV x hx hne).le
-  -- A closed ball `K ⊆ D`, at each point of which `D` is a neighbourhood.
-  obtain ⟨r, hr, h_ball_D⟩ := Metric.mem_nhds_iff.mp hD
-  set K := closedBall x_eq (r / 2) with hK_def
-  have hK_ball : ∀ y ∈ K, y ∈ ball x_eq r := fun y hy =>
-    (mem_closedBall.mp hy).trans_lt (half_lt_self hr)
-  have hK_D : K ⊆ D := fun y hy => h_ball_D (hK_ball y hy)
-  have hK_nhds : ∀ y ∈ K, D ∈ 𝓝 y := fun y hy =>
-    mem_of_superset (isOpen_ball.mem_nhds (hK_ball y hy)) h_ball_D
+  -- A closed ball whose part `K` in `C` lies in `D`; `K` is compact since `C` is closed.
+  obtain ⟨r, hr, h_ball_D⟩ := Metric.mem_nhdsWithin_iff.mp hD
+  set K := closedBall x_eq (r / 2) ∩ C with hK_def
+  have hK_D : K ⊆ D := fun y hy =>
+    h_ball_D ⟨(mem_closedBall.mp hy.1).trans_lt (half_lt_self hr), hy.2⟩
   -- By stability, a `δ` whose iterates stay in `K`; then the ω-limit argument on `K`.
   obtain ⟨δ, hδ, h_stay⟩ := h_stable (r / 2) (half_pos hr)
-  refine ⟨δ, hδ, fun x₀ hx₀ => ?_⟩
-  refine tendsto_of_lyapunov_strict_decrease (isCompact_closedBall x_eq (r / 2))
-    (fun y hy => hf_cont.continuousAt (hK_nhds y hy))
-    (fun y hy => hV.1.continuousAt (hK_nhds y hy)) (fun x hx => ?_)
-    (fun x hx hne => by linarith [hΔV x (hK_D hx) hne])
-    (fun k => mem_closedBall_iff_norm.mpr (h_stay x₀ hx₀ k).le)
+  refine ⟨δ, hδ, fun x₀ hx₀C hx₀ => ?_⟩
+  refine tendsto_of_lyapunov_strict_decrease
+    ((isCompact_closedBall x_eq (r / 2)).inter_right hC_closed) (hf_cont.mono hK_D)
+    (hV.1.mono hK_D) (fun x hx => ?_) (fun x hx hne => by linarith [hΔV x (hK_D hx) hne])
+    (fun k => ⟨mem_closedBall_iff_norm.mpr (h_stay x₀ hx₀C hx₀ k).le, hC.iterate k hx₀C⟩)
   -- `V` does not increase on `K`: at `x_eq` it is fixed, elsewhere it strictly decreases
   rcases eq_or_ne x x_eq with rfl | hne
   · rw [hf_eq]
@@ -350,6 +388,61 @@ private lemma iterate_attractive [ProperSpace E] {f : E → E} {x_eq : E} {V : E
 /-! ## Lyapunov's theorems for a time-invariant system -/
 
 variable {s : DiscreteSystem E Unit Y} {f : E → E} {x_eq : E} {V : E → ℝ}
+
+/-- **Lyapunov's stability theorem relative to a set (discrete time).**  For `x⁺ = f(x)` in a
+proper space, let `C` be closed and forward invariant (`f` maps `C` into `C`), `x_eq` a fixed
+point, and `f` continuous at `x_eq` within `C`.  Let `D` be a neighbourhood of `x_eq` within
+`C`.  If `V` is positive definite on `D` about `x_eq` and `ΔV x ≤ 0` on `D \ {x_eq}`, then
+`x_eq` is uniformly stable relative to `C`.
+
+Closedness of `C` makes the annulus within `C` compact, so that `V` has a positive minimum
+there; continuity of `f` at `x_eq` is needed as in `uniformlyStable_of_lyapunov`.
+
+Reference: Jungers and van de Wouw (2026), Theorem 2, row 1. -/
+@[blueprint "thm:discreteSystem-uniformlyStableOn-of-lyapunov"
+  (title := "Lyapunov's stability theorem relative to a set, discrete time")
+  (statement := /-- Let $E$ be proper, let $C \subseteq E$ be closed, and let the system be
+    $x^{+} = f(x)$ with $f(C) \subseteq C$, $f(x_{\mathrm{eq}}) = x_{\mathrm{eq}}$ and $f$
+    continuous at $x_{\mathrm{eq}}$ relative to $C$.  Let $\mathcal{D}$ be a neighbourhood of
+    $x_{\mathrm{eq}}$ relative to $C$ (it contains $U \cap C$ for a neighbourhood $U$ of
+    $x_{\mathrm{eq}}$) and $V$ positive definite on $\mathcal{D}$ about $x_{\mathrm{eq}}$
+    (\cref{def:isPositiveDefiniteOn}), with
+    \[
+      \Delta V(x) = V(f(x)) - V(x) \le 0
+      \qquad \forall\, x \in \mathcal{D} \setminus \{x_{\mathrm{eq}}\}.
+    \]
+    Then $x_{\mathrm{eq}}$ is uniformly stable relative to $C$
+    (\cref{def:discreteSystem-uniformlyStableOn}).
+
+    Reference: Jungers and van de Wouw (2026), Theorem 2, row 1. -/)
+  (proof := /-- A trajectory starting in $C$ stays in $C$.  Given $\varepsilon$, shrink it so
+    that the points of $C$ in the closed ball of radius $\varepsilon'$ lie in $\mathcal{D}$, and
+    choose $s \le \varepsilon'$ so that $f$ maps the points of $C$ in the ball of radius $s$
+    into the ball of radius $\varepsilon'$.  On the points of $C$ in the annulus
+    $s \le \|x - x_{\mathrm{eq}}\| \le \varepsilon'$, a compact set since $C$ is closed, $V$ has
+    a positive minimum $m$; choose $\delta < s$ with $V < m$ on the points of $C$ in the ball of
+    radius $\delta$, by continuity of $V$ at $x_{\mathrm{eq}}$ relative to $C$ (if
+    $x_{\mathrm{eq}} \notin C$, no point of $C$ is close to it).  By induction, a trajectory with
+    $x(k_0) \in C$ and $\|x(k_0) - x_{\mathrm{eq}}\| < \delta$ keeps
+    $\|x(k) - x_{\mathrm{eq}}\| < s$ and $V(x(k)) < m$: the next state lies in $C$, is within
+    $\varepsilon'$ by the choice of $s$, has $V(x(k + 1)) \le V(x(k)) < m$, and so cannot lie in
+    the annulus.  Nothing depends on $k_0$, since a trajectory from $k_0$ is the iterate
+    sequence of $x(k_0)$ (\cref{lem:discreteSystem-isTrajectoryOn-eq-iterate}). -/)]
+theorem uniformlyStableOn_of_lyapunov [ProperSpace E]
+    (hF : ∀ k x, s.F k x () = f x)
+    {C D : Set E}
+    (hC : MapsTo f C C)
+    (hC_closed : IsClosed C)
+    (hD : D ∈ 𝓝[C] x_eq)
+    (hf_eq : f x_eq = x_eq)
+    (hf_cont : ContinuousWithinAt f C x_eq)
+    (hV : IsPositiveDefiniteOn V x_eq D)
+    (hΔV : ∀ x ∈ D, x ≠ x_eq → V (f x) - V x ≤ 0) :
+    s.UniformlyStableOn C x_eq := by
+  intro ε hε
+  obtain ⟨δ, hδ, h⟩ := iterate_stable hC hC_closed hD hf_eq hf_cont hV hΔV ε hε
+  exact ⟨δ, hδ, fun k₀ x hx hx₀C hx₀ k hk => by
+    rw [eq_iterate_sub hF hx hk]; exact h _ hx₀C hx₀.le _⟩
 
 /-- **Lyapunov's stability theorem (discrete time).**  For `x⁺ = f(x)`, let `D` be a
 neighbourhood of the fixed point `x_eq` in a proper space, with `f` continuous at `x_eq`.  If `V`
@@ -377,24 +470,67 @@ Reference: Jungers and van de Wouw (2026), Theorem 2, row 1. -/
     $x_1 = 10^{6}$.
 
     Reference: Jungers and van de Wouw (2026), Theorem 2, row 1. -/)
-  (proof := /-- Given $\varepsilon$, shrink it so that the closed ball of radius
-    $\varepsilon'$ lies in $\mathcal{D}$, and choose $s \le \varepsilon'$ so that $f$ maps the
-    ball of radius $s$ into the ball of radius $\varepsilon'$.  On the compact annulus
-    $s \le \|x - x_{\mathrm{eq}}\| \le \varepsilon'$, $V$ has a positive minimum $m$; choose
-    $\delta < s$ with $V < m$ on the ball of radius $\delta$.  By induction, a trajectory with
-    $\|x(k_0) - x_{\mathrm{eq}}\| < \delta$ keeps $\|x(k) - x_{\mathrm{eq}}\| < s$ and
-    $V(x(k)) < m$: the next state is within $\varepsilon'$ by the choice of $s$, has
-    $V(x(k + 1)) \le V(x(k)) < m$, and so cannot lie in the annulus.  Nothing depends on
-    $k_0$, since a trajectory from $k_0$ is the iterate sequence of $x(k_0)$
-    (\cref{lem:discreteSystem-isTrajectoryOn-eq-iterate}). -/)]
+  (proof := /-- The case $C = E$ of \cref{thm:discreteSystem-uniformlyStableOn-of-lyapunov}. -/)]
 theorem uniformlyStable_of_lyapunov [ProperSpace E] (hF : ∀ k x, s.F k x () = f x)
     {D : Set E} (hD : D ∈ 𝓝 x_eq) (hf_eq : f x_eq = x_eq) (hf_cont : ContinuousAt f x_eq)
     (hV : IsPositiveDefiniteOn V x_eq D) (hΔV : ∀ x ∈ D, x ≠ x_eq → V (f x) - V x ≤ 0) :
-    s.UniformlyStable x_eq := by
-  intro ε hε
-  obtain ⟨δ, hδ, h⟩ := iterate_stable hD hf_eq hf_cont hV hΔV ε hε
-  exact ⟨δ, hδ, fun k₀ x hx hx₀ k hk => by
-    rw [eq_iterate_sub hF hx hk]; exact h _ hx₀.le _⟩
+    s.UniformlyStable x_eq :=
+  uniformlyStableOn_of_lyapunov hF (mapsTo_univ f univ) isClosed_univ
+    (by rwa [nhdsWithin_univ]) hf_eq hf_cont.continuousWithinAt hV hΔV
+
+/-- **Lyapunov's theorem for local asymptotic stability relative to a set (discrete time).**
+For `x⁺ = f(x)` in a proper space, let `C` be closed and forward invariant, `x_eq` a fixed point,
+and `D` a neighbourhood of `x_eq` within `C` on which `f` is continuous.  If `V` is positive
+definite on `D` about `x_eq` and `ΔV x < 0` on `D \ {x_eq}`, then `x_eq` is locally
+asymptotically stable relative to `C`.
+
+Continuity of `f` on `D` is needed as in `locallyAsymptoticallyStable_of_lyapunov`.
+
+Reference: Jungers and van de Wouw (2026), Theorem 2, row 2. -/
+@[blueprint "thm:discreteSystem-locallyAsymptoticallyStableOn-of-lyapunov"
+  (title := "Lyapunov's theorem for local asymptotic stability relative to a set, discrete time")
+  (statement := /-- Let $E$ be proper, let $C \subseteq E$ be closed, and let the system be
+    $x^{+} = f(x)$ with $f(C) \subseteq C$ and $f(x_{\mathrm{eq}}) = x_{\mathrm{eq}}$.  Let
+    $\mathcal{D}$ be a neighbourhood of $x_{\mathrm{eq}}$ relative to $C$ on which $f$ is
+    continuous, and $V$ positive definite on $\mathcal{D}$ about $x_{\mathrm{eq}}$
+    (\cref{def:isPositiveDefiniteOn}), with
+    \[
+      \Delta V(x) = V(f(x)) - V(x) < 0
+      \qquad \forall\, x \in \mathcal{D} \setminus \{x_{\mathrm{eq}}\}.
+    \]
+    Then $x_{\mathrm{eq}}$ is locally asymptotically stable relative to $C$
+    (\cref{def:discreteSystem-locallyAsymptoticallyStableOn}).
+
+    Reference: Jungers and van de Wouw (2026), Theorem 2, row 2. -/)
+  (proof := /-- Stability is \cref{thm:discreteSystem-uniformlyStableOn-of-lyapunov}.  For
+    attractivity, choose a closed ball whose points in $C$ form a set $K \subseteq \mathcal{D}$,
+    compact since $C$ is closed, and, by stability, a $\delta$ whose trajectories from $C$ stay
+    in $K$.  Along such a trajectory $V(x(k))$ is nonincreasing and bounded below, so it
+    converges to some $L$.  A cluster point $y$ of the trajectory, which exists in $K$, has
+    $V(y) = L$; by continuity of $f$ at $y$, $x(k + 1) = f(x(k))$ clusters at $f(y)$, so
+    $V(f(y)) = L$ too.  Then $\Delta V(y) = 0$, so $y = x_{\mathrm{eq}}$.  A sequence in a
+    compact set whose only cluster point is $x_{\mathrm{eq}}$ converges to it. -/)]
+theorem locallyAsymptoticallyStableOn_of_lyapunov [ProperSpace E]
+    (hF : ∀ k x, s.F k x () = f x)
+    {C D : Set E}
+    (hC : MapsTo f C C)
+    (hC_closed : IsClosed C)
+    (hD : D ∈ 𝓝[C] x_eq)
+    (hf_eq : f x_eq = x_eq)
+    (hf_cont : ContinuousOn f D)
+    (hV : IsPositiveDefiniteOn V x_eq D)
+    (hΔV : ∀ x ∈ D, x ≠ x_eq → V (f x) - V x < 0) :
+    s.LocallyAsymptoticallyStableOn C x_eq := by
+  -- `f` is continuous at `x_eq` within `C`; if `x_eq ∉ C`, it is not in the closure of `C`
+  have hf_at : ContinuousWithinAt f C x_eq := by
+    by_cases h : x_eq ∈ C
+    · exact (hf_cont x_eq (mem_of_mem_nhdsWithin h hD)).mono_of_mem_nhdsWithin hD
+    · exact continuousWithinAt_of_notMem_closure (by rwa [hC_closed.closure_eq])
+  obtain ⟨δ, hδ, h⟩ := iterate_attractive hC hC_closed hD hf_eq hf_cont hf_at hV hΔV
+  exact ⟨(uniformlyStableOn_of_lyapunov hF hC hC_closed hD hf_eq hf_at hV
+      fun x hx hne => (hΔV x hx hne).le).stableOn,
+    fun _ => ⟨δ, hδ, fun x hx hx₀C hx₀ =>
+      tendsto_of_iterate (fun _ hk => eq_iterate_sub hF hx hk) (h _ hx₀C hx₀.le)⟩⟩
 
 /-- **Lyapunov's theorem for local asymptotic stability (discrete time).**  For `x⁺ = f(x)`, let
 `D` be a neighbourhood of the fixed point `x_eq` in a proper space, with `f` continuous on `D`.
@@ -428,23 +564,90 @@ Reference: Jungers and van de Wouw (2026), Theorem 2, row 2. -/
     every scale.
 
     Reference: Jungers and van de Wouw (2026), Theorem 2, row 2. -/)
-  (proof := /-- Stability is \cref{thm:discreteSystem-uniformlyStable-of-lyapunov}.  For
-    attractivity, choose a closed ball $K \subseteq \mathcal{D}$ around $x_{\mathrm{eq}}$ and,
-    by stability, a $\delta$ whose trajectories stay in $K$.  Along such a trajectory $V(x(k))$
-    is nonincreasing and bounded below, so it converges to some $L$.  A cluster point $y$ of the
-    trajectory, which exists in the compact set $K$, has $V(y) = L$; by continuity of $f$ at $y$,
-    $x(k + 1) = f(x(k))$ clusters at $f(y)$, so $V(f(y)) = L$ too.  Then $\Delta V(y) = 0$, so
-    $y = x_{\mathrm{eq}}$.  A sequence in a compact set whose only cluster point is
-    $x_{\mathrm{eq}}$ converges to it. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:discreteSystem-locallyAsymptoticallyStableOn-of-lyapunov}. -/)]
 theorem locallyAsymptoticallyStable_of_lyapunov [ProperSpace E] (hF : ∀ k x, s.F k x () = f x)
     {D : Set E} (hD : D ∈ 𝓝 x_eq) (hf_eq : f x_eq = x_eq) (hf_cont : ContinuousOn f D)
     (hV : IsPositiveDefiniteOn V x_eq D) (hΔV : ∀ x ∈ D, x ≠ x_eq → V (f x) - V x < 0) :
-    s.LocallyAsymptoticallyStable x_eq := by
-  obtain ⟨δ, hδ, h⟩ := iterate_attractive hD hf_eq hf_cont hV hΔV
-  exact ⟨(uniformlyStable_of_lyapunov hF hD hf_eq (hf_cont.continuousAt hD) hV
-      fun x hx hne => (hΔV x hx hne).le).stable,
-    fun _ => ⟨δ, hδ, fun x hx hx₀ =>
-      tendsto_of_iterate (fun _ hk => eq_iterate_sub hF hx hk) (h _ hx₀.le)⟩⟩
+    s.LocallyAsymptoticallyStable x_eq :=
+  locallyAsymptoticallyStableOn_of_lyapunov hF (mapsTo_univ f univ) isClosed_univ
+    (by rwa [nhdsWithin_univ]) hf_eq hf_cont hV hΔV
+
+/-- **Lyapunov's theorem for global asymptotic stability relative to a set (discrete time).**
+For `x⁺ = f(x)` in a proper space, let `C` be forward invariant, containing the fixed point
+`x_eq`, with `f` continuous on `C`.  If `V` is positive definite on `C` about `x_eq`, the
+sublevel sets `{x ∈ C | V x ≤ c}` are compact, and `ΔV x < 0` on `C \ {x_eq}`, then `x_eq` is
+globally asymptotically stable relative to `C`.  No closedness of `C` is needed: the compact
+sublevel sets take its place.
+
+Reference: Jungers and van de Wouw (2026), Theorem 2, row 3. -/
+@[blueprint "thm:discreteSystem-globallyAsymptoticallyStableOn-of-lyapunov"
+  (title := "Lyapunov's theorem for global asymptotic stability relative to a set, discrete time")
+  (statement := /-- Let $E$ be proper, let $C \subseteq E$, and let the system be
+    $x^{+} = f(x)$ with $f(C) \subseteq C$, $f$ continuous on $C$, and
+    $f(x_{\mathrm{eq}}) = x_{\mathrm{eq}}$ for some $x_{\mathrm{eq}} \in C$.  Let $V$ be positive
+    definite on $C$ about $x_{\mathrm{eq}}$ (\cref{def:isPositiveDefiniteOn}), with compact
+    sublevel sets $\{x \in C \mid V(x) \le c\}$, and
+    \[
+      \Delta V(x) = V(f(x)) - V(x) < 0
+      \qquad \forall\, x \in C \setminus \{x_{\mathrm{eq}}\}.
+    \]
+    Then $x_{\mathrm{eq}}$ is globally asymptotically stable relative to $C$
+    (\cref{def:discreteSystem-globallyAsymptoticallyStableOn}).  No closedness of $C$ is
+    needed.
+
+    Reference: Jungers and van de Wouw (2026), Theorem 2, row 3. -/)
+  (proof := /-- $V$ does not increase along $f$ on $C$.  The sublevel set
+    $K = \{x \in C \mid V(x) \le 1\}$ is compact, hence closed, and $f(K) \subseteq K$; by
+    \cref{thm:discreteSystem-uniformlyStableOn-of-lyapunov} with $\mathcal{D} = C$,
+    $x_{\mathrm{eq}}$ is stable relative to $K$.  By continuity of $V$ at $x_{\mathrm{eq}}$
+    relative to $C$, the points of $C$ near $x_{\mathrm{eq}}$ lie in $K$, which gives stability
+    relative to $C$.  From any $x(k_0) \in C$, the trajectory stays in the compact set
+    $\{x \in C \mid V(x) \le V(x(k_0))\}$, and the $\omega$-limit argument of
+    \cref{thm:discreteSystem-locallyAsymptoticallyStableOn-of-lyapunov} applies there. -/)]
+theorem globallyAsymptoticallyStableOn_of_lyapunov [ProperSpace E]
+    (hF : ∀ k x, s.F k x () = f x)
+    {C : Set E}
+    (hC : MapsTo f C C)
+    (hx_eq : x_eq ∈ C)
+    (hf_eq : f x_eq = x_eq)
+    (hf_cont : ContinuousOn f C)
+    (hV : IsPositiveDefiniteOn V x_eq C)
+    (hV_sub : ∀ c, IsCompact {x | x ∈ C ∧ V x ≤ c})
+    (hΔV : ∀ x ∈ C, x ≠ x_eq → V (f x) - V x < 0) :
+    s.GloballyAsymptoticallyStableOn C x_eq := by
+  -- `V` does not increase on `C`: at `x_eq` it is fixed, elsewhere it strictly decreases
+  have h_dec : ∀ x ∈ C, V (f x) ≤ V x := fun x hx => by
+    rcases eq_or_ne x x_eq with rfl | hne
+    · rw [hf_eq]
+    · linarith [hΔV x hx hne]
+  -- Step 1. Uniform stability relative to the closed sublevel set `{x ∈ C | V x ≤ 1}`.
+  have hK : MapsTo f {x | x ∈ C ∧ V x ≤ 1} {x | x ∈ C ∧ V x ≤ 1} := fun x hx =>
+    ⟨hC hx.1, (h_dec x hx.1).trans hx.2⟩
+  have h_stable := uniformlyStableOn_of_lyapunov hF (D := C) hK (hV_sub 1).isClosed
+    (nhdsWithin_mono x_eq (sep_subset C _) self_mem_nhdsWithin) hf_eq
+    ((hf_cont x_eq hx_eq).mono fun x hx => hx.1) hV fun x hx hne => (hΔV x hx hne).le
+  -- Step 2. Near `x_eq`, every point of `C` has `V < 1`, by continuity of `V` at `x_eq`.
+  obtain ⟨η, hη, h_V_small⟩ := Metric.continuousWithinAt_iff.mp (hV.1 x_eq hx_eq) 1 one_pos
+  have hS : {x | x ∈ C ∧ V x ≤ 1} ∈ 𝓝[C] x_eq := by
+    refine Metric.mem_nhdsWithin_iff.mpr ⟨η, hη, fun x hx => ⟨hx.2, ?_⟩⟩
+    have h_V₀ := h_V_small hx.2 (Metric.mem_ball.1 hx.1)
+    rw [hV.2.1, Real.dist_eq, sub_zero] at h_V₀
+    exact ((le_abs_self _).trans_lt h_V₀).le
+  refine ⟨(h_stable.mono_of_mem_nhdsWithin hS).stableOn, fun k₀ x hx hx₀C => ?_⟩
+  -- Step 3. The iterates from `x(k₀)` stay in the compact sublevel set
+  -- `{x ∈ C | V x ≤ V (x k₀)}`, where the ω-limit argument applies.
+  have hV_traj : ∀ k : ℕ, f^[k] (x k₀) ∈ {y | y ∈ C ∧ V y ≤ V (x k₀)} := by
+    intro k
+    induction k with
+    | zero => exact ⟨hx₀C, le_rfl⟩
+    | succ k ih =>
+      rw [Function.iterate_succ_apply']
+      exact ⟨hC ih.1, (h_dec _ ih.1).trans ih.2⟩
+  exact tendsto_of_iterate (fun _ hk => eq_iterate_sub hF hx hk)
+    (tendsto_of_lyapunov_strict_decrease (hV_sub (V (x k₀))) (hf_cont.mono fun y hy => hy.1)
+      (hV.1.mono fun y hy => hy.1) (fun y hy => h_dec y hy.1)
+      (fun y hy hne => by linarith [hΔV y hy.1 hne]) hV_traj)
 
 /-- **Lyapunov's theorem for global asymptotic stability (discrete time).**  For `x⁺ = f(x)` in
 a proper space, let `f` be continuous with `f x_eq = x_eq`.  If `V` is positive definite on the
@@ -476,32 +679,70 @@ Reference: Jungers and van de Wouw (2026), Theorem 2, row 3. -/
     the trajectory from $2$ converges to $1$.
 
     Reference: Jungers and van de Wouw (2026), Theorem 2, row 3. -/)
-  (proof := /-- Stability is \cref{thm:discreteSystem-uniformlyStable-of-lyapunov} with
-    $\mathcal{D} = E$.  From any initial state, $V(x(k)) \le V(x(k_0))$, so the trajectory
-    stays in the compact sublevel set $\{V \le V(x(k_0))\}$, and the $\omega$-limit argument of
-    \cref{thm:discreteSystem-locallyAsymptoticallyStable-of-lyapunov} applies there. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:discreteSystem-globallyAsymptoticallyStableOn-of-lyapunov}. -/)]
 theorem globallyAsymptoticallyStable_of_lyapunov [ProperSpace E] (hF : ∀ k x, s.F k x () = f x)
     (hf_eq : f x_eq = x_eq) (hf_cont : Continuous f) (hV : IsPositiveDefiniteOn V x_eq univ)
     (hV_sub : ∀ c, IsCompact {x | V x ≤ c}) (hΔV : ∀ x, x ≠ x_eq → V (f x) - V x < 0) :
-    s.GloballyAsymptoticallyStable x_eq := by
-  have hV_cont : Continuous V := continuousOn_univ.mp hV.1
-  -- `V` does not increase anywhere: at `x_eq` it is fixed, elsewhere it strictly decreases
-  have h_dec : ∀ x, V (f x) ≤ V x := fun x => by
-    rcases eq_or_ne x x_eq with rfl | hne
-    · rw [hf_eq]
-    · linarith [hΔV x hne]
-  refine ⟨(uniformlyStable_of_lyapunov hF univ_mem hf_eq hf_cont.continuousAt hV
-      fun x _ hne => (hΔV x hne).le).stable, fun k₀ x hx => ?_⟩
-  -- The iterates from `x(k₀)` stay in the compact sublevel set `{V ≤ V (x k₀)}`.
-  have hV_traj : ∀ k : ℕ, V (f^[k] (x k₀)) ≤ V (x k₀) := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih => rw [Function.iterate_succ_apply']; exact (h_dec _).trans ih
-  exact tendsto_of_iterate (fun _ hk => eq_iterate_sub hF hx hk)
-    (tendsto_of_lyapunov_strict_decrease (hV_sub (V (x k₀)))
-      (fun y _ => hf_cont.continuousAt) (fun y _ => hV_cont.continuousAt) (fun x _ => h_dec x)
-      (fun x _ hne => by linarith [hΔV x hne]) hV_traj)
+    s.GloballyAsymptoticallyStable x_eq :=
+  globallyAsymptoticallyStableOn_of_lyapunov hF (mapsTo_univ f univ) (mem_univ x_eq) hf_eq
+    hf_cont.continuousOn hV (fun c => by simpa using hV_sub c) fun x _ => hΔV x
+
+/-- **Lyapunov's theorem for local exponential stability relative to a set (discrete time).**
+For `x⁺ = f(x)`, let `C` be forward invariant, `x_eq` a fixed point with `f` continuous at
+`x_eq` within `C`, and `D` a neighbourhood of `x_eq` within `C`.  If
+`c₁ ‖x - x_eq‖ᵖ ≤ V x ≤ c₂ ‖x - x_eq‖ᵖ` and `ΔV x ≤ -c₃ V x` for every `x ∈ D`, with
+`0 < c₁ ≤ c₂`, `p > 0` and `0 < c₃ < 1`, then `x_eq` is locally exponentially stable relative
+to `C`.  No closedness of `C` is needed.
+
+Reference: Jungers and van de Wouw (2026), Theorem 2, row 4. -/
+@[blueprint "thm:discreteSystem-locallyExponentiallyStableOn-of-lyapunov"
+  (title := "Lyapunov's theorem for local exponential stability relative to a set, discrete time")
+  (statement := /-- Let $C \subseteq E$, and let the system be $x^{+} = f(x)$ with
+    $f(C) \subseteq C$, $f(x_{\mathrm{eq}}) = x_{\mathrm{eq}}$ and $f$ continuous at
+    $x_{\mathrm{eq}}$ relative to $C$, and let $\mathcal{D}$ be a neighbourhood of
+    $x_{\mathrm{eq}}$ relative to $C$.  Let $0 < c_1 \le c_2$, $p > 0$ and $0 < c_3 < 1$, and
+    let $V : E \to \mathbb{R}$ satisfy, for every $x \in \mathcal{D}$,
+    \[
+      c_1 \|x - x_{\mathrm{eq}}\|^{p} \le V(x) \le c_2 \|x - x_{\mathrm{eq}}\|^{p},
+      \qquad
+      \Delta V(x) \le -c_3 V(x).
+    \]
+    Then $x_{\mathrm{eq}}$ is locally exponentially stable relative to $C$
+    (\cref{def:discreteSystem-locallyExponentiallyStableOn}).  No closedness of $C$ is needed.
+
+    Reference: Jungers and van de Wouw (2026), Theorem 2, row 4. -/)
+  (proof := /-- A trajectory starting in $C$ stays in $C$.  Choose $r_0 > 0$ so that the points
+    of $C$ in the ball $B(x_{\mathrm{eq}}, r_0)$ lie in $\mathcal{D}$ and $f$ maps them into
+    $\mathcal{D}$, and let $C_0 = (c_2/c_1)^{1/p} \ge 1$ and $\delta = r_0 / (2C_0)$.  By
+    induction, a trajectory starting in $C$ within $\delta$ stays in $B(x_{\mathrm{eq}}, r_0)$
+    and satisfies $V(x(k)) \le (1 - c_3)^{k - k_0} V(x(k_0))$: the decrease applies at
+    $x(k) \in \mathcal{D}$, and $x(k + 1) = f(x(k)) \in \mathcal{D}$, so the sandwich gives
+    $\|x(k + 1) - x_{\mathrm{eq}}\| \le C_0\delta = r_0/2$.  The geometric bound with
+    $\rho = (1 - c_3)^{1/p}$ then follows as in
+    \cref{thm:discreteSystem-globallyExponentiallyStableOn-of-lyapunov}. -/)]
+theorem locallyExponentiallyStableOn_of_lyapunov
+    (hF : ∀ k x, s.F k x () = f x)
+    {C D : Set E}
+    {c₁ c₂ c₃ p : ℝ}
+    (hC : MapsTo f C C)
+    (hD : D ∈ 𝓝[C] x_eq)
+    (hf_eq : f x_eq = x_eq)
+    (hf_cont : ContinuousWithinAt f C x_eq)
+    (hc₁ : 0 < c₁)
+    (hc₁₂ : c₁ ≤ c₂)
+    (hp : 0 < p)
+    (hc₃ : 0 < c₃)
+    (hc₃_lt : c₃ < 1)
+    (hV_lower : ∀ x ∈ D, c₁ * ‖x - x_eq‖ ^ p ≤ V x)
+    (hV_upper : ∀ x ∈ D, V x ≤ c₂ * ‖x - x_eq‖ ^ p)
+    (hΔV : ∀ x ∈ D, V (f x) - V x ≤ -c₃ * V x) :
+    s.LocallyExponentiallyStableOn C x_eq := by
+  obtain ⟨δ, hδ, C₀, hC₀, ρ, hρ, hρ_lt, h⟩ := iterate_locallyExponentiallyStable hC hD hf_eq
+    hf_cont hc₁ hc₁₂ hp hc₃ hc₃_lt hV_lower hV_upper hΔV
+  exact ⟨δ, hδ, C₀, hC₀, ρ, hρ.le, hρ_lt, fun k₀ x hx hx₀C hx₀ k hk => by
+    rw [eq_iterate_sub hF hx hk]
+    exact (h _ hx₀C hx₀.le _).trans_eq (by ring)⟩
 
 /-- **Lyapunov's theorem for local exponential stability (discrete time).**  For `x⁺ = f(x)`,
 let `D` be a neighbourhood of the fixed point `x_eq`, with `f` continuous at `x_eq`.  If
@@ -529,14 +770,8 @@ Reference: Jungers and van de Wouw (2026), Theorem 2, row 4. -/
     without it a trajectory can leave $\mathcal{D}$ in a single step.
 
     Reference: Jungers and van de Wouw (2026), Theorem 2, row 4. -/)
-  (proof := /-- Choose $r_0 > 0$ so that the ball $B(x_{\mathrm{eq}}, r_0)$ lies in
-    $\mathcal{D}$ and $f$ maps it into $\mathcal{D}$, and let $C = (c_2/c_1)^{1/p} \ge 1$ and
-    $\delta = r_0 / (2C)$.  By induction, a trajectory starting within $\delta$ stays in
-    $B(x_{\mathrm{eq}}, r_0)$ and satisfies $V(x(k)) \le (1 - c_3)^{k - k_0} V(x(k_0))$: the
-    decrease applies at $x(k) \in \mathcal{D}$, and $x(k + 1) = f(x(k)) \in \mathcal{D}$, so the
-    sandwich gives $\|x(k + 1) - x_{\mathrm{eq}}\| \le C\delta = r_0/2$.  The geometric bound
-    with $\rho = (1 - c_3)^{1/p}$ then follows as in
-    \cref{thm:discreteSystem-globallyExponentiallyStable-of-lyapunov}. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:discreteSystem-locallyExponentiallyStableOn-of-lyapunov}. -/)]
 theorem locallyExponentiallyStable_of_lyapunov (hF : ∀ k x, s.F k x () = f x)
     {D : Set E} {c₁ c₂ c₃ p : ℝ} (hD : D ∈ 𝓝 x_eq) (hf_eq : f x_eq = x_eq)
     (hf_cont : ContinuousAt f x_eq) (hc₁ : 0 < c₁) (hc₁₂ : c₁ ≤ c₂) (hp : 0 < p)
@@ -544,12 +779,61 @@ theorem locallyExponentiallyStable_of_lyapunov (hF : ∀ k x, s.F k x () = f x)
     (hV_lower : ∀ x ∈ D, c₁ * ‖x - x_eq‖ ^ p ≤ V x)
     (hV_upper : ∀ x ∈ D, V x ≤ c₂ * ‖x - x_eq‖ ^ p)
     (hΔV : ∀ x ∈ D, V (f x) - V x ≤ -c₃ * V x) :
-    s.LocallyExponentiallyStable x_eq := by
-  obtain ⟨δ, hδ, C, hC, ρ, hρ, hρ_lt, h⟩ := iterate_locallyExponentiallyStable hD hf_eq hf_cont
-    hc₁ hc₁₂ hp hc₃ hc₃_lt hV_lower hV_upper hΔV
-  exact ⟨δ, hδ, C, hC, ρ, hρ.le, hρ_lt, fun k₀ x hx hx₀ k hk => by
+    s.LocallyExponentiallyStable x_eq :=
+  locallyExponentiallyStableOn_of_lyapunov hF (mapsTo_univ f univ) (by rwa [nhdsWithin_univ])
+    hf_eq hf_cont.continuousWithinAt hc₁ hc₁₂ hp hc₃ hc₃_lt hV_lower hV_upper hΔV
+
+/-- **Lyapunov's theorem for global exponential stability relative to a set (discrete time).**
+For `x⁺ = f(x)`, let `C` be forward invariant.  If `c₁ ‖x - x_eq‖ᵖ ≤ V x ≤ c₂ ‖x - x_eq‖ᵖ` and
+`ΔV x ≤ -c₃ V x` for every `x ∈ C`, with `0 < c₁ ≤ c₂`, `p > 0` and `0 < c₃ < 1`, then `x_eq`
+is globally exponentially stable relative to `C`, with rate `ρ = (1 - c₃)^(1/p)` and constant
+`C₀ = (c₂ / c₁)^(1/p)`.  No continuity of `f` and no closedness of `C` is needed.
+
+Reference: Jungers and van de Wouw (2026), Theorem 2, row 4, on the whole space.  They ask for
+`p ≥ 1`; `p > 0` suffices. -/
+@[blueprint "thm:discreteSystem-globallyExponentiallyStableOn-of-lyapunov"
+  (title := "Lyapunov's theorem for global exponential stability relative to a set, discrete time")
+  (statement := /-- Let $C \subseteq E$, let the system be $x^{+} = f(x)$ with
+    $f(C) \subseteq C$, let $0 < c_1 \le c_2$, $p > 0$ and $0 < c_3 < 1$, and let
+    $V : E \to \mathbb{R}$ satisfy, for every $x \in C$,
+    \[
+      c_1 \|x - x_{\mathrm{eq}}\|^{p} \le V(x) \le c_2 \|x - x_{\mathrm{eq}}\|^{p},
+      \qquad
+      \Delta V(x) = V(f(x)) - V(x) \le -c_3 V(x).
+    \]
+    Then $x_{\mathrm{eq}}$ is globally exponentially stable relative to $C$
+    (\cref{def:discreteSystem-globallyExponentiallyStableOn}), with $C_0 = (c_2/c_1)^{1/p}$ and
+    $\rho = (1 - c_3)^{1/p}$.  No continuity of $f$ and no closedness of $C$ is needed.
+
+    Reference: Jungers and van de Wouw (2026), Theorem 2, row 4, on the whole space.  They ask
+    for $p \ge 1$; $p > 0$ suffices. -/)
+  (proof := /-- A trajectory starting in $C$ stays in $C$, where the decrease condition is
+    $V(f(x)) \le (1 - c_3) V(x)$, so by induction
+    $V(x(k)) \le (1 - c_3)^{k - k_0} V(x(k_0))$.  Sandwiching,
+    \[
+      c_1 \|x(k) - x_{\mathrm{eq}}\|^{p}
+        \le (1 - c_3)^{k - k_0} c_2 \|x(k_0) - x_{\mathrm{eq}}\|^{p},
+    \]
+    and taking $p$-th roots gives the geometric bound. -/)]
+theorem globallyExponentiallyStableOn_of_lyapunov
+    (hF : ∀ k x, s.F k x () = f x)
+    {C : Set E}
+    {c₁ c₂ c₃ p : ℝ}
+    (hC : MapsTo f C C)
+    (hc₁ : 0 < c₁)
+    (hc₁₂ : c₁ ≤ c₂)
+    (hp : 0 < p)
+    (hc₃ : 0 < c₃)
+    (hc₃_lt : c₃ < 1)
+    (hV_lower : ∀ x ∈ C, c₁ * ‖x - x_eq‖ ^ p ≤ V x)
+    (hV_upper : ∀ x ∈ C, V x ≤ c₂ * ‖x - x_eq‖ ^ p)
+    (hΔV : ∀ x ∈ C, V (f x) - V x ≤ -c₃ * V x) :
+    s.GloballyExponentiallyStableOn C x_eq := by
+  obtain ⟨C₀, hC₀, ρ, hρ, hρ_lt, h⟩ := iterate_globallyExponentiallyStable hC hc₁ hc₁₂ hp hc₃
+    hc₃_lt hV_lower hV_upper hΔV
+  exact ⟨C₀, hC₀, ρ, hρ.le, hρ_lt, fun k₀ x hx hx₀C k hk => by
     rw [eq_iterate_sub hF hx hk]
-    exact (h _ hx₀.le _).trans_eq (by ring)⟩
+    exact (h _ hx₀C _).trans_eq (by ring)⟩
 
 /-- **Lyapunov's theorem for global exponential stability (discrete time).**  For `x⁺ = f(x)`,
 if `c₁ ‖x - x_eq‖ᵖ ≤ V x ≤ c₂ ‖x - x_eq‖ᵖ` and `ΔV x ≤ -c₃ V x` for every `x`, with
@@ -573,23 +857,15 @@ Reference: Jungers and van de Wouw (2026), Theorem 2, row 4, on the whole space.
 
     Reference: Jungers and van de Wouw (2026), Theorem 2, row 4, on the whole space.  They ask
     for $p \ge 1$; $p > 0$ suffices. -/)
-  (proof := /-- The decrease condition is $V(f(x)) \le (1 - c_3) V(x)$, so by induction
-    $V(x(k)) \le (1 - c_3)^{k - k_0} V(x(k_0))$.  Sandwiching,
-    \[
-      c_1 \|x(k) - x_{\mathrm{eq}}\|^{p}
-        \le (1 - c_3)^{k - k_0} c_2 \|x(k_0) - x_{\mathrm{eq}}\|^{p},
-    \]
-    and taking $p$-th roots gives the geometric bound. -/)]
+  (proof := /-- The case $C = E$ of
+    \cref{thm:discreteSystem-globallyExponentiallyStableOn-of-lyapunov}. -/)]
 theorem globallyExponentiallyStable_of_lyapunov (hF : ∀ k x, s.F k x () = f x)
     {c₁ c₂ c₃ p : ℝ} (hc₁ : 0 < c₁) (hc₁₂ : c₁ ≤ c₂) (hp : 0 < p) (hc₃ : 0 < c₃)
     (hc₃_lt : c₃ < 1)
     (hV_lower : ∀ x, c₁ * ‖x - x_eq‖ ^ p ≤ V x) (hV_upper : ∀ x, V x ≤ c₂ * ‖x - x_eq‖ ^ p)
     (hΔV : ∀ x, V (f x) - V x ≤ -c₃ * V x) :
-    s.GloballyExponentiallyStable x_eq := by
-  obtain ⟨C, hC, ρ, hρ, hρ_lt, h⟩ := iterate_globallyExponentiallyStable hc₁ hc₁₂ hp hc₃
-    hc₃_lt hV_lower hV_upper hΔV
-  exact ⟨C, hC, ρ, hρ.le, hρ_lt, fun k₀ x hx k hk => by
-    rw [eq_iterate_sub hF hx hk]
-    exact (h _ _).trans_eq (by ring)⟩
+    s.GloballyExponentiallyStable x_eq :=
+  globallyExponentiallyStableOn_of_lyapunov hF (mapsTo_univ f univ) hc₁ hc₁₂ hp hc₃ hc₃_lt
+    (fun x _ => hV_lower x) (fun x _ => hV_upper x) fun x _ => hΔV x
 
 end DiscreteSystem

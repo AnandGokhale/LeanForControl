@@ -1,7 +1,14 @@
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.Analysis.Complex.Basic
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.Analysis.Complex.Basic
+public import Architect
 
 /-!
 # Definitions for observability
@@ -15,6 +22,8 @@ the project convention: definitions live apart from theorems.
 * `unobservableSubspace`, `hautusObservabilityMatrix` — the unobservable subspace and the
   Hautus/PBH matrix `[μI - A; C]`, `ℂ`-only since the Hautus development needs eigenvalues.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

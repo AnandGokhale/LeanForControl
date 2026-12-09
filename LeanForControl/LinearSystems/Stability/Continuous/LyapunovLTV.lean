@@ -1,7 +1,14 @@
-import LeanForControl.LinearSystems.Solutions.CtsLTV
-import LeanForControl.Stability.Continuous.Defs
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Solutions.CtsLTV
+public import LeanForControl.Stability.Continuous.Defs
+public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Continuous.LyapunovLTV`
@@ -46,6 +53,8 @@ printings of Hespanha write the estimate with `e^{λ(t-t₀)}`, a typo for `e^{-
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Definition 8.1; Khalil,
 *Nonlinear Systems* (3rd ed.), Definitions 4.4 and 4.5, Theorem 4.11.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -156,10 +165,12 @@ theorem stable_iff_boundedStateTransition (s : ContinuousLTV E U Y)
   constructor
   · intro hS t₀ ht₀
     obtain ⟨δ, hδ, hstab⟩ := hS 1 one_pos t₀ ht₀
-    exact ⟨2 * 1 / δ, by positivity, bound_of_margin s hA hδ one_pos hstab⟩
+    exact ⟨2 * 1 / δ, by positivity,
+      bound_of_margin s hA hδ one_pos fun t₁ φ hφ => hstab t₁ φ hφ trivial⟩
   · intro hbd ε hε t₀ ht₀
     obtain ⟨C, hC0, hC⟩ := hbd t₀ ht₀
-    exact ⟨ε / (C + 1), div_pos hε (by linarith), margin_of_bound s hA hC0 hC⟩
+    exact ⟨ε / (C + 1), div_pos hε (by linarith),
+      fun t₁ φ hφ _ => margin_of_bound s hA hC0 hC t₁ φ hφ⟩
 
 /-- The system `ẋ = A(t) x` is (marginally) stable in the sense of Lyapunov — for every
 initial condition `x(t₀) = x₀` the homogeneous state response
@@ -244,10 +255,11 @@ theorem uniformlyStable_iff_uniformlyBoundedStateTransition (s : ContinuousLTV E
   · intro hS
     obtain ⟨δ, hδ, hstab⟩ := hS 1 one_pos
     exact ⟨2 * 1 / δ, by positivity,
-      fun t₀ ht₀ => bound_of_margin s hA hδ one_pos (hstab t₀ ht₀)⟩
+      fun t₀ ht₀ => bound_of_margin s hA hδ one_pos fun t₁ φ hφ =>
+        hstab t₀ ht₀ t₁ φ hφ trivial⟩
   · rintro ⟨C, hC0, hC⟩ ε hε
     exact ⟨ε / (C + 1), div_pos hε (by linarith),
-      fun t₀ ht₀ => margin_of_bound s hA hC0 (hC t₀ ht₀)⟩
+      fun t₀ ht₀ t₁ φ hφ _ => margin_of_bound s hA hC0 (hC t₀ ht₀) t₁ φ hφ⟩
 
 /-! ## Definition 8.1(2): asymptotic stability -/
 
@@ -302,7 +314,7 @@ theorem locallyAsymptoticallyStable_iff_decayingHomogeneousResponse (s : Continu
     have hnorm : ‖r • x₀‖ = c / 2 := by
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos hr0, hr]; field_simp
     have htraj := isTrajectoryOn_homogeneousResponse s hA t₀ (r • x₀)
-    have hlim := hconv _ htraj (by
+    have hlim := hconv _ htraj trivial (by
       simpa [hnorm] using
         (by linarith : c / 2 < c))
     have h2 := hlim.const_smul r⁻¹
@@ -311,7 +323,7 @@ theorem locallyAsymptoticallyStable_iff_decayingHomogeneousResponse (s : Continu
   · rintro ⟨hbd, hconv⟩
     refine ⟨(stable_iff_boundedHomogeneousResponse s hA).2 hbd,
       fun t₀ ht₀ => ⟨1, one_pos, fun t₁ x h_le hx _ =>
-        isForwardComplete_zeroInput s hA t₀ t₁ x h_le hx (mem_univ _), fun φ hφ _ => ?_⟩⟩
+        isForwardComplete_zeroInput s hA t₀ t₁ x h_le hx (mem_univ _), fun φ hφ _ _ => ?_⟩⟩
     refine Filter.Tendsto.congr' ?_ (hconv t₀ ht₀ (φ t₀))
     filter_upwards [eventually_ge_atTop t₀] with t ht
     exact (eq_homogeneousResponse_of_isTrajectoryOn s hA
@@ -354,11 +366,11 @@ theorem globallyExponentiallyStable_iff_decayingStateTransition
     have h1 : ‖s.stateTransition t t₀ x‖ ≤ k * ‖x‖ * Real.exp (-γ * (t - t₀)) := by
       simpa using
         hbd t₀ ht₀ t _ ((isTrajectoryOn_homogeneousResponse s hA t₀ x).mono
-          Icc_subset_Ici_self) t ⟨ht, le_rfl⟩
+          Icc_subset_Ici_self) trivial t ⟨ht, le_rfl⟩
     calc ‖s.stateTransition t t₀ x‖ ≤ k * ‖x‖ * Real.exp (-γ * (t - t₀)) := h1
       _ = k * Real.exp (-γ * (t - t₀)) * ‖x‖ := by ring
   · rintro ⟨k, hk, γ, hγ, hbd⟩
-    refine ⟨k, hk, γ, hγ, fun t₀ ht₀ t₁ φ hφ t ht => ?_⟩
+    refine ⟨k, hk, γ, hγ, fun t₀ ht₀ t₁ φ hφ _ t ht => ?_⟩
     rw [sub_zero, sub_zero, eq_homogeneousResponse_of_isTrajectoryOn s hA hφ ht]
     calc ‖s.stateTransition t t₀ (φ t₀)‖
         ≤ k * Real.exp (-γ * (t - t₀)) * ‖φ t₀‖ := hbd t₀ ht₀ t ht.1 (φ t₀)
@@ -410,7 +422,7 @@ theorem locallyExponentiallyStable_iff_decayingStateTransition (s : ContinuousLT
       have hy' : ‖s.stateTransition t₀ t₀ y - 0‖ < c := by simpa using hy
       have h1 : ‖s.stateTransition t t₀ y‖ ≤ k * ‖y‖ * Real.exp (-γ * (t - t₀)) := by
         simpa using hbd t₀ ht₀ t _ ((isTrajectoryOn_homogeneousResponse s hA t₀ y).mono
-          Icc_subset_Ici_self) hy' t ⟨ht, le_rfl⟩
+          Icc_subset_Ici_self) trivial hy' t ⟨ht, le_rfl⟩
       simpa [mul_right_comm] using h1
     simpa using ContinuousLinearMap.le_of_opNorm_le _
       (ContinuousLinearMap.opNorm_le_of_ball hc (by positivity) hball) x
@@ -495,7 +507,8 @@ theorem uniformlyAsymptoticallyStable_iff_decayingStateTransition (s : Continuou
   obtain ⟨T, hT, hT_conv⟩ := hconv (c / (2 * Real.exp 1)) (by positivity)
   have h_window : ∀ t₀, 0 ≤ t₀ → ∀ t ≥ t₀ + T, ∀ x : E,
       ‖s.stateTransition t t₀ x‖ ≤ Real.exp (-1) * ‖x‖ := fun t₀ ht₀ t ht x => by
-    have h := bound_of_margin s hA hc (by positivity) (hT_conv t₀ ht₀) t ht x
+    have h := bound_of_margin s hA hc (by positivity)
+      (fun t₁ φ hφ => hT_conv t₀ ht₀ t₁ φ hφ trivial) t ht x
     have h_eq : 2 * (c / (2 * Real.exp 1)) / c = Real.exp (-1) := by
       rw [Real.exp_neg]
       field_simp
@@ -592,7 +605,7 @@ theorem unstable_iff_unboundedHomogeneousResponse (s : ContinuousLTV E U Y)
     s.toContinuousSystem.zeroInput.Unstable (0 : E) ↔
       ∃ t₀ : ℝ, 0 ≤ t₀ ∧ ∃ x₀ : E, ∀ C : ℝ, ∃ t ≥ t₀,
         C < ‖s.stateTransition t t₀ x₀‖ := by
-  rw [ContinuousSystem.Unstable, stable_iff_boundedHomogeneousResponse s hA]
+  rw [ContinuousSystem.unstable_iff_not_stable, stable_iff_boundedHomogeneousResponse s hA]
   push Not
   rfl
 

@@ -43,6 +43,8 @@ jobs:
         uses: leanprover/lean-action@434f25c2f80ded67bba02502ad3a86f25db50709 # 2025-07-02
         with:
           build: true
+          # any warning (unused hypothesis, sorry, style linter) fails the build
+          build-args: "--wfail"
           lint: true
           mk_all-check: true
 

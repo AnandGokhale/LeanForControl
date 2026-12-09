@@ -1,8 +1,15 @@
-import LeanForControl.Systems.Continuous
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.Systems.Continuous
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Architect
 
 /-!
 # `LinearSystems.Continuous` — continuous-time linear systems
@@ -35,6 +42,8 @@ predicates — is explained in `Systems.Continuous`.
   space.
 -/
 
+@[expose] public section
+
 namespace LinearSystems
 
 open Matrix
@@ -49,7 +58,7 @@ with states in a normed space `E`, inputs in `U` and outputs in `Y`; the coeffic
 continuous linear maps.
 
 The structure is only the data; the system it describes is `toContinuousSystem`. -/
-@[blueprint "def:continuousLTV"
+@[ext, blueprint "def:continuousLTV"
   (title := "Continuous-time linear time-varying system")
   (statement := /-- A \emph{continuous-time linear time-varying (LTV) system} with state space
     $E$, input space $U$ and output space $Y$ (real normed spaces) is the data of four maps on
@@ -279,7 +288,7 @@ of
 
 The structure is only the data; the time-varying system it describes is `toLTV`, and the general
 system `toContinuousSystem`. -/
-@[blueprint "def:continuousLTI"
+@[ext, blueprint "def:continuousLTI"
   (title := "Continuous-time linear time-invariant system")
   (statement := /-- A \emph{continuous-time linear time-invariant (LTI) system} is the data of
     four matrices $A \in \mathbb{K}^{X \times X}$, $B \in \mathbb{K}^{X \times U}$,
@@ -320,6 +329,15 @@ noncomputable def toLTV (sys : ContinuousLTI X U Y ℝ) :
 
 @[simp] lemma toLTV_A (sys : ContinuousLTI X U Y ℝ) (t : ℝ) :
     sys.toLTV.A t = toEuclideanCLM (n := X) (𝕜 := ℝ) sys.A := rfl
+
+@[simp] lemma toLTV_B (sys : ContinuousLTI X U Y ℝ) (t : ℝ) :
+    sys.toLTV.B t = LinearMap.toContinuousLinearMap (toEuclideanLin sys.B) := rfl
+
+@[simp] lemma toLTV_C (sys : ContinuousLTI X U Y ℝ) (t : ℝ) :
+    sys.toLTV.C t = LinearMap.toContinuousLinearMap (toEuclideanLin sys.C) := rfl
+
+@[simp] lemma toLTV_D (sys : ContinuousLTI X U Y ℝ) (t : ℝ) :
+    sys.toLTV.D t = LinearMap.toContinuousLinearMap (toEuclideanLin sys.D) := rfl
 
 /-- The LTV system of an LTI system is time-invariant. -/
 @[blueprint "lem:continuousLTI-isTimeInvariant-toLTV"

@@ -1,10 +1,17 @@
-import LeanForControl.ODEs.DefsPeanoBaker
-import Mathlib.Analysis.Calculus.SmoothSeries
-import Mathlib.Analysis.Normed.Algebra.Exponential
-import Mathlib.Analysis.ODE.ExistUnique
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Data.Nat.Factorial.Basic
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.ODEs.DefsPeanoBaker
+public import Mathlib.Analysis.Calculus.SmoothSeries
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.ODE.ExistUnique
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Data.Nat.Factorial.Basic
+public import Architect
 
 /-!
 # The Peano-Baker series in a Banach algebra
@@ -21,6 +28,8 @@ operators `E →L[ℝ] E` on a Banach space are both instances.
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5.
 -/
 
+@[expose] public section
+
 namespace LinearSystems
 
 open scoped Nat
@@ -32,7 +41,7 @@ omit [CompleteSpace 𝔸] in
 /-- **Each Peano-Baker term is continuous** in `t`, for `A` continuous.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5. -/
-@[blueprint "lem:continuous-peanoBakerTerm"
+@[fun_prop, blueprint "lem:continuous-peanoBakerTerm"
   (title := "Continuity of the Peano--Baker terms")
   (latexEnv := "lemma")
   (statement := /-- Each term $P_k(t,t_0)$ of the Peano--Baker series is continuous in $t$,
@@ -80,13 +89,13 @@ theorem norm_peanoBakerTerm_le {t₀ t₁ M : ℝ} (hA_le : ∀ s ∈ Set.uIcc t
       ‖peanoBakerTerm A k t t₀‖ ≤ ‖(1 : 𝔸)‖ * (M * |t - t₀|) ^ k / (k)! := by
   have hM : 0 ≤ M := (norm_nonneg (A t₀)).trans (hA_le t₀ Set.left_mem_uIcc)
   induction k with
-  | zero => intro t _; simp [peanoBakerTerm]
+  | zero => intro t _; simp
   | succ k ih =>
     intro t ht
     have hsub : Set.uIcc t₀ t ⊆ Set.uIcc t₀ t₁ := Set.uIcc_subset_uIcc_left ht
     set c := M * ‖(1 : 𝔸)‖ * M ^ k / (k)!
     calc ‖peanoBakerTerm A (k + 1) t t₀‖
-        = ‖∫ s in t₀..t, A s * peanoBakerTerm A k s t₀‖ := rfl
+        = ‖∫ s in t₀..t, A s * peanoBakerTerm A k s t₀‖ := by rw [peanoBakerTerm_succ]
       _ ≤ |∫ s in t₀..t, c * |s - t₀| ^ k| :=
           norm_integral_le_abs_of_norm_le (ae_restrict_of_forall_mem measurableSet_uIoc
             fun s hs => ((norm_mul_le _ _).trans (mul_le_mul
@@ -159,8 +168,7 @@ theorem hasDerivAt_stateTransitionMatrix (hA : Continuous A) (t t₀ : ℝ) :
   have hderiv : ∀ (k : ℕ) (z : ℝ),
       HasDerivAt (fun z => peanoBakerTerm A (k + 1) z t₀) (A z * peanoBakerTerm A k z t₀) z := by
     intro k z
-    have hF : Continuous (fun s => A s * peanoBakerTerm A k s t₀) :=
-      hA.mul (continuous_peanoBakerTerm hA k t₀)
+    have hF : Continuous (fun s => A s * peanoBakerTerm A k s t₀) := by fun_prop
     exact intervalIntegral.integral_hasDerivAt_right (hF.intervalIntegrable t₀ z)
       hF.stronglyMeasurable.stronglyMeasurableAtFilter hF.continuousAt
   have hbound : ∀ (k : ℕ), ∀ z ∈ Metric.ball t₀ r,
@@ -199,8 +207,7 @@ theorem hasDerivAt_stateTransitionMatrix (hA : Continuous A) (t t₀ : ℝ) :
     rwa [zero_add] at this
   refine hone_plus.congr_of_eventuallyEq ?_
   filter_upwards [Metric.isOpen_ball.mem_nhds ht] with z hz
-  rw [stateTransitionMatrix, (hsummable z hz).tsum_eq_zero_add]
-  simp [peanoBakerTerm]
+  rw [stateTransitionMatrix, (hsummable z hz).tsum_eq_zero_add, peanoBakerTerm_zero]
 
 omit [CompleteSpace 𝔸] in
 /-- **`Φ(t₀, t₀) = 1`**, the initial condition in (5.2).
@@ -220,8 +227,8 @@ theorem stateTransitionMatrix_self (t₀ : ℝ) :
       if k = 0 then (1 : 𝔸) else 0 := by
     intro k
     cases k with
-    | zero => simp [peanoBakerTerm]
-    | succ k => simp [peanoBakerTerm, intervalIntegral.integral_same]
+    | zero => simp
+    | succ k => simp [peanoBakerTerm_succ]
   rw [stateTransitionMatrix, tsum_congr hterm,
     tsum_ite_eq 0 (fun _ => (1 : 𝔸))]
 
@@ -373,10 +380,10 @@ theorem peanoBakerTerm_const (A : 𝔸) (k : ℕ) (t t₀ : ℝ) :
     peanoBakerTerm (fun _ => A) k t t₀ = ((t - t₀) ^ k / (k)! : ℝ) • A ^ k := by
   induction k generalizing t with
   | zero =>
-    change (1 : 𝔸) = _
+    rw [peanoBakerTerm_zero]
     norm_num
   | succ k ih =>
-    change (∫ s in t₀..t, A * peanoBakerTerm (fun _ => A) k s t₀) = _
+    rw [peanoBakerTerm_succ]
     simp_rw [ih, Algebra.mul_smul_comm, ← pow_succ']
     rw [intervalIntegral.integral_smul_const]
     congr 1

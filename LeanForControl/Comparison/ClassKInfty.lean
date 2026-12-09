@@ -1,13 +1,30 @@
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Topology.Order.IntermediateValue
-import LeanForControl.Analysis.MonotoneFunctions
-import LeanForControl.Comparison.ClassK
-import LeanForControl.Analysis.PositiveDefinite
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Topology.Order.IntermediateValue
+public import LeanForControl.Analysis.MonotoneFunctions
+public import LeanForControl.Comparison.ClassK
+public import LeanForControl.Analysis.PositiveDefinite
+public import Architect
+
+/-!
+# Class K∞ comparison functions
+
+Class K∞ functions (class K functions on `[0, ∞)` that are unbounded), their inverses, sums,
+compositions and powers, and the integral of a class K∞ function.
+-/
+
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory intervalIntegral
 
@@ -25,7 +42,7 @@ certificates and ISS bounds. -/
     
     Reference: Khalil, *Nonlinear Systems* (3rd ed.), Definition 4.2 (class `K∞`). The inverse is
     bundled as data rather than derived. -/
-@[blueprint "def:isClassKInfty"
+@[ext, blueprint "def:isClassKInfty"
   (title := "Class $\\mathcal{K}_{\\infty}$ function")
   (statement := /-- A \emph{class $\mathcal{K}_{\infty}$} function is a continuous
     strictly increasing map $\alpha : [0,\infty) \to [0,\infty)$ with $\alpha(0) = 0$
@@ -51,6 +68,8 @@ structure ClassKInfty where
 /-- Allows writing `α r` instead of `α.toFun r`. -/
 instance : CoeFun ClassKInfty (fun _ => ℝ → ℝ) where
   coe α := α.toFun
+
+attribute [simp] ClassKInfty.map_zero
 
 
 
@@ -126,7 +145,7 @@ theorem ClassKInfty.inv_mono_iff (α : ClassKInfty) {x y : ℝ}
 
 /-- `f` maps `[0, ∞)` into `[0, ∞)` when `f(0) = 0` and `f` is strictly monotone on
     `[0, ∞)`: either `x = 0` (giving `f(0) = 0`) or `x > 0` (giving `f(x) > f(0) = 0`). -/
-private lemma ClassKInfty.mapsTo_of_basic (f : ℝ → ℝ) (hf_zero : f 0 = 0)
+lemma ClassKInfty.mapsTo_of_basic (f : ℝ → ℝ) (hf_zero : f 0 = 0)
     (hf_mono : StrictMonoOn f (Set.Ici 0)) : Set.MapsTo f (Set.Ici 0) (Set.Ici 0) := by
   intro x hx
   have hx_le : 0 ≤ x := hx
@@ -139,7 +158,7 @@ private lemma ClassKInfty.mapsTo_of_basic (f : ℝ → ℝ) (hf_zero : f 0 = 0)
 /-- `f` maps `[0, ∞)` surjectively onto `[0, ∞)` when `f(0) = 0`, `f` is continuous on
     `[0, ∞)`, and `f(x) → ∞`. Given `y ≥ 0`, coercivity provides `b` with `f(b) ≥ y`;
     IVT on `[0, b]` then yields the preimage. -/
-private lemma ClassKInfty.surjOn_of_basic (f : ℝ → ℝ) (hf_zero : f 0 = 0)
+lemma ClassKInfty.surjOn_of_basic (f : ℝ → ℝ) (hf_zero : f 0 = 0)
     (hf_cont : ContinuousOn f (Set.Ici 0))
     (hf_tendsto : Filter.Tendsto f Filter.atTop Filter.atTop) :
     Set.SurjOn f (Set.Ici 0) (Set.Ici 0) := by
@@ -160,7 +179,7 @@ private lemma ClassKInfty.surjOn_of_basic (f : ℝ → ℝ) (hf_zero : f 0 = 0)
 
 /-- Smart constructor for `ClassKInfty`: requires only `f(0) = 0`, continuity on `[0,∞)`,
     strict monotonicity on `[0,∞)`, and `f(r) → ∞`. -/
-@[blueprint "lem:classKInfty-of-strictMono"
+@[simps, blueprint "lem:classKInfty-of-strictMono"
   (title := "Class $\\mathcal{K}_{\\infty}$ from a strictly increasing function")
   (statement := /-- Let $f : \mathbb{R} \to \mathbb{R}$ satisfy $f(0) = 0$, be continuous and
     strictly increasing on $[0, \infty)$, and have $f(r) \to \infty$ as $r \to \infty$.  Then
@@ -186,7 +205,7 @@ noncomputable def ClassKInfty.ofStrictMono (f : ℝ → ℝ)
 -- ─── ClassKInfty Operations ───────────────────────────────────────────────────
 
 /-- The inverse of a class K∞ function is strictly monotone on `[0, ∞)`. -/
-private lemma ClassKInfty.invFun_strictMono (α : ClassKInfty) :
+lemma ClassKInfty.invFun_strictMono (α : ClassKInfty) :
     StrictMonoOn α.invFun (Set.Ici 0) := by
   intro y₁ hy₁ y₂ hy₂ hy_lt
   apply lt_of_not_ge
@@ -198,7 +217,8 @@ private lemma ClassKInfty.invFun_strictMono (α : ClassKInfty) :
     rw [α.right_inv hy₂, α.right_inv hy₁] at h_apply; linarith
 
 /-- `invFun 0 = 0` for any class K∞ function: follows from `left_inv` at `0` and `map_zero`. -/
-private lemma ClassKInfty.invFun_zero (α : ClassKInfty) : α.invFun 0 = 0 := by
+@[simp]
+lemma ClassKInfty.invFun_zero (α : ClassKInfty) : α.invFun 0 = 0 := by
   have h0 : (0 : ℝ) ∈ Set.Ici 0 := self_mem_Ici
   have h_left := α.left_inv h0
   rw [α.map_zero] at h_left; exact h_left
@@ -206,7 +226,7 @@ private lemma ClassKInfty.invFun_zero (α : ClassKInfty) : α.invFun 0 = 0 := by
 /-- The inverse of a class K∞ function is again class K∞. 
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, second bullet. -/
-@[blueprint "lem:classKInfty-symm"
+@[simps, blueprint "lem:classKInfty-symm"
   (title := "Inverse of a class $\\mathcal{K}_{\\infty}$ function")
   (statement := /-- Class $\mathcal{K}_{\infty}$ is closed under inversion: if $\alpha$ is class
     $\mathcal{K}_{\infty}$, so is $\alpha^{-1}$.
@@ -244,7 +264,7 @@ def ClassKInfty.symm (α : ClassKInfty) : ClassKInfty where
 /-- Composition of two class K∞ functions is class K∞. 
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, fourth bullet. -/
-@[blueprint "lem:classKInfty-comp"
+@[simps +simpRhs, blueprint "lem:classKInfty-comp"
   (title := "Composition of class $\\mathcal{K}_{\\infty}$ functions")
   (statement := /-- Class $\mathcal{K}_{\infty}$ is closed under composition: if $\alpha$ and
     $\beta$ are class $\mathcal{K}_{\infty}$, so is $\beta \circ \alpha$, with inverse
@@ -278,7 +298,7 @@ def ClassKInfty.comp (β α : ClassKInfty) : ClassKInfty where
 -- ─── ClassKInfty Closure Properties ─────────────────────────────────────────
 
 /-- The power function `r ↦ r ^ p` is class K∞ for any `p > 0`. -/
-@[blueprint "lem:classKInfty-power"
+@[simps! toFun, blueprint "lem:classKInfty-power"
   (title := "Powers of a class $\\mathcal{K}_{\\infty}$ function")
   (statement := /-- For every $p > 0$, the map $r \mapsto r^{p}$ is class
     $\mathcal{K}_{\infty}$. -/)]
@@ -290,7 +310,7 @@ noncomputable def ClassKInfty.power (p : ℝ) (hp : 0 < p) : ClassKInfty :=
     (tendsto_rpow_atTop hp)
 
 /-- Any class K∞ function restricts to a class K function on `[0, a)`. -/
-@[blueprint "lem:classKInfty-toClassK"
+@[simps! toFun, blueprint "lem:classKInfty-toClassK"
   (title := "A class $\\mathcal{K}_{\\infty}$ function restricts to class $\\mathcal{K}$")
   (statement := /-- Every class $\mathcal{K}_{\infty}$ function $\alpha$ restricts, for each
     $a > 0$, to a class $\mathcal{K}$ function on $[0, a) \to [0, \alpha(a))$. -/)]
@@ -316,14 +336,14 @@ theorem ClassKInfty.toClassK_invFun (α : ClassKInfty) {a : ℝ} (ha : 0 < a) {y
 
 
 /-- Pointwise sum of two class K∞ functions is class K∞. -/
-@[blueprint "lem:classKInfty-add"
+@[simps! toFun, blueprint "lem:classKInfty-add"
   (title := "Sum of class $\\mathcal{K}_{\\infty}$ functions")
   (statement := /-- Class $\mathcal{K}_{\infty}$ is closed under pointwise addition: if
     $\alpha$ and $\beta$ are class $\mathcal{K}_{\infty}$, so is $\alpha + \beta$. -/)]
 noncomputable def ClassKInfty.add (α : ClassKInfty) (β : ClassKInfty) :
     ClassKInfty :=
   ClassKInfty.ofStrictMono (fun x => α x + β x)
-    (by simp [α.map_zero, β.map_zero])
+    (by simp)
     (α.continuous.add β.continuous)
     (α.strict_mono.add β.strict_mono)
     (Filter.Tendsto.atTop_add_atTop α.tendsto_atTop β.tendsto_atTop)
@@ -339,7 +359,7 @@ second is nonnegative. -/
 noncomputable def ClassKInfty.addMonotone (α : ClassKInfty) (f : ℝ → ℝ) (hf0 : f 0 = 0)
     (hf_cont : ContinuousOn f (Set.Ici 0)) (hf_mono : MonotoneOn f (Set.Ici 0)) : ClassKInfty :=
   ClassKInfty.ofStrictMono (fun x => α x + f x)
-    (by simp [α.map_zero, hf0])
+    (by simp [hf0])
     (α.continuous.add hf_cont)
     (fun x hx y hy hxy => add_lt_add_of_lt_of_le (α.strict_mono hx hy hxy) (hf_mono hx hy hxy.le))
     (Filter.tendsto_atTop_mono' _ (by
@@ -352,29 +372,27 @@ noncomputable def ClassKInfty.addMonotone (α : ClassKInfty) (f : ℝ → ℝ) (
     (α.addMonotone f hf0 hf_cont hf_mono).toFun x = α x + f x := rfl
 
 /-- Positive scalar multiple of a class K∞ function is class K∞. -/
-@[blueprint "lem:classKInfty-smul"
+@[simps! toFun, blueprint "lem:classKInfty-smul"
   (title := "Positive multiple of a class $\\mathcal{K}_{\\infty}$ function")
   (statement := /-- Class $\mathcal{K}_{\infty}$ is closed under multiplication by a positive
     constant: if $\alpha$ is class $\mathcal{K}_{\infty}$ and $c > 0$, so is $c\alpha$. -/)]
 noncomputable def ClassKInfty.smul (α : ClassKInfty) (c : ℝ) (hc : 0 < c) :
     ClassKInfty :=
   ClassKInfty.ofStrictMono (fun x => c * α x)
-    (by simp [α.map_zero])
+    (by simp)
     (continuousOn_const.mul α.continuous)
     (fun x hx y hy hxy => mul_lt_mul_of_pos_left (α.strict_mono hx hy hxy) hc)
     (Filter.Tendsto.const_mul_atTop hc α.tendsto_atTop)
 
 /-- Pointwise minimum of two class K∞ functions is class K∞. -/
-@[blueprint "lem:classKInfty-min-fn"
+@[simps! toFun, blueprint "lem:classKInfty-min-fn"
   (title := "Minimum of class $\\mathcal{K}_{\\infty}$ functions")
   (statement := /-- Class $\mathcal{K}_{\infty}$ is closed under pointwise minimum: if $\alpha$
     and $\beta$ are class $\mathcal{K}_{\infty}$, so is $\min(\alpha, \beta)$. -/)]
 noncomputable def ClassKInfty.minFn (α : ClassKInfty) (β : ClassKInfty) :
     ClassKInfty :=
   ClassKInfty.ofStrictMono (fun x => min (α x) (β x))
-    (by
-    simp [α.map_zero, β.map_zero]
-    )
+    (by simp)
     (continuous_min.comp_continuousOn (α.continuous.prodMk β.continuous))
     (fun x hx y hy hxy => lt_min
       ((min_le_left _ _).trans_lt (α.strict_mono hx hy hxy))
@@ -412,10 +430,10 @@ lemma exists_classKInfty_upper_bound (ω : ℝ → ℝ)
 /-! ### The integral of a class `K∞` function -/
 
 /-- `s ↦ α(max s 0)`: `α`, read as `α(0) = 0` below `0`, is continuous on all of `ℝ`. -/
-private lemma ClassKInfty.continuous_max (α : ClassKInfty) : Continuous fun s => α (max s 0) :=
+lemma ClassKInfty.continuous_max (α : ClassKInfty) : Continuous fun s => α (max s 0) :=
   α.continuous.comp_continuous (continuous_id.max continuous_const) fun s => le_max_right s 0
 
-private lemma ClassKInfty.hasDerivAt_integral_max (α : ClassKInfty) (r : ℝ) :
+lemma ClassKInfty.hasDerivAt_integral_max (α : ClassKInfty) (r : ℝ) :
     HasDerivAt (fun r => ∫ s in (0 : ℝ)..r, α (max s 0)) (α (max r 0)) r :=
   (α.continuous_max.integral_hasStrictDerivAt 0 r).hasDerivAt
 
@@ -473,4 +491,3 @@ theorem ClassKInfty.hasDerivAt_integral (α : ClassKInfty) {r : ℝ} (hr : 0 ≤
   have h := α.hasDerivAt_integral_max r
   rw [max_eq_left hr] at h
   exact h
-

@@ -12,6 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: leanprover/lean-action@v1
+        with:
+          # any warning (unused hypothesis, sorry, style linter) fails the build
+          build-args: "--wfail"
       # No docgen-action step here: deployment to GitHub Pages (blueprint + home_page/ homepage +
       # docs) is `blueprint.yml`'s job. This workflow runs on every push/PR (not just main), and
       # the pinned docgen-action@v1 release here predates the `deploy` input — it always

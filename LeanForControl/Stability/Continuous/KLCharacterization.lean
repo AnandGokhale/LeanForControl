@@ -1,14 +1,21 @@
-import LeanForControl.Stability.Continuous.Defs
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.Order.IntermediateValue
-import LeanForControl.Comparison.ClassK
-import LeanForControl.Comparison.ClassKInfty
-import LeanForControl.Comparison.ClassKL
-import LeanForControl.Comparison.ComparisonFunctions
-import LeanForControl.Analysis.Integrals
-import LeanForControl.Analysis.MonotoneFunctions
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.Stability.Continuous.Defs
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.Topology.Order.IntermediateValue
+public import LeanForControl.Comparison.ClassK
+public import LeanForControl.Comparison.ClassKInfty
+public import LeanForControl.Comparison.ClassKL
+public import LeanForControl.Comparison.ComparisonFunctions
+public import LeanForControl.Analysis.Integrals
+public import LeanForControl.Analysis.MonotoneFunctions
+public import Architect
 
 /-!
 # `Stability.Continuous.KLCharacterization` — comparison-function characterizations
@@ -59,6 +66,8 @@ the average strictly antitone rather than merely antitone, and forces the blow-u
 Nothing here uses the dynamics: trajectories enter only as the family of curves the
 hypotheses and conclusions quantify over.
 -/
+
+@[expose] public section
 
 open MeasureTheory intervalIntegral Set Filter Topology
 
@@ -134,7 +143,7 @@ private lemma validTSet_nonempty {sys : ContinuousSystem E Unit Y} {x_eq : E} {c
     (validTSet sys x_eq η r).Nonempty := by
   obtain ⟨T, hT_pos, hT_prop⟩ := hconv η hη
   exact ⟨T, hT_pos.le, fun t₀ ht₀ t₁ x hx h_init t ht =>
-    hT_prop t₀ ht₀ t₁ x hx (h_init.trans_le hr.2) t ht⟩
+    hT_prop t₀ ht₀ t₁ x hx trivial (h_init.trans_le hr.2) t ht⟩
 
 private lemma Tbar_nonneg_of {sys : ContinuousSystem E Unit Y} {x_eq : E} {c : ℝ}
     (hconv : sys.HasUniformConvergenceTime x_eq c)
@@ -585,7 +594,7 @@ theorem exists_decayBound_family {sys : ContinuousSystem E Unit Y} {x_eq : E} (�
 /-- Stability of `x_eq` uniformly over a set `T` of initial times: one `δ(ε)` for every `t₀ ∈ T`.
 `T = [0, ∞)` is uniform stability and `T = {t₀}` is stability at `t₀`; the class `K`
 characterizations of both are this one. -/
-private def StableOn (s : ContinuousSystem E Unit Y) (x_eq : E) (T : Set ℝ) : Prop :=
+private def StableOnTimes (s : ContinuousSystem E Unit Y) (x_eq : E) (T : Set ℝ) : Prop :=
   ∀ ε > 0, ∃ δ > 0, ∀ t₀ ∈ T, ∀ (t₁ : ℝ) (x : ℝ → E),
     s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < δ →
       ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ < ε
@@ -630,7 +639,7 @@ private lemma worstDeviation_mono {r₁ r₂ : ℝ} (hbdd : BddAbove (reachableD
     le_worstDeviation hbdd ht₀ hx (h_init.trans h_le) ht
 
 /-- `ω(0) = 0`: under stability, a trajectory starting *at* `x_eq` stays within every `ε`. -/
-private lemma worstDeviation_zero (h : StableOn s x_eq T) : worstDeviation s x_eq T 0 = 0 := by
+private lemma worstDeviation_zero (h : StableOnTimes s x_eq T) : worstDeviation s x_eq T 0 = 0 := by
   refine le_antisymm (worstDeviation_le le_rfl fun t₀ ht₀ t₁ x hx h_init t ht => ?_)
     (worstDeviation_nonneg 0)
   by_contra h_pos
@@ -651,7 +660,7 @@ private lemma continuousWithinAt_zero_of_small {ω : ℝ → ℝ} {S : Set ℝ} 
 
 /-- Under stability the worst deviation is continuous at `0`: stability at `ε` bounds it by `ε`
 on `[0, δ)`. -/
-private lemma worstDeviation_continuousWithinAt (h : StableOn s x_eq T) (S : Set ℝ) :
+private lemma worstDeviation_continuousWithinAt (h : StableOnTimes s x_eq T) (S : Set ℝ) :
     ContinuousWithinAt (worstDeviation s x_eq T) S 0 := by
   refine continuousWithinAt_zero_of_small (worstDeviation_zero h)
     (fun r _ => worstDeviation_nonneg r) fun ε hε => ?_
@@ -662,7 +671,7 @@ private lemma worstDeviation_continuousWithinAt (h : StableOn s x_eq T) (S : Set
 /-- **Stability gives a class `K` bound**, uniformly over `T`: a continuous strictly increasing
 majorant of the worst deviation, which vanishes and is continuous at `0` by stability, and is
 monotone. -/
-private lemma exists_classK_of_stableOn (h : StableOn s x_eq T) :
+private lemma exists_classK_of_stableOn (h : StableOnTimes s x_eq T) :
     ∃ (a b : ℝ) (α : ClassK a b), ∀ t₀ ∈ T, ∀ (t₁ : ℝ) (x : ℝ → E),
       s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_eq‖ < a →
         ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ α.toFun ‖x t₀ - x_eq‖ := by
@@ -692,7 +701,7 @@ private lemma exists_classK_of_stableOn (h : StableOn s x_eq T) :
 private lemma stableOn_of_classK {a b : ℝ} (α : ClassK a b)
     (hα : ∀ t₀ ∈ T, ∀ (t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) →
       ‖x t₀ - x_eq‖ < a → ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ α.toFun ‖x t₀ - x_eq‖) :
-    StableOn s x_eq T := by
+    StableOnTimes s x_eq T := by
   intro ε hε
   obtain ⟨δ_c, hδ_c, h_near⟩ := Metric.continuousWithinAt_iff.mp (α.continuous 0 ⟨le_rfl, α.ha⟩)
     ε hε
@@ -742,8 +751,12 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), the comparison-function charac
     small radius $\delta$ has $\alpha(\delta) < \varepsilon$. -/)]
 theorem uniformlyStable_iff_classK (s : ContinuousSystem E Unit Y) (x_eq : E) :
     s.UniformlyStable x_eq ↔ ∃ (a b : ℝ) (α : ClassK a b), s.HasUniformClassKBound x_eq α :=
-  ⟨fun h => exists_classK_of_stableOn (T := Ici 0) h,
-    fun ⟨_, _, α, hα⟩ => stableOn_of_classK (T := Ici 0) α hα⟩
+  ⟨fun h => exists_classK_of_stableOn (T := Ici 0) fun ε hε => by
+      obtain ⟨δ, hδ, h_bound⟩ := h ε hε
+      exact ⟨δ, hδ, fun t₀ ht₀ t₁ x hx => h_bound t₀ ht₀ t₁ x hx trivial⟩,
+    fun ⟨_, _, α, hα⟩ ε hε => by
+      obtain ⟨δ, hδ, h_bound⟩ := stableOn_of_classK (T := Ici 0) α hα ε hε
+      exact ⟨δ, hδ, fun t₀ ht₀ t₁ x hx _ => h_bound t₀ ht₀ t₁ x hx⟩⟩
 
 /-- **Class `K` characterization of stability**: `x_eq` is stable if and only if, for each initial
 time `t₀ ≥ 0`, the trajectories starting then have a class `K` bound.  The bound may depend on
@@ -766,15 +779,15 @@ theorem stable_iff_classK (s : ContinuousSystem E Unit Y) (x_eq : E) :
         ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ α.toFun ‖x t₀ - x_eq‖ := by
   constructor
   · intro h t₀ ht₀
-    have h_at : StableOn s x_eq {t₀} := fun ε hε => by
+    have h_at : StableOnTimes s x_eq {t₀} := fun ε hε => by
       obtain ⟨δ, hδ, h_bound⟩ := h ε hε t₀ ht₀
-      exact ⟨δ, hδ, by rintro _ rfl; exact h_bound⟩
+      exact ⟨δ, hδ, by rintro _ rfl; exact fun t₁ x hx => h_bound t₁ x hx trivial⟩
     obtain ⟨a, b, α, hα⟩ := exists_classK_of_stableOn h_at
     exact ⟨a, b, α, hα t₀ rfl⟩
   · intro h ε hε t₀ ht₀
     obtain ⟨a, b, α, hα⟩ := h t₀ ht₀
     obtain ⟨δ, hδ, h_bound⟩ := stableOn_of_classK (T := {t₀}) α (by rintro _ rfl; exact hα) ε hε
-    exact ⟨δ, hδ, h_bound t₀ rfl⟩
+    exact ⟨δ, hδ, fun t₁ x hx _ => h_bound t₀ rfl t₁ x hx⟩
 
 /-- Global uniform stability gives a uniform class `K∞` bound: `δ(ε) → ∞` makes the worst
 deviation finite from every radius, which is what makes its majorant class `K∞`. -/
@@ -782,14 +795,15 @@ private lemma exists_classKInfty_of_globallyUniformlyStable {s : ContinuousSyste
     {x_eq : E} (h : s.GloballyUniformlyStable x_eq) :
     ∃ α : ClassKInfty, s.HasUniformClassKInftyBound x_eq α := by
   obtain ⟨δ, hδ_pos, hδ_top, hδ_stab⟩ := h
-  have h_stable : StableOn s x_eq (Ici 0) := fun ε hε => ⟨δ ε, hδ_pos ε hε, hδ_stab ε hε⟩
+  have h_stable : StableOnTimes s x_eq (Ici 0) := fun ε hε =>
+    ⟨δ ε, hδ_pos ε hε, fun t₀ ht₀ t₁ x hx => hδ_stab ε hε t₀ ht₀ t₁ x hx trivial⟩
   set ω : ℝ → ℝ := worstDeviation s x_eq (Ici 0)
   -- Every radius `r` lies below some `δ(M)`, which bounds the deviations from the `r`-ball by `M`.
   have hbdd : ∀ r ≥ 0, BddAbove (reachableDeviations s x_eq (Ici 0) r) := fun r _ => by
     obtain ⟨M, hM_pos, hM_gt⟩ :=
       ((eventually_gt_atTop 0).and (hδ_top (Ioi_mem_atTop r))).exists
     exact ⟨M, fun _ ⟨t₀, ht₀, t₁, x, hx, h_init, t, ht, hd⟩ =>
-      hd ▸ (hδ_stab M hM_pos t₀ ht₀ t₁ x hx (h_init.trans_lt hM_gt) t ht).le⟩
+      hd ▸ (hδ_stab M hM_pos t₀ ht₀ t₁ x hx trivial (h_init.trans_lt hM_gt) t ht).le⟩
   have hω_mono : MonotoneOn ω (Ici 0) := fun _ _ r₂ hr₂ h_le =>
     worstDeviation_mono (hbdd r₂ hr₂) h_le
   obtain ⟨α, hα⟩ := exists_classKInfty_upper_bound ω (worstDeviation_zero h_stable) hω_mono
@@ -813,7 +827,7 @@ private lemma hasUniformConvergenceTime_of_tendsto {s : ContinuousSystem E Unit 
   intro η hη
   obtain ⟨T, hT⟩ := eventually_atTop.mp (hg (Iio_mem_nhds hη))
   -- `max T 0 + 1` only makes the convergence time positive.
-  refine ⟨max T 0 + 1, by linarith [le_max_right T 0], fun t₀ ht₀ t₁ x hx h_init t ht => ?_⟩
+  refine ⟨max T 0 + 1, by linarith [le_max_right T 0], fun t₀ ht₀ t₁ x hx _ h_init t ht => ?_⟩
   exact (h_bound t₀ ht₀ t₁ x hx h_init t ⟨by linarith [ht.1, le_max_right T 0], ht.2⟩).trans_lt
     (hT _ (by linarith [ht.1, le_max_left T 0]))
 
@@ -902,7 +916,7 @@ theorem uniformlyAsymptoticallyStable_iff_classKL (s : ContinuousSystem E Unit Y
     refine ⟨a, ClassKL.mkSingularCap α_res U, fun t₀ ht₀ t₁ x hx h_init t ht => ?_⟩
     have h_α : ‖x t - x_eq‖ ≤ α_res.toFun ‖x t₀ - x_eq‖ :=
       hα_bound t₀ ht₀ t₁ x hx (h_init.trans ha_lt_aα) t ht
-    simp only [ClassKL.mkSingularCap]
+    simp only [ClassKL.mkSingularCap_toFun]
     rcases ht.1.eq_or_lt with rfl | ht_strict
     · simp [h_α]
     · rw [ite_eq_right (sub_pos.mpr ht_strict).ne']
@@ -915,7 +929,7 @@ theorem uniformlyAsymptoticallyStable_iff_classKL (s : ContinuousSystem E Unit Y
     -- Uniform stability: continuity of `β(·, 0)` at `0` gives `δ(ε)`.
     obtain ⟨δ, hδ_pos, h_near⟩ :=
       Metric.continuousWithinAt_iff.mp (β.continuous_r le_rfl 0 ⟨le_rfl, ha⟩) ε hε
-    refine ⟨min δ (a / 2), lt_min hδ_pos (half_pos ha), fun t₀ ht₀ t₁ x hx h_init t ht => ?_⟩
+    refine ⟨min δ (a / 2), lt_min hδ_pos (half_pos ha), fun t₀ ht₀ t₁ x hx _ h_init t ht => ?_⟩
     have hr : ‖x t₀ - x_eq‖ ∈ Ico 0 a :=
       ⟨norm_nonneg _, h_init.trans ((min_le_right ..).trans_lt (half_lt_self ha))⟩
     have ht_sub : 0 ≤ t - t₀ := sub_nonneg.mpr ht.1
@@ -991,7 +1005,7 @@ theorem globallyUniformlyAsymptoticallyStable_iff_classKL (s : ContinuousSystem 
         (fun r hr => mk_mem_prod hr (mem_Ici.mpr le_rfl))).congr (fun r _ => rfl))
       (β.strict_mono_r 0 le_rfl) hβ_unbdd
     refine ⟨⟨α.invFun, fun ε hε => (α.symm.pos_iff hε.le).mpr hε, α.symm.tendsto_atTop,
-      fun ε hε t₀ ht₀ t₁ x hx h_init t ht => ?_⟩, fun r hr => ?_⟩
+      fun ε hε t₀ ht₀ t₁ x hx _ h_init t ht => ?_⟩, fun r hr => ?_⟩
     · -- Global uniform stability, with `δ = α⁻¹` for `α = β(·, 0)`.
       have ht_sub : 0 ≤ t - t₀ := sub_nonneg.mpr ht.1
       calc ‖x t - x_eq‖
@@ -1220,7 +1234,7 @@ theorem uniformlyBounded_of_classKL_bound {c : ℝ} (β : ClassKL c)
   · refine lt_max_of_lt_left ?_
     have h : β.toFun 0 0 < β.toFun a 0 := β.strict_mono_r 0 le_rfl ⟨le_rfl, β.ha⟩ ⟨ha.le, hac⟩ ha
     rwa [β.map_zero_r le_rfl] at h
-  intro t₀ ht₀ t₁ x hx h_init t ht
+  intro t₀ ht₀ t₁ x hx _ h_init t ht
   have hx₀_mem : ‖x t₀ - x_c‖ ∈ Ico 0 c := ⟨norm_nonneg _, h_init.trans_lt hac⟩
   refine (h t₀ ht₀ t₁ x hx hx₀_mem.2 t ht).trans (max_le_max ?_ le_rfl)
   calc β.toFun ‖x t₀ - x_c‖ (t - t₀)
@@ -1250,11 +1264,12 @@ theorem uniformlyUltimatelyBounded_of_classKL_bound {c : ℝ} (β : ClassKL c) (
       s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → ‖x t₀ - x_c‖ < c →
         ∀ t ∈ Icc t₀ t₁, ‖x t - x_c‖ ≤ max (β.toFun ‖x t₀ - x_c‖ (t - t₀)) b) :
     s.UniformlyUltimatelyBounded x_c b := by
-  refine ⟨c, β.ha, h_complete, fun a ha hac => ?_⟩
+  refine ⟨c, β.ha, fun t₀ ht₀ => by rw [inter_univ]; exact h_complete t₀ ht₀,
+    fun a ha hac => ?_⟩
   have ha_mem : a ∈ Ico 0 c := ⟨ha.le, hac⟩
   -- `β(a, s) → 0`, so it drops below the ultimate bound after some time `T`.
   obtain ⟨T, hT⟩ := eventually_atTop.mp ((β.tendsto_zero a ha_mem).eventually (gt_mem_nhds hb))
-  refine ⟨max T 0, le_max_right _ _, fun t₀ ht₀ x hx h_init t ht => ?_⟩
+  refine ⟨max T 0, le_max_right _ _, fun t₀ ht₀ x hx _ h_init t ht => ?_⟩
   have hT_le : max T 0 ≤ t - t₀ := by linarith
   have hx₀_mem : ‖x t₀ - x_c‖ ∈ Ico 0 c := ⟨norm_nonneg _, h_init.trans_lt hac⟩
   refine (h t₀ ht₀ t x (hx.mono Icc_subset_Ici_self) hx₀_mem.2 t
@@ -1284,7 +1299,7 @@ theorem globallyUniformlyBounded_of_classKL_bound (β : ClassKLGlobal)
   · refine lt_max_of_lt_left ?_
     have h : β.toFun 0 0 < β.toFun a 0 := β.strict_mono_r 0 le_rfl (mem_Ici.mpr le_rfl) ha.le ha
     rwa [β.map_zero 0 le_rfl] at h
-  intro t₀ ht₀ t₁ x hx h_init t ht
+  intro t₀ ht₀ t₁ x hx _ h_init t ht
   have hθ : 0 ≤ t - t₀ := sub_nonneg.mpr ht.1
   refine (h t₀ ht₀ t₁ x hx t ht).trans (max_le_max ?_ le_rfl)
   calc β.toFun ‖x t₀ - x_c‖ (t - t₀)
@@ -1315,7 +1330,7 @@ theorem globallyUniformlyUltimatelyBounded_of_classKL_bound (β : ClassKLGlobal)
   refine ⟨h_complete, fun a ha => ?_⟩
   -- `β(a, θ) → 0`, so it drops below the ultimate bound after some time `T`.
   obtain ⟨T, hT⟩ := eventually_atTop.mp ((β.tendsto_zero a ha.le).eventually (gt_mem_nhds hb))
-  refine ⟨max T 0, le_max_right _ _, fun t₀ ht₀ x hx h_init t ht => ?_⟩
+  refine ⟨max T 0, le_max_right _ _, fun t₀ ht₀ x hx _ h_init t ht => ?_⟩
   have hT_le : max T 0 ≤ t - t₀ := by linarith
   have hθ : 0 ≤ t - t₀ := (le_max_right T 0).trans hT_le
   refine (h t₀ ht₀ t x (hx.mono Icc_subset_Ici_self) t ⟨by linarith, le_rfl⟩).trans

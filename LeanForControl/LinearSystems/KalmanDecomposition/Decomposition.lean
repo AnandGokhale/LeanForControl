@@ -1,13 +1,20 @@
-import LeanForControl.LinearSystems.KalmanDecomposition.Defs
-import LeanForControl.LinearSystems.Controllability.Reachability
-import LeanForControl.LinearSystems.Observability.Hautus
-import Mathlib.Algebra.Module.Submodule.Range
-import Mathlib.LinearAlgebra.Basis.Prod
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Projection
-import Mathlib.LinearAlgebra.StdBasis
-import Mathlib.Order.ModularLattice
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.KalmanDecomposition.Defs
+public import LeanForControl.LinearSystems.Controllability.Reachability
+public import LeanForControl.LinearSystems.Observability.Hautus
+public import Mathlib.Algebra.Module.Submodule.Range
+public import Mathlib.LinearAlgebra.Basis.Prod
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.LinearAlgebra.StdBasis
+public import Mathlib.Order.ModularLattice
+public import Architect
 
 /-!
 # The finite-dimensional Kalman decomposition
@@ -46,6 +53,8 @@ References:
   Control* 1(2), 152–192, 1963. DOI: 10.1137/0301010.
 * Kailath, *Linear Systems*.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -313,74 +322,6 @@ open Module
 
 variable {ιcuo ιco ιuuo ιuo : Type*}
 
-@[simp]
-private theorem coordinateBasis_apply_cuo (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιcuo) :
-    d.coordinateBasis bcuo bco buuo buo (Sum.inl (Sum.inl (Sum.inl i))) =
-      (((bcuo i, 0), 0), 0) := by
-  simp [coordinateBasis]
-
-@[simp]
-private theorem coordinateBasis_apply_co (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιco) :
-    d.coordinateBasis bcuo bco buuo buo (Sum.inl (Sum.inl (Sum.inr i))) =
-      (((0, bco i), 0), 0) := by
-  simp [coordinateBasis]
-
-@[simp]
-private theorem coordinateBasis_apply_uuo (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιuuo) :
-    d.coordinateBasis bcuo bco buuo buo (Sum.inl (Sum.inr i)) =
-      (((0, 0), buuo i), 0) := by
-  ext <;> simp [coordinateBasis]
-
-@[simp]
-private theorem coordinateBasis_apply_uo (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιuo) :
-    d.coordinateBasis bcuo bco buuo buo (Sum.inr i) =
-      (((0, 0), 0), buo i) := by
-  ext <;> simp [coordinateBasis]
-
-@[simp]
-private theorem coordinateBasis_repr_cuo (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
-    (x : d.Coordinates) (i : ιcuo) :
-    (d.coordinateBasis bcuo bco buuo buo).repr x
-        (Sum.inl (Sum.inl (Sum.inl i))) = bcuo.repr x.1.1.1 i := by
-  simp [coordinateBasis]
-
-@[simp]
-private theorem coordinateBasis_repr_co (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
-    (x : d.Coordinates) (i : ιco) :
-    (d.coordinateBasis bcuo bco buuo buo).repr x
-        (Sum.inl (Sum.inl (Sum.inr i))) = bco.repr x.1.1.2 i := by
-  simp [coordinateBasis]
-
-@[simp]
-private theorem coordinateBasis_repr_uuo (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
-    (x : d.Coordinates) (i : ιuuo) :
-    (d.coordinateBasis bcuo bco buuo buo).repr x
-        (Sum.inl (Sum.inr i)) = buuo.repr x.1.2 i := by
-  simp [coordinateBasis]
-
-@[simp]
-private theorem coordinateBasis_repr_uo (d : KalmanDecomposition A B C)
-    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
-    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
-    (x : d.Coordinates) (i : ιuo) :
-    (d.coordinateBasis bcuo bco buuo buo).repr x (Sum.inr i) =
-      buo.repr x.2 i := by
-  simp [coordinateBasis]
-
 variable [Fintype ιcuo] [DecidableEq ιcuo]
   [Fintype ιco] [DecidableEq ιco]
   [Fintype ιuuo] [DecidableEq ιuuo]
@@ -434,8 +375,7 @@ theorem stateMatrix_co_cuo_eq_zero (d : KalmanDecomposition A B C)
     d.stateMatrix bcuo bco buuo buo
         (Sum.inl (Sum.inl (Sum.inr i)))
         (Sum.inl (Sum.inl (Sum.inl j))) = 0 := by
-  rw [stateMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_cuo,
-    coordinateBasis_repr_co]
+  rw [stateMatrix_apply, coordinateBasis_apply_cuo, coordinateBasis_repr_co]
   simpa using congrArg (fun x : d.co => bco.repr x i)
     (d.stateMap_cuo_zero_pattern (bcuo j)).1
 
@@ -448,8 +388,7 @@ theorem stateMatrix_uuo_cuo_eq_zero (d : KalmanDecomposition A B C)
     (i : ιuuo) (j : ιcuo) :
     d.stateMatrix bcuo bco buuo buo (Sum.inl (Sum.inr i))
         (Sum.inl (Sum.inl (Sum.inl j))) = 0 := by
-  rw [stateMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_cuo,
-    coordinateBasis_repr_uuo]
+  rw [stateMatrix_apply, coordinateBasis_apply_cuo, coordinateBasis_repr_uuo]
   simpa using congrArg (fun x : d.uuo => buuo.repr x i)
     (d.stateMap_cuo_zero_pattern (bcuo j)).2.1
 
@@ -462,8 +401,7 @@ theorem stateMatrix_uo_cuo_eq_zero (d : KalmanDecomposition A B C)
     (i : ιuo) (j : ιcuo) :
     d.stateMatrix bcuo bco buuo buo (Sum.inr i)
         (Sum.inl (Sum.inl (Sum.inl j))) = 0 := by
-  rw [stateMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_cuo,
-    coordinateBasis_repr_uo]
+  rw [stateMatrix_apply, coordinateBasis_apply_cuo, coordinateBasis_repr_uo]
   simpa using congrArg (fun x : d.uo => buo.repr x i)
     (d.stateMap_cuo_zero_pattern (bcuo j)).2.2
 
@@ -476,8 +414,7 @@ theorem stateMatrix_uuo_co_eq_zero (d : KalmanDecomposition A B C)
     (i : ιuuo) (j : ιco) :
     d.stateMatrix bcuo bco buuo buo (Sum.inl (Sum.inr i))
         (Sum.inl (Sum.inl (Sum.inr j))) = 0 := by
-  rw [stateMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_co,
-    coordinateBasis_repr_uuo]
+  rw [stateMatrix_apply, coordinateBasis_apply_co, coordinateBasis_repr_uuo]
   simpa using congrArg (fun x : d.uuo => buuo.repr x i)
     (d.stateMap_co_zero_pattern (bco j)).1
 
@@ -490,8 +427,7 @@ theorem stateMatrix_uo_co_eq_zero (d : KalmanDecomposition A B C)
     (i : ιuo) (j : ιco) :
     d.stateMatrix bcuo bco buuo buo (Sum.inr i)
         (Sum.inl (Sum.inl (Sum.inr j))) = 0 := by
-  rw [stateMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_co,
-    coordinateBasis_repr_uo]
+  rw [stateMatrix_apply, coordinateBasis_apply_co, coordinateBasis_repr_uo]
   simpa using congrArg (fun x : d.uo => buo.repr x i)
     (d.stateMap_co_zero_pattern (bco j)).2
 
@@ -504,8 +440,7 @@ theorem stateMatrix_co_uuo_eq_zero (d : KalmanDecomposition A B C)
     (i : ιco) (j : ιuuo) :
     d.stateMatrix bcuo bco buuo buo
         (Sum.inl (Sum.inl (Sum.inr i))) (Sum.inl (Sum.inr j)) = 0 := by
-  rw [stateMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_uuo,
-    coordinateBasis_repr_co]
+  rw [stateMatrix_apply, coordinateBasis_apply_uuo, coordinateBasis_repr_co]
   simpa using congrArg (fun x : d.co => bco.repr x i)
     (d.stateMap_uuo_zero_pattern (buuo j)).1
 
@@ -518,8 +453,7 @@ theorem stateMatrix_uo_uuo_eq_zero (d : KalmanDecomposition A B C)
     (i : ιuo) (j : ιuuo) :
     d.stateMatrix bcuo bco buuo buo (Sum.inr i)
         (Sum.inl (Sum.inr j)) = 0 := by
-  rw [stateMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_uuo,
-    coordinateBasis_repr_uo]
+  rw [stateMatrix_apply, coordinateBasis_apply_uuo, coordinateBasis_repr_uo]
   simpa using congrArg (fun x : d.uo => buo.repr x i)
     (d.stateMap_uuo_zero_pattern (buuo j)).2
 
@@ -533,7 +467,7 @@ theorem inputMatrix_uuo_eq_zero (d : KalmanDecomposition A B C)
     (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
     (i : ιuuo) (j : Fin m) :
     d.inputMatrix bcuo bco buuo buo (Sum.inl (Sum.inr i)) j = 0 := by
-  rw [inputMatrix, LinearMap.toMatrix_apply, coordinateBasis_repr_uuo]
+  rw [inputMatrix_apply, coordinateBasis_repr_uuo]
   simpa using congrArg (fun x : d.uuo => buuo.repr x i)
     (d.inputMap_zero_pattern ((Pi.basisFun ℂ (Fin m)) j)).1
 
@@ -547,7 +481,7 @@ theorem inputMatrix_uo_eq_zero (d : KalmanDecomposition A B C)
     (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
     (i : ιuo) (j : Fin m) :
     d.inputMatrix bcuo bco buuo buo (Sum.inr i) j = 0 := by
-  rw [inputMatrix, LinearMap.toMatrix_apply, coordinateBasis_repr_uo]
+  rw [inputMatrix_apply, coordinateBasis_repr_uo]
   simpa using congrArg (fun x : d.uo => buo.repr x i)
     (d.inputMap_zero_pattern ((Pi.basisFun ℂ (Fin m)) j)).2
 
@@ -560,8 +494,7 @@ theorem outputMatrix_cuo_eq_zero (d : KalmanDecomposition A B C)
     (i : Fin p) (j : ιcuo) :
     d.outputMatrix bcuo bco buuo buo i
         (Sum.inl (Sum.inl (Sum.inl j))) = 0 := by
-  rw [outputMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_cuo,
-    Pi.basisFun_repr]
+  rw [outputMatrix_apply, coordinateBasis_apply_cuo]
   simpa using congrFun (d.outputMap_cuo_eq_zero (bcuo j)) i
 
 /-- The `uuo` column block of the adapted output matrix is zero.
@@ -572,8 +505,7 @@ theorem outputMatrix_uuo_eq_zero (d : KalmanDecomposition A B C)
     (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
     (i : Fin p) (j : ιuuo) :
     d.outputMatrix bcuo bco buuo buo i (Sum.inl (Sum.inr j)) = 0 := by
-  rw [outputMatrix, LinearMap.toMatrix_apply, coordinateBasis_apply_uuo,
-    Pi.basisFun_repr]
+  rw [outputMatrix_apply, coordinateBasis_apply_uuo]
   simpa using congrFun (d.outputMap_uuo_eq_zero (buuo j)) i
 
 /-- The complete forced-zero pattern of the classical Kalman block form in

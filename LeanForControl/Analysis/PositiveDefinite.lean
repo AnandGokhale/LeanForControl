@@ -1,7 +1,14 @@
-import Mathlib.Topology.ContinuousOn
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Analysis.Normed.Group.Uniform
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import Mathlib.Topology.ContinuousOn
+public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Analysis.Normed.Group.Uniform
+public import Architect
 
 /-!
 # Positive definite functions
@@ -11,6 +18,8 @@ vanishes at the point, and is positive elsewhere in the set.  This is the functi
 term, used for Lyapunov functions and their comparison bounds; it is unrelated to the algebraic
 notions of Mathlib (`Matrix.PosDef`, `QuadraticMap.PosDef`), which concern matrices and forms.
 -/
+
+@[expose] public section
 
 /-- `W` is **positive definite on `S`** about `x₀`: continuous on `S`, zero at `x₀` and positive
 at every other point of `S`. -/

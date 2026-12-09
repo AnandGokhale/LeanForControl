@@ -1,29 +1,47 @@
-import LeanForControl.Contraction.Norms.Defs
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import LeanForControl.Analysis.Norm
-import LeanForControl.Analysis.DiniDeriv
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.Contraction.Norms.Defs
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import LeanForControl.Analysis.Norm
+public import LeanForControl.Analysis.DiniDeriv
+public import Architect
 
 /-!
 # `Contraction.Norms.RegularPairing` — the algebra of regular pairings, and constructions
 
 Facts that follow from the axioms of a regular pairing alone, the two regular pairings every
-space of interest carries, and the weighted pairing of a weighted norm.
+space of interest carries, the one-sided Lipschitz constant for the pairing of the norm, and the
+pairing read along a linear isometry.
 
-* `abs_le_norm_mul_norm`, `abs_sub_le` — the two-sided Cauchy–Schwarz inequality, and Lipschitz
-  continuity in the first argument.
+* `abs_le_norm_mul_norm`, `abs_sub_le`, `continuous_left` — the two-sided Cauchy–Schwarz
+  inequality, Lipschitz continuity in the first argument, and the continuity it gives.
 * `add_smul_self` — partial linearity, `⟦x + a y; y⟧ = ⟦x; y⟧ + a ‖y‖²` for every real `a`.
 * `RegularPairing.ofInner` — the inner product of an inner product space.
 * `RegularPairing.ofNorm` — the regular pairing of the norm, on every normed space: the right
   derivative of the norm, `⟦x; y⟧ = ‖y‖ · d⁺/dh ‖y + h x‖ |_{h = 0}`.
-* `RegularPairing.weighted` — a regular pairing and an invertible weight `R` give the regular
-  pairing `⟦x; y⟧_R = ⟦R x; R y⟧` for the weighted norm `‖x‖_R = ‖R x‖`.
+* `oneSidedLipschitz` (notation `osL F on C`) — the one-sided Lipschitz constant for `ofNorm`,
+  `(ofNorm E).oneSidedLipschitz C F`; `VectorNorm.oneSidedLipschitz` — the same for a map of `ℝⁿ`
+  in a norm `N`; `RegularPairing.oneSidedLipschitzVec` — for a map of `ℝⁿ` and a regular pairing
+  `p` of `ℝⁿ` carrying `N`, `p.oneSidedLipschitzVec C F`.
+* `RegularPairing.comap` — a regular pairing read through a linear isometry `e`,
+  `⟦x; y⟧ = ⟦e x; e y⟧`; with the isometries of the norm API (`WithVectorNorm`), it carries a
+  pairing of one space to the space carrying an isometric norm.
+* `RegularPairing.Core` — a regular pairing on a real vector space without a norm (positive
+  definite, two-sided Cauchy–Schwarz); it induces the norm `x ↦ ⟦x; x⟧^{1/2}`
+  (`Core.toVectorNorm`), for which it is a `RegularPairing` (`Core.toRegularPairing`).
 
 References: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov
 Functions and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026),
 doi:10.1137/24M1689685, Lemma 2.6, Definitions 2.3 and 3.3, Theorem 3.5 and Corollary 3.9.
 -/
+
+@[expose] public section
 
 open Set Filter Topology
 open scoped RealInnerProductSpace LogNorm
@@ -75,6 +93,22 @@ lemma abs_sub_le (x₁ x₂ y : E) : |⟦x₁; y⟧_p - ⟦x₂; y⟧_p| ≤ ‖
   have h₄ := p.le_norm_mul_norm (x₂ - x₁) y
   rw [norm_sub_rev] at h₄
   exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+
+/-- **A regular pairing is continuous in its first argument**: `x ↦ ⟦x; y⟧` is Lipschitz with
+constant `‖y‖`. -/
+@[blueprint "lem:regularPairing-continuous-left"
+  (title := "Continuity in the first argument")
+  (latexEnv := "lemma")
+  (statement := /-- For a regular pairing (\cref{def:regularPairing}) and every $y$, the map
+    $x \mapsto \pair{x}{y}$ is continuous. -/)
+  (proof := /-- The map is Lipschitz with constant $\|y\|$
+    (\cref{lem:regularPairing-abs-sub-le}). -/)]
+lemma continuous_left (y : E) : Continuous fun x => ⟦x; y⟧_p :=
+  (LipschitzWith.of_dist_le' (K := ‖y‖) fun x₁ x₂ => by
+    rw [Real.dist_eq, dist_eq_norm, mul_comm]
+    exact p.abs_sub_le x₁ x₂ y).continuous
+
+attribute [fun_prop] continuous_left
 
 /-- `⟦a y; y⟧ = a ‖y‖²` for every real `a`: for `a ≥ 0` by homogeneity, for `a < 0` by the
 straight-angle property. -/
@@ -141,7 +175,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 local notation "∂⁺‖" y "‖[" x "]" => derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0
 
 /-- The chain rule for `h ↦ a h`: `h ↦ ‖y + (a h) x‖` has right derivative `a ∂⁺‖y‖[x]`. -/
-private lemma hasDerivWithinAt_norm_add_mul_smul {a : ℝ} (ha : 0 < a) (x y : E) :
+lemma hasDerivWithinAt_norm_add_mul_smul {a : ℝ} (ha : 0 < a) (x y : E) :
     HasDerivWithinAt (fun h : ℝ => ‖y + (a * h) • x‖) (a * ∂⁺‖y‖[x]) (Ioi 0) 0 := by
   have := HasDerivWithinAt.scomp (g₁ := fun h : ℝ => ‖y + h • x‖) 0
     (by simp only [mul_zero]; exact hasDerivWithinAt_norm_add_smul x y)
@@ -244,6 +278,119 @@ lemma ofNorm_apply (x y : E) :
 
 end Norm
 
+end RegularPairing
+
+/-! ### The one-sided Lipschitz constant for the pairing of the norm -/
+
+section OneSidedLipschitz
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The one-sided Lipschitz constant** of `F` on `C`,
+`osL(F) = sup_{x ≠ y ∈ C} ⟦F x - F y; x - y⟧ / ‖x - y‖²`: the one-sided Lipschitz constant for a
+regular pairing, `RegularPairing.oneSidedLipschitz`, taken for the pairing of the norm,
+`RegularPairing.ofNorm`.  It extends the log norm from linear to nonlinear maps; it can be
+negative, and it is `+∞` when the quotients are unbounded (`F x = x³`), so it takes values in
+`EReal`.  It is defined on every set: on a set with fewer than two points the supremum is empty
+and `osL = ⊥`.  Theorems that need two points assume `C.Nontrivial`. -/
+@[blueprint "def:oneSidedLipschitz"
+  (title := "One-sided Lipschitz constant")
+  (statement := /-- On a real normed space $E$, the \emph{one-sided Lipschitz constant} of a map
+    $F : E \to E$ on $C \subseteq E$ is the one-sided Lipschitz constant for a regular pairing
+    (\cref{ctds:eq:osLip}) taken for the regular pairing of the norm
+    (\cref{def:regularPairing-ofNorm}):
+    \[ \operatorname{osL}(F) = \sup_{x \ne y \in C} \frac{\pair{F(x) - F(y)}{x - y}}{\|x - y\|^2}
+      \in \mathbb{R} \cup \{\pm\infty\}, \]
+    which is $-\infty$ when $C$ has fewer than two points.  For a linear map it is the log norm
+    (\cref{def:logNorm}). -/)]
+noncomputable def oneSidedLipschitz (C : Set E) (F : E → E) : EReal :=
+  (RegularPairing.ofNorm E).oneSidedLipschitz C F
+
+end OneSidedLipschitz
+
+namespace VectorNorm
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **The one-sided Lipschitz constant** on `C` of a map `F` of `ℝⁿ`, in the norm `N`. -/
+@[blueprint "def:vectorNorm-oneSidedLipschitz"
+  (title := "One-sided Lipschitz constant in a norm")
+  (statement := /-- The one-sided Lipschitz constant (\cref{def:oneSidedLipschitz}) of
+    $F : \mathbb{R}^n \to \mathbb{R}^n$ on $C$, in a norm $N$. -/)]
+noncomputable def oneSidedLipschitz (N : VectorNorm ℝ (n → ℝ)) (C : Set (n → ℝ))
+    (F : (n → ℝ) → n → ℝ) : EReal :=
+  _root_.oneSidedLipschitz (WithVectorNorm.equiv N '' C)
+    fun x => WithVectorNorm.equiv N (F x.vec)
+
+end VectorNorm
+
+namespace RegularPairing
+
+variable {n : Type*}
+
+/-- **The one-sided Lipschitz constant on `ℝⁿ` for a pairing**: for a regular pairing `p` of `ℝⁿ`
+carrying the norm `N`, the one-sided Lipschitz constant for `p` of a map `F` of `ℝⁿ` on `C`,
+`sup_{x ≠ y ∈ C} ⟦F x - F y; x - y⟧_p / N(x - y)²`. -/
+@[blueprint "def:regularPairing-oneSidedLipschitzVec"
+  (title := "One-sided Lipschitz constant on $\\mathbb{R}^n$ for a regular pairing")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}) and
+    $\pair{\cdot}{\cdot}$ a regular pairing (\cref{def:regularPairing}) on $\mathbb{R}^n$ carrying
+    $N$ (\cref{def:withVectorNorm}).  The one-sided Lipschitz constant of
+    $F : \mathbb{R}^n \to \mathbb{R}^n$ on $C \subseteq \mathbb{R}^n$ for this pairing is the one
+    of \cref{ctds:eq:osLip} on $\mathbb{R}^n$ carrying $N$:
+    \[ \operatorname{osL}(F) = \sup_{x \ne y \in C}
+      \frac{\pair{F(x) - F(y)}{x - y}}{N(x - y)^2}. \] -/)]
+noncomputable def oneSidedLipschitzVec {N : VectorNorm ℝ (n → ℝ)}
+    (p : RegularPairing (WithVectorNorm N)) (C : Set (n → ℝ)) (F : (n → ℝ) → n → ℝ) : EReal :=
+  p.oneSidedLipschitz (WithVectorNorm.of N '' C) fun x => WithVectorNorm.of N (F x.vec)
+
+/-- **The norm's own pairing gives `N.oneSidedLipschitz`**: on `ℝⁿ` carrying `N`, the one-sided
+Lipschitz constant for the pairing of the norm is the one-sided Lipschitz constant in `N`. -/
+@[simp, blueprint "lem:regularPairing-ofNorm-oneSidedLipschitzVec"
+  (title := "One-sided Lipschitz constant on $\\mathbb{R}^n$ for the pairing of the norm")
+  (latexEnv := "lemma")
+  (statement := /-- For the regular pairing of the norm (\cref{def:regularPairing-ofNorm}) on
+    $\mathbb{R}^n$ carrying a norm $N$, the one-sided Lipschitz constant of
+    \cref{def:regularPairing-oneSidedLipschitzVec} is the one-sided Lipschitz constant in $N$
+    (\cref{def:vectorNorm-oneSidedLipschitz}). -/)
+  (proof := /-- This is the definition (\cref{def:vectorNorm-oneSidedLipschitz}). -/)]
+lemma ofNorm_oneSidedLipschitzVec {N : VectorNorm ℝ (n → ℝ)} (C : Set (n → ℝ))
+    (F : (n → ℝ) → n → ℝ) :
+    (ofNorm (WithVectorNorm N)).oneSidedLipschitzVec C F = N.oneSidedLipschitz C F := rfl
+
+end RegularPairing
+
+namespace LogNorm
+
+/-- `osL F` and `osL F on C`: the one-sided Lipschitz constant, on all of the space or on `C`. -/
+scoped syntax:max "osL " term:max (" on " term:max)? : term
+
+scoped macro_rules
+  | `(osL $F on $C) => `(oneSidedLipschitz $C $F)
+  | `(osL $F) => `(oneSidedLipschitz Set.univ $F)
+
+end LogNorm
+
+namespace RegularPairing
+
+section Norm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The norm's own pairing gives `osL`**: the one-sided Lipschitz constant for `ofNorm` is
+`osL F on C`, by definition; as a `simp` lemma it folds the former into the latter. -/
+@[simp, blueprint "lem:regularPairing-ofNorm-oneSidedLipschitz"
+  (title := "One-sided Lipschitz constant for the pairing of the norm")
+  (latexEnv := "lemma")
+  (statement := /-- For the regular pairing of the norm (\cref{def:regularPairing-ofNorm}), the
+    one-sided Lipschitz constant of \cref{ctds:eq:osLip} is the one-sided Lipschitz constant of
+    \cref{def:oneSidedLipschitz}. -/)
+  (proof := /-- This is the definition (\cref{def:oneSidedLipschitz}). -/)]
+lemma ofNorm_oneSidedLipschitz (C : Set E) (F : E → E) :
+    (ofNorm E).oneSidedLipschitz C F = osL F on C := rfl
+
+end Norm
+
 /-- `⟦x; y⟧` for the pairing of the norm, `RegularPairing.ofNorm`; available after
 `open scoped LogNorm`. -/
 scoped[LogNorm] notation:max "⟦" x "; " y "⟧" => RegularPairing.toFun (RegularPairing.ofNorm _) x y
@@ -265,9 +412,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     $\langle y, x \rangle / \|y\|$, so
     $\pair{x}{y} = \|y\| \cdot \langle y, x \rangle / \|y\|$. -/)]
 lemma normPairing_eq_inner (x y : E) : ⟦x; y⟧ = ⟪x, y⟫ := by
-  change normPairing x y = _
+  rw [ofNorm_eq_normPairing]
   rcases eq_or_ne y 0 with rfl | hy
-  · simp [normPairing]
+  · simp
   have hd : HasDerivAt (fun h : ℝ => ‖y + h • x‖) (⟪y, x⟫ / ‖y‖) 0 := by
     have h1 : HasDerivAt (fun h : ℝ => y + h • x) x 0 := by
       simpa using ((hasDerivAt_id (0 : ℝ)).smul_const x).const_add y
@@ -282,41 +429,179 @@ lemma normPairing_eq_inner (x y : E) : ⟦x; y⟧ = ⟪x, y⟫ := by
 
 end InnerNorm
 
-/-! ### Weighted pairings -/
+/-! ### Pairings along a linear isometry -/
 
-section Weighted
+section Comap
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
-/-- **The weighted pairing**: a regular pairing on `F` and an invertible weight `R : E → F` give the
-regular pairing `⟦x; y⟧_R = ⟦R x; R y⟧` for the weighted norm `‖x‖_R = ‖R x‖`. -/
-@[blueprint "def:regularPairing-weighted"
-  (title := "Weighted regular pairing")
+/-- **A regular pairing read through a linear isometry**: a regular pairing on `F` and a linear
+isometric isomorphism `e : E → F` give the regular pairing `⟦x; y⟧ = ⟦e x; e y⟧` on `E`. -/
+@[blueprint "def:regularPairing-comap"
+  (title := "Regular pairing along a linear isometry")
   (statement := /-- Let $\pair{\cdot}{\cdot}$ be a regular pairing (\cref{def:regularPairing}) on
-    $F$ and $R : E \to F$ an invertible bounded linear map.  Then
-    $\pair{x}{y}_R = \pair{R x}{R y}$ is a regular pairing for the weighted norm
-    $\|x\|_R = \|R x\|$ (\cref{def:weightedNorm}). -/)
-  (proof := /-- $R$ is linear and $\|R x\| = \|x\|_R$, so each axiom for $\pair{\cdot}{\cdot}_R$ is
-    the same axiom for $\pair{\cdot}{\cdot}$ at $R x$, $R y$. -/)]
-noncomputable def weighted (p : RegularPairing F) (R : E ≃L[ℝ] F) :
-    RegularPairing (WeightedNorm R) where
-  toFun x y := p (WeightedNorm.weight R x) (WeightedNorm.weight R y)
+    $F$ and $e : E \to F$ a linear isometric isomorphism.  Then $(x, y) \mapsto \pair{e x}{e y}$
+    is a regular pairing on $E$. -/)
+  (proof := /-- $e$ is linear and $\|e x\| = \|x\|$, so each axiom at $x$, $y$ is the same axiom
+    for $\pair{\cdot}{\cdot}$ at $e x$, $e y$. -/)]
+def comap (p : RegularPairing F) (e : E ≃ₗᵢ[ℝ] F) : RegularPairing E where
+  toFun x y := p (e x) (e y)
   add_left_le x₁ x₂ y := by rw [map_add]; exact p.add_left_le _ _ _
   smul_left a ha x y := by rw [map_smul]; exact p.smul_left a ha _ _
   smul_right a ha x y := by rw [map_smul]; exact p.smul_right a ha _ _
   neg_neg x y := by rw [map_neg, map_neg]; exact p.neg_neg _ _
-  self x := by rw [p.self, WeightedNorm.norm_weight]
+  self x := by rw [p.self, LinearIsometryEquiv.norm_map]
   le_norm_mul_norm x y := by
-    exact p.le_norm_mul_norm _ _
-  neg_self x := by rw [map_neg, p.neg_self, WeightedNorm.norm_weight]
+    simpa only [LinearIsometryEquiv.norm_map] using p.le_norm_mul_norm (e x) (e y)
+  neg_self x := by rw [map_neg, p.neg_self, LinearIsometryEquiv.norm_map]
 
-/-- `⟦x; y⟧_R = ⟦R x; R y⟧`, for vectors `x, y` of `E` measured in the weighted norm. -/
-@[simp] lemma weighted_equiv (p : RegularPairing F) (R : E ≃L[ℝ] F) (x y : E) :
-    ⟦WeightedNorm.equiv R x; WeightedNorm.equiv R y⟧_(p.weighted R) = ⟦R x; R y⟧_p := by
-  simp [weighted, WeightedNorm.equiv]
+@[simp] lemma comap_apply (p : RegularPairing F) (e : E ≃ₗᵢ[ℝ] F) (x y : E) :
+    ⟦x; y⟧_(p.comap e) = ⟦e x; e y⟧_p := rfl
 
-end Weighted
+end Comap
+
+/-! ### A regular pairing without a norm -/
+
+section Core
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- **A regular pairing on a real vector space, without a norm**: a map `⟦x; y⟧` that is
+subadditive and weakly homogeneous, positive definite, satisfies the Cauchy–Schwarz inequality
+`|⟦x; y⟧| ≤ ⟦x; x⟧^{1/2} ⟦y; y⟧^{1/2}` and the straight-angle property `⟦-x; x⟧ = -⟦x; x⟧`.  It
+induces the norm `x ↦ ⟦x; x⟧^{1/2}` (`Core.toVectorNorm`) and is a regular pairing for that norm
+(`Core.toRegularPairing`); every result about regular pairings is stated for `RegularPairing`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 3.27. -/
+@[blueprint "ctds:def:regular-pairing"
+  (title := "Regular pairing, without a norm")
+  (statement := /-- A \emph{regular pairing} on a real vector space $V$ is a map
+    $\pair{\cdot}{\cdot} : V \times V \to \mathbb{R}$ such that, for all
+    $x, x_1, x_2, y \in V$ and $\alpha \ge 0$,
+    \begin{itemize}
+      \item (RP1) $\pair{x_1 + x_2}{y} \le \pair{x_1}{y} + \pair{x_2}{y}$ (subadditivity);
+      \item (RP2) $\pair{\alpha x}{y} = \pair{x}{\alpha y} = \alpha \pair{x}{y}$ and
+        $\pair{-x}{-y} = \pair{x}{y}$ (weak homogeneity);
+      \item (RP3) $\pair{x}{x} > 0$ for $x \ne 0$ (positive definiteness);
+      \item (RP4) $|\pair{x}{y}| \le \pair{x}{x}^{1/2} \pair{y}{y}^{1/2}$ (Cauchy--Schwarz);
+      \item (RP5) $\pair{-x}{x} = -\pair{x}{x}$ (straight angle).
+    \end{itemize}
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Definition~3.27. -/)]
+structure Core (V : Type*) [AddCommGroup V] [Module ℝ V] where
+  /-- The pairing `⟦x; y⟧`. -/
+  toFun : V → V → ℝ
+  /-- Subadditivity in the first argument. -/
+  add_left_le : ∀ x₁ x₂ y, toFun (x₁ + x₂) y ≤ toFun x₁ y + toFun x₂ y
+  /-- Homogeneity in the first argument, for nonnegative scalars. -/
+  smul_left : ∀ a : ℝ, 0 ≤ a → ∀ x y, toFun (a • x) y = a * toFun x y
+  /-- Homogeneity in the second argument, for nonnegative scalars. -/
+  smul_right : ∀ a : ℝ, 0 ≤ a → ∀ x y, toFun x (a • y) = a * toFun x y
+  /-- Negating both arguments changes nothing. -/
+  neg_neg : ∀ x y, toFun (-x) (-y) = toFun x y
+  /-- Positive definiteness. -/
+  self_pos : ∀ x, x ≠ 0 → 0 < toFun x x
+  /-- The Cauchy–Schwarz inequality. -/
+  abs_le_sqrt_mul_sqrt : ∀ x y, |toFun x y| ≤ √(toFun x x) * √(toFun y y)
+  /-- The straight-angle property. -/
+  neg_self : ∀ x, toFun (-x) x = -toFun x x
+
+instance : CoeFun (Core V) (fun _ => V → V → ℝ) := ⟨Core.toFun⟩
+
+/-- `⟦0; y⟧ = 0`. -/
+lemma Core.zero_left (c : Core V) (y : V) : c 0 y = 0 := by
+  simpa using c.smul_left 0 le_rfl 0 y
+
+/-- `⟦x; x⟧ ≥ 0`. -/
+lemma Core.self_nonneg (c : Core V) (x : V) : 0 ≤ c x x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact (c.zero_left 0).ge
+  · exact (c.self_pos x hx).le
+
+/-- **A regular pairing induces a norm**, `‖x‖ = ⟦x; x⟧^{1/2}`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.6.1. -/
+@[blueprint "ctds:def:regular-pairing:induced-norm"
+  (title := "The norm induced by a regular pairing")
+  (statement := /-- For a regular pairing $\pair{\cdot}{\cdot}$ on $V$
+    (\cref{ctds:def:regular-pairing}), $x \mapsto \pair{x}{x}^{1/2}$ is a norm on $V$
+    (\cref{def:vectorNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.6.1. -/)
+  (proof := /-- Positive definiteness is (RP3), and $\pair{0}{0} = 0$ by (RP2) with
+    $\alpha = 0$.  Homogeneity: by (RP2), using $\pair{-x}{-y} = \pair{x}{y}$ for negative
+    scalars, $\pair{\alpha x}{\alpha x} = \alpha^2 \pair{x}{x}$.  Triangle inequality: by (RP1)
+    and (RP4), $\pair{x + y}{x + y} \le \pair{x}{x + y} + \pair{y}{x + y}
+    \le (\pair{x}{x}^{1/2} + \pair{y}{y}^{1/2}) \pair{x + y}{x + y}^{1/2}$; divide by
+    $\pair{x + y}{x + y}^{1/2}$ when $x + y \ne 0$. -/)]
+noncomputable def Core.toVectorNorm (c : Core V) : VectorNorm ℝ V where
+  toFun x := √(c x x)
+  map_zero' := by simp [c.zero_left]
+  add_le' x y := by
+    -- `⟦x + y; x + y⟧ ≤ ⟦x; x + y⟧ + ⟦y; x + y⟧ ≤ (√⟦x; x⟧ + √⟦y; y⟧) √⟦x + y; x + y⟧`
+    set s := √(c (x + y) (x + y))
+    have hs : s ^ 2 ≤ (√(c x x) + √(c y y)) * s := by
+      rw [Real.sq_sqrt (c.self_nonneg _), add_mul]
+      exact (c.add_left_le x y (x + y)).trans (add_le_add
+        ((le_abs_self _).trans (c.abs_le_sqrt_mul_sqrt _ _))
+        ((le_abs_self _).trans (c.abs_le_sqrt_mul_sqrt _ _)))
+    nlinarith [Real.sqrt_nonneg (c x x), Real.sqrt_nonneg (c y y),
+      Real.sqrt_nonneg (c (x + y) (x + y))]
+  neg' x := by simp only [c.neg_neg]
+  smul' a x := by
+    -- `⟦a x; a x⟧ = a² ⟦x; x⟧`, through `a x = (-a) (-x)` when `a < 0`
+    have h : c (a • x) (a • x) = a ^ 2 * c x x := by
+      rcases le_total 0 a with ha | ha
+      · rw [c.smul_left a ha, c.smul_right a ha]
+        ring
+      · rw [show a • x = (-a) • -x by rw [smul_neg, neg_smul, _root_.neg_neg],
+          c.smul_left _ (neg_nonneg.2 ha), c.smul_right _ (neg_nonneg.2 ha), c.neg_neg]
+        ring
+    rw [h, Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq_eq_abs, Real.norm_eq_abs]
+  eq_zero_of_map_eq_zero' x h := by
+    by_contra hx
+    exact (Real.sqrt_pos.2 (c.self_pos x hx)).ne' h
+
+@[simp] lemma Core.toVectorNorm_apply (c : Core V) (x : V) : c.toVectorNorm x = √(c x x) := rfl
+
+/-- **A regular pairing is compatible with the norm it induces**: on `V` carrying the norm
+`x ↦ ⟦x; x⟧^{1/2}`, the pairing is a regular pairing.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.6.1. -/
+@[blueprint "ctds:def:regular-pairing:compatible"
+  (title := "A regular pairing is compatible with its induced norm")
+  (statement := /-- For a regular pairing $\pair{\cdot}{\cdot}$ on $V$
+    (\cref{ctds:def:regular-pairing}), the same map is a regular pairing
+    (\cref{def:regularPairing}) on $V$ carrying the norm $\|x\| = \pair{x}{x}^{1/2}$
+    (\cref{ctds:def:regular-pairing:induced-norm}, \cref{def:withVectorNorm}); in particular
+    $\pair{x}{x} = \|x\|^2$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.6.1. -/)
+  (proof := /-- Subadditivity, weak homogeneity and the straight-angle property are (RP1),
+    (RP2), (RP5).  Compatibility: $\|x\|^2 = (\pair{x}{x}^{1/2})^2 = \pair{x}{x}$, as
+    $\pair{x}{x} \ge 0$ by (RP3) and $\pair{0}{0} = 0$.  Cauchy--Schwarz: (RP4) reads
+    $|\pair{x}{y}| \le \|x\| \, \|y\|$. -/)]
+noncomputable def Core.toRegularPairing (c : Core V) :
+    RegularPairing (WithVectorNorm c.toVectorNorm) where
+  toFun x y := c x.vec y.vec
+  add_left_le x₁ x₂ y := c.add_left_le x₁.vec x₂.vec y.vec
+  smul_left a ha x y := c.smul_left a ha x.vec y.vec
+  smul_right a ha x y := c.smul_right a ha x.vec y.vec
+  neg_neg x y := c.neg_neg x.vec y.vec
+  self x := (Real.sq_sqrt (c.self_nonneg x.vec)).symm
+  le_norm_mul_norm x y := (le_abs_self _).trans (c.abs_le_sqrt_mul_sqrt x.vec y.vec)
+  neg_self x := by
+    rw [WithVectorNorm.norm_def, Core.toVectorNorm_apply, Real.sq_sqrt (c.self_nonneg x.vec)]
+    exact c.neg_self x.vec
+
+@[simp] lemma Core.toRegularPairing_apply (c : Core V) (x y : WithVectorNorm c.toVectorNorm) :
+    c.toRegularPairing x y = c x.vec y.vec := rfl
+
+end Core
 
 end RegularPairing
 
@@ -324,7 +609,7 @@ namespace LogNorm
 
 /-- Print the pairing of the norm as `⟦x; y⟧`, and any other pairing as `⟦x; y⟧_p`. -/
 @[scoped app_unexpander RegularPairing.toFun]
-def unexpandPairing : Lean.PrettyPrinter.Unexpander
+meta def unexpandPairing : Lean.PrettyPrinter.Unexpander
   | `($_ (RegularPairing.ofNorm $_) $x $y) => `(⟦$x; $y⟧)
   | `($_ $p:ident $x $y) => `(⟦$x; $y⟧_$p)
   | `($_ $p $x $y) => `(⟦$x; $y⟧_($p))

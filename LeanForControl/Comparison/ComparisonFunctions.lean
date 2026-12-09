@@ -1,9 +1,26 @@
-import LeanForControl.Comparison.ClassK
-import LeanForControl.Comparison.ClassKInfty
-import LeanForControl.Comparison.ClassKL
-import LeanForControl.Analysis.MonotoneFunctions
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
 
-import Architect
+public import LeanForControl.Comparison.ClassK
+public import LeanForControl.Comparison.ClassKInfty
+public import LeanForControl.Comparison.ClassKL
+public import LeanForControl.Analysis.MonotoneFunctions
+
+public import Architect
+
+/-!
+# Comparison function bounds
+
+Class KL majorants: a function with the decay properties of a stability estimate is dominated by
+a global class KL function.
+-/
+
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory in
 /-- Any `ψ` with the stability properties — nonnegative, vanishing at `r = 0`, monotone in the
@@ -265,7 +282,7 @@ lemma ClassKLGlobal.exists_ge_min_of_decay
       · exact hψ_pos r s hs ▸ le_min (α.maps_to hr) (hU_pos' r hr s hs).le)
     (fun s hs => by
       rcases hs.eq_or_lt with rfl | hs
-      · simp [ψ, α.map_zero]
+      · simp [ψ]
       · rw [hψ_pos 0 s hs, α.map_zero]
         exact min_eq_left (hU_pos' 0 le_rfl s hs).le)
     (fun s hs r₁ hr₁ r₂ hr₂ h => by

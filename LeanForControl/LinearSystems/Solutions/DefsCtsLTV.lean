@@ -1,7 +1,14 @@
-import LeanForControl.LinearSystems.Continuous
-import LeanForControl.ODEs.DefsPeanoBaker
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Continuous
+public import LeanForControl.ODEs.DefsPeanoBaker
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Architect
 
 /-!
 # Definitions for continuous-time solutions
@@ -22,6 +29,8 @@ the state space.  The time-invariant case is the constant map, specialized in `C
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

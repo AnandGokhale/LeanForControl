@@ -1,7 +1,14 @@
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.Analysis.Complex.Basic
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.Analysis.Complex.Basic
+public import Architect
 
 /-!
 # Definitions for controllability
@@ -17,6 +24,8 @@ here, apart from the theorems proved about them (`Controllability.lean`, `Reacha
 * `hautusControllabilityMatrix` — the Hautus/PBH matrix `[μI - A | B]`, `ℂ`-only since the
   Hautus development needs eigenvalues.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

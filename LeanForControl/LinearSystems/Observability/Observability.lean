@@ -1,6 +1,13 @@
-import LeanForControl.LinearSystems.Observability.Defs
-import LeanForControl.MatrixAlgebra.Rank
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale, Titus Quah. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Titus Quah
+-/
+module
+
+public import LeanForControl.LinearSystems.Observability.Defs
+public import LeanForControl.MatrixAlgebra.Rank
+public import Architect
 
 /-!
 # Observability of a finite-dimensional linear system
@@ -15,6 +22,8 @@ The milestone theorem is
 between the two formulations: observability is exactly the triviality of the
 kernel of the observability matrix acting by `*ᵥ`.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -44,7 +53,7 @@ lemma observabilityMatrix_apply
 /-- `mulVec` of the observability matrix at row `(k, i)` equals the `i`-th
 coordinate of `(C · Aᵏ) *ᵥ x`. Holds definitionally and is the workhorse
 behind the milestone theorem. -/
-@[blueprint "lem:observabilityMatrix-mulVec-apply"
+@[simp, blueprint "lem:observabilityMatrix-mulVec-apply"
   (title := "Action of the observability matrix")
   (latexEnv := "lemma")
   (statement := /-- For every state $x \in \mathbb{F}^{n}$ and every

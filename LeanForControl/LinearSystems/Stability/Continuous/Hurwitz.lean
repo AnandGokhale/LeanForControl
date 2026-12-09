@@ -1,11 +1,18 @@
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import LeanForControl.Analysis.SpectralRadius
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.MatrixAlgebra.EuclideanCLM
-import LeanForControl.MatrixAlgebra.Exponential
-import Mathlib.Analysis.Matrix.Normed
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale, raaghav-t. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, raaghav-t
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import LeanForControl.Analysis.SpectralRadius
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.MatrixAlgebra.EuclideanCLM
+public import LeanForControl.MatrixAlgebra.Exponential
+public import Mathlib.Analysis.Matrix.Normed
+public import Architect
 
 /-!
 # Hurwitz matrices
@@ -29,6 +36,8 @@ matrices in them, and are candidates for `Analysis/`. They are public because
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Theorem 8.1.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

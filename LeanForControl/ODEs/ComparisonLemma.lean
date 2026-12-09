@@ -1,14 +1,21 @@
-import LeanForControl.Analysis.DiniDeriv
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Order.Filter.Basic
-import Mathlib.Analysis.Calculus.Deriv.Add
-import LeanForControl.ODEs.ODE_properties
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.ContinuousOn
-import LeanForControl.Analysis.Continuity
-import LeanForControl.Analysis.AbsolutelyContinuous
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale, Titus Quah. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Titus Quah
+-/
+module
+
+public import LeanForControl.Analysis.DiniDeriv
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import Mathlib.Order.Filter.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import LeanForControl.ODEs.ODE_properties
+public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.ContinuousOn
+public import LeanForControl.Analysis.Continuity
+public import LeanForControl.Analysis.AbsolutelyContinuous
+public import Architect
 
 /-!
 # `ODEs.ComparisonLemma`
@@ -35,6 +42,10 @@ The comparison lemma for scalar ODEs: if `u` is an exact solution of `u̇ = f(t,
 * `isIntegralSolution_of_hasDerivAt` — converts a pointwise derivative condition into an
   integral solution.
 * `comparison_lemma` — the full comparison inequality `v ≤ u`.
+* `gronwall_bellman_comparison` — the Grönwall–Bellman Comparison Lemma: `D⁺ x ≤ a x + b` gives
+  `x(t) ≤ e^{A(t₀, t)} x(t₀) + ∫_{t₀}^t e^{A(τ, t)} b(τ) dτ`, for `a` of either sign.
+* `LocallyLipschitzOn.le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le` and the asymptotic and
+  uniform estimates after it — the consequences of the Promotion Lemma for `m D⁺ m ≤ a m² + b m`.
 * `AbsolutelyContinuousOnInterval.comparison_lemma` — the comparison lemma for absolutely
   continuous functions, with the differential inequalities holding almost everywhere.  Neither
   form implies the other: this one asks more of `v` (absolute continuity) and less of the
@@ -43,6 +54,8 @@ The comparison lemma for scalar ODEs: if `u` is an exact solution of `u̇ = f(t,
 
 `comparison_claim_1` is a private step of the proof of `comparison_lemma`.
 -/
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory
 
@@ -227,6 +240,353 @@ theorem comparison_lemma
       hu_sol hz_sol hLip hg_bound hz₀_bound t ht_mem
   linarith [half_lt_self hε,
     (abs_le.mp (by rwa [← Real.norm_eq_abs] : |u t - z t| ≤ ε/2)).1]
+
+/-! ## The Grönwall–Bellman Comparison Lemma -/
+
+/-- **The Grönwall–Bellman Comparison Lemma**: if `a`, `b`, `x` are continuous on `[t₀, T)` and
+`D⁺ x ≤ a x + b` there, then `x` lies below the solution of the corresponding differential
+equation, `x(t) ≤ e^{A(t₀, t)} x(t₀) + ∫_{t₀}^t e^{A(τ, t)} b(τ) dτ` with
+`A(s, t) = ∫_s^t a`.  The rate `a` may take either sign.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.30 (i). -/
+@[blueprint "ctds:ex:comparison-lemma:i"
+  (title := "Grönwall–Bellman Comparison Lemma")
+  (statement := /-- Let $t_0 < T$, let $a, b, x$ be continuous on $[t_0, T)$, and suppose
+    \[ D^{+} x(t) \le a(t)\, x(t) + b(t), \qquad t \in [t_0, T) \]
+    (\cref{ctds:def:Dini-derivatives}).  Then, with $A(s, t) = \int_s^t a(\tau)\,\mathrm{d}\tau$,
+    \[ x(t) \le e^{A(t_0, t)}\, x(t_0) + \int_{t_0}^t e^{A(\tau, t)}\, b(\tau)\,\mathrm{d}\tau,
+      \qquad t \in [t_0, T). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.30~(i). -/)
+  (proof := /-- At $t = t_0$ both sides equal $x(t_0)$.  Fix $t \in (t_0, T)$ and work on
+    $[t_0, t]$, where $a$ and $b$ are continuous; extend them to continuous functions
+    $\bar a, \bar b$ on $\mathbb{R}$ that agree with them on $[t_0, t]$ (compose with the
+    projection onto $[t_0, t]$), and let $L = 1 + \max_{[t_0, t]} |a|$.  The field
+    $f(s, y) = \bar a(s)\, y + \bar b(s)$ is jointly continuous and $L$-Lipschitz in $y$.
+    The function $u(s) = e^{A(t_0, s)} x(t_0) + \int_{t_0}^s e^{A(\tau, s)}\, b(\tau)\,
+    \mathrm{d}\tau$ solves $\dot u = f(s, u)$ on $(t_0, t)$ with $u(t_0) = x(t_0)$, by the
+    fundamental theorem of calculus and differentiation of the integral in its upper limit;
+    for $\lambda > 0$, the same formula with $b + \lambda$ in place of $b$ gives the perturbed
+    solutions $z_\lambda$.  Since $D^{+} x(s) \le f(s, x(s))$ on $[t_0, t)$, the comparison lemma
+    (\cref{thm:comparison-lemma}) on $[t_0, t]$ gives $x(t) \le u(t)$. -/)]
+theorem gronwall_bellman_comparison {a b x : ℝ → ℝ} {t₀ T : ℝ}
+    (ha : ContinuousOn a (Ico t₀ T))
+    (hb : ContinuousOn b (Ico t₀ T))
+    (hx : ContinuousOn x (Ico t₀ T))
+    (hD : ∀ t ∈ Ico t₀ T, D⁺ x t ≤ (a t * x t + b t : ℝ)) :
+    ∀ t ∈ Ico t₀ T, x t ≤ Real.exp (∫ τ in t₀..t, a τ) * x t₀ +
+      ∫ τ in t₀..t, Real.exp (∫ r in τ..t, a r) * b τ := by
+  intro t ht
+  rcases ht.1.eq_or_lt with rfl | ht₀
+  · simp
+  -- Work on `[t₀, t]`, extending `a` and `b` continuously to `ℝ`, constant outside.
+  have hsub : Icc t₀ t ⊆ Ico t₀ T := Icc_subset_Ico_right ht.2
+  have hproj : Continuous fun s => (projIcc t₀ t ht₀.le s : ℝ) :=
+    continuous_subtype_val.comp continuous_projIcc
+  set abar : ℝ → ℝ := fun s => a (projIcc t₀ t ht₀.le s)
+  set bbar : ℝ → ℝ := fun s => b (projIcc t₀ t ht₀.le s)
+  have habar : Continuous abar := ha.comp_continuous hproj fun s => hsub (projIcc _ _ _ s).2
+  have hbbar : Continuous bbar := hb.comp_continuous hproj fun s => hsub (projIcc _ _ _ s).2
+  have habar_eq : EqOn abar a (Icc t₀ t) := fun s hs => by simp [abar, projIcc_of_mem _ hs]
+  have hbbar_eq : EqOn bbar b (Icc t₀ t) := fun s hs => by simp [bbar, projIcc_of_mem _ hs]
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn (ha.mono hsub)
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM t₀ (left_mem_Icc.2 ht₀.le))
+  -- `A(t₀, s)`, and the solutions `z_λ` of `ż = ā z + b̄ + λ`, `z(t₀) = x(t₀)`.
+  set A : ℝ → ℝ := fun s => ∫ τ in t₀..s, abar τ
+  have hA : ∀ s, HasDerivAt A (abar s) s := fun s =>
+    (habar.integral_hasStrictDerivAt t₀ s).hasDerivAt
+  have hA_cont : Continuous A := continuous_iff_continuousAt.2 fun s => (hA s).continuousAt
+  set z : ℝ → ℝ → ℝ := fun lam s =>
+    Real.exp (A s) * (x t₀ + ∫ τ in t₀..s, Real.exp (-A τ) * (bbar τ + lam))
+  have hz : ∀ lam s, HasDerivAt (z lam) (abar s * z lam s + bbar s + lam) s := by
+    intro lam s
+    have h_int : Continuous fun τ => Real.exp (-A τ) * (bbar τ + lam) := by fun_prop
+    have h : HasDerivAt (z lam) (Real.exp (A s) * abar s *
+        (x t₀ + ∫ τ in t₀..s, Real.exp (-A τ) * (bbar τ + lam)) +
+        Real.exp (A s) * (Real.exp (-A s) * (bbar s + lam))) s :=
+      (hA s).exp.mul ((h_int.integral_hasStrictDerivAt t₀ s).hasDerivAt.const_add (x t₀))
+    have h_one : Real.exp (A s) * Real.exp (-A s) = 1 := by rw [← Real.exp_add]; simp
+    refine h.congr_deriv ?_
+    simp only [z]
+    linear_combination (bbar s + lam) * h_one
+  have hz₀ : ∀ lam, z lam t₀ = x t₀ := fun lam => by simp [z, A]
+  -- The comparison lemma for `f(s, y) = ā(s) y + b̄(s)`, which is `(M + 1)`-Lipschitz in `y`.
+  have h_cmp := comparison_lemma (f := fun s y => abar s * y + bbar s) (u := z 0) (v := x)
+    (u₀ := x t₀) (L := M + 1) ht₀ (by linarith) (by fun_prop)
+    (fun s hs => LipschitzWith.of_dist_le_mul fun y w => by
+      rw [Real.dist_eq, Real.dist_eq,
+        show abar s * y + bbar s - (abar s * w + bbar s) = abar s * (y - w) by ring, abs_mul]
+      refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+      rw [habar_eq hs, ← Real.norm_eq_abs]
+      exact (hM s hs).trans (le_add_of_nonneg_right zero_le_one))
+    (fun s _ => (hz 0 s).congr_deriv (add_zero _))
+    (fun s _ => (hz 0 s).continuousAt.continuousWithinAt) (hz₀ 0) (hx.mono hsub)
+    (fun s hs => by
+      simpa only [habar_eq (Ico_subset_Icc_self hs), hbbar_eq (Ico_subset_Icc_self hs)]
+        using hD s (hsub (Ico_subset_Icc_self hs)))
+    le_rfl
+    (fun lam _ => ⟨z lam, isIntegralSolution_of_hasDerivAt ht₀.le (fun s _ => hz lam s)
+      (fun s _ => (hz lam s).continuousAt.continuousWithinAt) (by fun_prop) (hz₀ lam),
+      fun s _ => (hz lam s).continuousAt.continuousWithinAt,
+      fun s _ => (hz lam s).hasDerivWithinAt⟩)
+    t (right_mem_Icc.2 ht₀.le)
+  -- `z₀(t)` is the right-hand side: `A(τ, t) = A(t₀, t) - A(t₀, τ)`.
+  have hA_eq : ∀ τ ∈ Icc t₀ t, ∫ r in τ..t, a r = A t - A τ := fun τ hτ => by
+    rw [intervalIntegral.integral_interval_sub_left (habar.intervalIntegrable _ _)
+      (habar.intervalIntegrable _ _)]
+    refine intervalIntegral.integral_congr fun r hr => (habar_eq ?_).symm
+    rw [uIcc_of_le hτ.2] at hr
+    exact ⟨hτ.1.trans hr.1, hr.2⟩
+  have hA₀ : ∫ τ in t₀..t, a τ = A t := by simpa [A] using hA_eq t₀ (left_mem_Icc.2 ht₀.le)
+  refine h_cmp.trans_eq ?_
+  simp only [z, add_zero]
+  rw [mul_add, ← intervalIntegral.integral_const_mul, hA₀]
+  congr 1
+  refine intervalIntegral.integral_congr fun τ hτ => ?_
+  rw [uIcc_of_le ht₀.le] at hτ
+  rw [hA_eq τ hτ, hbbar_eq hτ, Real.exp_sub, Real.exp_neg, div_eq_mul_inv]
+  ring
+
+/-- **The Grönwall–Bellman Comparison Lemma on a half-line**: if `a`, `b`, `x` are continuous
+on `[t₀, ∞)` and `D⁺ x ≤ a x + b` there, then
+`x(t) ≤ e^{A(t₀, t)} x(t₀) + ∫_{t₀}^t e^{A(τ, t)} b(τ) dτ` for `t ≥ t₀`, with
+`A(s, t) = ∫_s^t a`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.30 (i). -/
+@[blueprint "ctds:ex:comparison-lemma:i:half-line"
+  (title := "Grönwall–Bellman Comparison Lemma on a half-line")
+  (statement := /-- Let $a, b, x$ be continuous on $[t_0, \infty)$, and suppose
+    \[ D^{+} x(t) \le a(t)\, x(t) + b(t), \qquad t \ge t_0 \]
+    (\cref{ctds:def:Dini-derivatives}).  Then, with $A(s, t) = \int_s^t a(\tau)\,\mathrm{d}\tau$,
+    \[ x(t) \le e^{A(t_0, t)}\, x(t_0) + \int_{t_0}^t e^{A(\tau, t)}\, b(\tau)\,\mathrm{d}\tau,
+      \qquad t \ge t_0. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.30~(i). -/)
+  (proof := /-- Given $t \ge t_0$, apply \cref{ctds:ex:comparison-lemma:i} on
+    $[t_0, t + 1)$. -/)]
+theorem gronwall_bellman_comparison_Ici {a b x : ℝ → ℝ} {t₀ : ℝ}
+    (ha : ContinuousOn a (Ici t₀))
+    (hb : ContinuousOn b (Ici t₀))
+    (hx : ContinuousOn x (Ici t₀))
+    (hD : ∀ t ∈ Ici t₀, D⁺ x t ≤ (a t * x t + b t : ℝ)) :
+    ∀ t ∈ Ici t₀, x t ≤ Real.exp (∫ τ in t₀..t, a τ) * x t₀ +
+      ∫ τ in t₀..t, Real.exp (∫ r in τ..t, a r) * b τ := fun t ht =>
+  gronwall_bellman_comparison (T := t + 1) (ha.mono Ico_subset_Ici_self)
+    (hb.mono Ico_subset_Ici_self) (hx.mono Ico_subset_Ici_self) (fun s hs => hD s hs.1) t
+    ⟨ht, lt_add_one t⟩
+
+/-! ## Consequences of the Promotion Lemma -/
+
+/-- **Promotion Lemma, exponential estimate**: if `m ≥ 0` is locally Lipschitz on `[t₀, T)`,
+`b ≥ 0` is continuous there, and `m D⁺ m ≤ a m² + b m` at almost every `t ∈ [t₀, T)` for a
+constant `a`, then `m(t) ≤ e^{a(t - t₀)} m(t₀) + ∫_{t₀}^t e^{a(t - τ)} b(τ) dτ` on `[t₀, T)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.31 (iii). -/
+@[blueprint "ctds:lemma:promotion:iii"
+  (title := "Promotion Lemma: exponential estimate")
+  (latexEnv := "lemma")
+  (statement := /-- Let $t_0 < T$, $a \in \mathbb{R}$, let $m \ge 0$ be locally Lipschitz on
+    $[t_0, T)$ and $b \ge 0$ continuous on $[t_0, T)$.  If
+    \[ m(t)\, D^{+} m(t) \le a\, m(t)^2 + b(t)\, m(t) \]
+    at almost every $t \in [t_0, T)$ (\cref{ctds:def:Dini-derivatives}), then
+    \[ m(t) \le e^{a(t - t_0)}\, m(t_0) + \int_{t_0}^t e^{a(t - \tau)}\, b(\tau)\,\mathrm{d}\tau,
+      \qquad t \in [t_0, T). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.31~(iii). -/)
+  (proof := /-- \cref{ctds:lemma:promotion:ii} with the constant $a$ gives
+    $D^{+} m \le a\, m + b$ on $[t_0, T)$, and $m$ is continuous; the Gr\"onwall--Bellman
+    Comparison Lemma (\cref{ctds:ex:comparison-lemma:i}) with $A(s, t) = a(t - s)$ gives the
+    estimate. -/)]
+theorem LocallyLipschitzOn.le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le {m b : ℝ → ℝ}
+    {a t₀ T : ℝ}
+    (hm : LocallyLipschitzOn (Ico t₀ T) m)
+    (hm₀ : ∀ t ∈ Ico t₀ T, 0 ≤ m t)
+    (hb : ContinuousOn b (Ico t₀ T))
+    (hb₀ : ∀ t ∈ Ico t₀ T, 0 ≤ b t)
+    (hle : ∀ᵐ t, t ∈ Ico t₀ T → (m t : EReal) * D⁺ m t ≤ (a * m t ^ 2 + b t * m t : ℝ)) :
+    ∀ t ∈ Ico t₀ T,
+      m t ≤ Real.exp (a * (t - t₀)) * m t₀ + ∫ τ in t₀..t, Real.exp (a * (t - τ)) * b τ := by
+  intro t ht
+  -- `D⁺ m ≤ a m + b` everywhere on `[t₀, T)`, then the comparison lemma with `A(s, t) = a(t - s)`.
+  simpa [mul_comm] using gronwall_bellman_comparison continuousOn_const hb hm.continuousOn
+    (hm.diniDerivRight_le_of_ae_mul_diniDerivRight_le (a := fun _ => a) hm₀ continuousOn_const hb
+      hb₀ hle) t ht
+
+/-- **Promotion Lemma, exponential estimate on a half-line**: if `m ≥ 0` is locally Lipschitz on
+`[t₀, ∞)`, `b ≥ 0` is continuous there, and `m D⁺ m ≤ a m² + b m` at almost every `t ≥ t₀` for a
+constant `a`, then `m(t) ≤ e^{a(t - t₀)} m(t₀) + ∫_{t₀}^t e^{a(t - τ)} b(τ) dτ` for `t ≥ t₀`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.31 (iii). -/
+@[blueprint "ctds:lemma:promotion:iii:half-line"
+  (title := "Promotion Lemma: exponential estimate on a half-line")
+  (latexEnv := "lemma")
+  (statement := /-- Let $a \in \mathbb{R}$, let $m \ge 0$ be locally Lipschitz on
+    $[t_0, \infty)$ and $b \ge 0$ continuous on $[t_0, \infty)$.  If
+    \[ m(t)\, D^{+} m(t) \le a\, m(t)^2 + b(t)\, m(t) \]
+    at almost every $t \ge t_0$ (\cref{ctds:def:Dini-derivatives}), then
+    \[ m(t) \le e^{a(t - t_0)}\, m(t_0) + \int_{t_0}^t e^{a(t - \tau)}\, b(\tau)\,\mathrm{d}\tau,
+      \qquad t \ge t_0. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.31~(iii). -/)
+  (proof := /-- Given $t \ge t_0$, apply \cref{ctds:lemma:promotion:iii} on $[t_0, t + 1)$. -/)]
+theorem LocallyLipschitzOn.le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le_Ici
+    {m b : ℝ → ℝ} {a t₀ : ℝ}
+    (hm : LocallyLipschitzOn (Ici t₀) m)
+    (hm₀ : ∀ t ∈ Ici t₀, 0 ≤ m t)
+    (hb : ContinuousOn b (Ici t₀))
+    (hb₀ : ∀ t ∈ Ici t₀, 0 ≤ b t)
+    (hle : ∀ᵐ t, t ∈ Ici t₀ → (m t : EReal) * D⁺ m t ≤ (a * m t ^ 2 + b t * m t : ℝ)) :
+    ∀ t ∈ Ici t₀,
+      m t ≤ Real.exp (a * (t - t₀)) * m t₀ + ∫ τ in t₀..t, Real.exp (a * (t - τ)) * b τ :=
+  fun t ht => (hm.mono Ico_subset_Ici_self).le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le
+    (T := t + 1) (fun u hu => hm₀ u hu.1) (hb.mono Ico_subset_Ici_self) (fun u hu => hb₀ u hu.1)
+    (hle.mono fun _ hu hmem => hu hmem.1) t ⟨ht, lt_add_one t⟩
+
+/-- **Promotion Lemma, asymptotic estimate**: under the hypotheses of the exponential estimate
+on `[t₀, ∞)` with `a < 0` and `b` bounded above as `t → ∞`,
+`limsup m ≤ limsup b / (-a)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.31 (iv),
+equation (3.101). -/
+@[blueprint "ctds:lemma:promotion:iv:limsup"
+  (title := "Promotion Lemma: asymptotic estimate")
+  (latexEnv := "lemma")
+  (statement := /-- Let $a < 0$, let $m \ge 0$ be locally Lipschitz on $[t_0, \infty)$ and
+    $b \ge 0$ continuous on $[t_0, \infty)$ and bounded above as $t \to +\infty$.  If
+    \[ m(t)\, D^{+} m(t) \le a\, m(t)^2 + b(t)\, m(t) \]
+    at almost every $t \ge t_0$ (\cref{ctds:def:Dini-derivatives}), then
+    \[ \limsup_{t \to +\infty} m(t) \le \frac{1}{-a} \limsup_{t \to +\infty} b(t). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.31~(iv), equation~(3.101). -/)
+  (proof := /-- Let $\beta = \limsup_{t} b(t)$ and $\varepsilon > 0$; pick $t_1 \ge t_0$ with
+    $b \le \beta + \varepsilon$ on $[t_1, \infty)$, so that $\beta + \varepsilon \ge b(t_1) \ge 0$.
+    The exponential estimate (\cref{ctds:lemma:promotion:iii:half-line}) started at $t_1$ gives,
+    for $t \ge t_1$,
+    \[ m(t) \le e^{a(t - t_1)} m(t_1) + (\beta + \varepsilon) \int_{t_1}^t e^{a(t - \tau)}
+      \,\mathrm{d}\tau \le e^{a(t - t_1)} m(t_1) + \frac{\beta + \varepsilon}{-a}. \]
+    The first term tends to $0$ as $t \to +\infty$, so
+    $\limsup_{t} m(t) \le (\beta + \varepsilon)/(-a)$; let $\varepsilon \to 0^{+}$. -/)]
+theorem LocallyLipschitzOn.limsup_le_limsup_div_of_ae_mul_diniDerivRight_le {m b : ℝ → ℝ}
+    {a t₀ : ℝ}
+    (ha : a < 0)
+    (hm : LocallyLipschitzOn (Ici t₀) m)
+    (hm₀ : ∀ t ∈ Ici t₀, 0 ≤ m t)
+    (hb : ContinuousOn b (Ici t₀))
+    (hb₀ : ∀ t ∈ Ici t₀, 0 ≤ b t)
+    (hb_bdd : IsBoundedUnder (· ≤ ·) atTop b)
+    (hle : ∀ᵐ t, t ∈ Ici t₀ → (m t : EReal) * D⁺ m t ≤ (a * m t ^ 2 + b t * m t : ℝ)) :
+    limsup m atTop ≤ limsup b atTop / (-a) := by
+  have hm_cobdd : IsCoboundedUnder (· ≤ ·) atTop m :=
+    isCoboundedUnder_le_of_eventually_le atTop ((eventually_ge_atTop t₀).mono hm₀)
+  -- For each `ε > 0`, `limsup m ≤ (limsup b + ε) / (-a)`.
+  have h_eps : ∀ ε > 0, limsup m atTop ≤ (limsup b atTop + ε) / (-a) := by
+    intro ε hε
+    -- `b ≤ limsup b + ε` on `[t₁, ∞)`.
+    obtain ⟨N, hN⟩ := eventually_atTop.1
+      (eventually_lt_of_limsup_lt (lt_add_of_pos_right (limsup b atTop) hε) hb_bdd)
+    set t₁ := max N t₀
+    have hIci : Ici t₁ ⊆ Ici t₀ := Ici_subset_Ici.2 (le_max_right _ _)
+    have hβ : 0 ≤ limsup b atTop + ε :=
+      (hb₀ t₁ (le_max_right _ _)).trans (hN t₁ (le_max_left _ _)).le
+    -- The exponential estimate started at `t₁`.
+    have h_est : ∀ t ≥ t₁, m t ≤ Real.exp (a * (t - t₁)) * m t₁ + (limsup b atTop + ε) / (-a) :=
+      fun t ht => ((hm.mono hIci).le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le_Ici
+        (fun u hu => hm₀ u (hIci hu)) (hb.mono hIci) (fun u hu => hb₀ u (hIci hu))
+        (hle.mono fun _ hu hmem => hu (hIci hmem)) t ht).trans (add_le_add_right
+          (integral_exp_mul_le_div ha ht (hb.mono (Icc_subset_Ici_self.trans hIci))
+            (fun τ hτ => (hN τ ((le_max_left _ _).trans hτ.1)).le) hβ) _)
+    -- Its transient `e^{a(t - t₁)} m(t₁)` tends to `0`.
+    have h_lin : Tendsto (fun t => a * (t - t₁)) atTop atBot := by
+      simpa [sub_eq_add_neg] using
+        (tendsto_atTop_add_const_right atTop (-t₁) tendsto_id).const_mul_atTop_of_neg ha
+    have h_tend : Tendsto (fun t => Real.exp (a * (t - t₁)) * m t₁) atTop (𝓝 0) := by
+      simpa using (Real.tendsto_exp_atBot.comp h_lin).mul_const (m t₁)
+    refine le_of_forall_pos_le_add fun δ hδ => limsup_le_of_le hm_cobdd ?_
+    filter_upwards [eventually_ge_atTop t₁, h_tend.eventually (Iic_mem_nhds hδ)]
+      with t ht (hδt : _ ≤ δ)
+    linarith [h_est t ht]
+  refine le_of_forall_pos_le_add fun η hη => (h_eps (η * (-a)) (by nlinarith)).trans_eq ?_
+  rw [add_div, mul_div_assoc, div_self (neg_ne_zero.2 ha.ne), mul_one]
+
+/-- **Promotion Lemma, uniform estimate**: under the hypotheses of the exponential estimate
+on `[t₀, T)` with `a < 0` and `m(t₀) = 0`, every bound `B` of `b` on `[t₀, T)` gives
+`m ≤ B / (-a)` there.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.31 (iv),
+equation (3.102). -/
+@[blueprint "ctds:lemma:promotion:iv:sup"
+  (title := "Promotion Lemma: uniform estimate")
+  (latexEnv := "lemma")
+  (statement := /-- Let $t_0 < T$, $a < 0$, let $m \ge 0$ be locally Lipschitz on $[t_0, T)$ with
+    $m(t_0) = 0$, and let $b \ge 0$ be continuous on $[t_0, T)$ with $b \le B$ there.  If
+    \[ m(t)\, D^{+} m(t) \le a\, m(t)^2 + b(t)\, m(t) \]
+    at almost every $t \in [t_0, T)$ (\cref{ctds:def:Dini-derivatives}), then
+    \[ m(t) \le \frac{B}{-a}, \qquad t \in [t_0, T); \]
+    that is, $\sup_{t_0 \le t < T} m(t) \le \frac{1}{-a} \sup_{t_0 \le t < T} b(t)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.31~(iv), equation~(3.102). -/)
+  (proof := /-- By the exponential estimate (\cref{ctds:lemma:promotion:iii}) with
+    $m(t_0) = 0$,
+    \[ m(t) \le \int_{t_0}^t e^{a(t - \tau)} b(\tau)\,\mathrm{d}\tau
+      \le B \int_{t_0}^t e^{a(t - \tau)}\,\mathrm{d}\tau = B\,\frac{1 - e^{a(t - t_0)}}{-a}
+      \le \frac{B}{-a}, \]
+    the last step because $B \ge b(t_0) \ge 0$. -/)]
+theorem LocallyLipschitzOn.le_div_of_ae_mul_diniDerivRight_le {m b : ℝ → ℝ} {a t₀ T B : ℝ}
+    (ha : a < 0)
+    (hm : LocallyLipschitzOn (Ico t₀ T) m)
+    (hm₀ : ∀ t ∈ Ico t₀ T, 0 ≤ m t)
+    (hmt₀ : m t₀ = 0)
+    (hb : ContinuousOn b (Ico t₀ T))
+    (hb₀ : ∀ t ∈ Ico t₀ T, 0 ≤ b t)
+    (hbB : ∀ t ∈ Ico t₀ T, b t ≤ B)
+    (hle : ∀ᵐ t, t ∈ Ico t₀ T → (m t : EReal) * D⁺ m t ≤ (a * m t ^ 2 + b t * m t : ℝ)) :
+    ∀ t ∈ Ico t₀ T, m t ≤ B / (-a) := by
+  intro t ht
+  have hsub : Icc t₀ t ⊆ Ico t₀ T := Icc_subset_Ico_right ht.2
+  have ht₀ : t₀ ∈ Ico t₀ T := ⟨le_rfl, ht.1.trans_lt ht.2⟩
+  have h := hm.le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le hm₀ hb hb₀ hle t ht
+  rw [hmt₀, mul_zero, zero_add] at h
+  exact h.trans (integral_exp_mul_le_div ha ht.1 (hb.mono hsub) (fun τ hτ => hbB τ (hsub hτ))
+    ((hb₀ t₀ ht₀).trans (hbB t₀ ht₀)))
+
+/-- **Promotion Lemma, uniform estimate on a half-line**: under the hypotheses of the
+exponential estimate on `[t₀, ∞)` with `a < 0` and `m(t₀) = 0`, every bound `B` of `b` on
+`[t₀, ∞)` gives `m ≤ B / (-a)` there.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.31 (iv),
+equation (3.102). -/
+@[blueprint "ctds:lemma:promotion:iv:sup:half-line"
+  (title := "Promotion Lemma: uniform estimate on a half-line")
+  (latexEnv := "lemma")
+  (statement := /-- Let $a < 0$, let $m \ge 0$ be locally Lipschitz on $[t_0, \infty)$ with
+    $m(t_0) = 0$, and let $b \ge 0$ be continuous on $[t_0, \infty)$ with $b \le B$ there.  If
+    \[ m(t)\, D^{+} m(t) \le a\, m(t)^2 + b(t)\, m(t) \]
+    at almost every $t \ge t_0$ (\cref{ctds:def:Dini-derivatives}), then
+    $m(t) \le B/(-a)$ for every $t \ge t_0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.31~(iv), equation~(3.102). -/)
+  (proof := /-- Given $t \ge t_0$, apply \cref{ctds:lemma:promotion:iv:sup} on
+    $[t_0, t + 1)$. -/)]
+theorem LocallyLipschitzOn.le_div_of_ae_mul_diniDerivRight_le_Ici {m b : ℝ → ℝ} {a t₀ B : ℝ}
+    (ha : a < 0)
+    (hm : LocallyLipschitzOn (Ici t₀) m)
+    (hm₀ : ∀ t ∈ Ici t₀, 0 ≤ m t)
+    (hmt₀ : m t₀ = 0)
+    (hb : ContinuousOn b (Ici t₀))
+    (hb₀ : ∀ t ∈ Ici t₀, 0 ≤ b t)
+    (hbB : ∀ t ∈ Ici t₀, b t ≤ B)
+    (hle : ∀ᵐ t, t ∈ Ici t₀ → (m t : EReal) * D⁺ m t ≤ (a * m t ^ 2 + b t * m t : ℝ)) :
+    ∀ t ∈ Ici t₀, m t ≤ B / (-a) := fun t ht =>
+  (hm.mono Ico_subset_Ici_self).le_div_of_ae_mul_diniDerivRight_le (T := t + 1) ha
+    (fun u hu => hm₀ u hu.1) hmt₀ (hb.mono Ico_subset_Ici_self) (fun u hu => hb₀ u hu.1)
+    (fun u hu => hbB u hu.1) (hle.mono fun _ hu hmem => hu hmem.1) t ⟨ht, lt_add_one t⟩
 
 /-! ## The comparison lemma for absolutely continuous functions -/
 

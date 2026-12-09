@@ -11,6 +11,9 @@ blueprint/src/*.aux
 blueprint/src/*.log
 blueprint/src/*.out
 blueprint/src/*.toc
+blueprint/src/*.xdv
+blueprint/src/print.pdf
+blueprint/src/web.pdf
 
 # Per-sprint .lean snapshots for the web-agent handoff. Generated alongside
 # `notes/N-slug.md`; never tracked in git.
@@ -42,6 +45,12 @@ texput.log
 # Local reference PDFs.
 CTDS-*.pdf
 
+# Local Claude Code config, hooks and agent worktrees.
+/.claude/
+
+# Python bytecode of the CTDS scripts.
+__pycache__/
+
 # Local audit tooling and approvals.
 /audit/
 
@@ -51,3 +60,9 @@ LeanForControl/Contraction/coverage.md
 
 # arXiv paper draft (kept out of the repo)
 paper/
+
+# CTDS LaTeX drop (private working copy)
+CTDS-LaTeX-*/
+
+# Personal planning for the CTDS formalization; kept locally, not tracked.
+/CTDS/

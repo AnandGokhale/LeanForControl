@@ -1,15 +1,19 @@
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.ODE.Basic
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.ODE.Transform
-import Mathlib.Order.Interval.Set.UnorderedInterval
-import LeanForControl.Analysis.Integrals
-import LeanForControl.Analysis.OrderTopology
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
 
-open MeasureTheory Metric Set Filter TopologicalSpace
-open scoped Real Interval Pointwise Topology
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.ODE.Transform
+public import Mathlib.Order.Interval.Set.UnorderedInterval
+public import LeanForControl.Analysis.Integrals
+public import LeanForControl.Analysis.OrderTopology
+public import Architect
 
 /-!
 # Integral curves and the integral form of an ODE
@@ -35,6 +39,12 @@ stability — lives in `ODEs/` and `Stability/`.
 Integrability of `s ↦ F s (x s)` from joint continuity is `Continuous.intervalIntegrable_comp`,
 in `Analysis/Integrals.lean`.
 -/
+
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter TopologicalSpace
+open scoped Real Interval Pointwise Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

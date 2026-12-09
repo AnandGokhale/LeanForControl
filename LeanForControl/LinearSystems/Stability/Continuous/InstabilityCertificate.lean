@@ -1,13 +1,20 @@
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.MatrixAlgebra.QuadraticForm
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.BilinearForm.Properties
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
-import Mathlib.Order.Interval.Set.Infinite
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale, math-experiments. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, math-experiments
+-/
+module
+
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.MatrixAlgebra.QuadraticForm
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Eigenspace.Matrix
+public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.Order.Interval.Set.Infinite
+public import Architect
 
 /-!
 # Quadratic certificates for an unstable eigenmode
@@ -19,6 +26,8 @@ ingredient from finite-dimensional linear algebra.
 
 Reference: Hahn, *Stability of Motion*; Khalil, *Nonlinear Systems*.
 -/
+
+@[expose] public section
 
 open Matrix Set
 open scoped RealInnerProductSpace
@@ -401,18 +410,14 @@ private lemma exists_positive_quadraticForm_direction
       have hx : x = 0 := (WithLp.toLp_eq_zero 2).mp hx0
       rw [hx] at hqx
       simp at hqx
-    · unfold quadraticForm
-      rw [smul_euclidean_def, Matrix.inner_toEuclideanCLM]
-      change 0 < x ⬝ᵥ H *ᵥ x
+    · rw [quadraticForm_eq_dotProduct, WithLp.ofLp_toLp]
       simpa only [B, Matrix.toBilin'_apply'] using hqx
   · refine ⟨WithLp.toLp 2 y, ?_, ?_⟩
     · intro hy0
       have hy : y = 0 := (WithLp.toLp_eq_zero 2).mp hy0
       rw [hy] at hqy
       simp at hqy
-    · unfold quadraticForm
-      rw [smul_euclidean_def, Matrix.inner_toEuclideanCLM]
-      change 0 < y ⬝ᵥ H *ᵥ y
+    · rw [quadraticForm_eq_dotProduct, WithLp.ofLp_toLp]
       simpa only [B, Matrix.toBilin'_apply'] using hqy
 
 /-- A complex eigenpair with positive-real eigenvalue yields a real quadratic

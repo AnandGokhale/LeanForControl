@@ -1,5 +1,12 @@
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Matrix.Rank
+/-
+Copyright (c) 2026 Anand Gokhale, Titus Quah. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Titus Quah
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
 # Rank bridges
@@ -19,6 +26,8 @@ statements belong in those two files.
 The rank bridges are `Field`-scoped: `Matrix.rank` requires `[CommRing 𝕜]`, and the
 column or row independence bridges to `rank = card ...` need `[Field 𝕜]`.
 -/
+
+@[expose] public section
 
 namespace Matrix
 

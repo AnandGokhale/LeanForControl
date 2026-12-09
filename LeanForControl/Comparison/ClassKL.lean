@@ -1,14 +1,31 @@
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Analysis.SpecialFunctions.Exp
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
 
-import LeanForControl.Comparison.ClassK
-import LeanForControl.Comparison.ClassKInfty
-import LeanForControl.Comparison.ClassL
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Analysis.SpecialFunctions.Exp
 
-import Architect
+public import LeanForControl.Comparison.ClassK
+public import LeanForControl.Comparison.ClassKInfty
+public import LeanForControl.Comparison.ClassL
+
+public import Architect
+
+/-!
+# Class KL comparison functions
+
+Class KL functions (class K in the first argument, decreasing to zero in the second), their local
+and global versions, and the constructions used to build KL bounds from stability estimates.
+-/
+
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory intervalIntegral
 
@@ -31,7 +48,7 @@ It arises as the bound in asymptotic stability estimates: `‖x(t)‖ ≤ β(‖
     - Continuity is joint on `[0,a) × [0,∞)`, matching Khalil's `β` continuous.
     - Khalil asks `β(r, ·)` to be decreasing; here it is only non-increasing (`anti_s`).  Nothing
       is lost: `β(r, s) + α(r) e^{-s}`, with `α` class `K`, is a strictly decreasing majorant. -/
-@[blueprint "def:isClassKL"
+@[ext, blueprint "def:isClassKL"
   (title := "Class $\\mathcal{KL}$ function")
   (statement := /-- A \emph{class $\mathcal{KL}$} function on $[0,a) \times [0,\infty)$
     is continuous, class $\mathcal{K}$ in the first argument, and for each fixed $r > 0$
@@ -65,7 +82,7 @@ theorem ClassKL.map_zero_r {a : ℝ} (β : ClassKL a) {s : ℝ} (hs : 0 ≤ s) :
   β.map_zero s hs
 
 /-- Restrict a class KL function on `[0, a)` to a smaller radius `[0, a')`. -/
-@[blueprint "lem:classKL-restrict"
+@[simps, blueprint "lem:classKL-restrict"
   (title := "Restriction of a class $\\mathcal{KL}$ function")
   (statement := /-- If $\beta$ is class $\mathcal{KL}$ on $[0, a) \times [0, \infty)$ and
     $0 < a' \le a$, then $\beta$ is class $\mathcal{KL}$ on $[0, a') \times [0, \infty)$. -/)]
@@ -100,7 +117,7 @@ theorem ClassKL.anti_s_mono {a : ℝ} (β : ClassKL a) {r : ℝ} {s₁ s₂ : �
 
 /-- Product of a class K function and a class L function is class KL.
     `β(r, s) = α(r) * γ(s)`. -/
-@[blueprint "lem:classKL-mk-mul"
+@[simps, blueprint "lem:classKL-mk-mul"
   (title := "Class $\\mathcal{KL}$ from a class $\\mathcal{K}$ times a class $\\mathcal{L}$")
   (statement := /-- If $\alpha$ is class $\mathcal{K}$ on $[0,a)$ and $\gamma$ is class
     $\mathcal{L}$, then $\beta(r, s) := \alpha(r)\gamma(s)$ is class $\mathcal{KL}$ on
@@ -108,7 +125,7 @@ theorem ClassKL.anti_s_mono {a : ℝ} (β : ClassKL a) {r : ℝ} {s₁ s₂ : �
 noncomputable def ClassKL.mkMul {a b : ℝ} (α : ClassK a b) (γ : ClassL) : ClassKL a where
   ha := α.ha
   toFun r s := α.toFun r * γ.toFun s
-  map_zero s _ := by simp [α.map_zero]
+  map_zero s _ := by simp
   continuous := ContinuousOn.mul
     (α.continuous.comp continuous_fst.continuousOn (fun p hp => hp.1))
     (γ.continuous.comp continuous_snd.continuousOn (fun p hp => hp.2))
@@ -131,7 +148,7 @@ class KL: `min(β(r,s), α(r))`.
 Capping a class KL bound by a function of the initial condition alone preserves the class, and
 lets a bound obtained only as a *majorant* — from a smoothing construction, say — be pulled back
 inside a prescribed range. The bounded-domain twin of `ClassKLGlobal.minKInfty`. -/
-@[blueprint "lem:classKL-min-classK"
+@[simps, blueprint "lem:classKL-min-classK"
   (title := "Capping a class $\\mathcal{KL}$ function by a class $\\mathcal{K}$ function")
   (statement := /-- If $\beta$ is class $\mathcal{KL}$ on $[0,a)$ and $\alpha$ is class
     $\mathcal{K}$ on $[0,a)$, then $(r, s) \mapsto \min\bigl(\beta(r,s), \alpha(r)\bigr)$ is
@@ -195,13 +212,13 @@ private lemma min_sqrt_mul_eq_left {x u : ℝ} (hx : 0 ≤ x) (hxu : x ≤ u) :
 
 /-- The function behind `ClassKL.mkSingularCap`: `α(r)` at `s = 0`, and
     `min(α(r), √(α(r) U(s)))` for `s ≠ 0`.  Definitionally equal to that structure's `toFun`. -/
-private noncomputable def singularCap {a b : ℝ} (α : ClassK a b) (U : ClassLSingular)
+noncomputable def singularCap {a b : ℝ} (α : ClassK a b) (U : ClassLSingular)
     (r s : ℝ) : ℝ :=
   if s = 0 then α.toFun r else min (α.toFun r) (Real.sqrt (α.toFun r * U.toFun s))
 
 /-- Continuity of the singular cap at a point `(r₀, s₀)` with `s₀ > 0`: nearby points also have
     `s > 0`, where the cap is the continuous `min(α(r), √(α(r) U(s)))`. -/
-private lemma continuousWithinAt_singularCap_of_pos {a b : ℝ} (α : ClassK a b)
+lemma continuousWithinAt_singularCap_of_pos {a b : ℝ} (α : ClassK a b)
     (U : ClassLSingular) {r₀ s₀ : ℝ} (hr₀ : r₀ ∈ Ico 0 a) (hs₀ : 0 < s₀) :
     ContinuousWithinAt (Function.uncurry (singularCap α U)) (Ico 0 a ×ˢ Ici 0) (r₀, s₀) := by
   -- Step 1. The `min` branch is continuous at `(r₀, s₀)`, as a composition of continuous maps.
@@ -231,7 +248,7 @@ private lemma continuousWithinAt_singularCap_of_pos {a b : ℝ} (α : ClassK a b
     Pick a buffer radius `r₁ ∈ (r₀, a)`.  Since `U(s) → ∞` as `s → 0⁺`, near `(r₀, 0)` we have
     `α(r) < α(r₁) < U(s)`, so the cap is inactive and the function is just the continuous
     `α(r)`.  This covers the corner `r₀ = 0` as well. -/
-private lemma continuousWithinAt_singularCap_of_zero {a b : ℝ} (α : ClassK a b)
+lemma continuousWithinAt_singularCap_of_zero {a b : ℝ} (α : ClassK a b)
     (U : ClassLSingular) {r₀ : ℝ} (hr₀ : r₀ ∈ Ico 0 a) :
     ContinuousWithinAt (Function.uncurry (singularCap α U)) (Ico 0 a ×ˢ Ici 0) (r₀, 0) := by
   -- Step 1. The proxy `α(r)` is continuous at `(r₀, 0)`.
@@ -267,7 +284,7 @@ private lemma continuousWithinAt_singularCap_of_zero {a b : ℝ} (α : ClassK a 
 
 /-- Sontag-style KL construction from a class K spatial bound and a singular class L time decay.
     `β(r, 0) = α(r)` and `β(r, s) = min(α(r), √(α(r) * U(s)))` for `s > 0`. -/
-@[blueprint "lem:classKL-mk-singular-cap"
+@[simps, blueprint "lem:classKL-mk-singular-cap"
   (title := "Class $\\mathcal{KL}$ from a singular class $\\mathcal{L}$ cap")
   (statement := /-- Let $\alpha$ be class $\mathcal{K}$ on $[0,a)$ and let $U$ be a singular
     class $\mathcal{L}$ function (positive, antitone, $U(s) \to 0$ as $s \to \infty$ and
@@ -296,7 +313,7 @@ noncomputable def ClassKL.mkSingularCap {a b : ℝ} (α : ClassK a b) (U : Class
   map_zero s hs := by
     split_ifs with h0
     · exact α.map_zero
-    · simp [α.map_zero]
+    · simp
 
   nonneg r hr s hs := by
     split_ifs with h0
@@ -361,7 +378,7 @@ theorem ClassKL.continuous_r {a : ℝ} (β : ClassKL a) {s : ℝ} (hs : 0 ≤ s)
 /-- If `f s → 0` as `s → ∞` and eventually `f s ∈ S`, and `α` is continuous at `0` within `S`
 with `α 0 = 0`, then `α (f s) → 0`.  This is the `tendsto_zero` field of every
 post-composition `α ∘ β` below, with `S` the domain of `α` and `f = β(r, ·)`. -/
-private lemma tendsto_zero_comp_of_continuousWithinAt {α f : ℝ → ℝ} {S : Set ℝ}
+lemma tendsto_zero_comp_of_continuousWithinAt {α f : ℝ → ℝ} {S : Set ℝ}
     (hα_cont : ContinuousWithinAt α S 0) (hα_zero : α 0 = 0)
     (hf : Tendsto f atTop (𝓝 0)) (hf_mem : ∀ᶠ s in atTop, f s ∈ S) :
     Tendsto (fun s => α (f s)) atTop (𝓝 0) := by
@@ -375,7 +392,7 @@ private lemma tendsto_zero_comp_of_continuousWithinAt {α f : ℝ → ℝ} {S : 
     
     Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, fifth bullet, with `α₁` of class
     `K∞` — no range hypothesis is then needed. -/
-@[blueprint "lem:classKL-comp-left-KInfty"
+@[simps, blueprint "lem:classKL-comp-left-KInfty"
   (title := "Post-composition with a class $\\mathcal{K}_{\\infty}$ function")
   (statement := /-- If $\beta$ is class $\mathcal{KL}$ on $[0,a)$ and $\alpha$ is class
     $\mathcal{K}_{\infty}$, then $(r, s) \mapsto \alpha(\beta(r, s))$ is class $\mathcal{KL}$
@@ -414,7 +431,7 @@ def ClassKL.compLeftKInfty {a : ℝ} (β : ClassKL a) (α : ClassKInfty) : Class
     Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, fifth bullet (the outer `α₁`).
     The `h_range` hypothesis is additional: `α₁` is only defined on `[0,b)`, so `β`'s values must
     land there. Khalil leaves that implicit. -/
-@[blueprint "lem:classKL-comp-left-K"
+@[simps, blueprint "lem:classKL-comp-left-K"
   (title := "Post-composition with a class $\\mathcal{K}$ function")
   (statement := /-- Let $\beta$ be class $\mathcal{KL}$ on $[0,a)$ and $\alpha$ be class
     $\mathcal{K}$ on $[0,b)$, and suppose $\beta(r, s) < b$ for every $r \in [0,a)$ and
@@ -461,7 +478,7 @@ def ClassKL.compLeftK {a b c : ℝ} (β : ClassKL a) (α : ClassK b c)
     (Applies `α` to the first argument of `β`.) 
     
     Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, fifth bullet (the inner `α₂`). -/
-@[blueprint "lem:classKL-comp-right"
+@[simps, blueprint "lem:classKL-comp-right"
   (title := "Pre-composition in the radius argument")
   (statement := /-- If $\beta$ is class $\mathcal{KL}$ on $[0,b)$ and $\alpha$ is class
     $\mathcal{K}$ on $[0,a) \to [0,b)$, then $(r, s) \mapsto \beta(\alpha(r), s)$ is class
@@ -515,8 +532,8 @@ theorem ClassKL.exists_comp_sandwich {r b₁ b₂ c d : ℝ}
      `σ ∘ α₂` by `compRight`, then `α₁⁻¹ ∘ (σ ∘ α₂)` by `compLeftK`. -/
   -- Step 1. The inner composite `σ(α₂(ρ), s)`, with `α₂` restricted to `[0, c) → [0, d)`.
   set inner := σ.compRight (α₂.restrictTo hc_pos hc_lt_r h_α₂_c)
-  have h_inner_eq : ∀ ρ s, inner.toFun ρ s = σ.toFun (α₂.toFun ρ) s := fun ρ s =>
-    congrArg (fun y => σ.toFun y s) (α₂.restrictTo_toFun hc_pos hc_lt_r h_α₂_c ρ)
+  have h_inner_eq : ∀ ρ s, inner.toFun ρ s = σ.toFun (α₂.toFun ρ) s := fun ρ s => by
+    simp [inner]
   -- Step 2. Its values stay below `d < b₁`, inside the domain of `α₁⁻¹`.
   have h_range : ∀ ρ ∈ Set.Ico 0 c, ∀ s ≥ 0, inner.toFun ρ s < b₁ := fun ρ hρ s hs => by
     rw [h_inner_eq]
@@ -540,7 +557,7 @@ for the one argument that needs it. -/
     antitone and tending to 0 in the second.  `β(·, s)` need not be unbounded.
 
     Reference: Khalil, *Nonlinear Systems* (3rd ed.), Definition 4.3 with `a = ∞`. -/
-@[blueprint "def:isClassKLGlobal"
+@[ext, blueprint "def:isClassKLGlobal"
   (title := "Global class $\\mathcal{KL}$ function")
   (statement := /-- A \emph{global class $\mathcal{KL}$} function is a map
     $\beta : [0,\infty) \times [0,\infty) \to \mathbb{R}$, jointly continuous, that is
@@ -617,7 +634,7 @@ theorem ClassKLGlobal.continuous_r {a : ℝ} (β : ClassKLGlobal) {s : ℝ} (hs 
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, fifth bullet (the outer `α₁`),
 in the global case `a = ∞`. -/
-@[blueprint "lem:classKLGlobal-comp-left"
+@[simps, blueprint "lem:classKLGlobal-comp-left"
   (title := "Post-composition, global case")
   (statement := /-- If $\beta$ is global class $\mathcal{KL}$ and $\alpha$ is class
     $\mathcal{K}_{\infty}$, then $(r, s) \mapsto \alpha(\beta(r, s))$ is global class
@@ -648,14 +665,14 @@ def ClassKLGlobal.compLeft (β : ClassKLGlobal) (α : ClassKInfty) : ClassKLGlob
 
 /-- Product of a class K∞ function and a class L function is global class KL.
     `β(r, s) = α(r) * γ(s)`. -/
-@[blueprint "lem:classKLGlobal-mk-mul"
+@[simps, blueprint "lem:classKLGlobal-mk-mul"
   (title := "Global class $\\mathcal{KL}$ from a product")
   (statement := /-- If $\alpha$ is class $\mathcal{K}_{\infty}$ and $\gamma$ is class
     $\mathcal{L}$, then $\beta(r, s) := \alpha(r)\gamma(s)$ is global class
     $\mathcal{KL}$. -/)]
 noncomputable def ClassKLGlobal.mkMul (α : ClassKInfty) (γ : ClassL) : ClassKLGlobal where
   toFun r s     := α.toFun r * γ.toFun s
-  map_zero s hs := by simp [α.map_zero]
+  map_zero s hs := by simp
   continuous    := ContinuousOn.mul
     (α.continuous.comp continuous_fst.continuousOn (fun p hp => hp.1))
     (γ.continuous.comp continuous_snd.continuousOn (fun p hp => hp.2))
@@ -669,7 +686,7 @@ noncomputable def ClassKLGlobal.mkMul (α : ClassKInfty) (γ : ClassL) : ClassKL
 
 /-- Pointwise min of a global class KL and a class K∞ function (in the r-argument) is
     global class KL. -/
-@[blueprint "lem:classKLGlobal-min-KInfty"
+@[simps, blueprint "lem:classKLGlobal-min-KInfty"
   (title := "Capping a global class $\\mathcal{KL}$ function")
   (statement := /-- If $\beta$ is global class $\mathcal{KL}$ and $\alpha$ is class
     $\mathcal{K}_{\infty}$, then $(r, s) \mapsto \min\bigl(\beta(r, s), \alpha(r)\bigr)$ is
@@ -699,7 +716,7 @@ noncomputable def ClassKLGlobal.minKInfty (β : ClassKLGlobal) (α : ClassKInfty
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, fifth bullet (the inner `α₂`),
 in the global case `a = ∞`. -/
-@[blueprint "lem:classKLGlobal-comp-right"
+@[simps, blueprint "lem:classKLGlobal-comp-right"
   (title := "Pre-composition in the radius argument, global case")
   (statement := /-- If $\beta$ is global class $\mathcal{KL}$ and $\alpha$ is class
     $\mathcal{K}_{\infty}$, then $(r, s) \mapsto \beta(\alpha(r), s)$ is global class
@@ -723,7 +740,7 @@ def ClassKLGlobal.compRight (β : ClassKLGlobal) (α : ClassKInfty) : ClassKLGlo
   tendsto_zero r hr  := β.tendsto_zero (α.toFun r) (α.maps_to hr)
 
 /-- The sum of two global class KL functions is global class KL. -/
-@[blueprint "lem:classKLGlobal-add"
+@[simps, blueprint "lem:classKLGlobal-add"
   (title := "Sum of global class $\\mathcal{KL}$ functions")
   (statement := /-- If $\beta$ and $\beta'$ are global class $\mathcal{KL}$, so is
     $\beta + \beta'$. -/)]
@@ -737,7 +754,7 @@ def ClassKLGlobal.add (β β' : ClassKLGlobal) : ClassKLGlobal where
   tendsto_zero r hr := by simpa using (β.tendsto_zero r hr).add (β'.tendsto_zero r hr)
 
 /-- A positive multiple of a global class KL function is global class KL. -/
-@[blueprint "lem:classKLGlobal-smul"
+@[simps, blueprint "lem:classKLGlobal-smul"
   (title := "Positive multiple of a global class $\\mathcal{KL}$ function")
   (statement := /-- If $\beta$ is global class $\mathcal{KL}$ and $c > 0$, then $c\beta$ is
     global class $\mathcal{KL}$. -/)]
@@ -752,7 +769,7 @@ def ClassKLGlobal.smul (β : ClassKLGlobal) (c : ℝ) (hc : 0 < c) : ClassKLGlob
 
 /-- Slowing the time argument of a global class KL function by a factor `c > 0` gives a global
 class KL function. -/
-@[blueprint "lem:classKLGlobal-timeScale"
+@[simps, blueprint "lem:classKLGlobal-timeScale"
   (title := "Rescaling time in a global class $\\mathcal{KL}$ function")
   (statement := /-- If $\beta$ is global class $\mathcal{KL}$ and $c > 0$, then
     $(r, s) \mapsto \beta(r, s/c)$ is global class $\mathcal{KL}$. -/)]
@@ -772,7 +789,7 @@ noncomputable def ClassKLGlobal.timeScale (β : ClassKLGlobal) (c : ℝ) (hc : 0
 `a(r, s)` is continuous, vanishes at `r = 0`, is strictly increasing in `r` and nonincreasing in
 `s`, then `β(a(r, s), s)` is global class KL: it decays because `β(a(r, s), s) ≤ β(a(r, 0), s)`.
 This generalizes `compRight`, where `a(r, s) = α(r)`. -/
-@[blueprint "lem:classKLGlobal-comp-antitone"
+@[simps, blueprint "lem:classKLGlobal-comp-antitone"
   (title := "Composition with a nonincreasing radius")
   (statement := /-- Let $\beta$ be global class $\mathcal{KL}$ and let
     $a : [0, \infty)^2 \to \mathbb{R}$ be continuous, with $a(0, s) = 0$, strictly increasing

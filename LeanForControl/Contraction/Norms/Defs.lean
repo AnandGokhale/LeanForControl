@@ -1,34 +1,44 @@
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Normed.Lp.Matrix
-import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Algebra.Module.TransferInstance
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import LeanForControl.Analysis.Jacobian
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Normed.Lp.Matrix
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Algebra.Module.TransferInstance
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import LeanForControl.Analysis.Jacobian
+public import LeanForControl.Analysis.Lipschitz
+public import Architect
 
 /-!
 # `Contraction.Norms.Defs` — definitions and notation
 
-Every definition of `Contraction/Norms`, with its notation; the results about them are in the other
+The definitions of `Contraction/Norms`, with their notation; the results about them are in the other
 files.  After `open scoped LogNorm`:
 
 | Notation | Definition | Meaning |
 |---|---|---|
-| `⟦x; y⟧_p`, `⟦x; y⟧` | `RegularPairing`, `ofNorm` | a regular pairing; the norm's pairing |
+| `⟦x; y⟧_p` | `RegularPairing` | a regular pairing |
 | `μ A` | `logNorm` | log norm of a bounded operator |
-| `μ[R] A` | `WeightedNorm.logNorm` | log norm in `‖x‖_R = ‖R x‖` (`WeightedNorm R`) |
-| `μ_{p} A` | `Matrix.logNormLp` | ℓᵖ log norm of a matrix |
-| `μ_{p, R} A` | `Matrix.logNormLpWeight` | log norm of a matrix in `‖R x‖_p` |
-| `μ_{2,P^½} A` | `Matrix.logNormL2PosDef` | log norm of a matrix in `√(xᵀ P x)` |
-| `osL F on C` | `oneSidedLipschitz` | one-sided Lipschitz constant of a map on `C` |
-| `osL[R] F`, `osL_{p} F`, … | `WeightedNorm.oneSidedLipschitz`, … | the same, in the norms above |
 
-Each `osL` form takes an optional `on C`; without it, `C` is the whole space.
+`p.oneSidedLipschitz C F` is the one-sided Lipschitz constant for a regular pairing `p`.  The
+regular pairing of the norm, `RegularPairing.ofNorm` (notation `⟦x; y⟧`), is defined in
+`RegularPairing.lean`, where its axioms are proved, and so are the definitions built on it: the
+one-sided Lipschitz constant for it, `oneSidedLipschitz` (notation `osL F on C`; without `on C`,
+`C` is the whole space), and `N.oneSidedLipschitz` in a norm `N` on `ℝⁿ`.  The Metzler majorant
+`|A|_M` is in `MatrixAlgebra/Metzler.lean`.
 
-Also: `RegularPairing`, `WeightedNorm.opNorm` (`‖A‖_R`), `Matrix.toWeight` (a matrix weight),
-`Matrix.WeightedEuclidean` (`ℝⁿ` with `√(xᵀ P x)`),
-`Matrix.IsMetzler` and `Matrix.metzlerMajorant` (`|A|_M`).
+The last section, "Norms as data", is the norm API: a norm is a value `N : VectorNorm 𝕜 V`,
+`WithVectorNorm N` is `V` carrying it, and `lpNorm 𝕜 p`, `N.weighted hR`, `N.toContinuousLinearMap`,
+`N.opNorm`, `N.logNorm` and `N.lipschitzConstant` are defined once for every norm, as is the
+property `N.IsMonotone` of a norm on `𝕜ⁿ`.  The named weighted norms of `ℝⁿ` (`weightedEuclidean`,
+`weightedL1`, `weightedLinfty`) are in `WeightedNorm.lean`.
 
 ## Regular pairings
 
@@ -48,15 +58,16 @@ only in the characterization of regularity, not elsewhere in the library.
 
 Differences from the references: a regular pairing is one structure rather than a weak pairing
 with an extra property; the norm of `E` is given and the pairing compatible with it, so positive
-definiteness is not an axiom; the Cauchy–Schwarz inequality is one-sided, as in Proskurnikov and
-Bullo, the two-sided form following from subadditivity; continuity in the first argument, part of
-Bullo's (WP1), is not assumed (Proskurnikov and Bullo, Lemma 2.6, show that it follows).
+definiteness is not an axiom; the Cauchy–Schwarz inequality is one-sided, as in
+Proskurnikov and Bullo, the two-sided form following from subadditivity; continuity in the first
+argument is not assumed (Proskurnikov and Bullo, Lemma 2.6, show that it follows).
 
-References: Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Definitions 2.16
-and 2.17; A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov
-Functions and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026),
-doi:10.1137/24M1689685, Definitions 2.5 and 3.8 and Theorem 3.5.
+Reference: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions
+and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026), doi:10.1137/24M1689685,
+Definitions 2.5 and 3.8 and Theorem 3.5.
 -/
+
+@[expose] public section
 
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -64,8 +75,7 @@ variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
 `⟦x; y⟧`, subadditive and nonnegatively homogeneous in its first argument, with `⟦x; x⟧ = ‖x‖²`,
 `⟦x; y⟧ ≤ ‖x‖ ‖y‖`, and the straight-angle property `⟦-x; x⟧ = -‖x‖²`.
 
-References: Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), Definitions 2.16
-and 2.17; Proskurnikov and Bullo, SIAM J. Control Optim. (2026), Definitions 2.5 and 3.8. -/
+Reference: Proskurnikov and Bullo, SIAM J. Control Optim. (2026), Definitions 2.5 and 3.8. -/
 @[blueprint "def:regularPairing"
   (title := "Regular pairing")
   (statement := /-- A \emph{regular pairing} on a real normed space $E$, compatible with its norm,
@@ -84,8 +94,7 @@ and 2.17; Proskurnikov and Bullo, SIAM J. Control Optim. (2026), Definitions 2.5
     $\tfrac12 \tfrac{d}{dt} \|x(t)\|^2 = \pair{\dot x(t)}{x(t)}$, to Lumer's equality
     $\mu(A) = \sup_{\|x\| = 1} \pair{A x}{x}$, and to Deimling's inequality.
 
-    References: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0, 2022),
-    Definitions 2.16 and 2.17; Proskurnikov and Bullo, SIAM J. Control Optim. (2026),
+    Reference: Proskurnikov and Bullo, SIAM J. Control Optim. (2026),
     Definitions 2.5 and 3.8 and Theorem 3.5.  Differences: one structure rather than a weak
     pairing with an extra property; the norm is given and the pairing compatible with it, so
     positive definiteness is not an axiom; Cauchy--Schwarz is one-sided; continuity in the first
@@ -113,6 +122,14 @@ namespace RegularPairing
 variable {E}
 
 instance : CoeFun (RegularPairing E) (fun _ => E → E → ℝ) := ⟨RegularPairing.toFun⟩
+
+/-- Two regular pairings with the same values are equal. -/
+@[ext] lemma ext {p q : RegularPairing E} (h : ∀ x y, p x y = q x y) : p = q := by
+  cases p
+  cases q
+  congr
+  funext x y
+  exact h x y
 
 end RegularPairing
 
@@ -143,10 +160,7 @@ right derivative of the operator norm at the identity in the direction `A`. -/
     space is
     \[ \mu(A) = \lim_{h \to 0^+} \frac{\|I + h A\| - 1}{h}, \]
     the right derivative of the induced norm at $I$ in the direction $A$; the limit exists by
-    \cref{lem:hasDerivWithinAt-norm-add-smul}.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0), equation (2.22)
-    and Remark 2.9. -/)]
+    \cref{lem:hasDerivWithinAt-norm-add-smul}. -/)]
 noncomputable def logNorm (A : E →L[ℝ] E) : ℝ :=
   derivWithin (fun h : ℝ => ‖(1 : E →L[ℝ] E) + h • A‖) (Ioi 0) 0
 
@@ -155,7 +169,7 @@ scoped[LogNorm] notation "μ" => logNorm
 
 end LogNorm
 
-open scoped LogNorm
+open scoped LogNorm NNReal ENNReal
 
 /-! ### One-sided Lipschitz maps -/
 
@@ -170,395 +184,452 @@ a regular pairing, `RegularPairing.ofNorm`, whose axioms are proved in `RegularP
 noncomputable def normPairing (x y : E) : ℝ :=
   ‖y‖ * derivWithin (fun h : ℝ => ‖y + h • x‖) (Ioi 0) 0
 
-/-- **The one-sided Lipschitz constant** of `F` on `C`,
-`osL(F) = sup_{x ≠ y ∈ C} ⟦F x - F y; x - y⟧ / ‖x - y‖²`, for the pairing of the norm
-(`normPairing`, the regular pairing `RegularPairing.ofNorm`).  It extends the log norm from linear
-to nonlinear maps; it can be negative, and it is `+∞` when the quotients are unbounded (`F x = x³`),
-so it takes values in `EReal`.  The book takes `C` with at least two points; here the definition is
-total, and on a set with fewer than two points the supremum is empty and `osL = ⊥`.  Theorems that
-need two points assume `C.Nontrivial`. -/
-@[blueprint "def:oneSidedLipschitz"
-  (title := "One-sided Lipschitz constant")
-  (statement := /-- On a real normed space $E$, the \emph{one-sided Lipschitz constant} of a map
-    $F : E \to E$ on $C \subseteq E$ is
-    \[ \operatorname{osL}(F) = \sup_{x \ne y \in C} \frac{\pair{F(x) - F(y)}{x - y}}{\|x - y\|^2}
-      \in \mathbb{R} \cup \{+\infty\}, \]
-    for a set $C$ with at least two points (on smaller sets the supremum is empty) and the regular
-    pairing of the norm
-    (\cref{def:regularPairing-ofNorm}).  For a linear map it is the log norm
-    (\cref{def:logNorm}).
+/-- The pairing of the norm vanishes at `y = 0`: `⟦x; 0⟧ = 0`. -/
+@[simp] lemma normPairing_zero_right (x : E) : normPairing x 0 = 0 := by
+  simp [normPairing]
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
-    Chapter 3. -/)]
-noncomputable def oneSidedLipschitz (C : Set E) (F : E → E) : EReal :=
-  ⨆ (x ∈ C) (y ∈ C) (_ : x ≠ y), ((normPairing (F x - F y) (x - y) / ‖x - y‖ ^ 2 : ℝ) : EReal)
+/-- **The one-sided Lipschitz constant for a regular pairing** `p` of `F` on `C`,
+`osL(F) = sup_{x ≠ y ∈ C} ⟦F x - F y; x - y⟧_p / ‖x - y‖²`, in `EReal`; on a set with fewer than
+two points the supremum is empty and the constant is `⊥`.  For the norm's own pairing it is
+`osL F on C` (`oneSidedLipschitz`, in `RegularPairing.lean`).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 4.3,
+equation (4.13). -/
+@[blueprint "ctds:eq:osLip"
+  (title := "One-sided Lipschitz constant for a regular pairing")
+  (statement := /-- Let $E$ be a real normed space and $\pair{\cdot}{\cdot}$ a regular pairing
+    compatible with its norm (\cref{def:regularPairing}).  The \emph{minimal one-sided Lipschitz
+    constant} of $F : E \to E$ on $C \subseteq E$ is
+    \[ \operatorname{osL}(F) = \sup_{x \ne y \in C}
+      \frac{\pair{F(x) - F(y)}{x - y}}{\|x - y\|^2} \in \mathbb{R} \cup \{\pm\infty\}, \]
+    which is $-\infty$ when $C$ has fewer than two points.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Definition~4.3,
+    equation~(4.13). -/)]
+noncomputable def RegularPairing.oneSidedLipschitz (p : RegularPairing E) (C : Set E)
+    (F : E → E) : EReal :=
+  ⨆ (x ∈ C) (y ∈ C) (_ : x ≠ y), ((p (F x - F y) (x - y) / ‖x - y‖ ^ 2 : ℝ) : EReal)
 
 end OneSidedLipschitz
 
-/-! ### Weighted norms -/
+/-! ### Norms as data
 
-section Weighted
+A norm on a vector space is a value `N : VectorNorm 𝕜 V`, so several norms on the same space
+(`ℝⁿ` with the ℓ¹, ℓ∞ and weighted norms) are terms of one type, and relations between them are
+equalities.  `WithVectorNorm N` is `V` carrying `N`: a normed space like any other, on which every
+result about normed spaces applies. -/
 
-variable {E} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+/-- **A norm on a vector space, as data**: a seminorm that vanishes only at `0`. -/
+@[blueprint "def:vectorNorm"
+  (title := "Norm, as data")
+  (statement := /-- A \emph{norm} on a vector space $V$ over $\mathbb{K} \in \{\mathbb{R},
+    \mathbb{C}\}$ is a seminorm $N : V \to \mathbb{R}$ with $N(x) = 0$ only for $x = 0$.
+    $V$ carrying $N$ is a normed space (\cref{def:withVectorNorm}). -/)]
+structure VectorNorm (𝕜 : Type*) (V : Type*) [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    extends Seminorm 𝕜 V where
+  /-- Only `0` has norm `0`. -/
+  eq_zero_of_map_eq_zero' : ∀ x, toFun x = 0 → x = 0
 
-/-- **The weighted norm** `‖x‖_R = ‖R x‖`, for an invertible linear weight `R : E → F`:
-`WeightedNorm R` is `E` equipped with it. -/
-@[blueprint "def:weightedNorm"
+namespace VectorNorm
+
+variable {𝕜 V : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V]
+
+instance : FunLike (VectorNorm 𝕜 V) V ℝ where
+  coe N := N.toFun
+  coe_injective N₁ N₂ h := by
+    obtain ⟨p₁, _⟩ := N₁
+    obtain ⟨p₂, _⟩ := N₂
+    congr
+    exact DFunLike.coe_injective h
+
+instance : SeminormClass (VectorNorm 𝕜 V) 𝕜 V where
+  map_zero N := N.map_zero'
+  map_add_le_add N := N.add_le'
+  map_neg_eq_map N := N.neg'
+  map_smul_eq_mul N := N.smul'
+
+instance : AddGroupNormClass (VectorNorm 𝕜 V) V ℝ where
+  map_zero N := N.map_zero'
+  map_add_le_add N := N.add_le'
+  map_neg_eq_map N := N.neg'
+  eq_zero_of_map_eq_zero N := N.eq_zero_of_map_eq_zero' _
+
+@[ext] lemma ext {N₁ N₂ : VectorNorm 𝕜 V} (h : ∀ x, N₁ x = N₂ x) : N₁ = N₂ := DFunLike.ext _ _ h
+
+/-- **The norm of a normed space `F`, read on `V` through a linear equivalence**: `x ↦ ‖f x‖`. -/
+@[blueprint "def:vectorNorm-induced"
+  (title := "Induced norm of a normed space")
+  (statement := /-- For a normed space $F$ and a linear isomorphism $f : V \to F$, the map
+    $x \mapsto \|f x\|$ is a norm on $V$ (\cref{def:vectorNorm}). -/)]
+noncomputable def induced {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (f : V ≃ₗ[𝕜] F) : VectorNorm 𝕜 V where
+  toSeminorm := (normSeminorm 𝕜 F).comp f.toLinearMap
+  eq_zero_of_map_eq_zero' x h := f.injective <| by
+    rw [map_zero]
+    exact norm_eq_zero.1 h
+
+@[simp] lemma induced_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (f : V ≃ₗ[𝕜] F) (x : V) : induced f x = ‖f x‖ := rfl
+
+/-- **The norm pulled back along an injective linear map** `f : V → W`: `x ↦ N (f x)`.  With `f`
+an isomorphism this is a change of coordinates (`weighted`); with `f = W` a full column rank
+matrix and `N` the ℓ∞ norm it is the polyhedral norm `‖W x‖∞`. -/
+@[blueprint "def:vectorNorm-comap"
+  (title := "Pullback of a norm")
+  (statement := /-- For a norm $N$ on $W$ (\cref{def:vectorNorm}) and an injective linear map
+    $f : V \to W$, the map $x \mapsto N(f x)$ is a norm on $V$.  For example, for a matrix
+    $W \in \mathbb{R}^{m \times n}$ with full column rank, $x \mapsto \|W x\|_\infty$ is the
+    polyhedral max norm. -/)]
+def comap {W : Type*} [AddCommGroup W] [Module 𝕜 W] (N : VectorNorm 𝕜 W) (f : V →ₗ[𝕜] W)
+    (hf : Function.Injective f) : VectorNorm 𝕜 V where
+  toSeminorm := N.toSeminorm.comp f
+  eq_zero_of_map_eq_zero' x h := hf <| by
+    rw [map_zero]
+    exact N.eq_zero_of_map_eq_zero' _ h
+
+@[simp] lemma comap_apply {W : Type*} [AddCommGroup W] [Module 𝕜 W] (N : VectorNorm 𝕜 W)
+    (f : V →ₗ[𝕜] W) (hf : Function.Injective f) (x : V) : N.comap f hf x = N (f x) :=
+  rfl
+
+end VectorNorm
+
+/-- **`V` carrying the norm `N`**: a normed space whose norm is `N`. -/
+@[ext, blueprint "def:withVectorNorm"
+  (title := "The space carrying a norm")
+  (statement := /-- Given a norm $N$ on $V$ (\cref{def:vectorNorm}), $V$ with $\|x\| = N(x)$ is a
+    normed space; every result about normed spaces applies to it. -/)]
+structure WithVectorNorm {𝕜 V : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    (N : VectorNorm 𝕜 V) where
+  /-- A vector of `V`, as a vector of `WithVectorNorm N`. -/
+  of (N) ::
+  /-- The vector of `V` underlying a vector of `WithVectorNorm N`. -/
+  vec : V
+
+namespace WithVectorNorm
+
+variable {𝕜 V : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V] (N : VectorNorm 𝕜 V)
+
+/-- `vec` and `of` as an equivalence. -/
+@[simps]
+protected def equivE : WithVectorNorm N ≃ V where
+  toFun := vec
+  invFun := of N
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+instance : AddCommGroup (WithVectorNorm N) := (WithVectorNorm.equivE N).addCommGroup
+
+/-- `WithVectorNorm.equivE` as an additive equivalence. -/
+protected def addEquivE : WithVectorNorm N ≃+ V :=
+  { WithVectorNorm.equivE N with map_add' := fun _ _ => rfl }
+
+instance : Module 𝕜 (WithVectorNorm N) := (WithVectorNorm.addEquivE N).module 𝕜
+
+/-- **The identity of `V`, onto `WithVectorNorm N`.** -/
+def equiv : V ≃ₗ[𝕜] WithVectorNorm N := ((WithVectorNorm.addEquivE N).linearEquiv 𝕜).symm
+
+@[simp] lemma equiv_apply (x : V) : equiv N x = of N x := rfl
+
+@[simp] lemma equiv_symm_apply (x : WithVectorNorm N) : (equiv N).symm x = x.vec := rfl
+
+noncomputable instance : NormedAddCommGroup (WithVectorNorm N) :=
+  AddGroupNorm.toNormedAddCommGroup
+    { toFun := fun x => N x.vec
+      map_zero' := map_zero N
+      add_le' := fun x y => map_add_le_add N x.vec y.vec
+      neg' := fun x => map_neg_eq_map N x.vec
+      eq_zero_of_map_eq_zero' := fun _ h => congrArg (of N) (eq_zero_of_map_eq_zero N h) }
+
+noncomputable instance : NormedSpace 𝕜 (WithVectorNorm N) where
+  norm_smul_le a x := (map_smul_eq_mul N a x.vec).le
+
+/-- **The norm of `WithVectorNorm N` is `N`.** -/
+@[simp] lemma norm_of (x : V) : ‖of N x‖ = N x := rfl
+
+lemma norm_def (x : WithVectorNorm N) : ‖x‖ = N x.vec := rfl
+
+instance [FiniteDimensional 𝕜 V] : FiniteDimensional 𝕜 (WithVectorNorm N) :=
+  LinearEquiv.finiteDimensional (equiv N)
+
+instance [Nontrivial V] : Nontrivial (WithVectorNorm N) := (WithVectorNorm.equivE N).nontrivial
+
+variable {N}
+
+@[simp] lemma vec_zero : (0 : WithVectorNorm N).vec = 0 := rfl
+
+@[simp] lemma vec_add (x y : WithVectorNorm N) : (x + y).vec = x.vec + y.vec := rfl
+
+@[simp] lemma vec_neg (x : WithVectorNorm N) : (-x).vec = -x.vec := rfl
+
+@[simp] lemma vec_sub (x y : WithVectorNorm N) : (x - y).vec = x.vec - y.vec := rfl
+
+@[simp] lemma vec_smul (a : 𝕜) (x : WithVectorNorm N) : (a • x).vec = a • x.vec := rfl
+
+@[simp] lemma of_zero : of N 0 = 0 := rfl
+
+@[simp] lemma of_add (x y : V) : of N (x + y) = of N x + of N y := rfl
+
+@[simp] lemma of_neg (x : V) : of N (-x) = -of N x := rfl
+
+@[simp] lemma of_sub (x y : V) : of N (x - y) = of N x - of N y := rfl
+
+@[simp] lemma of_smul (a : 𝕜) (x : V) : of N (a • x) = a • of N x := rfl
+
+end WithVectorNorm
+
+namespace WithVectorNorm
+
+variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+  (N : VectorNorm 𝕜 V)
+
+/-- **The identity of a finite-dimensional normed space `V`, onto `WithVectorNorm N`**, as a
+continuous linear equivalence: in finite dimension all norms are equivalent. -/
+@[blueprint "def:withVectorNorm-continuousLinearEquiv"
+  (title := "The identity onto the space carrying a norm")
+  (statement := /-- For a finite-dimensional normed space $V$ and a norm $N$ on $V$
+    (\cref{def:vectorNorm}), the identity $x \mapsto x$ from $V$ to $V$ carrying $N$
+    (\cref{def:withVectorNorm}) is a linear homeomorphism, and the norm of its value at $x$ is
+    $N(x)$. -/)]
+noncomputable def continuousLinearEquiv : V ≃L[𝕜] WithVectorNorm N :=
+  (equiv N).toContinuousLinearEquiv
+
+@[simp] lemma continuousLinearEquiv_apply (x : V) : continuousLinearEquiv N x = of N x := rfl
+
+lemma norm_continuousLinearEquiv (x : V) : ‖continuousLinearEquiv N x‖ = N x := rfl
+
+end WithVectorNorm
+
+namespace VectorNorm
+
+open Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
+
+variable (𝕜) in
+omit [DecidableEq n] in
+/-- **The ℓᵖ norm** on `𝕜ⁿ`. -/
+@[blueprint "def:vectorNorm-lpNorm"
+  (title := "The $\\ell_p$ norm")
+  (statement := /-- For $p \in [1, \infty]$, the $\ell_p$ norm on $\mathbb{K}^n$ as a norm
+    (\cref{def:vectorNorm}). -/)]
+noncomputable def lpNorm (p : ENNReal) [Fact (1 ≤ p)] : VectorNorm 𝕜 (n → 𝕜) :=
+  induced (WithLp.linearEquiv p 𝕜 (n → 𝕜)).symm
+
+omit [DecidableEq n] in
+@[simp] lemma lpNorm_apply (p : ENNReal) [Fact (1 ≤ p)] (x : n → 𝕜) :
+    lpNorm 𝕜 p x = ‖WithLp.toLp p x‖ := rfl
+
+omit [DecidableEq n] in
+/-- The ℓ¹ norm is the sum of the moduli of the entries. -/
+lemma lpNorm_one_apply (x : n → 𝕜) : lpNorm 𝕜 1 x = ∑ i, ‖x i‖ := by
+  simp [PiLp.norm_eq_of_L1]
+
+omit [DecidableEq n] in
+/-- The ℓ∞ norm is the largest modulus of an entry. -/
+lemma lpNorm_top_apply (x : n → 𝕜) : lpNorm 𝕜 ⊤ x = ⨆ i, ‖x i‖ := by
+  simp [PiLp.norm_eq_ciSup]
+
+omit [DecidableEq n] in
+/-- The ℓ² norm is the square root of the sum of the squared moduli of the entries. -/
+lemma lpNorm_two_apply (x : n → 𝕜) : lpNorm 𝕜 2 x = √(∑ i, ‖x i‖ ^ 2) := by
+  simp [EuclideanSpace.norm_eq]
+
+omit [DecidableEq n] in
+/-- The square of the ℓ² norm is the sum of the squared moduli of the entries. -/
+lemma lpNorm_two_sq (x : n → 𝕜) : lpNorm 𝕜 2 x ^ 2 = ∑ i, ‖x i‖ ^ 2 := by
+  simp [PiLp.norm_sq_eq_of_L2]
+
+/-- **The weighted norm** `x ↦ N (R x)`, for an invertible matrix `R`. -/
+@[blueprint "def:vectorNorm-weighted"
   (title := "Weighted norm")
-  (statement := /-- Given an invertible bounded linear map $R : E \to F$, the \emph{weighted norm}
-    on $E$ is $\|x\|_R = \|R x\|$.  It is a norm because $R$ is linear and injective.
+  (statement := /-- Given a norm $N$ on $\mathbb{K}^n$ (\cref{def:vectorNorm}) and an invertible
+    $R \in \mathbb{K}^{n \times n}$, the \emph{weighted norm} is $x \mapsto N(R x)$. -/)]
+noncomputable def weighted (N : VectorNorm 𝕜 (n → 𝕜)) {R : Matrix n n 𝕜} (hR : IsUnit R) :
+    VectorNorm 𝕜 (n → 𝕜) :=
+  N.comap (R.toLinearEquiv' hR.invertible).toLinearMap (R.toLinearEquiv' hR.invertible).injective
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0),
-    Section 2.3. -/), ext]
-structure WeightedNorm (R : E ≃L[ℝ] F) where
-  /-- The vector `x` of `E`, as a vector of the weighted space. -/
-  toWeighted (R) ::
-  /-- The vector of `E` underlying a vector of the weighted space. -/
-  ofWeighted : E
-
-namespace WeightedNorm
-
-variable (R : E ≃L[ℝ] F)
-
-/-- `WeightedNorm.ofWeighted` and `WeightedNorm.toWeighted` as an equivalence. -/
-@[simps]
-protected def equivE : WeightedNorm R ≃ E where
-  toFun := ofWeighted
-  invFun := toWeighted R
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-instance : AddCommGroup (WeightedNorm R) := (WeightedNorm.equivE R).addCommGroup
-
-/-- `WeightedNorm.equivE` as an additive equivalence. -/
-protected def addEquivE : WeightedNorm R ≃+ E :=
-  { WeightedNorm.equivE R with map_add' := fun _ _ => rfl }
-
-instance : Module ℝ (WeightedNorm R) := (WeightedNorm.addEquivE R).module ℝ
-
-instance [Nontrivial E] : Nontrivial (WeightedNorm R) := (WeightedNorm.equivE R).nontrivial
-
-/-- `R` on the weighted space, as a linear map: the norm is pulled back along it. -/
-private def weightₗ : WeightedNorm R ≃ₗ[ℝ] F :=
-  ((WeightedNorm.addEquivE R).linearEquiv ℝ).trans R.toLinearEquiv
-
-noncomputable instance : NormedAddCommGroup (WeightedNorm R) :=
-  NormedAddCommGroup.induced _ _ (weightₗ R) (weightₗ R).injective
-
-noncomputable instance : NormedSpace ℝ (WeightedNorm R) :=
-  NormedSpace.induced ℝ _ _ (weightₗ R)
-
-/-- `R`, from the weighted space onto `F`: it preserves the norm, `‖R x‖ = ‖x‖_R`. -/
-noncomputable def weight : WeightedNorm R ≃L[ℝ] F :=
-  (LinearIsometryEquiv.mk (weightₗ R) fun _ => rfl).toContinuousLinearEquiv
-
-lemma norm_weight (x : WeightedNorm R) : ‖weight R x‖ = ‖x‖ := rfl
-
-/-- The identity from `E` to the weighted space: the vector `x`, measured in the weighted norm. -/
-noncomputable def equiv : E ≃L[ℝ] WeightedNorm R := R.trans (weight R).symm
-
-/-- `‖x‖_R = ‖R x‖`. -/
-lemma norm_equiv (x : E) : ‖equiv R x‖ = ‖R x‖ := by
-  rw [← norm_weight, equiv, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.apply_symm_apply]
-
-/-- `‖A‖_R`: the operator norm of `A`, measured in the weighted norm. -/
-noncomputable def opNorm (A : E →L[ℝ] E) : ℝ :=
-  ‖(equiv R ∘L A ∘L (equiv R).symm : WeightedNorm R →L[ℝ] WeightedNorm R)‖
-
-/-- `μ_R(A)`: the log norm of `A`, measured in the weighted norm. -/
-noncomputable def logNorm (A : E →L[ℝ] E) : ℝ :=
-  μ (equiv R ∘L A ∘L (equiv R).symm : WeightedNorm R →L[ℝ] WeightedNorm R)
-
-/-- `μ[R] A` for the log norm of `A` in the weighted norm; available after
-`open scoped LogNorm`. -/
-scoped[LogNorm] notation:max "μ[" R "]" => WeightedNorm.logNorm R
-
-/-- `osL[R](F)`: the one-sided Lipschitz constant of `F` on `C`, measured in the weighted norm. -/
-noncomputable def oneSidedLipschitz (C : Set E) (F : E → E) : EReal :=
-  _root_.oneSidedLipschitz (equiv R '' C) (fun x => equiv R (F ((equiv R).symm x)))
-
-end WeightedNorm
-
-end Weighted
-
-/-! ### Matrix log norms -/
-
-namespace Matrix
-
-open WithLp (toLp ofLp)
-open scoped RealInnerProductSpace
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-section Lp
-
-variable (p : ENNReal) [Fact (1 ≤ p)]
-
-/-- **An invertible matrix as a weight** on `ℝⁿ` with the ℓᵖ norm: `x ↦ R x`. -/
-noncomputable def toWeight {R : Matrix n n ℝ} (hR : IsUnit R) :
-    WithLp p (n → ℝ) ≃L[ℝ] WithLp p (n → ℝ) :=
-  have hdet := (isUnit_iff_isUnit_det R).1 hR
-  LinearEquiv.toContinuousLinearEquiv
-    { toLpLin p p R with
-      invFun := toLpLin p p R⁻¹
-      left_inv := fun x => by simp [toLpLin_apply, mulVec_mulVec, nonsing_inv_mul R hdet]
-      right_inv := fun x => by simp [toLpLin_apply, mulVec_mulVec, mul_nonsing_inv R hdet] }
-
-@[simp] lemma toWeight_apply {R : Matrix n n ℝ} (hR : IsUnit R) (x : WithLp p (n → ℝ)) :
-    toWeight p hR x = toLp p (R *ᵥ ofLp x) := rfl
-
-@[simp] lemma toWeight_symm_apply {R : Matrix n n ℝ} (hR : IsUnit R) (x : WithLp p (n → ℝ)) :
-    (toWeight p hR).symm x = toLp p (R⁻¹ *ᵥ ofLp x) := rfl
-
-/-- `‖x‖_{p, R}`: the weighted ℓᵖ norm `‖R x‖_p` of a vector of `ℝⁿ`. -/
-noncomputable def normLpWeight (R : Matrix n n ℝ) (x : n → ℝ) : ℝ := ‖toLp p (R *ᵥ x)‖
-
-/-- `A` as an operator on `ℝⁿ` with the ℓᵖ norm. -/
-noncomputable def toLpCLM (A : Matrix n n ℝ) : WithLp p (n → ℝ) →L[ℝ] WithLp p (n → ℝ) :=
-  LinearMap.toContinuousLinearMap (toLpLin p p A)
-
-/-- `μ_{p} A`: the log norm of the matrix `A` on `ℝⁿ` with the ℓᵖ norm. -/
-noncomputable def logNormLp (A : Matrix n n ℝ) : ℝ := μ (toLpCLM p A)
-
-open Classical in
-/-- `μ_{p, R} A`: the log norm of the matrix `A` in the weighted norm `‖x‖_{p,R} = ‖R x‖_p`.  It is
-meaningful for an invertible weight `R`; for a singular `R`, which is not a weight, it is `0`. -/
-noncomputable def logNormLpWeight (R A : Matrix n n ℝ) : ℝ :=
-  if hR : IsUnit R then μ[toWeight p hR] (toLpCLM p A) else 0
-
-/-- `osL_{p}(F)`: the one-sided Lipschitz constant on `C` of a map `F` of `ℝⁿ`, in the ℓᵖ norm. -/
-noncomputable def oneSidedLipschitzLp (C : Set (n → ℝ)) (F : (n → ℝ) → n → ℝ) : EReal :=
-  _root_.oneSidedLipschitz (toLp p '' C) (fun x => toLp p (F (ofLp x)))
-
-open Classical in
-/-- `osL_{p,R}(F)`: the one-sided Lipschitz constant on `C` of a map `F` of `ℝⁿ`, in the weighted
-norm `‖R x‖_p`.  It is meaningful for an invertible `R`; otherwise it is `0`. -/
-noncomputable def oneSidedLipschitzLpWeight (R : Matrix n n ℝ) (C : Set (n → ℝ))
-    (F : (n → ℝ) → n → ℝ) : EReal :=
-  if hR : IsUnit R then
-    WeightedNorm.oneSidedLipschitz (toWeight p hR) (toLp p '' C) (fun x => toLp p (F (ofLp x)))
-  else 0
-
-/-- `μ_{p} A` for the ℓᵖ log norm of a matrix; available after `open scoped LogNorm`. -/
-scoped[LogNorm] notation:max "μ_{" p "}" => Matrix.logNormLp p
-
-/-- `μ_{p, R} A` for the weighted ℓᵖ log norm of a matrix; available after `open scoped LogNorm`. -/
-scoped[LogNorm] notation:max "μ_{" p ", " R "}" => Matrix.logNormLpWeight p R
-
-end Lp
-
-/-- **Metzler matrix**: every off-diagonal entry is nonnegative. -/
-def IsMetzler (A : Matrix n n ℝ) : Prop := ∀ i j, i ≠ j → 0 ≤ A i j
-
-/-- **The Metzler majorant** `|A|_M`: the diagonal of `A`, and `|aᵢⱼ|` off the diagonal. -/
-def metzlerMajorant (A : Matrix n n ℝ) : Matrix n n ℝ := fun i j => if i = j then A i i else |A i j|
-
-/-! ### The weighted Euclidean norm `‖x‖_{2,P^½} = √(xᵀ P x)` -/
-
-/-- `ℝⁿ` with the inner product `xᵀ P y` and its norm `‖x‖ = √(xᵀ P x)`, for `P ≻ 0`. -/
-@[ext]
-structure WeightedEuclidean {P : Matrix n n ℝ} (hP : P.PosDef) where
-  /-- The vector `x` of `ℝⁿ`, as a vector of the weighted space. -/
-  toWE (hP) ::
-  /-- The vector of `ℝⁿ` underlying a vector of the weighted space. -/
-  ofWE : n → ℝ
-
-namespace WeightedEuclidean
-
-variable {P : Matrix n n ℝ} (hP : P.PosDef)
-
-/-- `WeightedEuclidean.ofWE` and `WeightedEuclidean.toWE` as an equivalence. -/
-@[simps]
-protected def equivE : WeightedEuclidean hP ≃ (n → ℝ) where
-  toFun := ofWE
-  invFun := toWE hP
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-instance : AddCommGroup (WeightedEuclidean hP) := (WeightedEuclidean.equivE hP).addCommGroup
-
-/-- `WeightedEuclidean.equivE` as an additive equivalence. -/
-protected def addEquivE : WeightedEuclidean hP ≃+ (n → ℝ) :=
-  { WeightedEuclidean.equivE hP with map_add' := fun _ _ => rfl }
-
-noncomputable instance : Module ℝ (WeightedEuclidean hP) :=
-  (WeightedEuclidean.addEquivE hP).module ℝ
-
-omit [Fintype n] [DecidableEq n] in
-@[simp] lemma ofWE_add (x y : WeightedEuclidean hP) : (x + y).ofWE = x.ofWE + y.ofWE := rfl
-
-omit [Fintype n] [DecidableEq n] in
-@[simp] lemma ofWE_neg (x : WeightedEuclidean hP) : (-x).ofWE = -x.ofWE := rfl
-
-omit [Fintype n] [DecidableEq n] in
-@[simp] lemma ofWE_sub (x y : WeightedEuclidean hP) : (x - y).ofWE = x.ofWE - y.ofWE := rfl
-
-omit [Fintype n] [DecidableEq n] in
-@[simp] lemma ofWE_smul (a : ℝ) (x : WeightedEuclidean hP) : (a • x).ofWE = a • x.ofWE := rfl
-
-instance [Nonempty n] : Nontrivial (WeightedEuclidean hP) :=
-  (WeightedEuclidean.equivE hP).nontrivial
-
-/-- The inner product `⟪x, y⟫ = xᵀ P y`. -/
-@[reducible] private noncomputable def core : InnerProductSpace.Core ℝ (WeightedEuclidean hP) where
-  inner x y := x.ofWE ⬝ᵥ (P *ᵥ y.ofWE)
-  conj_inner_symm x y := by
-    have hT : Pᵀ = P := by simpa [conjTranspose_eq_transpose_of_trivial] using hP.isHermitian.eq
-    rw [conj_trivial, dotProduct_mulVec, ← mulVec_transpose, hT, dotProduct_comm]
-  re_inner_nonneg x := by
-    simpa using hP.posSemidef.dotProduct_mulVec_nonneg x.ofWE
-  add_left x y z := add_dotProduct _ _ _
-  smul_left x y r := by
-    simp only [conj_trivial]
-    exact smul_dotProduct _ _ _
-  definite x hx := by
-    by_contra h
-    have h' : x.ofWE ≠ 0 := fun h0 => h (congrArg (toWE hP) h0)
-    have := hP.dotProduct_mulVec_pos h'
-    simp only [star_trivial] at this
-    exact this.ne' hx
-
-noncomputable instance : NormedAddCommGroup (WeightedEuclidean hP) :=
-  @InnerProductSpace.Core.toNormedAddCommGroup _ _ _ _ _ (core hP)
-
-noncomputable instance : InnerProductSpace ℝ (WeightedEuclidean hP) :=
-  InnerProductSpace.ofCore (core hP).toCore
-
-omit [Fintype n] [DecidableEq n] in
-instance [Finite n] : FiniteDimensional ℝ (WeightedEuclidean hP) :=
-  LinearEquiv.finiteDimensional ((WeightedEuclidean.addEquivE hP).linearEquiv ℝ).symm
-
-/-- The identity of `ℝⁿ`, from the sup norm of `n → ℝ` to the norm `√(xᵀ P x)`. -/
-noncomputable def equiv : (n → ℝ) ≃L[ℝ] WeightedEuclidean hP :=
-  let e : (n → ℝ) ≃ₗ[ℝ] WeightedEuclidean hP :=
-    ((WeightedEuclidean.addEquivE hP).linearEquiv ℝ).symm
-  { e with
-    continuous_toFun := e.toLinearMap.continuous_of_finiteDimensional
-    continuous_invFun := e.symm.toLinearMap.continuous_of_finiteDimensional }
+@[simp] lemma weighted_apply (N : VectorNorm 𝕜 (n → 𝕜)) {R : Matrix n n 𝕜} (hR : IsUnit R)
+    (x : n → 𝕜) : N.weighted hR x = N (R *ᵥ x) := rfl
 
 omit [DecidableEq n] in
-@[simp] lemma equiv_apply (x : n → ℝ) : equiv hP x = toWE hP x := rfl
+/-- **A monotonic norm** on `𝕜ⁿ`: if every entry of `v` has modulus at most that of the same entry
+of `w`, then `N v ≤ N w`.
 
-omit [DecidableEq n] in
-@[simp] lemma equiv_symm_apply (x : WeightedEuclidean hP) : (equiv hP).symm x = x.ofWE := rfl
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.2.2. -/
+@[blueprint "ctds:fact:weighted-norm:monotonic"
+  (title := "Monotonic norm")
+  (statement := /-- A norm $N$ on $\mathbb{K}^n$ (\cref{def:vectorNorm}) is \emph{monotonic} if,
+    for all $v, w \in \mathbb{K}^n$, $|v_i| \le |w_i|$ for each $i \in \{1, \dots, n\}$ implies
+    $N(v) \le N(w)$.
 
-/-- `A` as an operator on `ℝⁿ` with the norm `√(xᵀ P x)`. -/
-noncomputable def toCLM (A : Matrix n n ℝ) : WeightedEuclidean hP →L[ℝ] WeightedEuclidean hP :=
-  (equiv hP : (n → ℝ) →L[ℝ] _) ∘L A.toCLM ∘L ((equiv hP).symm : _ →L[ℝ] n → ℝ)
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~3.2.2. -/)]
+def IsMonotone (N : VectorNorm 𝕜 (n → 𝕜)) : Prop :=
+  ∀ v w : n → 𝕜, (∀ i, ‖v i‖ ≤ ‖w i‖) → N v ≤ N w
 
-@[simp] lemma toCLM_apply (A : Matrix n n ℝ) (x : WeightedEuclidean hP) :
-    toCLM hP A x = toWE hP (A *ᵥ x.ofWE) := rfl
+/-- **A matrix as an operator** on `𝕜ⁿ` carrying the norm `N`, as an algebra homomorphism: sums,
+scalar multiples, products and the identity matrix go to the same operations on operators. -/
+@[blueprint "def:vectorNorm-toContinuousLinearMap"
+  (title := "A matrix as an operator")
+  (statement := /-- Given a norm $N$ on $\mathbb{K}^n$ (\cref{def:vectorNorm}), a matrix
+    $A \in \mathbb{K}^{n \times n}$ acts on $\mathbb{K}^n$ carrying $N$
+    (\cref{def:withVectorNorm}) as the bounded linear operator $x \mapsto A x$.  The map from
+    matrices to operators is an algebra homomorphism: it sends $A + B$, $c A$, $A B$ and $I_n$ to
+    the sum, scalar multiple, composition and identity of operators. -/)]
+noncomputable def toContinuousLinearMap (N : VectorNorm 𝕜 (n → 𝕜)) :
+    Matrix n n 𝕜 →ₐ[𝕜] (WithVectorNorm N →L[𝕜] WithVectorNorm N) :=
+  ((Matrix.toLinAlgEquiv'.trans ((WithVectorNorm.equiv N).conjAlgEquiv 𝕜)).trans
+    (Module.End.toContinuousLinearMap (WithVectorNorm N))).toAlgHom
 
-omit [DecidableEq n] in
-lemma inner_def (x y : WeightedEuclidean hP) : ⟪x, y⟫ = x.ofWE ⬝ᵥ (P *ᵥ y.ofWE) := rfl
+@[simp] lemma toContinuousLinearMap_apply (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜)
+    (x : WithVectorNorm N) : N.toContinuousLinearMap A x = WithVectorNorm.of N (A *ᵥ x.vec) :=
+  rfl
 
-end WeightedEuclidean
+/-- **The induced norm** of a matrix in the norm `N`. -/
+@[blueprint "def:vectorNorm-opNorm"
+  (title := "Induced norm")
+  (statement := /-- The induced norm of $A \in \mathbb{K}^{n \times n}$ in a norm $N$: the
+    operator norm of $x \mapsto A x$ on $\mathbb{K}^n$ carrying $N$
+    (\cref{def:vectorNorm-toContinuousLinearMap}). -/)]
+noncomputable def opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) : ℝ :=
+  ‖N.toContinuousLinearMap A‖
 
-/-- `‖x‖_{2,P^½}`: the weighted Euclidean norm `√(xᵀ P x)` of a vector of `ℝⁿ`. -/
-noncomputable def normL2PosDef (P : Matrix n n ℝ) (x : n → ℝ) : ℝ := √(x ⬝ᵥ (P *ᵥ x))
+/-- The induced norm is nonnegative. -/
+lemma opNorm_nonneg (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) : 0 ≤ N.opNorm A :=
+  norm_nonneg _
 
-open Classical in
-/-- `μ_{2,P^½} A`: the log norm of the matrix `A` in the norm `‖x‖ = √(xᵀ P x)`.  It is meaningful
-for `P ≻ 0`; otherwise it is `0`. -/
-noncomputable def logNormL2PosDef (P A : Matrix n n ℝ) : ℝ :=
-  if hP : P.PosDef then μ (WeightedEuclidean.toCLM hP A) else 0
+/-- The induced norm of the identity matrix is `1`. -/
+@[simp]
+lemma opNorm_one [Nonempty n] (N : VectorNorm 𝕜 (n → 𝕜)) : N.opNorm 1 = 1 := by
+  rw [opNorm, map_one, norm_one]
 
-open Classical in
-/-- `osL_{2,P^½}(F)`: the one-sided Lipschitz constant on `C` of a map `F` of `ℝⁿ`, in the norm
-`√(xᵀ P x)`.  It is meaningful for `P ≻ 0`; otherwise it is `0`. -/
-noncomputable def oneSidedLipschitzL2PosDef (P : Matrix n n ℝ) (C : Set (n → ℝ))
-    (F : (n → ℝ) → n → ℝ) : EReal :=
-  if hP : P.PosDef then
-    _root_.oneSidedLipschitz (WeightedEuclidean.equiv hP '' C)
-      (fun x => WeightedEuclidean.equiv hP (F ((WeightedEuclidean.equiv hP).symm x)))
-  else 0
+/-- The induced norm bounds the matrix: `N (A x) ≤ ‖A‖ N x`. -/
+lemma le_opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) (x : n → 𝕜) :
+    N (A *ᵥ x) ≤ N.opNorm A * N x :=
+  (N.toContinuousLinearMap A).le_opNorm (WithVectorNorm.of N x)
 
-end Matrix
+/-- If `N (A x) ≤ b N x` for all `x`, with `b ≥ 0`, then the induced norm of `A` is at most `b`. -/
+lemma opNorm_le_bound (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) {b : ℝ} (hb : 0 ≤ b)
+    (h : ∀ x, N (A *ᵥ x) ≤ b * N x) : N.opNorm A ≤ b :=
+  ContinuousLinearMap.opNorm_le_bound _ hb fun x => h x.vec
 
-namespace LogNorm
+/-- For `b ≥ 0`, the induced norm of `A` is at most `b` iff `N (A x) ≤ b N x` for all `x`. -/
+lemma opNorm_le_iff (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) {b : ℝ} (hb : 0 ≤ b) :
+    N.opNorm A ≤ b ↔ ∀ x, N (A *ᵥ x) ≤ b * N x :=
+  ⟨fun h x => (N.le_opNorm A x).trans (by gcongr), N.opNorm_le_bound A hb⟩
 
-/-- `μ_{2,P^½} A` for the log norm of `A` in `‖x‖ = √(xᵀ P x)`; available after
-`open scoped LogNorm`.  It shares its opening `μ_{` with `μ_{p, R}`, so that `μ_{2, R}` still
-parses as the weighted ℓ² log norm. -/
-scoped syntax:max "μ_{" num "," term "^½}" : term
+/-- The induced norm is absolutely homogeneous: `‖c A‖ = |c| ‖A‖`. -/
+lemma opNorm_smul (N : VectorNorm 𝕜 (n → 𝕜)) (c : 𝕜) (A : Matrix n n 𝕜) :
+    N.opNorm (c • A) = ‖c‖ * N.opNorm A := by
+  rw [opNorm, opNorm, map_smul, norm_smul]
 
-scoped macro_rules
-  | `(μ_{$p:num, $P^½}) =>
-    if p.getNat = 2 then `(Matrix.logNormL2PosDef $P)
-    else Lean.Macro.throwError "`μ_{p,P^½}` is defined only for p = 2"
+/-- The triangle inequality for the induced norm. -/
+lemma opNorm_add_le (N : VectorNorm 𝕜 (n → 𝕜)) (A B : Matrix n n 𝕜) :
+    N.opNorm (A + B) ≤ N.opNorm A + N.opNorm B := by
+  rw [opNorm, opNorm, opNorm, map_add]
+  exact norm_add_le _ _
 
-/-- Print `logNormL2PosDef P A` as `μ_{2,P^½} A`. -/
-@[scoped app_unexpander Matrix.logNormL2PosDef]
-def unexpandLogNormL2PosDef : Lean.PrettyPrinter.Unexpander
-  | `($_ $P:ident $A) => `(μ_{2, $P^½} $A)
-  | `($_ $P $A) => `(μ_{2, ($P)^½} $A)
-  | `($_ $P:ident) => `(μ_{2, $P^½})
-  | `($_ $P) => `(μ_{2, ($P)^½})
-  | _ => throw ()
+/-- The induced norm is submultiplicative. -/
+lemma opNorm_mul_le (N : VectorNorm 𝕜 (n → 𝕜)) (A B : Matrix n n 𝕜) :
+    N.opNorm (A * B) ≤ N.opNorm A * N.opNorm B := by
+  rw [opNorm, opNorm, opNorm, map_mul]
+  exact norm_mul_le _ _
 
-/-! #### Weighted vector norms -/
+/-- The induced norm of a power is at most the power of the induced norm. -/
+lemma opNorm_pow_le (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) (k : ℕ) :
+    N.opNorm (A ^ k) ≤ N.opNorm A ^ k := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero, opNorm, map_one]
+    exact ContinuousLinearMap.norm_id_le
+  | succ k ih =>
+    rw [pow_succ, pow_succ]
+    exact (N.opNorm_mul_le _ _).trans (by gcongr; exact N.opNorm_nonneg A)
 
-/-- `‖x‖_{p, R}` for the weighted ℓᵖ norm `‖R x‖_p` and `‖x‖_{2,P^½}` for `√(xᵀ P x)`; available
-after `open scoped LogNorm`. -/
-scoped syntax:max "‖" term "‖_{" term ", " term "}" : term
+/-- On `𝕜⁰` every induced norm is `0`. -/
+@[simp] lemma opNorm_of_isEmpty [IsEmpty n] (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) :
+    N.opNorm A = 0 :=
+  le_antisymm (N.opNorm_le_bound A le_rfl fun x => by simp [Subsingleton.elim x 0])
+    (N.opNorm_nonneg A)
 
-@[inherit_doc LogNorm.«term‖_‖_{_,_}»]
-scoped syntax:max "‖" term "‖_{" num "," term "^½}" : term
+/-- **The log norm** of a real matrix in the norm `N`. -/
+@[blueprint "def:vectorNorm-logNorm"
+  (title := "Log norm")
+  (statement := /-- The log norm of $A \in \mathbb{R}^{n \times n}$ in a norm $N$: the log norm
+    (\cref{def:logNorm}) of $A$ on $\mathbb{R}^n$ carrying $N$. -/)]
+noncomputable def logNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) : ℝ :=
+  _root_.logNorm (N.toContinuousLinearMap A)
 
-scoped macro_rules
-  | `(‖$x‖_{$p, $R}) => `(Matrix.normLpWeight $p $R $x)
-  | `(‖$x‖_{$p:num, $P^½}) =>
-    if p.getNat = 2 then `(Matrix.normL2PosDef $P $x)
-    else Lean.Macro.throwError "`‖x‖_{p,P^½}` is defined only for p = 2"
+/-- The log norm in `N` is the right derivative at `0` of `h ↦ ‖I + h A‖`, the induced norm. -/
+lemma logNorm_eq_derivWithin (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
+    N.logNorm A = derivWithin (fun h : ℝ => N.opNorm (1 + h • A)) (Set.Ioi 0) 0 := by
+  simp only [logNorm, _root_.logNorm, opNorm, map_add, map_one, map_smul]
 
-/-- Print `normLpWeight p R x` as `‖x‖_{p, R}`. -/
-@[scoped app_unexpander Matrix.normLpWeight]
-def unexpandNormLpWeight : Lean.PrettyPrinter.Unexpander
-  | `($_ $p $R $x) => `(‖$x‖_{$p, $R})
-  | _ => throw ()
+/-- On `ℝ⁰` every log norm is `0`. -/
+@[simp] lemma logNorm_of_isEmpty [IsEmpty n] (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
+    N.logNorm A = 0 := by
+  simp [logNorm_eq_derivWithin]
 
-/-- Print `normL2PosDef P x` as `‖x‖_{2,P^½}`. -/
-@[scoped app_unexpander Matrix.normL2PosDef]
-def unexpandNormL2PosDef : Lean.PrettyPrinter.Unexpander
-  | `($_ $P:ident $x) => `(‖$x‖_{2, $P^½})
-  | `($_ $P $x) => `(‖$x‖_{2, ($P)^½})
-  | _ => throw ()
+/-- **The minimal Lipschitz constant** on `C` of a map `F` of `ℝⁿ`, in the norm `N`. -/
+@[blueprint "def:vectorNorm-lipschitzConstant"
+  (title := "Minimal Lipschitz constant in a norm")
+  (statement := /-- The minimal Lipschitz constant (\cref{def:lipschitzConstant}) of
+    $F : \mathbb{R}^n \to \mathbb{R}^n$ on $C$, in a norm $N$ (\cref{def:vectorNorm}): that of
+    $F$ on $C$ as a map of $\mathbb{R}^n$ carrying $N$ (\cref{def:withVectorNorm}). -/)]
+noncomputable def lipschitzConstant (N : VectorNorm ℝ (n → ℝ)) (C : Set (n → ℝ))
+    (F : (n → ℝ) → n → ℝ) : ℝ≥0∞ :=
+  _root_.lipschitzConstant (WithVectorNorm.equiv N '' C)
+    fun x => WithVectorNorm.equiv N (F x.vec)
 
-/-! #### One-sided Lipschitz constants
+omit [Fintype n] [DecidableEq n] in
+/-- **Bounds on the minimal Lipschitz constant in a norm**: `N.lipschitzConstant C F ≤ ℓ` iff
+`N (F x - F y) ≤ ℓ N (x - y)` for all `x, y ∈ C`. -/
+@[blueprint "lem:vectorNorm-lipschitzConstant-le-iff"
+  (title := "Bounds on the minimal Lipschitz constant in a norm")
+  (latexEnv := "lemma")
+  (statement := /-- For a norm $N$ on $\mathbb{R}^n$ (\cref{def:vectorNorm}) and $\ell \ge 0$,
+    the minimal Lipschitz constant of $F$ on $C$ in $N$
+    (\cref{def:vectorNorm-lipschitzConstant}) is at most $\ell$ if and only if
+    $N(F(x) - F(y)) \le \ell \, N(x - y)$ for all $x, y \in C$. -/)
+  (proof := /-- \cref{lem:lipschitzConstant-le-iff} on $\mathbb{R}^n$ carrying $N$, where the
+    distance between $x$ and $y$ is $N(x - y)$. -/)]
+theorem lipschitzConstant_le_iff (N : VectorNorm ℝ (n → ℝ)) {C : Set (n → ℝ)}
+    {F : (n → ℝ) → n → ℝ} {ℓ : ℝ≥0} :
+    N.lipschitzConstant C F ≤ ℓ ↔ ∀ x ∈ C, ∀ y ∈ C, N (F x - F y) ≤ ℓ * N (x - y) := by
+  rw [VectorNorm.lipschitzConstant, _root_.lipschitzConstant_le_iff,
+    lipschitzOnWith_iff_dist_le_mul, Set.forall_mem_image]
+  refine forall₂_congr fun x _ => ?_
+  rw [Set.forall_mem_image]
+  -- the distance between `x` and `y` in `ℝⁿ` carrying `N` is `N (x - y)`
+  simp [dist_eq_norm, ← WithVectorNorm.of_sub]
 
-`osL F`, `osL[R] F`, `osL_{p} F`, `osL_{p, R} F` and `osL_{2,P^½} F` mirror the log norms: the
-one-sided Lipschitz constant on all of the space.  Appending `on C` restricts it to `C`. -/
+end VectorNorm
 
-/-- `osL F` and `osL F on C`: the one-sided Lipschitz constant. -/
-scoped syntax:max "osL " term:max (" on " term:max)? : term
+/-! ### The invariance property of a pairing on `ℝⁿ` -/
 
-/-- `osL[R] F` and `osL[R] F on C`: the one-sided Lipschitz constant in the weighted norm. -/
-scoped syntax:max "osL[" term "] " term:max (" on " term:max)? : term
+namespace RegularPairing
 
-/-- `osL_{p} F`, `osL_{p, R} F`, `osL_{2,P^½} F`, each with an optional `on C`. -/
-scoped syntax:max "osL_{" term "} " term:max (" on " term:max)? : term
+open WithVectorNorm
 
-@[inherit_doc LogNorm.«termOsL_{_}_On_»]
-scoped syntax:max "osL_{" term ", " term "} " term:max (" on " term:max)? : term
+variable {n : Type*}
 
-@[inherit_doc LogNorm.«termOsL_{_}_On_»]
-scoped syntax:max "osL_{" num "," term "^½} " term:max (" on " term:max)? : term
+/-- **The invariance property** of a regular pairing on `ℝⁿ` carrying a norm `N`: changing the
+signs of the same entries of both arguments does not change the pairing,
+`⟦s x; s y⟧ = ⟦x; y⟧` for every `s` with entries in `{-1, +1}`, the products taken entrywise.
 
-scoped macro_rules
-  | `(osL $F on $C) => `(oneSidedLipschitz $C $F)
-  | `(osL $F) => `(oneSidedLipschitz Set.univ $F)
-  | `(osL[$R] $F on $C) => `(WeightedNorm.oneSidedLipschitz $R $C $F)
-  | `(osL[$R] $F) => `(WeightedNorm.oneSidedLipschitz $R Set.univ $F)
-  | `(osL_{$p} $F on $C) => `(Matrix.oneSidedLipschitzLp $p $C $F)
-  | `(osL_{$p} $F) => `(Matrix.oneSidedLipschitzLp $p Set.univ $F)
-  | `(osL_{$p, $R} $F on $C) => `(Matrix.oneSidedLipschitzLpWeight $p $R $C $F)
-  | `(osL_{$p, $R} $F) => `(Matrix.oneSidedLipschitzLpWeight $p $R Set.univ $F)
-  | `(osL_{$p:num, $P^½} $F on $C) =>
-    if p.getNat = 2 then `(Matrix.oneSidedLipschitzL2PosDef $P $C $F)
-    else Lean.Macro.throwError "`osL_{p,P^½}` is defined only for p = 2"
-  | `(osL_{$p:num, $P^½} $F) =>
-    if p.getNat = 2 then `(Matrix.oneSidedLipschitzL2PosDef $P Set.univ $F)
-    else Lean.Macro.throwError "`osL_{p,P^½}` is defined only for p = 2"
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 4.2.4 (RP9). -/
+@[blueprint "ctds:fact:RPmon:invariance"
+  (title := "The invariance property")
+  (statement := /-- A regular pairing $\pair{\cdot}{\cdot}$ (\cref{def:regularPairing}) on
+    $\mathbb{R}^n$ carrying a norm $N$ (\cref{def:vectorNorm}, \cref{def:withVectorNorm}) has the
+    \emph{invariance property} if, for every diagonal matrix $\Pi$ with diagonal entries in
+    $\{-1, +1\}$,
+    \[ \pair{x}{y} = \pair{\Pi x}{\Pi y} \quad \text{for all } x, y \in \mathbb{R}^n. \]
 
-end LogNorm
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~4.2.4
+    (RP9). -/)]
+def IsSignInvariant {N : VectorNorm ℝ (n → ℝ)} (p : RegularPairing (WithVectorNorm N)) : Prop :=
+  ∀ s : n → ℝ, (∀ i, s i = 1 ∨ s i = -1) →
+    ∀ x y : WithVectorNorm N, ⟦of N (s * x.vec); of N (s * y.vec)⟧_p = ⟦x; y⟧_p
+
+end RegularPairing

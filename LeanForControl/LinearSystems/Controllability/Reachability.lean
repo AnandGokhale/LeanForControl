@@ -1,11 +1,18 @@
-import LeanForControl.LinearSystems.Controllability.Defs
-import LeanForControl.LinearSystems.Controllability.Controllability
-import LeanForControl.MatrixAlgebra.CayleyHamilton
-import LeanForControl.MatrixAlgebra.Rank
-import Mathlib.Algebra.Module.Submodule.Invariant
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Controllability.Defs
+public import LeanForControl.LinearSystems.Controllability.Controllability
+public import LeanForControl.MatrixAlgebra.CayleyHamilton
+public import LeanForControl.MatrixAlgebra.Rank
+public import Mathlib.Algebra.Module.Submodule.Invariant
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Architect
 
 /-!
 # Reachable subspaces of finite-dimensional linear systems
@@ -22,6 +29,8 @@ References:
 * Kailath, *Linear Systems*.
 -/
 
+@[expose] public section
+
 namespace LinearSystems
 
 open Matrix
@@ -34,7 +43,7 @@ the product of `controllabilityMatrix A B` with a vector indexed by
 `Fin n × Fin m`.
 
 Original: formalization infrastructure for LeanForControl. -/
-@[blueprint "lem:mem-reachableSubspace-iff"
+@[simp, blueprint "lem:mem-reachableSubspace-iff"
   (title := "Membership in the reachable subspace")
   (latexEnv := "lemma")
   (statement := /-- Let $A\in\mathbb{F}^{n\times n}$ and

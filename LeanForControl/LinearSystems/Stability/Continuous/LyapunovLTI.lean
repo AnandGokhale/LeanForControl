@@ -1,8 +1,15 @@
-import LeanForControl.LinearSystems.Solutions.CtsLTI
-import LeanForControl.LinearSystems.Stability.Continuous.Hurwitz
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTV
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Solutions.CtsLTI
+public import LeanForControl.LinearSystems.Stability.Continuous.Hurwitz
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTV
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Continuous.LyapunovLTI`
@@ -35,6 +42,8 @@ here. See `MatrixAlgebra/plan.md`.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Theorem 8.1.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

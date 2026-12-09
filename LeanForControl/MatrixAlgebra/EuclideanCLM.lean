@@ -1,6 +1,13 @@
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Matrix.Normed
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Matrix.Normed
+public import Architect
 
 /-!
 # Matrices as operators on Euclidean space
@@ -17,6 +24,8 @@ still written `toEuclideanCLM A`.
 
 Reference: standard linear algebra.
 -/
+
+@[expose] public section
 
 namespace Matrix
 

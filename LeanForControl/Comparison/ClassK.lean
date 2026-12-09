@@ -1,10 +1,15 @@
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Topology.Order.IntermediateValue
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
 
-open Set Filter Topology MeasureTheory intervalIntegral
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.Order.IntermediateValue
+public import Architect
 
 /-!
 # Class K comparison functions
@@ -25,6 +30,11 @@ Each structure stores both `toFun` and its inverse `invFun` so that `symm` and `
 never require re-proving the inverse properties.
 -/
 
+
+@[expose] public section
+
+open Set Filter Topology MeasureTheory intervalIntegral
+
 -- ─── Class K ──────────────────────────────────────────────────────────────────
 
 /-! ### Class K
@@ -38,7 +48,7 @@ satisfying `f(0) = 0`. -/
     Reference: Khalil, *Nonlinear Systems* (3rd ed.), Definition 4.2 (class `K`). Differences:
     - Khalil writes the codomain as `[0, ∞)`; here the bound `b` is tracked in the type.
     - The inverse is bundled as data rather than derived. -/
-@[blueprint "def:isClassK"
+@[ext, blueprint "def:isClassK"
   (title := "Class $\\mathcal{K}$ function")
   (statement := /-- A \emph{class $\mathcal{K}$} function on $[0,a)$ is a
     continuous strictly increasing map $\alpha : [0,a) \to [0,b)$ with
@@ -68,6 +78,8 @@ structure ClassK (a b : ℝ) where
 /-- Allows writing `α x` instead of `α.toFun x`. -/
 instance {a b : ℝ} : CoeFun (ClassK a b) (fun _ => ℝ → ℝ) where
   coe α := α.toFun
+
+attribute [simp] ClassK.map_zero
 
 
 @[fun_prop]
@@ -136,7 +148,7 @@ theorem ClassK.inv_mono_iff {a b : ℝ} (α : ClassK a b) {x y : ℝ}
 /-- `f` maps `[0, a)` into `[0, b)` when `f(0) = 0`, `f(a) = b`, and `f` is strictly
     monotone on `[0, a]`. Monotonicity from `0` gives `f(x) ≥ 0`; strict monotonicity
     before `a` gives `f(x) < b`. -/
-private lemma ClassK.mapsTo_of_boundary {a b : ℝ} (ha : 0 < a)
+lemma ClassK.mapsTo_of_boundary {a b : ℝ} (ha : 0 < a)
     (f : ℝ → ℝ) (hf_zero : f 0 = 0) (hf_a : f a = b)
     (hf_mono : StrictMonoOn f (Set.Icc 0 a)) :
     Set.MapsTo f (Set.Ico 0 a) (Set.Ico 0 b) := by
@@ -155,7 +167,7 @@ private lemma ClassK.mapsTo_of_boundary {a b : ℝ} (ha : 0 < a)
 /-- `f` maps `[0, a)` surjectively onto `[0, b)` when `f(0) = 0`, `f(a) = b`, and `f` is
     continuous on `[0, a]`. Given `y ∈ [0, b)`, IVT on `[0, a]` finds a preimage `x`;
     strict monotonicity before `a` ensures `x < a`. -/
-private lemma ClassK.surjOn_of_boundary {a b : ℝ} (ha : 0 < a)
+lemma ClassK.surjOn_of_boundary {a b : ℝ} (ha : 0 < a)
     (f : ℝ → ℝ) (hf_zero : f 0 = 0) (hf_a : f a = b)
     (hf_cont : ContinuousOn f (Set.Icc 0 a)) :
     Set.SurjOn f (Set.Ico 0 a) (Set.Ico 0 b) := by
@@ -174,7 +186,7 @@ private lemma ClassK.surjOn_of_boundary {a b : ℝ} (ha : 0 < a)
 
 /-- Smart constructor: given `f : ℝ → ℝ` with `f(0) = 0`, `f(a) = b`, continuity and strict
     monotonicity on `[0, a]`, builds the full `ClassK a b` structure (inverse included). -/
-@[blueprint "lem:classK-of-strictMono"
+@[simps, blueprint "lem:classK-of-strictMono"
   (title := "Class $\\mathcal{K}$ from a strictly increasing function")
   (statement := /-- Let $f : \mathbb{R} \to \mathbb{R}$ satisfy $f(0) = 0$ and $f(a) = b$ and be
     continuous and strictly increasing on $[0, a]$, with $a, b > 0$.  Then $f$ is a class
@@ -214,6 +226,12 @@ noncomputable def ClassK.restrict {a b : ℝ} (α : ClassK a b) {c : ℝ}
   exact ClassK.ofStrictMono hc_pos hd_pos α.toFun α.map_zero rfl
     (α.continuous.mono h_sub) (α.strict_mono.mono h_sub)
 
+/-- `ClassK.restrict` does not change the function. -/
+@[simp]
+theorem ClassK.restrict_toFun {a b : ℝ} (α : ClassK a b) {c : ℝ} (hc_pos : 0 < c) (hc_lt : c < a)
+    (x : ℝ) : (α.restrict hc_pos hc_lt).toFun x = α.toFun x :=
+  rfl
+
 /-- Variant of `ClassK.restrict` where the upper bound `e` is given explicitly via a proof
 that `α(c) = e`, avoiding a type-level `Eq.rec`. -/
 @[blueprint "lem:classK-restrictTo"
@@ -246,13 +264,14 @@ theorem continuousOn_of_strictMonoOn_of_surjOn {g : ℝ → ℝ} {s t : Set ℝ}
   exact continuous_subtype_val.comp e.continuous
 
 /-- The inverse of a class K function is zero at zero: `α⁻¹ 0 = α⁻¹ (α 0) = 0`. -/
-private lemma ClassK.invFun_zero {a b : ℝ} (α : ClassK a b) : α.invFun 0 = 0 := by
+@[simp]
+lemma ClassK.invFun_zero {a b : ℝ} (α : ClassK a b) : α.invFun 0 = 0 := by
   have h_left : α.invFun (α.toFun 0) = 0 := α.left_inv ⟨le_refl 0, α.ha⟩
   rwa [α.map_zero] at h_left
 
 /-- The inverse of a class K function is strictly increasing on `[0, b)`: applying the
 strictly increasing `α` to `α⁻¹ y₁, α⁻¹ y₂` gives back `y₁ < y₂`. -/
-private lemma ClassK.invFun_strictMonoOn {a b : ℝ} (α : ClassK a b) :
+lemma ClassK.invFun_strictMonoOn {a b : ℝ} (α : ClassK a b) :
     StrictMonoOn α.invFun (Set.Ico 0 b) := by
   intro y₁ hy₁ y₂ hy₂ hy_lt
   rw [← α.strict_mono.lt_iff_lt (α.inv_maps_to hy₁) (α.inv_maps_to hy₂),
@@ -263,7 +282,7 @@ private lemma ClassK.invFun_strictMonoOn {a b : ℝ} (α : ClassK a b) :
 
 Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, first bullet. Khalil's domain
 `[0, α(a))` is the codomain bound `b` carried by the type. -/
-@[blueprint "lem:classK-symm"
+@[simps, blueprint "lem:classK-symm"
   (title := "Inverse of a class $\\mathcal{K}$ function")
   (statement := /-- Class $\mathcal{K}$ is closed under inversion. The inverse
   of a class K function is also class K.
@@ -290,7 +309,7 @@ def ClassK.symm {a b : ℝ} (α : ClassK a b) : ClassK b a where
     (the composed inverse is the reverse composition of inverses). 
     
     Reference: Khalil, *Nonlinear Systems* (3rd ed.), Lemma 4.2, third bullet. -/
-@[blueprint "lem:classK-comp"
+@[simps +simpRhs, blueprint "lem:classK-comp"
   (title := "Composition of class $\\mathcal{K}$ functions")
   (statement := /-- Class $\mathcal{K}$ is closed under composition: if $\alpha$ is class
     $\mathcal{K}$ on $[0, a) \to [0, b)$ and $\beta$ is class $\mathcal{K}$ on
@@ -433,6 +452,7 @@ theorem exists_classK_minorant_lipschitz {a b : ℝ} (α : ClassK a b) :
 
 /-- `ClassK.restrictTo` does not change the function: the cast along `α(c) = e` only retypes
 the bound on the range. -/
+@[simp]
 theorem ClassK.restrictTo_toFun {a b : ℝ} (α : ClassK a b) {c e : ℝ} (hc_pos : 0 < c)
     (hc_lt : c < a) (h_eq : α.toFun c = e) (x : ℝ) :
     (α.restrictTo hc_pos hc_lt h_eq).toFun x = α.toFun x := by
@@ -496,9 +516,7 @@ noncomputable def ClassK.compSymm {r b₂ b₃ : ℝ} (α₃ : ClassK r b₃) (�
 @[simp] theorem ClassK.compSymm_toFun {r b₂ b₃ : ℝ} (α₃ : ClassK r b₃) (α₂ : ClassK r b₂)
     {c : ℝ} (hc_pos : 0 < c) (hcr : c < r) (y : ℝ) :
     (α₃.compSymm α₂ hc_pos hcr).toFun y = α₃.toFun (α₂.invFun y) := by
-  change (α₃.restrictTo _ _ _).toFun _ = _
-  rw [ClassK.restrictTo_toFun]
-  rfl
+  simp [ClassK.compSymm]
 
 /-- If `v ≤ α₂(ρ)` then `α₃(α₂⁻¹(v)) ≤ α₃(ρ)`, since both `α₂⁻¹` and `α₃` are increasing. -/
 theorem ClassK.toFun_invFun_le {r b₂ b₃ : ℝ} (α₂ : ClassK r b₂) (α₃ : ClassK r b₃)

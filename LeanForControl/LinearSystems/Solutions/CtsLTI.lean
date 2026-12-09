@@ -1,7 +1,14 @@
-import LeanForControl.LinearSystems.Solutions.CtsLTV
-import LeanForControl.MatrixAlgebra.EuclideanCLM
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Solutions.CtsLTV
+public import LeanForControl.MatrixAlgebra.EuclideanCLM
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Architect
 
 /-!
 # Continuous-time LTI solutions: the matrix exponential
@@ -14,6 +21,8 @@ proved in any Banach algebra in `PeanoBaker.lean`.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 6.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -45,9 +54,7 @@ open scoped Matrix.Norms.Operator in
 theorem stateTransition_toLTV (sys : ContinuousLTI X U Y ℝ) (t t₀ : ℝ) :
     sys.toLTV.stateTransition t t₀ =
       toEuclideanCLM (n := X) (𝕜 := ℝ) (exp ((t - t₀) • sys.A)) := by
-  rw [ContinuousLTV.stateTransition,
-    show sys.toLTV.A = fun _ => toEuclideanCLM (n := X) (𝕜 := ℝ) sys.A from funext sys.toLTV_A,
-    stateTransitionMatrix_const, ← map_smul]
+  rw [sys.toLTV.stateTransition_eq_exp_of_const sys.toLTV_A, ← map_smul]
   exact (NormedSpace.map_exp _ continuous_toEuclideanCLM _).symm
 
 /-- **LTI uniqueness** (Hespanha, P6.1): every trajectory of the unforced LTI system is

@@ -1,9 +1,16 @@
-import LeanForControl.LinearSystems.Controllability.Defs
-import LeanForControl.LinearSystems.Controllability.Controllability
-import LeanForControl.LinearSystems.Observability.Hautus
-import LeanForControl.MatrixAlgebra.Rank
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Controllability.Defs
+public import LeanForControl.LinearSystems.Controllability.Controllability
+public import LeanForControl.LinearSystems.Observability.Hautus
+public import LeanForControl.MatrixAlgebra.Rank
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Architect
 
 /-!
 # Hautus controllability via duality
@@ -16,6 +23,8 @@ results from there. The key matrix identity is
 `(controllabilityMatrix A B)ᵀ = observabilityMatrix Aᵀ Bᵀ`, which makes
 the rank-form characterizations match across the duality.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

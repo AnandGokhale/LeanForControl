@@ -1,9 +1,16 @@
-import LeanForControl.LinearSystems.Stability.Discrete.Schur
-import LeanForControl.MatrixAlgebra.PosDef
-import LeanForControl.MatrixAlgebra.QuadraticForm
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.Topology.Instances.Matrix
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Stability.Discrete.Schur
+public import LeanForControl.MatrixAlgebra.PosDef
+public import LeanForControl.MatrixAlgebra.QuadraticForm
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+public import Mathlib.Topology.Instances.Matrix
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Discrete.LyapunovEquation`
@@ -25,6 +32,8 @@ Norms are the `L∞` operator norm.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Theorem 8.4.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 

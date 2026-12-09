@@ -1,8 +1,15 @@
-import LeanForControl.LinearSystems.Solutions.DiscLTV
-import LeanForControl.Stability.Discrete.Defs
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Solutions.DiscLTV
+public import LeanForControl.Stability.Discrete.Defs
+public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Discrete.LyapunovLTV`
@@ -30,6 +37,8 @@ transition matrix is a finite product, and trajectories always exist.
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Definition 8.2.
 -/
 
+@[expose] public section
+
 namespace LinearSystems
 
 namespace DiscreteLTV
@@ -51,7 +60,7 @@ private lemma bound_of_margin (s : DiscreteLTV X U Y ℝ) {t₀ : ℕ} {δ : ℝ
     intro y hy
     have hφ := hstab _ (isTrajectoryOn_discHomogeneousResponse s t₀ y)
       (by simpa [discHomogeneousResponse_self] using hy) t ht
-    simpa [discHomogeneousResponse] using hφ.le
+    simpa using hφ.le
   -- On the shell `δ / 2 ≤ ‖y‖ < δ` that is a bound by `(2 / δ) ‖y‖`, which scales everywhere.
   have hop := ContinuousLinearMap.opNorm_le_of_shell
     (f := LinearMap.toContinuousLinearMap (discStateTransitionMatrix s.A t t₀).mulVecLin) hδ
@@ -103,10 +112,10 @@ theorem stable_iff_boundedStateTransition (s : DiscreteLTV X U Y ℝ) :
   constructor
   · intro hS t₀
     obtain ⟨δ, hδ, hstab⟩ := hS 1 one_pos t₀
-    exact ⟨2 / δ, by positivity, bound_of_margin s hδ hstab⟩
+    exact ⟨2 / δ, by positivity, bound_of_margin s hδ fun φ hφ => hstab φ hφ trivial⟩
   · intro hbd ε hε t₀
     obtain ⟨C, hC0, hC⟩ := hbd t₀
-    exact ⟨ε / (C + 1), div_pos hε (by linarith), margin_of_bound s hC0 hC⟩
+    exact ⟨ε / (C + 1), div_pos hε (by linarith), fun φ hφ _ => margin_of_bound s hC0 hC φ hφ⟩
 
 /-- **Hespanha, Definition 8.2(1).**  The system `x(t+1) = A(t) x(t)` is (marginally) stable —
 every homogeneous response is bounded — exactly when the origin is stable.
@@ -166,9 +175,11 @@ theorem uniformlyStable_iff_uniformlyBoundedStateTransition (s : DiscreteLTV X U
   constructor
   · intro hS
     obtain ⟨δ, hδ, hstab⟩ := hS 1 one_pos
-    exact ⟨2 / δ, by positivity, fun t₀ => bound_of_margin s hδ (hstab t₀)⟩
+    exact ⟨2 / δ, by positivity,
+      fun t₀ => bound_of_margin s hδ fun φ hφ => hstab t₀ φ hφ trivial⟩
   · rintro ⟨C, hC0, hC⟩ ε hε
-    exact ⟨ε / (C + 1), div_pos hε (by linarith), fun t₀ => margin_of_bound s hC0 (hC t₀)⟩
+    exact ⟨ε / (C + 1), div_pos hε (by linarith),
+      fun t₀ φ hφ _ => margin_of_bound s hC0 (hC t₀) φ hφ⟩
 
 /-! ## Definition 8.2(2): asymptotic stability -/
 
@@ -200,7 +211,7 @@ theorem locallyAsymptoticallyStable_iff_decayingHomogeneousResponse (s : Discret
     obtain ⟨c, hc, hconv⟩ := hattr t₀
     rcases eq_or_ne x₀ 0 with rfl | hx
     · have h0 : discHomogeneousResponse s.A t₀ (0 : X → ℝ) = fun _ => (0 : X → ℝ) := by
-        funext t; simp [discHomogeneousResponse]
+        funext t; simp
       rw [h0]
       exact tendsto_const_nhds
     have hx0 : 0 < ‖x₀‖ := norm_pos_iff.2 hx
@@ -208,15 +219,15 @@ theorem locallyAsymptoticallyStable_iff_decayingHomogeneousResponse (s : Discret
     have hr0 : 0 < r := div_pos hc (by positivity)
     have hnorm : ‖r • x₀‖ = c / 2 := by
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos hr0, hr]; field_simp
-    have hlim := hconv _ (isTrajectoryOn_discHomogeneousResponse s t₀ (r • x₀)) (by
+    have hlim := hconv _ (isTrajectoryOn_discHomogeneousResponse s t₀ (r • x₀)) trivial (by
       simpa [discHomogeneousResponse_self, hnorm] using (by linarith : c / 2 < c))
     have h2 := hlim.const_smul r⁻¹
     rw [smul_zero] at h2
     refine h2.congr fun t => ?_
-    simp [discHomogeneousResponse, Matrix.mulVec_smul, smul_smul, inv_mul_cancel₀ hr0.ne']
+    simp [Matrix.mulVec_smul, smul_smul, inv_mul_cancel₀ hr0.ne']
   · rintro ⟨hbd, hconv⟩
     refine ⟨(stable_iff_boundedHomogeneousResponse s).2 hbd,
-      fun t₀ => ⟨1, one_pos, fun φ hφ _ => ?_⟩⟩
+      fun t₀ => ⟨1, one_pos, fun φ hφ _ _ => ?_⟩⟩
     refine (hconv t₀ (φ t₀)).congr' ?_
     filter_upwards [eventually_ge_atTop t₀] with t ht
     exact (eq_discHomogeneousResponse_of_isTrajectoryOn s hφ ht).symm
@@ -246,12 +257,12 @@ theorem globallyExponentiallyStable_iff_decayingStateTransition (s : DiscreteLTV
   constructor
   · rintro ⟨c, hc, ρ, hρ0, hρ1, hbd⟩
     refine ⟨c, hc, ρ, hρ0, hρ1, fun t₀ t ht x => ?_⟩
-    have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ x) t ht
-    simp only [discHomogeneousResponse, discStateTransitionMatrix_self, Matrix.one_mulVec,
+    have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ x) trivial t ht
+    simp only [discHomogeneousResponse_apply, discStateTransitionMatrix_self, Matrix.one_mulVec,
       sub_zero] at h
     exact h.trans_eq (by ring)
   · rintro ⟨c, hc, ρ, hρ0, hρ1, hbd⟩
-    refine ⟨c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ t ht => ?_⟩
+    refine ⟨c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ _ t ht => ?_⟩
     rw [sub_zero, sub_zero, eq_discHomogeneousResponse_of_isTrajectoryOn s hφ ht]
     exact (hbd t₀ t ht (φ t₀)).trans_eq (by ring)
 
@@ -282,15 +293,15 @@ theorem locallyExponentiallyStable_iff_decayingStateTransition (s : DiscreteLTV 
           c * ρ ^ (t - t₀) * ‖y‖ := by
       intro y hy
       rw [mem_ball_zero_iff] at hy
-      have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ y)
+      have h := hbd t₀ _ (isTrajectoryOn_discHomogeneousResponse s t₀ y) trivial
         (by simpa [discHomogeneousResponse_self] using hy) t ht
-      simp only [discHomogeneousResponse, discStateTransitionMatrix_self, Matrix.one_mulVec,
+      simp only [discHomogeneousResponse_apply, discStateTransitionMatrix_self, Matrix.one_mulVec,
         sub_zero] at h
       simpa using h.trans_eq (by ring)
     simpa using ContinuousLinearMap.le_of_opNorm_le _
       (ContinuousLinearMap.opNorm_le_of_ball hr (mul_nonneg hc.le (pow_nonneg hρ0 _)) hball) x
   · rintro ⟨c, hc, ρ, hρ0, hρ1, hbd⟩
-    refine ⟨1, one_pos, c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ _ t ht => ?_⟩
+    refine ⟨1, one_pos, c, hc, ρ, hρ0, hρ1, fun t₀ φ hφ _ _ t ht => ?_⟩
     rw [sub_zero, sub_zero, eq_discHomogeneousResponse_of_isTrajectoryOn s hφ ht]
     exact (hbd t₀ t ht (φ t₀)).trans_eq (by ring)
 
@@ -331,7 +342,7 @@ theorem unstable_iff_unboundedHomogeneousResponse (s : DiscreteLTV X U Y ℝ) :
     s.toDiscreteSystem.zeroInput.Unstable (0 : X → ℝ) ↔
       ∃ (t₀ : ℕ) (x₀ : X → ℝ), ∀ C : ℝ, ∃ t ≥ t₀,
         C < ‖discHomogeneousResponse s.A t₀ x₀ t‖ := by
-  rw [DiscreteSystem.Unstable, stable_iff_boundedHomogeneousResponse s]
+  rw [DiscreteSystem.unstable_iff_not_stable, stable_iff_boundedHomogeneousResponse s]
   push Not
   rfl
 

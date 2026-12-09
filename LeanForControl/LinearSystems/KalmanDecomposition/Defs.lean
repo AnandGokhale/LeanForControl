@@ -1,11 +1,18 @@
-import LeanForControl.LinearSystems.Controllability.Defs
-import LeanForControl.LinearSystems.Observability.Defs
-import Mathlib.LinearAlgebra.Basis.Prod
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Projection
-import Mathlib.LinearAlgebra.StdBasis
-import Mathlib.Order.ModularLattice
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Controllability.Defs
+public import LeanForControl.LinearSystems.Observability.Defs
+public import Mathlib.LinearAlgebra.Basis.Prod
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.LinearAlgebra.StdBasis
+public import Mathlib.Order.ModularLattice
+public import Architect
 
 /-!
 # Definitions for the Kalman decomposition
@@ -25,6 +32,8 @@ the project convention: definitions live apart from theorems.
   basis on the original state space.
 * `stateMatrix`, `inputMatrix`, `outputMatrix` — the system matrices in those bases.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -92,8 +101,8 @@ variable {𝕜 V : Type*} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
 the subtype of `r`.  This is the relative version of
 `Submodule.prodEquivOfIsCompl`.
 
-Private construction machinery for `linearEquiv`, not a standalone result. -/
-private noncomputable def prodEquivOfDisjointSupEq
+Construction machinery for `linearEquiv`, not a standalone result. -/
+noncomputable def prodEquivOfDisjointSupEq
     {q₁ q₂ r : Submodule 𝕜 V} (hdisj : Disjoint q₁ q₂) (hsup : q₁ ⊔ q₂ = r) :
     (q₁ × q₂) ≃ₗ[𝕜] r := by
   let f₀ : q₁ × q₂ →ₗ[𝕜] V := q₁.subtype.coprod q₂.subtype
@@ -119,7 +128,7 @@ private noncomputable def prodEquivOfDisjointSupEq
     exact hxy
 
 @[simp]
-private lemma prodEquivOfDisjointSupEq_apply
+lemma prodEquivOfDisjointSupEq_apply
     {q₁ q₂ r : Submodule 𝕜 V} (hdisj : Disjoint q₁ q₂) (hsup : q₁ ⊔ q₂ = r)
     (x : q₁ × q₂) :
     (prodEquivOfDisjointSupEq hdisj hsup x : V) = x.1 + x.2 :=
@@ -200,6 +209,82 @@ noncomputable def coordinateBasis (d : KalmanDecomposition A B C)
     Basis (((ιcuo ⊕ ιco) ⊕ ιuuo) ⊕ ιuo) ℂ d.Coordinates :=
   ((bcuo.prod bco).prod buuo).prod buo
 
+/-- The product basis at an index of the controllable, unobservable block. -/
+@[simp]
+theorem coordinateBasis_apply_cuo (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιcuo) :
+    d.coordinateBasis bcuo bco buuo buo (Sum.inl (Sum.inl (Sum.inl i))) =
+      (((bcuo i, 0), 0), 0) := by
+  simp [coordinateBasis]
+
+/-- The product basis at an index of the controllable, observable block. -/
+@[simp]
+theorem coordinateBasis_apply_co (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιco) :
+    d.coordinateBasis bcuo bco buuo buo (Sum.inl (Sum.inl (Sum.inr i))) =
+      (((0, bco i), 0), 0) := by
+  simp [coordinateBasis]
+
+/-- The product basis at an index of the uncontrollable, unobservable block. -/
+@[simp]
+theorem coordinateBasis_apply_uuo (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιuuo) :
+    d.coordinateBasis bcuo bco buuo buo (Sum.inl (Sum.inr i)) =
+      (((0, 0), buuo i), 0) := by
+  ext <;> simp [coordinateBasis]
+
+/-- The product basis at an index of the uncontrollable, observable block. -/
+@[simp]
+theorem coordinateBasis_apply_uo (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo) (i : ιuo) :
+    d.coordinateBasis bcuo bco buuo buo (Sum.inr i) =
+      (((0, 0), 0), buo i) := by
+  ext <;> simp [coordinateBasis]
+
+/-- Coordinates in the product basis, on the controllable, unobservable block. -/
+@[simp]
+theorem coordinateBasis_repr_cuo (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
+    (x : d.Coordinates) (i : ιcuo) :
+    (d.coordinateBasis bcuo bco buuo buo).repr x
+        (Sum.inl (Sum.inl (Sum.inl i))) = bcuo.repr x.1.1.1 i := by
+  simp [coordinateBasis]
+
+/-- Coordinates in the product basis, on the controllable, observable block. -/
+@[simp]
+theorem coordinateBasis_repr_co (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
+    (x : d.Coordinates) (i : ιco) :
+    (d.coordinateBasis bcuo bco buuo buo).repr x
+        (Sum.inl (Sum.inl (Sum.inr i))) = bco.repr x.1.1.2 i := by
+  simp [coordinateBasis]
+
+/-- Coordinates in the product basis, on the uncontrollable, unobservable block. -/
+@[simp]
+theorem coordinateBasis_repr_uuo (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
+    (x : d.Coordinates) (i : ιuuo) :
+    (d.coordinateBasis bcuo bco buuo buo).repr x
+        (Sum.inl (Sum.inr i)) = buuo.repr x.1.2 i := by
+  simp [coordinateBasis]
+
+/-- Coordinates in the product basis, on the uncontrollable, observable block. -/
+@[simp]
+theorem coordinateBasis_repr_uo (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
+    (x : d.Coordinates) (i : ιuo) :
+    (d.coordinateBasis bcuo bco buuo buo).repr x (Sum.inr i) =
+      buo.repr x.2 i := by
+  simp [coordinateBasis]
+
 /-- The basis of the original state space obtained from bases of the four
 Kalman components.
 
@@ -226,6 +311,17 @@ noncomputable def stateMatrix (d : KalmanDecomposition A B C)
   LinearMap.toMatrix (d.coordinateBasis bcuo bco buuo buo)
     (d.coordinateBasis bcuo bco buuo buo) d.stateMap
 
+/-- Entry `(i, j)` of the state matrix: coordinate `i` of the image under `stateMap` of the
+`j`-th basis vector. -/
+lemma stateMatrix_apply (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
+    (i j : ((ιcuo ⊕ ιco) ⊕ ιuuo) ⊕ ιuo) :
+    d.stateMatrix bcuo bco buuo buo i j =
+      (d.coordinateBasis bcuo bco buuo buo).repr
+        (d.stateMap (d.coordinateBasis bcuo bco buuo buo j)) i :=
+  LinearMap.toMatrix_apply _ _ _ _ _
+
 /-- The input matrix in the adapted state basis and the standard input
 basis.
 
@@ -237,6 +333,17 @@ noncomputable def inputMatrix (d : KalmanDecomposition A B C)
   LinearMap.toMatrix (Pi.basisFun ℂ (Fin m))
     (d.coordinateBasis bcuo bco buuo buo) d.inputMap
 
+omit [DecidableEq ιcuo] [DecidableEq ιco] [DecidableEq ιuuo] [DecidableEq ιuo] in
+/-- Entry `(i, j)` of the input matrix: coordinate `i` of the image under `inputMap` of the
+`j`-th standard basis vector. -/
+lemma inputMatrix_apply (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
+    (i : ((ιcuo ⊕ ιco) ⊕ ιuuo) ⊕ ιuo) (j : Fin m) :
+    d.inputMatrix bcuo bco buuo buo i j =
+      (d.coordinateBasis bcuo bco buuo buo).repr (d.inputMap (Pi.basisFun ℂ (Fin m) j)) i :=
+  LinearMap.toMatrix_apply _ _ _ _ _
+
 /-- The output matrix in the standard output basis and the adapted state
 basis.
 
@@ -247,6 +354,15 @@ noncomputable def outputMatrix (d : KalmanDecomposition A B C)
     Matrix (Fin p) (((ιcuo ⊕ ιco) ⊕ ιuuo) ⊕ ιuo) ℂ :=
   LinearMap.toMatrix (d.coordinateBasis bcuo bco buuo buo)
     (Pi.basisFun ℂ (Fin p)) d.outputMap
+
+/-- Entry `(i, j)` of the output matrix: output `i` of the `j`-th basis vector. -/
+lemma outputMatrix_apply (d : KalmanDecomposition A B C)
+    (bcuo : Basis ιcuo ℂ d.cuo) (bco : Basis ιco ℂ d.co)
+    (buuo : Basis ιuuo ℂ d.uuo) (buo : Basis ιuo ℂ d.uo)
+    (i : Fin p) (j : ((ιcuo ⊕ ιco) ⊕ ιuuo) ⊕ ιuo) :
+    d.outputMatrix bcuo bco buuo buo i j =
+      d.outputMap (d.coordinateBasis bcuo bco buuo buo j) i := by
+  rw [outputMatrix, LinearMap.toMatrix_apply, Pi.basisFun_repr]
 
 end Matrices
 

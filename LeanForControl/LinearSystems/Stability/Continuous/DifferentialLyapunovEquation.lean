@@ -1,13 +1,20 @@
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.MatrixAlgebra.EuclideanCLM
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTV
-import LeanForControl.Stability.Continuous.LyapunovFunctions
-import LeanForControl.Analysis.LieDerivative
-import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.MatrixAlgebra.EuclideanCLM
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovLTV
+public import LeanForControl.Stability.Continuous.LyapunovFunctions
+public import LeanForControl.Analysis.LieDerivative
+public import Mathlib.Analysis.Calculus.Deriv.Star
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Architect
 
 /-!
 # `LinearSystems.Stability.Continuous.DifferentialLyapunovEquation`
@@ -37,6 +44,8 @@ limit, so `Ṗ` is the product rule, `∂Φ(0, t)/∂t = -Φ(0, t) A(t)`, and `�
 differentiation under an infinite integral.  The bounds on `xᵀ P(t) x` and its derivative along
 the system are read off `xᵀ P(t) x = ∫_t^∞ ψ`, with `ψ(τ) = (Φ(τ, t) x)ᵀ Q(τ) Φ(τ, t) x`.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -104,6 +113,10 @@ namespace ContinuousLTV
 variable {E U Y : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
   {s : ContinuousLTV E U Y} {Q : ℝ → E →L[ℝ] E}
+
+/-- At `τ = t` the integrand is `Q(t)`: `Φ(t, t) = 1`. -/
+@[simp] lemma lyapunovIntegrand_self (t : ℝ) : s.lyapunovIntegrand Q t t = Q t := by
+  rw [lyapunovIntegrand, stateTransition_self_eq_one, star_one, one_mul, mul_one]
 
 /-- `Φ(τ, t)ᵀ Q(τ) Φ(τ, t) = Φ(0, t)ᵀ (Φ(τ, 0)ᵀ Q(τ) Φ(τ, 0)) Φ(0, t)`. -/
 lemma lyapunovIntegrand_eq (hA : Continuous s.A) (t τ : ℝ) :
@@ -290,10 +303,9 @@ lemma hasDerivAt_lyapunovIntegral (hA : Continuous s.A) (hQ : Continuous Q) {q :
     rw [← intervalIntegral.integral_Ioi_sub_Ioi
       (integrableOn_lyapunovIntegrand hA hQ hQ_bdd h_exp 0 (t - 1)) (le_of_lt hσ), sub_sub_cancel]
   have hΦ₀ := s.hasDerivAt_stateTransition_snd hA 0 t
-  have h_one : s.stateTransition t t = 1 := ContinuousLinearMap.ext (s.stateTransition_self t)
   have h_Q : star (s.stateTransition 0 t) * s.lyapunovIntegrand Q 0 t * s.stateTransition 0 t =
       Q t := by
-    rw [← lyapunovIntegrand_eq hA t t, lyapunovIntegrand, h_one, star_one, one_mul, mul_one]
+    rw [← lyapunovIntegrand_eq hA t t, lyapunovIntegrand_self]
   rw [show s.lyapunovIntegral Q = fun σ => star (s.stateTransition 0 σ) *
       (∫ τ in Ioi σ, s.lyapunovIntegrand Q 0 τ) * s.stateTransition 0 σ from
     funext (lyapunovIntegral_eq hA hQ hQ_bdd h_exp)]
@@ -412,9 +424,7 @@ theorem isExponentialLyapunovFunction_of_differentialLyapunovEquation
       _ ≤ (p + 1) * ‖x‖ ^ 2 := by nlinarith [hP_bdd t ht, norm_nonneg x, norm_nonneg (P t)]
   -- The derivative along the system, read off the straight line through `x` with velocity `Ax`.
   set w := s.A t x
-  have hF : ∀ y, s.toContinuousSystem.zeroInput.F t y () = s.A t y := fun y => by
-    change s.A t y + s.B t 0 = _
-    rw [map_zero, add_zero]
+  have hF : ∀ y, s.toContinuousSystem.zeroInput.F t y () = s.A t y := fun y => by simp
   set γ : ℝ → E := fun τ => x + (τ - t) • w
   have hγt : γ t = x := by simp [γ]
   have hγ : HasDerivAt γ (s.toContinuousSystem.zeroInput.F t (γ t) ()) t := by
@@ -427,7 +437,7 @@ theorem isExponentialLyapunovFunction_of_differentialLyapunovEquation
     (hγ.inner ℝ ((hP t ht).clm_apply hγ))
   rw [hγt] at h_lie
   change s.toContinuousSystem.zeroInput.lieDerivative V t x () ≤ _
-  rw [ContinuousSystem.lieDerivative, h_lie, hF]
+  rw [ContinuousSystem.lieDerivative_def, h_lie, hF]
   have h_adj : inner ℝ x (star (s.A t) (P t x)) = inner ℝ w (P t x) := by
     rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
   simp only [add_apply, neg_apply, mul_apply_eq_comp, inner_add_right, inner_neg_right, h_adj]

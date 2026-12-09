@@ -1,8 +1,15 @@
-import LeanForControl.LinearSystems.Discrete
-import LeanForControl.LinearSystems.Solutions.DefsDiscLTV
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Abel
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.LinearSystems.Discrete
+public import LeanForControl.LinearSystems.Solutions.DefsDiscLTV
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Tactic.Abel
+public import Architect
 
 /-!
 # Discrete-time solutions
@@ -14,6 +21,8 @@ discrete-time analogue of Theorem 5.1: the state transition matrix solves the re
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5, Section 5.3.
 -/
+
+@[expose] public section
 
 namespace LinearSystems
 
@@ -37,6 +46,8 @@ Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 5, Property P5.5
 theorem discStateTransitionMatrix_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) :
     discStateTransitionMatrix A t₀ t₀ = 1 := by
   simp [discStateTransitionMatrix]
+
+attribute [simp] discStateTransitionMatrix_self
 
 /-- `Φ(t+1,t₀) = A(t) Φ(t,t₀)` for `t ≥ t₀`: the discrete-time state transition matrix satisfies
 the recursion of P5.5. Combined with `discStateTransitionMatrix_self` (`Φ(t₀,t₀) = I`), this is
@@ -193,7 +204,7 @@ theorem discVariationOfConstants_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ)
     (x₀ : X → ℝ) :
     discStateTransitionMatrix A t₀ t₀ *ᵥ x₀ +
         ∑ τ ∈ Finset.Ico t₀ t₀, discStateTransitionMatrix A t₀ (τ + 1) *ᵥ (B τ *ᵥ u τ) = x₀ := by
-  simp [discStateTransitionMatrix_self]
+  simp
 
 /-- **Discrete variation of constants, existence.** `x(t) := Φ(t,t₀) *ᵥ x₀ +
 Σ_{τ=t₀}^{t-1} Φ(t,τ+1) *ᵥ (B(τ) *ᵥ u(τ))` satisfies the forced recursion
@@ -293,7 +304,7 @@ theorem discForcedResponse_succ (A : ℕ → Matrix X X ℝ) (B : ℕ → Matrix
   (proof := /-- $\Phi(t_0, t_0) = I$ (\cref{lem:discStateTransitionMatrix-self}). -/)]
 theorem discHomogeneousResponse_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) (x₀ : X → ℝ) :
     discHomogeneousResponse A t₀ x₀ t₀ = x₀ := by
-  simp [discHomogeneousResponse, discStateTransitionMatrix_self]
+  simp
 
 /-- The homogeneous response satisfies the unforced recursion forward from `t₀`. -/
 @[blueprint "lem:discHomogeneousResponse-succ"
@@ -306,7 +317,8 @@ theorem discHomogeneousResponse_self (A : ℕ → Matrix X X ℝ) (t₀ : ℕ) (
 theorem discHomogeneousResponse_succ (A : ℕ → Matrix X X ℝ) (x₀ : X → ℝ) {t₀ t : ℕ}
     (ht : t₀ ≤ t) :
     discHomogeneousResponse A t₀ x₀ (t + 1) = A t *ᵥ discHomogeneousResponse A t₀ x₀ t := by
-  simp only [discHomogeneousResponse, discStateTransitionMatrix_succ A ht, Matrix.mulVec_mulVec]
+  simp only [discHomogeneousResponse_apply, discStateTransitionMatrix_succ A ht,
+    Matrix.mulVec_mulVec]
 
 /-- For a constant state matrix the discrete state transition matrix is a matrix power,
 `Φ(t, t₀) = A^(t - t₀)`.
@@ -390,5 +402,34 @@ theorem eq_discHomogeneousResponse_of_isTrajectoryOn (s : DiscreteLTV X U Y ℝ)
   discStateTransitionMatrix_mulVec_unique s.A (x t₀) rfl (fun k hk => by simpa using hx k hk) t ht
 
 end DiscreteLTV
+
+namespace DiscreteLTI
+
+variable {Y 𝕜 : Type*} [Semiring 𝕜]
+
+/-- **Unforced LTI trajectories are matrix powers**: every trajectory of `x(k+1) = A x(k)` on the
+forward ray from `t₀` is `x(t) = A ^ (t - t₀) x(t₀)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.12. -/
+@[blueprint "ctds:lemma:discrete-time-bounds:iii"
+  (title := "Unforced discrete-time LTI trajectories")
+  (statement := /-- Let $x$ be a trajectory of the discrete-time LTI system
+    (\cref{def:discreteLTI}) under zero input on $[t_0, \infty)$
+    (\cref{def:discreteLTV-isTrajectoryOn}), that is, $x(k+1) = A x(k)$ for all $k \ge t_0$.
+    Then $x(t) = A^{t - t_0} x(t_0)$ for every $t \ge t_0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.12. -/)
+  (proof := /-- Induction on $t \ge t_0$: the case $t = t_0$ is $A^0 = I$, and
+    $x(t+1) = A x(t) = A A^{t - t_0} x(t_0) = A^{t + 1 - t_0} x(t_0)$. -/)]
+theorem eq_pow_mulVec_of_isTrajectoryOn (sys : DiscreteLTI X U Y 𝕜) {x : ℕ → X → 𝕜} {t₀ : ℕ}
+    (hx : sys.IsTrajectoryOn 0 x (Set.Ici t₀))
+    {t : ℕ} (ht : t₀ ≤ t) :
+    x t = sys.A ^ (t - t₀) *ᵥ x t₀ := by
+  induction t, ht using Nat.le_induction with
+  | base => simp
+  | succ t ht ih =>
+    simp [hx t ht, ih, mulVec_mulVec, ← pow_succ', Nat.sub_add_comm ht]
+
+end DiscreteLTI
 
 end LinearSystems

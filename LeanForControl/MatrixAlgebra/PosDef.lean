@@ -1,9 +1,16 @@
-import LeanForControl.MatrixAlgebra.Complexify
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Algebra.Order.Star.Real
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.MatrixAlgebra.Complexify
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Algebra.Order.Star.Real
+public import Architect
 
 /-!
 # Positive (semi)definite matrices
@@ -15,6 +22,8 @@ a Lyapunov argument meet an eigenvector.
 
 Reference: standard linear algebra.
 -/
+
+@[expose] public section
 
 namespace Matrix
 

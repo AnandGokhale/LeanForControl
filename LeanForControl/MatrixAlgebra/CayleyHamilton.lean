@@ -1,4 +1,11 @@
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 /-!
 # Cayley--Hamilton, solved for the top power
@@ -9,6 +16,8 @@ for `A`-invariance.  It holds over any nontrivial commutative ring.
 
 Reference: standard linear algebra.
 -/
+
+@[expose] public section
 
 namespace Matrix
 

@@ -1,12 +1,17 @@
-import LeanForControl.Analysis.MonotoneFunctions
-import LeanForControl.Analysis.PositiveDefinite
-import LeanForControl.Comparison.ClassK
-import Mathlib.Topology.MetricSpace.Basic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.Normed.Module.RCLike.Real
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
 
-open Set Filter Topology Metric
+public import LeanForControl.Analysis.MonotoneFunctions
+public import LeanForControl.Analysis.PositiveDefinite
+public import LeanForControl.Comparison.ClassK
+public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.Normed.Module.RCLike.Real
+public import Architect
 
 /-!
 # `Comparison.PositiveDefiniteBounds`
@@ -40,6 +45,11 @@ on `[0, r)`.
    `V ≤ φ ≤ α₂`.
 -/
 
+
+@[expose] public section
+
+open Set Filter Topology Metric
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 -- ─── 1. Core Definitions ──────────────────────────────────────────────────────
@@ -47,6 +57,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The annulus `{x | s ≤ ‖x‖ ≤ r}`, implemented as the set difference of two balls. -/
 private def annulus (s r : ℝ) : Set E :=
   Metric.closedBall 0 r \ Metric.ball 0 s
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- `x` lies in the annulus `annulus s r` exactly when `s ≤ ‖x‖ ≤ r`. -/
+private lemma mem_annulus_iff {s r : ℝ} {x : E} : x ∈ annulus s r ↔ ‖x‖ ≤ r ∧ s ≤ ‖x‖ := by
+  simp [annulus]
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- The annulus `annulus s r` lies in the closed ball of radius `r`. -/
+private lemma annulus_subset_closedBall (s r : ℝ) : annulus s r ⊆ closedBall (0 : E) r :=
+  Set.sdiff_subset
 
 /-- `ψ(s) = inf_{x ∈ annulus s r} V(x)`.
     Tracks the minimum of `V` on the shell `{s ≤ ‖x‖ ≤ r}`; serves as the
@@ -72,15 +92,13 @@ private lemma psi_fn_zero {r : ℝ} {V : E → ℝ} (hr : 0 < r) (hV_zero : V 0 
     apply csInf_le
     · use 0
       rintro _ ⟨x, hx, rfl⟩
-      exact hV_nonneg x hx.1
-    · exact ⟨0, ⟨Metric.mem_closedBall_self hr.le,
-        fun h => not_lt_of_ge (norm_nonneg 0) (mem_ball_zero_iff.mp h)⟩, hV_zero⟩
+      exact hV_nonneg x (annulus_subset_closedBall 0 r hx)
+    · exact ⟨0, mem_annulus_iff.2 (by simp [hr.le]), hV_zero⟩
   · -- 0 ≤ sInf: V is non-negative on the annulus, and the annulus is non-empty
     apply le_csInf
-    · exact ⟨0, 0, ⟨Metric.mem_closedBall_self hr.le,
-        fun h => not_lt_of_ge (norm_nonneg 0) (mem_ball_zero_iff.mp h)⟩, hV_zero⟩
+    · exact ⟨0, 0, mem_annulus_iff.2 (by simp [hr.le]), hV_zero⟩
     · rintro _ ⟨x, hx, rfl⟩
-      exact hV_nonneg x hx.1
+      exact hV_nonneg x (annulus_subset_closedBall 0 r hx)
 
 /-- `ψ(s) > 0` for `0 < s ≤ r`: the Extreme Value Theorem gives a minimizer `x` in
     the compact annulus; since `‖x‖ ≥ s > 0` we have `x ≠ 0`, hence `V(x) > 0`. -/
@@ -91,15 +109,12 @@ private lemma psi_fn_pos {r : ℝ} {V : E → ℝ} [Nontrivial E]
   unfold psi_fn
   have h_comp : IsCompact (annulus s r) :=
     IsCompact.diff (isCompact_closedBall (0 : E) r) isOpen_ball
-  have h_sub : annulus s r ⊆ closedBall (0 : E) r := Set.sdiff_subset
+  have h_sub : annulus s r ⊆ closedBall (0 : E) r := annulus_subset_closedBall s r
   have hV_contA : ContinuousOn V (annulus s r) := hV_cont.mono h_sub
   -- The annulus is non-empty: E is nontrivial, so it has a vector of norm s
   have h_nonempty : (annulus s r : Set E).Nonempty := by
     obtain ⟨x, hx_norm⟩ := exists_norm_eq E hs_pos.le
-    use x
-    simp only [annulus, Set.mem_sdiff, Metric.mem_closedBall, Metric.mem_ball, dist_zero_right,
-      hx_norm]
-    exact ⟨hs_le, not_lt_of_ge le_rfl⟩
+    exact ⟨x, mem_annulus_iff.2 ⟨hx_norm ▸ hs_le, hx_norm.ge⟩⟩
   -- EVT: attain the infimum at some x ∈ annulus
   obtain ⟨x, hx_mem, hx_min⟩ := h_comp.exists_isMinOn h_nonempty hV_contA
   -- The infimum equals V(x)
@@ -110,8 +125,7 @@ private lemma psi_fn_pos {r : ℝ} {V : E → ℝ} [Nontrivial E]
         rintro _ ⟨y, hy, rfl⟩
         by_cases hy0 : y = 0
         · subst hy0
-          have h_norm : s ≤ ‖(0 : E)‖ :=
-            not_lt.mp fun h => hy.2 (mem_ball_zero_iff.mpr h)
+          have h_norm : s ≤ ‖(0 : E)‖ := (mem_annulus_iff.1 hy).2
           rw [norm_zero] at h_norm; linarith
         · exact (hV_pos y (h_sub hy) hy0).le
       · exact Set.mem_image_of_mem V hx_mem
@@ -123,8 +137,7 @@ private lemma psi_fn_pos {r : ℝ} {V : E → ℝ} [Nontrivial E]
   -- x ∈ annulus so ‖x‖ ≥ s > 0, hence x ≠ 0, hence V(x) > 0
   have hx_ne : x ≠ 0 := by
     rintro rfl
-    have h_norm : s ≤ ‖(0 : E)‖ :=
-      not_lt.mp fun h => hx_mem.2 (mem_ball_zero_iff.mpr h)
+    have h_norm : s ≤ ‖(0 : E)‖ := (mem_annulus_iff.1 hx_mem).2
     rw [norm_zero] at h_norm; linarith
   exact hV_pos x (h_sub hx_mem) hx_ne
 
@@ -139,19 +152,14 @@ private lemma psi_fn_mono {r : ℝ} {V : E → ℝ} [Nontrivial E]
   · -- The image over the full closed ball (a superset) is bounded below
     have h_comp : IsCompact (closedBall (0 : E) r) := isCompact_closedBall _ _
     have h_bdd := (h_comp.image_of_continuousOn hV_cont).bddBelow
-    exact h_bdd.mono (Set.image_mono Set.sdiff_subset)
+    exact h_bdd.mono (Set.image_mono (annulus_subset_closedBall s₁ r))
   · -- annulus s₁ r is non-empty: exhibit a point at radius s₂ ≥ s₁
     obtain ⟨x, hx_norm⟩ := exists_norm_eq E (hs1_nonneg.trans h_le)
-    refine ⟨V x, x, ?_, rfl⟩
-    simp only [annulus, Set.mem_sdiff, Metric.mem_closedBall, Metric.mem_ball, dist_zero_right,
-      hx_norm]
-    exact ⟨h_bound, not_lt_of_ge le_rfl⟩
+    exact ⟨V x, x, mem_annulus_iff.2 ⟨hx_norm ▸ h_bound, hx_norm.ge⟩, rfl⟩
   · -- annulus s₂ r ⊆ annulus s₁ r (larger inner radius ⟹ smaller set ⟹ larger infimum)
     rintro _ ⟨x, hx, rfl⟩
-    refine ⟨x, ?_, rfl⟩
-    simp only [annulus, Set.mem_sdiff, Metric.mem_closedBall, dist_zero_right,
-      Metric.mem_ball, not_lt] at hx ⊢
-    exact ⟨hx.1, h_le.trans hx.2⟩
+    rw [mem_annulus_iff] at hx
+    exact ⟨x, mem_annulus_iff.2 ⟨hx.1, h_le.trans hx.2⟩, rfl⟩
 
 -- ─── 3. Lower Sandwich: ψ(‖x‖) ≤ V(x) ───────────────────────────────────────
 
@@ -167,13 +175,11 @@ private lemma V_ge_psi {r : ℝ} {V : E → ℝ}
   · -- 0 is a lower bound: V ≥ 0 on the annulus (positive-definiteness + V(0) = 0)
     use 0
     rintro _ ⟨y, hy_annulus, rfl⟩
-    simp only [annulus, Set.mem_sdiff] at hy_annulus
     rcases eq_or_ne y 0 with rfl | hne
     · exact le_of_eq hV_zero.symm
-    · exact (hV_pos y hy_annulus.1 hne).le
+    · exact (hV_pos y (annulus_subset_closedBall _ r hy_annulus) hne).le
   · -- x lies in annulus ‖x‖ r, so V(x) is in the image
-    exact ⟨x, ⟨mem_closedBall_zero_iff.mpr hx,
-      fun h => absurd (mem_ball_zero_iff.mp h) (lt_irrefl ‖x‖)⟩, rfl⟩
+    exact ⟨x, mem_annulus_iff.2 ⟨hx, le_rfl⟩, rfl⟩
 
 -- ─── 4. Properties of the Upper Comparison Function φ ─────────────────────────
 

@@ -1,15 +1,22 @@
-import LeanForControl.Analysis.FrechetDerivative
-import LeanForControl.MatrixAlgebra.QuadraticForm
-import LeanForControl.MatrixAlgebra.Complexify
-import LeanForControl.LinearSystems.Stability.DefsStability
-import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
-import LeanForControl.LinearSystems.Stability.Continuous.InstabilityCertificate
-import LeanForControl.Stability.Continuous.LyapunovTheorems
-import LeanForControl.Stability.Continuous.Chetaev
-import LeanForControl.Stability.Continuous.Converse
-import LeanForControl.LinearSystems.Stability.Continuous.DifferentialLyapunovEquation
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.Analysis.FrechetDerivative
+public import LeanForControl.MatrixAlgebra.QuadraticForm
+public import LeanForControl.MatrixAlgebra.Complexify
+public import LeanForControl.LinearSystems.Stability.DefsStability
+public import LeanForControl.LinearSystems.Stability.Continuous.LyapunovEquation
+public import LeanForControl.LinearSystems.Stability.Continuous.InstabilityCertificate
+public import LeanForControl.Stability.Continuous.LyapunovTheorems
+public import LeanForControl.Stability.Continuous.Chetaev
+public import LeanForControl.Stability.Continuous.Converse
+public import LeanForControl.LinearSystems.Stability.Continuous.DifferentialLyapunovEquation
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Architect
 
 /-!
 # `Stability.Continuous.Linearization` — Lyapunov's indirect method
@@ -51,6 +58,8 @@ In both time-varying directions the two fields differ by `O(‖x - x_eq‖²)`, 
 for one serves for the other near `x_eq`
 (`IsExponentialLyapunovFunction.of_norm_sub_le_sq`).
 -/
+
+@[expose] public section
 
 variable {n : ℕ}
 
@@ -125,9 +134,9 @@ private theorem isExponentialLyapunovFunction_of_continuousLyapunovEquation
   let p : ℝⁿ →L[ℝ] ℝⁿ := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P
   have hV : ContDiff ℝ 1 (centeredQuadraticForm P x_eq) :=
     (centeredQuadraticForm_contDiff P x_eq).of_le (by norm_num)
-  refine ⟨r, hr, .of_timeInvariant_of_contDiffAt (Metric.ball_mem_nhds x_eq hr)
-    (fun _ _ => hV.contDiffAt) two_pos ⟨m, hm, ‖p‖ + 1, by positivity, 1 / 2, by norm_num,
-    fun t _ x hx => ⟨?_, ?_, ?_⟩⟩⟩
+  refine ⟨r, hr, .of_timeInvariant_of_contDiffAt
+    (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x_eq hr)) (fun _ _ => hV.contDiffAt) two_pos
+    ⟨m, hm, ‖p‖ + 1, by positivity, 1 / 2, by norm_num, fun t _ x hx => ⟨?_, ?_, ?_⟩⟩⟩
   · rw [Real.rpow_two]
     simpa [centeredQuadraticForm] using hm_lower (x - x_eq)
   · rw [Real.rpow_two]
@@ -169,7 +178,7 @@ theorem hurwitz_linearization_locally_exponentially_stable {Y : Type*}
     sys.LocallyExponentiallyStable x_eq := by
   by_cases hn0 : n = 0
   · subst n
-    refine ⟨1, one_pos, 1, one_pos, 1, one_pos, fun t₀ _ t₁ φ _ _ t _ => ?_⟩
+    refine ⟨1, one_pos, 1, one_pos, 1, one_pos, fun t₀ _ t₁ φ _ _ _ t _ => ?_⟩
     rw [Subsingleton.elim (φ t) x_eq, Subsingleton.elim (φ t₀) x_eq]
     simp
   · have hn : 0 < n := Nat.pos_of_ne_zero hn0
@@ -451,7 +460,7 @@ theorem ContinuousSystem.locallyExponentiallyStable_linearization {Y : Type*}
     nlinarith)
   obtain ⟨V, hV, c₄, hc₄, h_grad⟩ := s.exists_quadraticLyapunov_of_exponentialEstimate h_eq hf
     h_lip hk hγ hr₀ hr₀r fun t₀ ht₀ t₁ x hx h_init =>
-      h_est t₀ ht₀ t₁ x hx (h_init.trans_le (min_le_left _ _))
+      h_est t₀ ht₀ t₁ x hx trivial (h_init.trans_le (min_le_left _ _))
   -- Step 2. The linearization differs from `f` by the quadratic remainder and
   -- `∂V/∂x = O(‖x - x_eq‖)`, so `V` serves for it near `x_eq`.
   obtain ⟨ρ, -, hV_lin⟩ := hV.of_norm_sub_le_sq (s' := ContinuousSystem.autonomous
@@ -520,8 +529,7 @@ theorem ContinuousSystem.locallyExponentiallyStable_of_linearization_zero {Y : T
       (continuous_id.prodMk continuous_const) h_mem).clm_comp continuous_const
   set sl : ContinuousLTV ℝⁿ ℝⁿ ℝⁿ := ⟨J, 0, 0, 0⟩
   have hF : ∀ t y, sl.toContinuousSystem.zeroInput.F t y () = J t y := fun t y => by
-    change J t y + (0 : ℝ → ℝⁿ →L[ℝ] ℝⁿ) t 0 = J t y
-    simp
+    simp [sl]
   have h_sl : sl.toContinuousSystem.zeroInput.LocallyExponentiallyStable 0 :=
     h_lin.of_semiconj (x_eq := (0 : ℝⁿ)) (ContinuousLinearMap.id ℝ ℝⁿ) one_pos one_pos
       (fun v => by simp) (fun v => by simp) fun t v => by

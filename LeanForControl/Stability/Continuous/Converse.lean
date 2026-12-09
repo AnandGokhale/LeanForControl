@@ -1,17 +1,24 @@
-import LeanForControl.Stability.Continuous.LyapunovFunctions
-import LeanForControl.ODEs.PicardLindelof
-import LeanForControl.Analysis.Continuity
-import Mathlib.Analysis.Calculus.MeanValue
-import LeanForControl.Comparison.Massera
-import LeanForControl.Comparison.ClassKL
-import LeanForControl.Analysis.FrechetDerivative
-import LeanForControl.Analysis.Norm
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
+
+public import LeanForControl.Stability.Continuous.LyapunovFunctions
+public import LeanForControl.ODEs.PicardLindelof
+public import LeanForControl.Analysis.Continuity
+public import Mathlib.Analysis.Calculus.MeanValue
+public import LeanForControl.Comparison.Massera
+public import LeanForControl.Comparison.ClassKL
+public import LeanForControl.Analysis.FrechetDerivative
+public import LeanForControl.Analysis.Norm
+public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+public import Mathlib.Analysis.Calculus.ContDiff.RCLike
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Architect
 
 /-!
 # `Stability.Continuous.Converse` — converse Lyapunov theorems
@@ -56,6 +63,8 @@ uniform asymptotic stability.
 * Khalil's last clause, that `V` can be taken independent of `t` for a time-invariant system, is
   not stated yet.
 -/
+
+@[expose] public section
 
 open Set Metric Filter
 open scoped Interval NNReal
@@ -572,7 +581,7 @@ theorem lieDerivative_integral_stateTransitionMap [CompleteSpace E]
   have h_lie := hφ.lieDerivative_eq_of_hasDerivWithinAt (V := V)
     (by rw [hφ0']; exact h_diff) h_W'
   rw [hφ0'] at h_lie
-  rw [ContinuousSystem.lieDerivative, h_lie]
+  rw [lieDerivative_def, h_lie]
   simp [w, hφ0', max_eq_left hδ]
 
 omit [FiniteDimensional ℝ E] in
@@ -703,7 +712,7 @@ private lemma exists_quadraticLyapunov_of_estimateOn {s : ContinuousSystem E Uni
                 have h := (IsTrajectoryOn.norm_exp_bounds (s := s) (u := fun _ => ()) (t := t + σ)
                   (x_c := x_eq) ((hφ (t, x)).mono Icc_subset_Ici_self)
                   (Filter.Eventually.of_forall fun r _ => by
-                    simpa [ContinuousSystem.vectorField, h_eq r, dist_eq_norm] using
+                    simpa [h_eq r, dist_eq_norm] using
                       (hf_lip r).dist_le_mul (flow s (t, x) r) x_eq)
                   ⟨by linarith [hσ.1], le_rfl⟩).1
                 rw [show flow s (t, x) t = x from hφ0 (t, x), neg_mul] at h
@@ -926,9 +935,9 @@ theorem exists_quadraticLyapunov_of_exponentialEstimate {s : ContinuousSystem E 
   obtain ⟨V, hV_diff, hV_lip, c₁, hc₁, c₂, hc₂, c₄, hc₄, hV⟩ :=
     exists_quadraticLyapunov_of_estimateOn (s := sχ) hfχ hfχ_lip hfχ_eq isOpen_ball hk hγ
       fun t ht x hx τ hτ => h_exp' t ht x hx _ (stateTransitionMap_self t x) (hφχ (t, x)) τ hτ
-  refine ⟨V, ⟨ball_mem_nhds x_eq hr₀, fun t _ x _ => hV_diff t x, hV_lip.locallyLipschitzOn,
-    two_pos, c₁, hc₁, c₂, hc₂, 1 / 2, by norm_num, fun t ht x hx => ?_⟩, c₄, hc₄,
-    fun t ht x hx => (hV t ht x hx).2.2.2⟩
+  refine ⟨V, ⟨mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x_eq hr₀), fun t _ x _ => hV_diff t x,
+    hV_lip.locallyLipschitzOn, two_pos, c₁, hc₁, c₂, hc₂, 1 / 2, by norm_num,
+    fun t ht x hx => ?_⟩, c₄, hc₄, fun t ht x hx => (hV t ht x hx).2.2.2⟩
   obtain ⟨h_lower, h_upper, h_lie, -⟩ := hV t ht x hx
   rw [Real.rpow_two]
   refine ⟨h_lower, h_upper, ?_⟩
@@ -999,8 +1008,8 @@ theorem exists_quadraticLyapunov_of_globallyExponentiallyStable
   obtain ⟨V, hV_diff, hV_lip, c₁, hc₁, c₂, hc₂, c₄, hc₄, hV⟩ :=
     exists_quadraticLyapunov_of_estimateOn hf hf_lip h_eq isOpen_univ hk hγ
       fun t ht x _ τ hτ => by
-        have h := h_exp t ht τ (flow s (t, x)) ((hφ (t, x)).mono Icc_subset_Ici_self) τ
-          ⟨hτ, le_rfl⟩
+        have h := h_exp t ht τ (flow s (t, x)) ((hφ (t, x)).mono Icc_subset_Ici_self) trivial
+          τ ⟨hτ, le_rfl⟩
         rwa [show flow s (t, x) t = x from stateTransitionMap_self t x] at h
   refine ⟨V, ⟨univ_mem, fun t _ x _ => hV_diff t x, hV_lip.locallyLipschitzOn, two_pos, c₁, hc₁,
     c₂, hc₂, 1 / 2, by norm_num, fun t ht x hx => ?_⟩, c₄, hc₄,
@@ -1527,7 +1536,7 @@ private lemma le_integral_comp_flow [CompleteSpace E] {s : ContinuousSystem E Un
       have h := (IsTrajectoryOn.norm_exp_bounds (s := s) (u := fun _ => ()) (t := t + σ)
         (x_c := x_eq) ((hφ (t, x)).mono Icc_subset_Ici_self)
         (Filter.Eventually.of_forall fun r _ => by
-          simpa [ContinuousSystem.vectorField, h_eq r, dist_eq_norm] using
+          simpa [h_eq r, dist_eq_norm] using
             (hf_lip r).dist_le_mul (flow s (t, x) r) x_eq)
         ⟨by linarith [hσ.1], le_rfl⟩).1
       rw [show flow s (t, x) t = x from hφ0 (t, x), add_sub_cancel_left, neg_mul] at h
@@ -1621,7 +1630,7 @@ theorem lieDerivative_integral_Ioi_stateTransitionMap [CompleteSpace E]
       rw [h_along τ hτ, intervalIntegral.integral_neg, intervalIntegral.integral_comp_sub_right,
         sub_self, sub_eq_add_neg]
   rw [hy0] at h
-  rw [ContinuousSystem.lieDerivative, h]
+  rw [lieDerivative_def, h]
   simp [w, hy0]
 
 /-- **The construction for uniform asymptotic stability**, for a `C¹` field, globally Lipschitz in
@@ -1861,7 +1870,7 @@ theorem exists_lyapunov_of_KLBounded {s : ContinuousSystem E Unit Y} {x_eq : E}
     change fderiv ℝ (Function.uncurry V) (t, x) (1, s.F t x ()) ≤ _
     rw [← h_agree t x (mem_closedBall_iff_norm.mpr (h_small x hx).le)]
     exact (hV t ht x hx).2.2
-  exact ⟨V, ⟨⟨⟨ball_mem_nhds x_eq hr₀, hV_diff, hV_lip, hV_zero,
+  exact ⟨V, ⟨⟨⟨mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x_eq hr₀), hV_diff, hV_lip, hV_zero,
     ⟨W₁, hW₁, fun t ht x hx => (hV t ht x hx).1⟩,
     fun t ht x hx => (h_lie t ht x hx).trans (neg_nonpos.2 (hW₃.nonneg hx))⟩,
     ⟨W₂, hW₂, fun t ht x hx => (hV t ht x hx).2.1⟩⟩, ⟨W₃, hW₃, h_lie⟩⟩, b₄, α₄, h_grad⟩

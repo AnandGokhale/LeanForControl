@@ -1,9 +1,25 @@
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Topology.Order.IntermediateValue
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
 
-import Architect
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.Order.IntermediateValue
+
+public import Architect
+
+/-!
+# Class L comparison functions
+
+Class L functions (continuous, positive, strictly decreasing to zero) and their singular variant.
+-/
+
+
+@[expose] public section
 
 open Set Filter Topology MeasureTheory intervalIntegral
 
@@ -19,7 +35,7 @@ estimate: multiplying one by a class K function gives a class KL bound
 
 /-- A class L function `σ : [0,∞) → ℝ`: continuous, strictly positive, strictly decreasing,
     and tending to `0` at `+∞`. -/
-@[blueprint "def:isClassL"
+@[ext, blueprint "def:isClassL"
   (title := "Class $\\mathcal{L}$ function")
   (statement := /-- A \emph{class $\mathcal{L}$} function on $[0,\infty)$ is continuous,
     strictly positive, and strictly decreasing, and satisfies $\sigma(s) \to 0$ as
@@ -44,7 +60,7 @@ characterization of asymptotic stability (`ContinuousSystem.exists_classLSingula
 /-- A *singular class L* function is continuous, positive, and antitone on `(0, ∞)`,
 tends to `0` at `+∞`, and is allowed to blow up near `0`. Arises as the inverse of
 the sliding-window function in the KL characterization of asymptotic stability. -/
-@[blueprint "def:isClassLSingular"
+@[ext, blueprint "def:isClassLSingular"
   (title := "Singular class $\\mathcal{L}$ function")
   (statement := /-- A \emph{singular class $\mathcal{L}$} function on $(0,\infty)$ is
     continuous, strictly positive and antitone, with $U(s) \to 0$ as $s \to \infty$ and

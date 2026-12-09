@@ -1,9 +1,15 @@
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import LeanForControl.Analysis.Integrals
-import Architect
+/-
+Copyright (c) 2026 Anand Gokhale, Titus Quah. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale, Titus Quah
+-/
+module
 
-open MeasureTheory intervalIntegral Real Set Filter
+public import Mathlib.Analysis.ODE.DiscreteGronwall
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import LeanForControl.Analysis.Integrals
+public import Architect
 
 /-!
 # Gronwall's Inequality
@@ -29,6 +35,11 @@ Integrating from a (where w(a) = 0):
 Multiplying by exp(M(t)) and using exp(M(t))·exp(−M(s)) = exp(∫_s^t μ):
   z(t) ≤ ∫_a^t Λ(s) μ(s) exp(∫_s^t μ) ds
 -/
+
+
+@[expose] public section
+
+open MeasureTheory intervalIntegral Real Set Filter
 
 
 /-! ## General form
@@ -224,3 +235,123 @@ theorem gronwall_const
     have hbase := gronwall_const_lambda continuousOn_const (fun t _ => hμ_nn) hy hineq t ht
     simp only [intervalIntegral.integral_const, smul_eq_mul, mul_comm] at hbase
     exact hbase
+
+
+/-! ## Discrete time: `p(k+1) ≤ θ p(k) + q(k)`
+
+For a constant rate `θ ≥ 0` the trajectory bound
+`p(k) ≤ θ ^ k p(0) + ∑_{s < k} θ ^ (k - 1 - s) q(s)` is Mathlib's
+`discrete_gronwall_prod_general` with `c = θ`, reindexed.  For `θ < 1` the geometric series turns
+it into the two bounds below, one uniform in `k` and one asymptotic. -/
+
+/-- **Discrete Grönwall, trajectory bound.** If `p(n+1) ≤ θ p(n) + q(n)` for every `n < k`, with
+`θ ≥ 0`, then `p(k) ≤ θ ^ k p(0) + ∑_{s < k} θ ^ (k - 1 - s) q(s)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.13. -/
+@[blueprint "ctds:rem:discrete-time-bounds-sequences:trajectory"
+  (title := "Trajectory bound for a scalar recursion")
+  (statement := /-- Let $p, q : \mathbb{N} \to \mathbb{R}$, $\theta \ge 0$ and $k \in \mathbb{N}$
+    satisfy $p(n+1) \le \theta\, p(n) + q(n)$ for all $n < k$.  Then
+    \[ p(k) \le \theta^k p(0) + \sum_{s=0}^{k-1} \theta^{k-1-s} q(s). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~3.13. -/)
+  (proof := /-- By induction on $k$: Mathlib's discrete Gr\"onwall inequality at the constant
+    rate $\theta$. -/)]
+theorem discrete_gronwall_pow_sum {p q : ℕ → ℝ} {θ : ℝ} {k : ℕ}
+    (hθ : 0 ≤ θ)
+    (hpq : ∀ n < k, p (n + 1) ≤ θ * p n + q n) :
+    p k ≤ θ ^ k * p 0 + ∑ s ∈ Finset.range k, θ ^ (k - 1 - s) * q s := by
+  -- Mathlib's version asks the recursion at every `n`; past `k`, take `q` to make it an equality.
+  have h := discrete_gronwall_prod_general (u := p) (c := fun _ => θ) (n₀ := 0)
+    (b := fun n => if n < k then q n else p (n + 1) - θ * p n)
+    (fun n _ => by split_ifs with hn; exacts [hpq n hn, by linarith]) (fun _ _ => hθ)
+    (Nat.zero_le k)
+  simp only [Finset.prod_const, Nat.card_Ico, ← Finset.range_eq_Ico, Finset.card_range] at h
+  refine h.trans_eq ?_
+  rw [mul_comm]
+  refine congrArg _ (Finset.sum_congr rfl fun s hs => ?_)
+  simp only [Finset.mem_range.1 hs, ↓reduceIte]
+  rw [show k - (s + 1) = k - 1 - s by omega, mul_comm]
+
+/-- **Discrete Grönwall, uniform bound.** If `q ≥ 0` is bounded by `β` and
+`p(k+1) ≤ θ p(k) + q(k)` with `θ ∈ [0, 1)`, then `p(k) ≤ θ ^ k p(0) + β / (1 - θ)` for every `k`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.13. -/
+@[blueprint "ctds:rem:discrete-time-bounds-sequences:sup"
+  (title := "Uniform bound for a contracting scalar recursion")
+  (statement := /-- Let $p, q : \mathbb{N} \to \mathbb{R}$ with $q \ge 0$ and
+    $\theta \in [0, 1)$ satisfy $p(k+1) \le \theta\, p(k) + q(k)$ for all $k \in \mathbb{N}$,
+    and let $q(k) \le \beta$ for all $k$.  Then, for all $k \in \mathbb{N}$,
+    \[ p(k) \le \theta^k p(0) + \frac{\beta}{1 - \theta}. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~3.13. -/)
+  (proof := /-- By induction, $p(k) \le \theta^k p(0) + \sum_{s=0}^{k-1} \theta^{k-s-1} q(s)$, and
+    $\sum_{s=0}^{k-1} \theta^{k-s-1} q(s) \le \beta \sum_{s=0}^{+\infty} \theta^s
+    = \beta / (1 - \theta)$ by the geometric series. -/)]
+theorem discrete_gronwall_sup {p q : ℕ → ℝ} {θ β : ℝ}
+    (hq : ∀ k, 0 ≤ q k)
+    (hqβ : ∀ k, q k ≤ β)
+    (hθ : θ ∈ Ico 0 1)
+    (hpq : ∀ k, p (k + 1) ≤ θ * p k + q k)
+    (k : ℕ) :
+    p k ≤ θ ^ k * p 0 + β / (1 - θ) := by
+  -- the input sum of the trajectory bound is at most `β` times the geometric series
+  calc p k ≤ θ ^ k * p 0 + ∑ s ∈ Finset.range k, θ ^ (k - 1 - s) * q s :=
+        discrete_gronwall_pow_sum hθ.1 fun n _ => hpq n
+    _ ≤ θ ^ k * p 0 + β * ∑ s ∈ Finset.range k, θ ^ (k - 1 - s) := by
+        rw [Finset.mul_sum]
+        refine add_le_add_right (Finset.sum_le_sum fun s _ => ?_) _
+        rw [mul_comm β]
+        exact mul_le_mul_of_nonneg_left (hqβ s) (pow_nonneg hθ.1 _)
+    _ ≤ θ ^ k * p 0 + β * ∑' s, θ ^ s := by
+        rw [Finset.sum_range_reflect (fun s => θ ^ s)]
+        gcongr
+        · exact (hq 0).trans (hqβ 0)
+        · exact (summable_geometric_of_lt_one hθ.1 hθ.2).sum_le_tsum _
+            fun s _ => pow_nonneg hθ.1 s
+    _ = θ ^ k * p 0 + β / (1 - θ) := by
+        rw [tsum_geometric_of_lt_one hθ.1 hθ.2, div_eq_mul_inv]
+
+/-- **Discrete Grönwall, asymptotic bound.** If `p, q ≥ 0` satisfy `p(k+1) ≤ θ p(k) + q(k)` with
+`θ ∈ [0, 1)` and `q` is bounded above, then `limsup p ≤ limsup q / (1 - θ)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 3.13. -/
+@[blueprint "ctds:rem:discrete-time-bounds-sequences:limsup"
+  (title := "Asymptotic bound for a contracting scalar recursion")
+  (statement := /-- Let $p, q : \mathbb{N} \to \mathbb{R}_{\ge 0}$ and $\theta \in [0, 1)$
+    satisfy $p(k+1) \le \theta\, p(k) + q(k)$ for all $k \in \mathbb{N}$, with $q$ bounded
+    above.  Then
+    \[ \limsup_{k \to +\infty} p(k) \le \frac{1}{1 - \theta}
+      \limsup_{k \to +\infty} q(k). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~3.13. -/)
+  (proof := /-- Let $L = \limsup_{k} q(k)$ and $c > L$, and pick $K$ with $q(s) \le c$ for all
+    $s \ge K$.  The shifted sequences $k \mapsto p(k + K)$ and $k \mapsto q(k + K)$ satisfy the
+    same recursion, so the uniform bound (\cref{ctds:rem:discrete-time-bounds-sequences:sup})
+    gives, for all $k$,
+    \[ p(k + K) \le \theta^k p(K) + \frac{c}{1 - \theta}. \]
+    The first term tends to $0$ as $k \to +\infty$, so
+    $\limsup_{k} p(k) \le c/(1 - \theta)$; let $c \to L^+$. -/)]
+theorem discrete_gronwall_limsup {p q : ℕ → ℝ} {θ : ℝ}
+    (hp : ∀ k, 0 ≤ p k)
+    (hq : ∀ k, 0 ≤ q k)
+    (hq_bdd : IsBoundedUnder (· ≤ ·) atTop q)
+    (hθ : θ ∈ Ico 0 1)
+    (hpq : ∀ k, p (k + 1) ≤ θ * p k + q k) :
+    limsup p atTop ≤ limsup q atTop / (1 - θ) := by
+  have hrate : 0 < 1 - θ := sub_pos.2 hθ.2
+  rw [le_div_iff₀ hrate]
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc => ?_
+  -- past some `K`, `q ≤ c`; restarted at `K`, the uniform bound gives
+  -- `p (k + K) ≤ θ ^ k p K + c / (1 - θ)`, whose right side tends to `c / (1 - θ)`
+  obtain ⟨K, hK⟩ := eventually_atTop.1 (eventually_lt_of_limsup_lt hc hq_bdd)
+  have hlim : Tendsto (fun k => θ ^ k * p K + c / (1 - θ)) atTop (nhds (c / (1 - θ))) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hθ.1 hθ.2).mul_const (p K)).add_const
+      (c / (1 - θ))
+  rw [← le_div_iff₀ hrate, ← limsup_nat_add p K, ← hlim.limsup_eq]
+  refine limsup_le_limsup (Eventually.of_forall fun k => ?_)
+    (isCoboundedUnder_le_of_le atTop fun k => hp (k + K)) hlim.isBoundedUnder_le
+  simpa using discrete_gronwall_sup (p := fun k => p (k + K)) (q := fun k => q (k + K))
+    (fun k => hq (k + K)) (fun k => (hK (k + K) (by omega)).le) hθ
+    (fun k => by simpa [add_right_comm] using hpq (k + K)) k
+

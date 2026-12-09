@@ -1,6 +1,13 @@
-import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+/-
+Copyright (c) 2026 Anand Gokhale. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anand Gokhale
+-/
+module
 
-import Architect
+public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+
+public import Architect
 
 /-!
 # A contractive power from a spectral radius bound
@@ -11,6 +18,8 @@ exponential but stated for an arbitrary complete normed algebra over `ℂ`.
 
 Reference: Rudin, *Functional Analysis* (Gelfand's spectral-radius formula).
 -/
+
+@[expose] public section
 
 open Filter Set
 open scoped Topology
