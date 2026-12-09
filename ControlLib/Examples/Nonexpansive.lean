@@ -21,6 +21,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Connected.PathConnected
 
+import ControlLib.Analysis.SpecialFunctions.Exp
 import ControlLib.Analysis.SpecialFunctions.Tanh
 import ControlLib.Contraction.Nonexpansive.Convergence
 import ControlLib.Examples.Lipschitz
@@ -108,6 +109,9 @@ takes every value in `(0, 2]`.  A local error bound gives no uniform exponential
 fixed-point flow `ẋ = -sat_δ(x)` of the soft-thresholding map has none, and `x ↦ x / (1 + |x|)`
 has no linear error bound near `0` and converges neither exponentially nor geometrically.
 -/
+
+-- An examples-only module: its declarations are `example`s and private helpers.
+set_option linter.privateModule false
 
 @[expose] public section
 
@@ -2565,19 +2569,6 @@ private lemma strictAnti_neg_sign_mul_rpow {p : ℝ} (hp : 0 < p) :
     | exact rpow_pos_of_pos (by linarith) p
     | linarith [rpow_pos_of_pos (neg_pos.2 hx) p, rpow_pos_of_pos hy p]
 
-/-- A scalar system whose field is strictly decreasing is strictly infinitesimally contracting:
-`(F(x) - F(y)) (x - y) < 0` for `x ≠ y`. -/
-private lemma isStrictlyInfinitesimallyContractingOn_of_strictAnti {s : ContinuousSystem ℝ Unit Y}
-    {F : ℝ → ℝ} (hF : ∀ t x, s.F t x () = F x) (hanti : StrictAnti F) :
-    s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ := by
-  refine ⟨fun x hx => DifferentiableAt.norm ℝ differentiableAt_id hx,
-    fun t x _ y _ hxy => ?_⟩
-  simp only [ContinuousSystem.vectorField_apply, hF]
-  rw [RegularPairing.normPairing_eq_inner, Real.inner_apply]
-  rcases hxy.lt_or_gt with h | h
-  · exact mul_neg_of_pos_of_neg (sub_pos.2 (hanti h)) (sub_neg.2 h)
-  · exact mul_neg_of_neg_of_pos (sub_neg.2 (hanti h)) (sub_pos.2 h)
-
 /-- For `p < 1`, `∫ₐᵇ ds / sᵖ = (b^{1 - p} - a^{1 - p}) / (1 - p)` for `a, b ≥ 0`. -/
 private lemma integral_inv_rpow {p a b : ℝ} (hp : p < 1) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     ∫ s in a..b, (s ^ p)⁻¹ = (b ^ (1 - p) - a ^ (1 - p)) / (1 - p) := by
@@ -2613,34 +2604,6 @@ private lemma comparisonFlow_rpow {p r₀ t : ℝ} (hp : p ∈ Ioo 0 1) (hr₀ :
       linarith [mul_nonneg h1p.le ht]
     rw [max_eq_right hle, zero_rpow (one_div_pos.2 h1p).ne']
 
-/-- Along `ẋ = -sign(x) G(|x|)`, with unique solutions, `|x(t)| = ρ(t)`, the comparison flow of
-`G` from `|x(0)|`: the trajectory is `sign(x(0)) ρ`. -/
-private lemma abs_eq_comparisonFlow_of_hasUniqueSolutionsOn {s : ContinuousSystem ℝ Unit Y}
-    {G : ℝ → ℝ} (hGc : ContinuousOn G (Ici 0)) (hG₀ : G 0 = 0) (hG : ∀ r > 0, 0 < G r)
-    (hF : ∀ t x, s.F t x () = -Real.sign x * G |x|)
-    (huniq : s.HasUniqueSolutionsOn (fun _ => ()) univ)
-    {x : ℝ → ℝ} {t₁ : ℝ} (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t₁)) :
-    ∀ t ∈ Icc 0 t₁, |x t| = comparisonFlow G |x 0| t := by
-  intro t ht
-  have hGc' : ContinuousOn G (Ioi 0) := hGc.mono Ioi_subset_Ici_self
-  -- `x = sign(x(0)) ρ`, both being trajectories from `x(0) = sign(x(0)) |x(0)|`
-  have h₀ : x 0 = Real.sign (x 0) * comparisonFlow G |x 0| 0 := by
-    rw [comparisonFlow_zero hGc' hG (abs_nonneg _)]
-    rcases lt_trichotomy (x 0) 0 with h | h | h
-    · rw [Real.sign_of_neg h, abs_of_neg h]
-      ring
-    · simp [h]
-    · rw [Real.sign_of_pos h, abs_of_pos h, one_mul]
-  rw [huniq 0 t₁ _ _ hx ((ContinuousSystem.isTrajectoryOn_sign_mul_comparisonFlow hGc hG₀ hG hF
-    (x 0)).mono Icc_subset_Ici_self) (mapsTo_univ _ _) (mapsTo_univ _ _) h₀ ht, abs_mul]
-  rcases eq_or_ne (x 0) 0 with h | h
-  · -- from `0`, `ρ = 0`: the travel time from `0` is `0`
-    rw [h, abs_zero, (comparisonFlow_eq_zero_iff hGc' hG ht.1).2 (by simp [travelTime])]
-    simp
-  · -- `|sign(x(0))| = 1`, and `ρ ≥ 0`
-    rcases Real.sign_apply_eq_of_ne_zero _ h with hs | hs <;>
-      simp [hs, abs_of_nonneg comparisonFlow_nonneg]
-
 -- `ẋ = -sign(x) |x|ᵖ`, `p > 0`: the field is strictly decreasing.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 6.22.
 example {p : ℝ} (hp : 0 < p) : StrictAnti fun x : ℝ => -Real.sign x * |x| ^ p := by
@@ -2652,8 +2615,8 @@ example {p : ℝ} {s : ContinuousSystem ℝ Unit Y}
     (hp : 0 < p)
     (hF : ∀ t x, s.F t x () = -Real.sign x * |x| ^ p) :
     s.IsInfinitesimallyContractingOn (fun _ => ()) univ 0 := by
-  exact (isStrictlyInfinitesimallyContractingOn_of_strictAnti hF
-    (strictAnti_neg_sign_mul_rpow hp)).isInfinitesimallyContractingOn
+  exact (ContinuousSystem.isStrictlyInfinitesimallyContractingOn_of_strictAntiOn hF <|
+    strictAntiOn_univ.2 (strictAnti_neg_sign_mul_rpow hp)).isInfinitesimallyContractingOn
 
 -- For `p ∈ (0, 1)`, `x ↦ -sign(x) |x|ᵖ` is not Lipschitz on any neighborhood of the origin.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 6.22.
@@ -2800,10 +2763,12 @@ example {p t₁ : ℝ} {s : ContinuousSystem ℝ Unit Y} {x : ℝ → ℝ}
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t₁)) :
     ∀ t ∈ Icc 0 t₁, |x t| = comparisonFlow (fun r => r ^ p) |x 0| t := by
   -- the system is nonexpansive, so its solutions are unique
-  exact abs_eq_comparisonFlow_of_hasUniqueSolutionsOn (continuous_rpow_const hp.le).continuousOn
+  have hc := ContinuousSystem.isStrictlyInfinitesimallyContractingOn_of_strictAntiOn hF <|
+    strictAntiOn_univ.2 (strictAnti_neg_sign_mul_rpow hp)
+  exact ContinuousSystem.IsTrajectoryOn.abs_eq_comparisonFlow
+    (continuous_rpow_const hp.le).continuousOn
     (Real.zero_rpow hp.ne') (fun r hr => rpow_pos_of_pos hr p) hF
-    (isStrictlyInfinitesimallyContractingOn_of_strictAnti hF
-      (strictAnti_neg_sign_mul_rpow hp)).isInfinitesimallyContractingOn.hasUniqueSolutionsOn hx
+    hc.isInfinitesimallyContractingOn.hasUniqueSolutionsOn hx
 
 -- `ẋ = -sign(x) |x|ᵖ`, `p > 0`, is strictly infinitesimally contracting on `ℝ`, although for
 -- `p < 1` its profile has `g_max = +∞`.
@@ -2812,7 +2777,8 @@ example {p : ℝ} {s : ContinuousSystem ℝ Unit Y}
     (hp : 0 < p)
     (hF : ∀ t x, s.F t x () = -Real.sign x * |x| ^ p) :
     s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ := by
-  exact isStrictlyInfinitesimallyContractingOn_of_strictAnti hF (strictAnti_neg_sign_mul_rpow hp)
+  exact ContinuousSystem.isStrictlyInfinitesimallyContractingOn_of_strictAntiOn hF <|
+    strictAntiOn_univ.2 (strictAnti_neg_sign_mul_rpow hp)
 
 end FiniteTimeArrival
 
@@ -3051,7 +3017,7 @@ example {t₁ : ℝ} {s : ContinuousSystem ℝ Unit Y} {x : ℝ → ℝ}
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc 0 t₁)) :
     ∀ t ∈ Icc 0 t₁, |x t| = comparisonFlow (fun r => r + 3 * sin r) |x 0| t := by
   -- the field is `-sign(x) G(|x|)` and smooth, so its solutions are unique
-  refine abs_eq_comparisonFlow_of_hasUniqueSolutionsOn (by fun_prop) (by simp)
+  refine ContinuousSystem.IsTrajectoryOn.abs_eq_comparisonFlow (by fun_prop) (by simp)
     (fun r hr => add_three_mul_sin_pos hr) (fun t z => by rw [hF, neg_sub_mul_sin_eq])
     (ContinuousSystem.hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant hF ?_) hx
   exact (contDiff_id.neg.sub (contDiff_const.mul contDiff_sin) :
@@ -3604,7 +3570,8 @@ example (hh₁ : 0 < h₁) :
 example {s : ContinuousSystem ℝ Unit Y} (hc : 0 < c) (hh₁ : 0 < h₁)
     (hF : ∀ t x, s.F t x () = -Real.sign x * (c * h₁ * Real.tanh (|x| / h₁))) :
     s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ := by
-  exact isStrictlyInfinitesimallyContractingOn_of_strictAnti hF (strictAnti_of_hasDerivAt_neg
+  exact ContinuousSystem.isStrictlyInfinitesimallyContractingOn_of_strictAntiOn hF <|
+    strictAntiOn_univ.2 (strictAnti_of_hasDerivAt_neg
     (hasDerivAt_neg_sign_mul_abs (by simp) fun r _ => hasDerivAt_tanhModulus hh₁.ne' r)
     fun x => neg_neg_of_pos (div_pos hc (pow_pos (Real.cosh_pos _) 2)))
 
@@ -3742,7 +3709,8 @@ example (hh₁ : 0 < h₁) :
 example {s : ContinuousSystem ℝ Unit Y} (hc : 0 < c) (hh₁ : 0 < h₁)
     (hF : ∀ t x, s.F t x () = -Real.sign x * (c * h₁ * (1 - Real.exp (-(|x| / h₁))))) :
     s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ := by
-  exact isStrictlyInfinitesimallyContractingOn_of_strictAnti hF (strictAnti_of_hasDerivAt_neg
+  exact ContinuousSystem.isStrictlyInfinitesimallyContractingOn_of_strictAntiOn hF <|
+    strictAntiOn_univ.2 (strictAnti_of_hasDerivAt_neg
     (hasDerivAt_neg_sign_mul_abs (by simp) fun r _ => hasDerivAt_expModulus hh₁.ne' r)
     fun x => neg_neg_of_pos (mul_pos hc (Real.exp_pos _)))
 
@@ -3909,7 +3877,8 @@ example (hh₁ : 0 < h₁) :
 example {s : ContinuousSystem ℝ Unit Y} (hc : 0 < c) (hh₁ : 0 < h₁)
     (hF : ∀ t x, s.F t x () = -Real.sign x * (c * h₁ * (|x| / h₁ / (1 + |x| / h₁)))) :
     s.IsStrictlyInfinitesimallyContractingOn (fun _ => ()) univ := by
-  exact isStrictlyInfinitesimallyContractingOn_of_strictAnti hF (strictAnti_of_hasDerivAt_neg
+  exact ContinuousSystem.isStrictlyInfinitesimallyContractingOn_of_strictAntiOn hF <|
+    strictAntiOn_univ.2 (strictAnti_of_hasDerivAt_neg
     (hasDerivAt_neg_sign_mul_abs (by simp) fun r hr => hasDerivAt_inverseSquareModulus hh₁ hr)
     fun x => neg_neg_of_pos
       (div_pos hc (pow_pos (by linarith [div_nonneg (abs_nonneg x) hh₁.le]) 2)))
@@ -3937,15 +3906,6 @@ private lemma one_sub_exp_neg_le_tanh {s : ℝ} (hs : 0 ≤ s) : 1 - Real.exp (-
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 6.4.
 example : ∀ s ≥ (0 : ℝ), 1 - Real.exp (-s) ≤ Real.tanh s := by
   exact fun s hs => one_sub_exp_neg_le_tanh hs
-
-/-- `s / (1 + s) ≤ 1 - e^{-s}` for `s ≥ 0`, from `1 + s ≤ e^s`. -/
-private lemma div_one_add_le_one_sub_exp_neg {s : ℝ} (hs : 0 ≤ s) :
-    s / (1 + s) ≤ 1 - Real.exp (-s) := by
-  have h : Real.exp (-s) ≤ 1 / (1 + s) := by
-    rw [Real.exp_neg, one_div]
-    exact inv_anti₀ (by linarith) (by linarith [Real.add_one_le_exp s])
-  calc s / (1 + s) = 1 - 1 / (1 + s) := by field_simp; ring
-    _ ≤ 1 - Real.exp (-s) := by linarith
 
 -- The exponential modulus dominates the inverse-square one: `s / (1 + s) ≤ 1 - e^{-s}` for
 -- `s ≥ 0`.
