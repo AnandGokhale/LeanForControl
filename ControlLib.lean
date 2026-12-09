@@ -112,12 +112,12 @@ public import ControlLib.MatrixAlgebra.Jordan
 public import ControlLib.MatrixAlgebra.Metzler
 public import ControlLib.MatrixAlgebra.PerronFrobenius
 public import ControlLib.MatrixAlgebra.PosDef
+public import ControlLib.MatrixAlgebra.PowerLimit
 public import ControlLib.MatrixAlgebra.Pseudoinverse
 public import ControlLib.MatrixAlgebra.QuadraticForm
 public import ControlLib.MatrixAlgebra.Rank
 public import ControlLib.MatrixAlgebra.SingularValues
 public import ControlLib.MatrixAlgebra.Spectrum
-public import ControlLib.MatrixAlgebra.PowerLimit
 public import ControlLib.MatrixAlgebra.Triangularization
 public import ControlLib.ODEs.Analytic
 public import ControlLib.ODEs.ComparisonLemma
