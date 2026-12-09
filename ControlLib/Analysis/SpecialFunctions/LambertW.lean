@@ -67,7 +67,7 @@ noncomputable def lambertWNegOne (y : ℝ) : ℝ :=
 
 /-- `w ↦ w eʷ` maps `[-1, ∞)` onto `[-1/e, ∞)`. -/
 @[blueprint "lem:real-surjOn-mul-exp-Ici"
-  (title := "Range of the map w e^w on the principal half-line")
+  (title := "Range of the map $w e^{w}$ on the principal half-line")
   (latexEnv := "lemma")
   (statement := /-- Every $y \ge -1/e$ is a value $y = w e^{w}$ for some $w \ge -1$. -/)
   (proof := /-- The map $g(w) = w e^{w}$ is continuous, $g(-1) = -1/e$ and $g(w) \ge w$ for
@@ -87,7 +87,7 @@ theorem surjOn_mul_exp_Ici :
 
 /-- `w ↦ w eʷ` is strictly increasing on `[-1, ∞)`. -/
 @[blueprint "lem:real-strictMonoOn-mul-exp"
-  (title := "The map w e^w is strictly increasing on the principal half-line")
+  (title := "The map $w e^{w}$ is strictly increasing on the principal half-line")
   (latexEnv := "lemma")
   (statement := /-- The map $w \mapsto w e^{w}$ is strictly increasing on $[-1, \infty)$. -/)
   (proof := /-- Let $-1 \le a < b$.  If $a \ge 0$, then $a e^{a} \le a e^{b} < b e^{b}$.
@@ -258,7 +258,7 @@ theorem tendsto_lambertW₀_div_self_nhdsGT_zero :
 
 /-- The map `w ↦ w eʷ` is strictly decreasing on `(-∞, -1]`. -/
 @[blueprint "lem:real-strictAntiOn-mul-exp"
-  (title := "The map w e^w is strictly decreasing on the lower half-line")
+  (title := "The map $w e^{w}$ is strictly decreasing on the lower half-line")
   (latexEnv := "lemma")
   (statement := /-- The map $w \mapsto w e^{w}$ is strictly decreasing on $(-\infty, -1]$. -/)
   (proof := /-- Let $a < b \le -1$.  Write $e^{b} = e^{a} e^{b - a}$ with
@@ -278,7 +278,7 @@ theorem strictAntiOn_mul_exp :
 
 /-- `w ↦ w eʷ` maps `(-∞, -1]` onto `[-1/e, 0)`. -/
 @[blueprint "lem:real-surjOn-mul-exp-Iic"
-  (title := "Range of the map w e^w on the lower half-line")
+  (title := "Range of the map $w e^{w}$ on the lower half-line")
   (latexEnv := "lemma")
   (statement := /-- Every $y$ with $-1/e \le y < 0$ is a value $y = w e^{w}$ for some
     $w \le -1$. -/)
