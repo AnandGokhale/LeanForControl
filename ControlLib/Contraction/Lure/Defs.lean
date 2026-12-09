@@ -13,8 +13,8 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 # Lur'e systems: definitions
 
 Slope-restricted scalar maps and their multipliers, incremental multiplier matrices of a
-nonlinearity `Ψ : ℝᵐ → ℝ^q`, incrementally sector-bounded maps, the one-sided Lipschitz bound
-in any norm, the Lur'e vector field and its vertex maps, implicit loops and their
+nonlinearity `Ψ : ℝᵐ → ℝ^q`, incrementally sector-bounded maps, the Lur'e vector field and
+its vertex maps, implicit loops and their
 well-posedness, the increment transformation `T`, the continuous- and discrete-time contraction
 matrices, the realized increments, the weighted gradient certificate, and the design matrices.
 Each matrix definition comes with the formula for its quadratic form.
@@ -51,17 +51,33 @@ def SlopeRestricted (σ₁ σ₂ : ℝ) (φ : ℝ → ℝ) : Prop :=
     σ₁ * (y₁ - y₂) ^ 2 ≤ (φ y₁ - φ y₂) * (y₁ - y₂) ∧
       (φ y₁ - φ y₂) * (y₁ - y₂) ≤ σ₂ * (y₁ - y₂) ^ 2
 
-/-- The multiplier matrix `M_{σ₁,σ₂}` of a `(σ₁, σ₂)` slope restriction.
+/-- A `(σ₁, σ₂)` slope restriction forces `σ₁ ≤ σ₂`: compare its two bounds at `y₁ = 1`,
+`y₂ = 0`. -/
+@[blueprint "lem:lure-slopeRestricted-le"
+  (title := "Slope bounds are ordered")
+  (latexEnv := "lemma")
+  (statement := /-- If $\varphi : \mathbb{R} \to \mathbb{R}$ is $(\sigma_1, \sigma_2)$
+    slope-restricted (\cref{ctds:eq:Corless-slope-restricted:increment}), then
+    $\sigma_1 \le \sigma_2$. -/)]
+theorem SlopeRestricted.le {σ₁ σ₂ : ℝ} {φ : ℝ → ℝ} (hφ : SlopeRestricted σ₁ σ₂ φ) :
+    σ₁ ≤ σ₂ := by
+  obtain ⟨h₁, h₂⟩ := hφ 1 0
+  norm_num at h₁ h₂
+  linarith
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.4). -/
+/-- The multiplier matrix `M_{σ₁,σ₂}` of a `(σ₁, σ₂)` slope restriction, for `σ₁ ≤ σ₂`.  The
+formula is defined for all `σ₁, σ₂`; the theorems about it assume `σ₁ ≤ σ₂` or a slope
+restriction, which implies it (`SlopeRestricted.le`).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.5). -/
 @[blueprint "ctds:eq:M-for-sigma1sigma2"
   (title := "Multiplier matrix of a slope restriction")
-  (statement := /-- For $\sigma_1, \sigma_2 \in \mathbb{R}$,
+  (statement := /-- For $\sigma_1 \le \sigma_2$,
     \[ M_{\sigma_1,\sigma_2} = \begin{bmatrix} -\sigma_1 \sigma_2 & (\sigma_1 + \sigma_2)/2 \\
       (\sigma_1 + \sigma_2)/2 & -1 \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.4). -/)]
+    equation~(9.5). -/)]
 noncomputable def slopeMultiplier (σ₁ σ₂ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![-(σ₁ * σ₂), (σ₁ + σ₂) / 2; (σ₁ + σ₂) / 2, -1]
 
@@ -111,7 +127,7 @@ def IsIncrMultiplier (M : Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ)
 /-- `Ψ` is incrementally sector bounded within the sector `[S₁, S₂]` with weight `Γ`:
 `(ΔΨ - S₁ Δy)ᵀ Γ (ΔΨ - S₂ Δy) ≤ 0` for all `y₁, y₂`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.11). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.12). -/
 @[blueprint "ctds:eq:sector-bounded"
   (title := "Incrementally sector-bounded map")
   (statement := /-- For $S_1, S_2 \in \mathbb{R}^{q \times m}$ and $\Gamma \in
@@ -122,7 +138,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
     where $\Delta y = y_1 - y_2$ and $\Delta\Psi = \Psi(y_1) - \Psi(y_2)$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.11). -/)]
+    equation~(9.12). -/)]
 def IncrSectorBounded (S₁ S₂ : Matrix (Fin q) (Fin m) ℝ) (Γ : Matrix (Fin q) (Fin q) ℝ)
     (Ψ : (Fin m → ℝ) → Fin q → ℝ) : Prop :=
   ∀ y₁ y₂ : Fin m → ℝ,
@@ -130,7 +146,7 @@ def IncrSectorBounded (S₁ S₂ : Matrix (Fin q) (Fin m) ℝ) (Γ : Matrix (Fin
 
 /-- The sector multiplier `M_{S₁,S₂,Γ}`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.12). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.13). -/
 @[blueprint "ctds:eq:M-sector"
   (title := "Multiplier matrix of a sector")
   (statement := /-- For $S_1, S_2 \in \mathbb{R}^{q \times m}$ and $\Gamma \in
@@ -140,7 +156,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
       \Gamma (S_1 + S_2) & -2\Gamma \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.12). -/)]
+    equation~(9.13). -/)]
 def sectorMultiplier (S₁ S₂ : Matrix (Fin q) (Fin m) ℝ) (Γ : Matrix (Fin q) (Fin q) ℝ) :
     Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ :=
   fromBlocks (-(S₁ᵀ * Γ * S₂) - S₂ᵀ * Γ * S₁) ((S₁ + S₂)ᵀ * Γ) (Γ * (S₁ + S₂)) ((-2 : ℝ) • Γ)
@@ -149,14 +165,23 @@ section Vertex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The Lur'e vector field `x ↦ Ax + Bψ(Cx)` of the elementwise map `ψ = (ψ₁, …, ψₘ)`. -/
-@[blueprint "def:lure-lureField"
+/-- The Lur'e vector field `x ↦ Ax + Bψ(Cx)` of the elementwise map `ψ = (ψ₁, …, ψₘ)`.
+The book states it on `ℝⁿ` with matrices `A, B, C`; here `A, B, C` are linear maps on a real
+normed space `E`, so that the vertex criterion holds in any norm.  On `ℝⁿ` the linear maps
+are `A.mulVecLin`, `B.mulVecLin`, `C.mulVecLin` (`lureField_mulVecLin`).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.1. -/
+@[blueprint "ctds:eq:vector-field:Lure"
   (title := "Lur'e vector field")
-  (statement := /-- On a real normed space $E$, for linear maps $A : E \to E$, $B : \mathbb{R}^m \to
-    E$, $C : E \to \mathbb{R}^m$ and maps $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$, the
-    \emph{Lur'e vector field} is
+  (statement := /-- On a real normed space $E$, for linear maps $A : E \to E$,
+    $B : \mathbb{R}^m \to E$, $C : E \to \mathbb{R}^m$ and maps
+    $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$, the \emph{Lur'e vector field} is
     \[ f(x) = A x + B \psi(C x), \qquad
-      \psi(y) = \bigl(\psi_1(y_1), \dots, \psi_m(y_m)\bigr). \] -/)]
+      \psi(y) = \bigl(\psi_1(y_1), \dots, \psi_m(y_m)\bigr). \]
+    The book states it for $E = \mathbb{R}^n$ and matrices $A$, $B$, $C$
+    (\cref{lem:lure-lureField-mulVecLin}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.1. -/)]
 def lureField (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
     (ψ : Fin m → ℝ → ℝ) (x : E) : E :=
   A x + B (fun i ↦ ψ i (C x i))
@@ -167,7 +192,7 @@ def lureField (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E �
   (statement := /-- For linear maps $A : E \to E$, $B : \mathbb{R}^m \to E$, $C : E \to
     \mathbb{R}^m$ and $d \in \mathbb{R}^m$, the \emph{vertex map} is the linear map $A + B [d] C : E
     \to E$, where $[d]$ is the diagonal matrix with diagonal $d$. It is the Lur'e vector field
-    (\cref{def:lure-lureField}) of the linear maps $\psi_i(t) = d_i t$. -/)]
+    (\cref{ctds:eq:vector-field:Lure}) of the linear maps $\psi_i(t) = d_i t$. -/)]
 def vertexMap (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
     (d : Fin m → ℝ) : E →ₗ[ℝ] E :=
   A + B ∘ₗ (diagonal d).mulVecLin ∘ₗ C
@@ -193,8 +218,9 @@ theorem vertexMap_apply
 @[blueprint "lem:lure-lureField-const-mul"
   (title := "Linear members of the Lur'e class")
   (latexEnv := "lemma")
-  (statement := /-- For $d \in \mathbb{R}^m$, the Lur'e vector field (\cref{def:lure-lureField}) of
-    the maps $\psi_i(t) = d_i t$ is the vertex map $A + B [d] C$ (\cref{def:lure-vertexMap}). -/)]
+  (statement := /-- For $d \in \mathbb{R}^m$, the Lur'e vector field
+    (\cref{ctds:eq:vector-field:Lure}) of the maps $\psi_i(t) = d_i t$ is the vertex map
+    $A + B [d] C$ (\cref{def:lure-vertexMap}). -/)]
 theorem lureField_const_mul
     (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
     (d : Fin m → ℝ) :
@@ -204,6 +230,22 @@ theorem lureField_const_mul
   rfl
 
 end Vertex
+
+/-- On `ℝⁿ`, the Lur'e vector field of the matrices `A, B, C` is `x ↦ Ax + Bψ(Cx)`. -/
+@[simp, blueprint "lem:lure-lureField-mulVecLin"
+  (title := "Lur'e vector field with matrices")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$,
+    $C \in \mathbb{R}^{m \times n}$ and maps $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$,
+    the Lur'e vector field (\cref{ctds:eq:vector-field:Lure}) of the linear maps
+    $x \mapsto A x$, $u \mapsto B u$, $x \mapsto C x$ is
+    $f(x) = A x + B \psi(C x)$ for all $x \in \mathbb{R}^n$. -/)]
+theorem lureField_mulVecLin
+    (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ)
+    (C : Matrix (Fin m) (Fin n) ℝ) (ψ : Fin m → ℝ → ℝ) (x : Fin n → ℝ) :
+    lureField A.mulVecLin B.mulVecLin C.mulVecLin ψ x =
+      A *ᵥ x + B *ᵥ (fun i ↦ ψ i ((C *ᵥ x) i)) :=
+  rfl
 
 /-- `u` solves the implicit loop `u = Ψ(Cx + Du)` at every state `x`. -/
 @[blueprint "def:lure-isLoopSolution"
@@ -234,9 +276,61 @@ def WellPosed (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ)
   ∃ u : (Fin n → ℝ) → Fin q → ℝ,
     Continuous u ∧ IsLoopSolution C D Ψ u ∧ ∀ x v, v = Ψ (C *ᵥ x + D *ᵥ v) → v = u x
 
+/-- The implicit Lur'e vector field `x ↦ Ax + Bu(x)` of the implicit Lur'e system
+`ẋ = Ax + Bu`, `u = Ψ(Cx + Du)`, for a solution `u` of the loop (`IsLoopSolution C D Ψ u`).
+The same map is the next-state map of the discrete-time system `x(k+1) = Ax(k) + Bu(k)`,
+`u(k) = Ψ(Cx(k) + Du(k))`.  With `D = 0` and an elementwise `Ψ` it is the Lur'e vector field
+`lureField` (`implicitLureField_eq_lureField`).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.21). -/
+@[blueprint "ctds:eq:vector-field:Lure-implicit"
+  (title := "Implicit Lur'e vector field")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times q}$, and a
+    solution $u : \mathbb{R}^n \to \mathbb{R}^q$ of the implicit loop $u(x) = \Psi(C x + D u(x))$
+    (\cref{def:lure-isLoopSolution}), the \emph{implicit Lur'e vector field} of the implicit Lur'e
+    system $\dot x = A x + B u$, $u = \Psi(C x + D u)$ is
+    \[ \mathsf{F}_{\text{im-Lur'e}}(x) = A x + B u(x). \]
+    It is also the next-state map of the discrete-time implicit Lur'e system
+    $x(k+1) = A x(k) + B u(k)$, $u(k) = \Psi\bigl(C x(k) + D u(k)\bigr)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.21). -/)]
+def implicitLureField (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin q) ℝ)
+    (u : (Fin n → ℝ) → Fin q → ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
+  A *ᵥ x + B *ᵥ u x
+
+/-- With `D = 0` and an elementwise nonlinearity, the loop solution is `u(x) = ψ(Cx)`, and the
+implicit Lur'e vector field is the Lur'e vector field `x ↦ Ax + Bψ(Cx)`. -/
+@[blueprint "lem:lure-implicitLureField-eq-lureField"
+  (title := "Explicit Lur'e systems are implicit Lur'e systems")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$,
+    $C \in \mathbb{R}^{m \times n}$ and $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$, the
+    implicit Lur'e vector field (\cref{ctds:eq:vector-field:Lure-implicit}) of $u(x) = \psi(C x)$,
+    the loop solution for $D = 0$, is the Lur'e vector field
+    (\cref{ctds:eq:vector-field:Lure}). -/)]
+theorem implicitLureField_eq_lureField (A : Matrix (Fin n) (Fin n) ℝ)
+    (B : Matrix (Fin n) (Fin m) ℝ) (C : Matrix (Fin m) (Fin n) ℝ) (ψ : Fin m → ℝ → ℝ) :
+    implicitLureField A B (fun x i ↦ ψ i ((C *ᵥ x) i)) =
+      lureField A.mulVecLin B.mulVecLin C.mulVecLin ψ :=
+  rfl
+
+/-- The increment of the implicit Lur'e vector field is `AΔx + BΔu`. -/
+@[blueprint "lem:lure-implicitLureField-sub"
+  (title := "Increments of the implicit Lur'e vector field")
+  (latexEnv := "lemma")
+  (statement := /-- The implicit Lur'e vector field (\cref{ctds:eq:vector-field:Lure-implicit})
+    satisfies $\mathsf{F}_{\text{im-Lur'e}}(x_1) - \mathsf{F}_{\text{im-Lur'e}}(x_2) =
+    A (x_1 - x_2) + B \bigl(u(x_1) - u(x_2)\bigr)$. -/)]
+theorem implicitLureField_sub (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin q) ℝ)
+    (u : (Fin n → ℝ) → Fin q → ℝ) (x₁ x₂ : Fin n → ℝ) :
+    implicitLureField A B u x₁ - implicitLureField A B u x₂ =
+      A *ᵥ (x₁ - x₂) + B *ᵥ (u x₁ - u x₂) :=
+  mulVec_add_mulVec_sub A B x₁ x₂ (u x₁) (u x₂)
+
 /-- The increment transformation matrix `T = [C, D; 0, I_q]`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.20). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.22). -/
 @[blueprint "ctds:eq:Lure-T"
   (title := "Increment transformation")
   (statement := /-- For $C \in \mathbb{R}^{m \times n}$ and $D \in \mathbb{R}^{m \times q}$,
@@ -245,7 +339,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
       = \begin{bmatrix} C x + D v \\ v \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.20). -/)]
+    equation~(9.22). -/)]
 def incrTransform (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ) :
     Matrix (Fin m ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
   fromBlocks C D 0 1
@@ -435,17 +529,6 @@ equation (4.13). -/
 def OneSidedLipschitz₂ (f : (Fin n → ℝ) → Fin n → ℝ) (b : ℝ) : Prop :=
   ∀ x₁ x₂ : Fin n → ℝ, (f x₁ - f x₂) ⬝ᵥ (x₁ - x₂) ≤ b * norm₂ (x₁ - x₂) ^ 2
 
-/-- The Lur'e vector field `x ↦ Ax + Bψ(Cx)` of an elementwise map, with matrices. -/
-@[blueprint "def:lure-lureFieldMat"
-  (title := "Lur'e vector field with matrices")
-  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$,
-    $C \in \mathbb{R}^{m \times n}$ and maps $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$,
-    the Lur'e vector field on $\mathbb{R}^n$ is $f(x) = A x + B \psi(C x)$ with
-    $\psi(y) = \bigl(\psi_1(y_1), \dots, \psi_m(y_m)\bigr)$. -/)]
-def lureFieldMat (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ)
-    (C : Matrix (Fin m) (Fin n) ℝ) (ψ : Fin m → ℝ → ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
-  A *ᵥ x + B *ᵥ (fun i ↦ ψ i ((C *ᵥ x) i))
-
 /-- `‖K_{S,Sᶜ}‖₂ ≤ r`: the submatrix of `K` with rows in `S` and columns in `Sᶜ` has
 spectral norm at most `r`, written through its bilinear form.  An empty submatrix has
 norm zero, so the condition includes `0 ≤ r`. -/
@@ -482,7 +565,7 @@ theorem incrTransform_congr_fromBlocks
 /-- `P` certifies the absolute rate `c` for the weight `F` and the cost class `(ν, ℓ)`:
 `PFQ + QFᵀP ⪯ -2cP` for every symmetric `Q` with `νIₙ ⪯ Q ⪯ ℓIₙ`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.28). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.40). -/
 @[blueprint "ctds:eq:wg-absolute-rate"
   (title := "Certificate of an absolute rate")
   (statement := /-- For $P, F \in \mathbb{R}^{n \times n}$ and $\nu, \ell, c \in \mathbb{R}$, the
@@ -492,7 +575,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
     for every symmetric $Q \in \mathbb{R}^{n \times n}$ with $\nu I_n \preceq Q \preceq \ell I_n$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.28). -/)]
+    equation~(9.40). -/)]
 def CertifiesAbsoluteRate (P F : Matrix (Fin n) (Fin n) ℝ) (ν ℓ c : ℝ) : Prop :=
   ∀ Q : Matrix (Fin n) (Fin n) ℝ, Q.IsSymm → (Q - ν • 1).PosSemidef → (ℓ • 1 - Q).PosSemidef →
     (-(P * F * Q + Q * Fᵀ * P + (2 * c) • P)).PosSemidef
@@ -500,7 +583,7 @@ def CertifiesAbsoluteRate (P F : Matrix (Fin n) (Fin n) ℝ) (ν ℓ c : ℝ) : 
 /-- The design matrix
 `Φ(Q, Y, K_Ψ) = [AQ + QAᵀ + BY + YᵀBᵀ + 2cQ, B_Ψ + BK_Ψ + QCᵀM₁₂; ⋆, M₂₂]`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.40). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.53). -/
 @[blueprint "def:lure-designMatrix"
   (title := "Design matrix")
   (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times k}$,
@@ -513,7 +596,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
       B_\Psi^\top + K_\Psi^\top B^\top + M_{12}^\top C Q & M_{22} \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.40). -/)]
+    equation~(9.53). -/)]
 def designMatrix {k : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin k) ℝ)
     (BΨ : Matrix (Fin n) (Fin q) ℝ) (C : Matrix (Fin m) (Fin n) ℝ)
     (M₁₂ : Matrix (Fin m) (Fin q) ℝ) (M₂₂ : Matrix (Fin q) (Fin q) ℝ)
@@ -525,7 +608,7 @@ def designMatrix {k : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) 
 
 /-- The bordered design matrix `[Φ, [QCᵀGᵀ; 0]; [GCQ, 0], -I_r]`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.41). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.54). -/
 @[blueprint "def:lure-borderedDesignMatrix"
   (title := "Bordered design matrix")
   (statement := /-- With the data of the design matrix $\Phi(Q, Y, K_\Psi)$
@@ -535,7 +618,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
       \begin{bmatrix} G C Q & 0 \end{bmatrix} & -I_r \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.41). -/)]
+    equation~(9.54). -/)]
 def borderedDesignMatrix {k r : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
     (B : Matrix (Fin n) (Fin k) ℝ) (BΨ : Matrix (Fin n) (Fin q) ℝ)
     (C : Matrix (Fin m) (Fin n) ℝ) (M₁₂ : Matrix (Fin m) (Fin q) ℝ) (M₂₂ : Matrix (Fin q) (Fin q) ℝ)

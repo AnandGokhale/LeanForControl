@@ -71,7 +71,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.2(
     \mathbb{R}$ is $(\sigma_1, \sigma_2)$ slope-restricted
     (\cref{ctds:eq:Corless-slope-restricted:increment}), then $M_{\sigma_1,\sigma_2}$
     (\cref{ctds:eq:M-for-sigma1sigma2}) is an incremental multiplier matrix for $\varphi$
-    (\cref{ctds:def:imm}).
+    (\cref{ctds:def:imm}).  The slope restriction forces $\sigma_1 \le \sigma_2$
+    (\cref{lem:lure-slopeRestricted-le}), the book's hypothesis.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~9.2 (i). -/)]

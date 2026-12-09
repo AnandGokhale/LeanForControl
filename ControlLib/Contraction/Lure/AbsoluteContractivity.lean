@@ -7,7 +7,9 @@ module
 
 public import Architect
 public import ControlLib.Contraction.Lure.Defs
+public import ControlLib.Contraction.Systems.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import ControlLib.Contraction.Systems.ContractionBound
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -171,7 +173,7 @@ theorem absoluteContractivity_ct
     (hΨ : ∀ j, IsIncrMultiplier (M j) Ψ)
     (hu : IsLoopSolution C D Ψ u)
     (x₁ x₂ : Fin n → ℝ) :
-    (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂)) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
+    (implicitLureField A B u x₁ - implicitLureField A B u x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
       -c * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂))) := by
   -- the weighted sum of the multiplier forms at `[Δx; Δu]` is nonnegative
   have hmult := loop_increments_weighted_multiplier_nonneg hlam hΨ hu x₁ x₂
@@ -180,7 +182,7 @@ theorem absoluteContractivity_ct
   rw [star_trivial, neg_mulVec, dotProduct_neg, add_mulVec, dotProduct_add,
     ctContractionMatrix_form hP] at h
   -- the increment of the vector field is `AΔx + BΔu`
-  rw [mulVec_add_mulVec_sub]
+  rw [implicitLureField_sub]
   linarith
 
 /-- Discrete-time absolute contractivity: if nonnegative multipliers `lam j` satisfy the LMI
@@ -218,8 +220,8 @@ theorem absoluteContractivity_dt_sq
     (hΨ : ∀ j, IsIncrMultiplier (M j) Ψ)
     (hu : IsLoopSolution C D Ψ u)
     (x₁ x₂ : Fin n → ℝ) :
-    (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂)) ⬝ᵥ
-        (P *ᵥ (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂))) ≤
+    (implicitLureField A B u x₁ - implicitLureField A B u x₂) ⬝ᵥ
+        (P *ᵥ (implicitLureField A B u x₁ - implicitLureField A B u x₂)) ≤
       ρ ^ 2 * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂))) := by
   -- the weighted sum of the multiplier forms at `[Δx; Δu]` is nonnegative
   have hmult := loop_increments_weighted_multiplier_nonneg hlam hΨ hu x₁ x₂
@@ -228,7 +230,7 @@ theorem absoluteContractivity_dt_sq
   rw [star_trivial, neg_mulVec, dotProduct_neg, add_mulVec, dotProduct_add,
     dtContractionMatrix_form] at h
   -- the increment of the map is `AΔx + BΔu`
-  rw [mulVec_add_mulVec_sub]
+  rw [implicitLureField_sub]
   linarith
 
 /-- Discrete-time absolute contractivity in norm form: under the discrete-time LMI with
@@ -257,11 +259,11 @@ theorem absoluteContractivity_dt
     (hΨ : ∀ j, IsIncrMultiplier (M j) Ψ)
     (hu : IsLoopSolution C D Ψ u)
     (x₁ x₂ : Fin n → ℝ) :
-    normP P (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂)) ≤ ρ * normP P (x₁ - x₂) := by
+    normP P (implicitLureField A B u x₁ - implicitLureField A B u x₂) ≤ ρ * normP P (x₁ - x₂) := by
   -- the squared inequality `Δfᵀ P Δf ≤ ρ² Δxᵀ P Δx`
   have hsq := absoluteContractivity_dt_sq hlam hLMI hΨ hu x₁ x₂
   -- take square roots, using `ρ ≥ 0`
-  calc normP P (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂))
+  calc normP P (implicitLureField A B u x₁ - implicitLureField A B u x₂)
       ≤ Real.sqrt (ρ ^ 2 * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)))) := by
         rw [normP]
         exact Real.sqrt_le_sqrt hsq
@@ -439,7 +441,8 @@ theorem absoluteContractivity_ct_timeVarying
     (hu : ∀ t, IsLoopSolution C D (Ψ t) (u t))
     (t : ℝ)
     (x₁ x₂ : Fin n → ℝ) :
-    (A t *ᵥ x₁ + B t *ᵥ u t x₁ + w t - (A t *ᵥ x₂ + B t *ᵥ u t x₂ + w t)) ⬝ᵥ
+    (implicitLureField (A t) (B t) (u t) x₁ + w t -
+        (implicitLureField (A t) (B t) (u t) x₂ + w t)) ⬝ᵥ
         (P *ᵥ (x₁ - x₂)) ≤
       -c * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂))) := by
   -- the input `w(t)` does not depend on the state, so it cancels in the increment
@@ -486,7 +489,8 @@ theorem absoluteContractivity_dt_timeVarying
     (hu : ∀ k, IsLoopSolution C D (Ψ k) (u k))
     (k : ℕ)
     (x₁ x₂ : Fin n → ℝ) :
-    normP P (A k *ᵥ x₁ + B k *ᵥ u k x₁ + w k - (A k *ᵥ x₂ + B k *ᵥ u k x₂ + w k)) ≤
+    normP P (implicitLureField (A k) (B k) (u k) x₁ + w k -
+        (implicitLureField (A k) (B k) (u k) x₂ + w k)) ≤
       ρ * normP P (x₁ - x₂) := by
   -- the additive input `w(k)` cancels in the increment of the map
   rw [add_sub_add_right_eq_sub]
@@ -533,8 +537,8 @@ theorem timeVaryingMetric_dt
     (hΨ : ∀ k j, IsIncrMultiplier (M j) (Ψ k))
     (hu : ∀ k, IsLoopSolution C D (Ψ k) (u k))
     {x₁ x₂ : ℕ → Fin n → ℝ}
-    (hx₁ : ∀ k, x₁ (k + 1) = A k *ᵥ x₁ k + B k *ᵥ u k (x₁ k) + w k)
-    (hx₂ : ∀ k, x₂ (k + 1) = A k *ᵥ x₂ k + B k *ᵥ u k (x₂ k) + w k)
+    (hx₁ : ∀ k, x₁ (k + 1) = implicitLureField (A k) (B k) (u k) (x₁ k) + w k)
+    (hx₂ : ∀ k, x₂ (k + 1) = implicitLureField (A k) (B k) (u k) (x₂ k) + w k)
     {j k : ℕ}
     (hjk : j ≤ k) :
     (x₁ k - x₂ k) ⬝ᵥ (P k *ᵥ (x₁ k - x₂ k)) ≤
@@ -573,7 +577,7 @@ theorem timeVaryingMetric_dt
     -- the increment of the map is `AΔx + BΔu`: the input `w` cancels
     have hΔ : x₁ (i + 1) - x₂ (i + 1) =
         A i *ᵥ (x₁ i - x₂ i) + B i *ᵥ (u i (x₁ i) - u i (x₂ i)) := by
-      rw [hx₁ i, hx₂ i, add_sub_add_right_eq_sub, mulVec_add_mulVec_sub]
+      rw [hx₁ i, hx₂ i, add_sub_add_right_eq_sub, implicitLureField_sub]
     rw [hΔ]
     linarith
   -- iterate the one-step bound `d` times from time `j`
@@ -636,8 +640,8 @@ theorem timeVaryingMetric_ct
     (hΨ : ∀ t j, IsIncrMultiplier (M j) (Ψ t))
     (hu : ∀ t, IsLoopSolution C D (Ψ t) (u t))
     {x₁ x₂ : ℝ → Fin n → ℝ}
-    (hx₁ : ∀ t, HasDerivAt x₁ (A t *ᵥ x₁ t + B t *ᵥ u t (x₁ t) + w t) t)
-    (hx₂ : ∀ t, HasDerivAt x₂ (A t *ᵥ x₂ t + B t *ᵥ u t (x₂ t) + w t) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (implicitLureField (A t) (B t) (u t) (x₁ t) + w t) t)
+    (hx₂ : ∀ t, HasDerivAt x₂ (implicitLureField (A t) (B t) (u t) (x₂ t) + w t) t)
     {s t : ℝ}
     (hst : s ≤ t) :
     (x₁ t - x₂ t) ⬝ᵥ (P t *ᵥ (x₁ t - x₂ t)) ≤
@@ -661,7 +665,7 @@ theorem timeVaryingMetric_ct
     simp only [hδ, Pi.sub_apply]
     refine ((hasDerivAt_pi.1 (hx₁ τ) i).sub (hasDerivAt_pi.1 (hx₂ τ) i)).congr_deriv ?_
     rw [hv τ, hδ τ, hΔu τ, mulVec_sub, mulVec_sub]
-    simp only [Pi.add_apply, Pi.sub_apply]
+    simp only [implicitLureField, Pi.add_apply, Pi.sub_apply]
     ring
   -- `d/dt (P δ) = Ṗ δ + P v`, componentwise
   have hmv : ∀ τ i, HasDerivAt (fun r ↦ (P r *ᵥ δ r) i)
@@ -722,5 +726,191 @@ theorem timeVaryingMetric_ct
   rw [show -2 * c * (t - s) = 2 * c * s - 2 * c * t by ring, Real.exp_sub, div_mul_eq_mul_div,
     le_div_iff₀ (Real.exp_pos _)]
   linarith
+
+/-! ### Absolute contractivity of Lur'e systems in the language of systems
+
+The implicit Lur'e vector field `implicitLureField A B u` as the state equation of a
+`ContinuousSystem` or a `DiscreteSystem` on `ℝⁿ` carrying the weighted Euclidean norm
+`‖·‖_{2,P^{1/2}}` (`VectorNorm.weightedEuclidean hP`).  The state equation may ignore the input,
+so the conclusions hold for every input signal. -/
+
+section Systems
+
+open VectorNorm (weightedEuclidean)
+
+/-- Infinitesimal contractivity in `‖·‖_{2,P^{1/2}}` from the increment inequality: a system on
+`ℝⁿ` carrying `‖·‖_{2,P^{1/2}}`, with vector field `f(t, x, v)` in coordinates, is
+infinitesimally contracting with rate `c` under the input `w` if
+`(f(t, x₁, w(t)) - f(t, x₂, w(t)))ᵀ P (x₁ - x₂) ≤ -c (x₁ - x₂)ᵀ P (x₁ - x₂)` at all times. -/
+private theorem isInfinitesimallyContractingOn_of_weightedEuclidean
+    {P : Matrix (Fin n) (Fin n) ℝ} (hP : P.PosDef) {U Y : Type*}
+    {s : ContinuousSystem (WithVectorNorm (weightedEuclidean hP)) U Y}
+    {f : ℝ → (Fin n → ℝ) → U → Fin n → ℝ} (hF : ∀ t z v, (s.F t z v).vec = f t z.vec v)
+    {w : ℝ → U} {c : ℝ}
+    (hf : ∀ t x₁ x₂, (f t x₁ (w t) - f t x₂ (w t)) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
+      -c * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)))) :
+    s.IsInfinitesimallyContractingOn w Set.univ c := by
+  refine Filter.Eventually.of_forall fun t ↦ ?_
+  -- at time `t`, the vector field is `x ↦ f(t, x, w(t))` in coordinates
+  have hv : s.vectorField w t = fun z ↦ WithVectorNorm.of _ (f t z.vec (w t)) :=
+    funext fun z ↦ WithVectorNorm.ext (hF t z (w t))
+  have himage : WithVectorNorm.of (weightedEuclidean hP) '' Set.univ = Set.univ :=
+    Set.image_univ_of_surjective fun z ↦ ⟨z.vec, rfl⟩
+  rw [hv, ← himage]
+  -- the one-sided Lipschitz constant on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` is the one in coordinates
+  change (weightedEuclidean hP).oneSidedLipschitz Set.univ (fun x ↦ f t x (w t)) ≤ _
+  rw [VectorNorm.oneSidedLipschitz_weightedEuclidean_le_iff hP]
+  exact fun x₁ _ x₂ _ ↦ hf t x₁ x₂
+
+/-- Theorem 9.15 (i) for systems, continuous time: under the absolute contractivity LMI with
+`P ≻ 0`, a system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` whose state equation is the closed-loop
+vector field `x ↦ Ax + Bu(x)` is infinitesimally contracting with rate `c`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15 (i). -/
+@[blueprint "cor:lure-absolute-contractivity-ct-system"
+  (title := "Absolute contractivity of continuous-time Lur'e systems")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{ctds:thm:absolute-contractivity:i-ct}, let $P \succ 0$,
+    and let a continuous-time system (\cref{def:continuousSystem}) on $\mathbb{R}^n$ carrying the
+    weighted Euclidean norm $\|\cdot\|_{2,P^{1/2}}$ (\cref{def:vectorNorm-weightedEuclidean})
+    have the state equation $\dot x = A x + B u(x)$ (\cref{ctds:eq:vector-field:Lure-implicit}).  Then,
+    under every input, the system is infinitesimally contracting with rate $c$ on
+    $\mathbb{R}^n$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~9.15 (i). -/)]
+theorem isInfinitesimallyContractingOn_of_absoluteContractivity_lmi
+    {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ}
+    {C : Matrix (Fin m) (Fin n) ℝ} {D : Matrix (Fin m) (Fin q) ℝ}
+    {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : Fin p → ℝ} {c : ℝ}
+    {Ψ : (Fin m → ℝ) → Fin q → ℝ} {u : (Fin n → ℝ) → Fin q → ℝ}
+    (hP : P.PosDef)
+    (hlam : ∀ j, 0 ≤ lam j)
+    (hLMI : (-(ctContractionMatrix A P B c +
+      ∑ j, lam j • ((incrTransform C D)ᵀ * M j * incrTransform C D))).PosSemidef)
+    (hΨ : ∀ j, IsIncrMultiplier (M j) Ψ)
+    (hu : IsLoopSolution C D Ψ u)
+    {U Y : Type*} {s : ContinuousSystem (WithVectorNorm (weightedEuclidean hP)) U Y}
+    (hF : ∀ t z v, (s.F t z v).vec = implicitLureField A B u z.vec)
+    (w : ℝ → U) :
+    s.IsInfinitesimallyContractingOn w Set.univ c := by
+  have hPs : P.IsSymm := (conjTranspose_eq_transpose_of_trivial P).symm.trans hP.isHermitian.eq
+  exact isInfinitesimallyContractingOn_of_weightedEuclidean hP (f := fun _ x _ ↦
+    implicitLureField A B u x) hF fun _ x₁ x₂ ↦ absoluteContractivity_ct hPs hlam hLMI hΨ hu x₁ x₂
+
+/-- Theorem 9.15 (i) for trajectories, continuous time: under the absolute contractivity LMI
+with `P ≻ 0`, any two trajectories of the system of
+`isInfinitesimallyContractingOn_of_absoluteContractivity_lmi` satisfy
+`‖x(t) - y(t)‖_{2,P^{1/2}} ≤ e^{-c(t - t₀)} ‖x(t₀) - y(t₀)‖_{2,P^{1/2}}`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15 (i). -/
+@[blueprint "cor:lure-absolute-contractivity-ct-trajectories"
+  (title := "Trajectories of absolutely contracting Lur'e systems")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{cor:lure-absolute-contractivity-ct-system}, under
+    every input the system is contracting with rate $c$ in $\|\cdot\|_{2,P^{1/2}}$ on
+    $\mathbb{R}^n$ (\cref{def:continuousSystem-isContractingOn}): any two trajectories satisfy
+    $\|x(t) - y(t)\|_{2,P^{1/2}} \le e^{-c (t - t_0)} \|x(t_0) - y(t_0)\|_{2,P^{1/2}}$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~9.15 (i). -/)]
+theorem isContractingOn_of_absoluteContractivity_lmi
+    {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ}
+    {C : Matrix (Fin m) (Fin n) ℝ} {D : Matrix (Fin m) (Fin q) ℝ}
+    {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : Fin p → ℝ} {c : ℝ}
+    {Ψ : (Fin m → ℝ) → Fin q → ℝ} {u : (Fin n → ℝ) → Fin q → ℝ}
+    (hP : P.PosDef)
+    (hlam : ∀ j, 0 ≤ lam j)
+    (hLMI : (-(ctContractionMatrix A P B c +
+      ∑ j, lam j • ((incrTransform C D)ᵀ * M j * incrTransform C D))).PosSemidef)
+    (hΨ : ∀ j, IsIncrMultiplier (M j) Ψ)
+    (hu : IsLoopSolution C D Ψ u)
+    {U Y : Type*} {s : ContinuousSystem (WithVectorNorm (weightedEuclidean hP)) U Y}
+    (hF : ∀ t z v, (s.F t z v).vec = implicitLureField A B u z.vec)
+    (w : ℝ → U) :
+    s.IsContractingOn w Set.univ (fun x y ↦ ‖x - y‖) c :=
+  ContinuousSystem.IsInfinitesimallyContractingOn.isContractingOn
+    (isInfinitesimallyContractingOn_of_absoluteContractivity_lmi hP hlam hLMI hΨ hu hF w)
+
+/-- Corollary 9.19 for systems: a system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}`, `P ≻ 0`, with state
+equation `ẋ = A(t)x + B(t)u(t, x) + w` and input `w` is infinitesimally contracting with rate `c`
+under every input, if the continuous-time LMI holds at each time.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 9.19. -/
+@[blueprint "cor:lure-time-varying-system"
+  (title := "Time-varying Lur'e systems with an input")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{ctds:cor:Lure-time-varying}, let $P \succ 0$, and let a
+    continuous-time system (\cref{def:continuousSystem}) on $\mathbb{R}^n$ carrying
+    $\|\cdot\|_{2,P^{1/2}}$ (\cref{def:vectorNorm-weightedEuclidean}) with input $w \in
+    \mathbb{R}^n$ have the state equation $\dot x = A(t) x + B(t) u(t, x) + w$
+    (\cref{ctds:eq:vector-field:Lure-implicit}).  Then, under every input signal $w$, the system is
+    infinitesimally contracting with rate $c$ on $\mathbb{R}^n$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Corollary~9.19. -/)]
+theorem isInfinitesimallyContractingOn_of_absoluteContractivity_timeVarying
+    {P : Matrix (Fin n) (Fin n) ℝ} {A : ℝ → Matrix (Fin n) (Fin n) ℝ}
+    {B : ℝ → Matrix (Fin n) (Fin q) ℝ}
+    {C : Matrix (Fin m) (Fin n) ℝ} {D : Matrix (Fin m) (Fin q) ℝ}
+    {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : ℝ → Fin p → ℝ} {c : ℝ}
+    {Ψ : ℝ → (Fin m → ℝ) → Fin q → ℝ} {u : ℝ → (Fin n → ℝ) → Fin q → ℝ}
+    (hP : P.PosDef)
+    (hlam : ∀ t j, 0 ≤ lam t j)
+    (hLMI : ∀ t, (-(ctContractionMatrix (A t) P (B t) c +
+      ∑ j, lam t j • ((incrTransform C D)ᵀ * M j * incrTransform C D))).PosSemidef)
+    (hΨ : ∀ t j, IsIncrMultiplier (M j) (Ψ t))
+    (hu : ∀ t, IsLoopSolution C D (Ψ t) (u t))
+    {Y : Type*} {s : ContinuousSystem (WithVectorNorm (weightedEuclidean hP)) (Fin n → ℝ) Y}
+    (hF : ∀ t z v, (s.F t z v).vec = implicitLureField (A t) (B t) (u t) z.vec + v)
+    (w : ℝ → Fin n → ℝ) :
+    s.IsInfinitesimallyContractingOn w Set.univ c := by
+  have hPs : P.IsSymm := (conjTranspose_eq_transpose_of_trivial P).symm.trans hP.isHermitian.eq
+  exact isInfinitesimallyContractingOn_of_weightedEuclidean hP hF fun t x₁ x₂ ↦
+    absoluteContractivity_ct_timeVarying (w := w) hPs hlam hLMI hΨ hu t x₁ x₂
+
+/-- Theorem 9.15 (i) for systems, discrete time: under the discrete-time absolute contractivity
+LMI with `P ≻ 0`, a discrete-time system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` whose next-state map
+is `x ↦ Ax + Bu(x)` is contracting with factor `ρ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15 (i). -/
+@[blueprint "cor:lure-absolute-contractivity-dt-system"
+  (title := "Absolute contractivity of discrete-time Lur'e systems")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{ctds:thm:absolute-contractivity:i-dt}, let
+    $P \succ 0$ and $\rho \ge 0$, and let a discrete-time system (\cref{def:discreteSystem}) on
+    $\mathbb{R}^n$ carrying $\|\cdot\|_{2,P^{1/2}}$ (\cref{def:vectorNorm-weightedEuclidean}) have
+    the next-state map $x \mapsto A x + B u(x)$ (\cref{ctds:eq:vector-field:Lure-implicit}).  Then, under
+    every input sequence, the system is contracting with factor $\rho$ on $\mathbb{R}^n$
+    (\cref{ctds:def:discrete-contractivity}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~9.15 (i). -/)]
+theorem isContractingOn_of_absoluteContractivity_dt_lmi
+    {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ}
+    {C : Matrix (Fin m) (Fin n) ℝ} {D : Matrix (Fin m) (Fin q) ℝ}
+    {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : Fin p → ℝ} {ρ : NNReal}
+    {Ψ : (Fin m → ℝ) → Fin q → ℝ} {u : (Fin n → ℝ) → Fin q → ℝ}
+    (hP : P.PosDef)
+    (hlam : ∀ j, 0 ≤ lam j)
+    (hLMI : (-(dtContractionMatrix A P B ρ +
+      ∑ j, lam j • ((incrTransform C D)ᵀ * M j * incrTransform C D))).PosSemidef)
+    (hΨ : ∀ j, IsIncrMultiplier (M j) Ψ)
+    (hu : IsLoopSolution C D Ψ u)
+    {U Y : Type*} {s : DiscreteSystem (WithVectorNorm (weightedEuclidean hP)) U Y}
+    (hF : ∀ k z v, (s.F k z v).vec = implicitLureField A B u z.vec)
+    (w : ℕ → U) :
+    s.IsContractingOn w Set.univ ρ := by
+  intro k
+  rw [lipschitzConstant_le_iff]
+  refine LipschitzOnWith.of_dist_le_mul fun z₁ _ z₂ _ ↦ ?_
+  -- the norm of `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` is `normP P` of the coordinate vector
+  have hnorm : ∀ z : WithVectorNorm (weightedEuclidean hP), ‖z‖ = normP P z.vec := fun _ ↦ rfl
+  rw [dist_eq_norm, dist_eq_norm, hnorm, hnorm]
+  simpa [DiscreteSystem.vectorField, hF] using
+    absoluteContractivity_dt ρ.coe_nonneg hlam hLMI hΨ hu z₁.vec z₂.vec
+
+end Systems
 
 end CTDS.Lure

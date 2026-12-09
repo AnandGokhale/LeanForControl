@@ -8,6 +8,7 @@ module
 public import Architect
 public import ControlLib.Contraction.Lure.Defs
 public import ControlLib.Contraction.Norms.RegularPairing
+public import ControlLib.Contraction.Systems.Defs
 import ControlLib.Contraction.Norms.OneSidedLipschitz
 
 /-!
@@ -316,7 +317,7 @@ Theorem 9.10. -/
     $C : E \to \mathbb{R}^m$ be linear, let $\sigma_1 \le \sigma_2$, and let each
     $\psi_i : \mathbb{R} \to \mathbb{R}$ be $(\sigma_1, \sigma_2)$ slope-restricted
     (\cref{ctds:eq:Corless-slope-restricted:increment}).  For the Lur'e vector field
-    $f(x) = A x + B \psi(C x)$ (\cref{def:lure-lureField}) and all $x, y \in E$ there exists
+    $f(x) = A x + B \psi(C x)$ (\cref{ctds:eq:vector-field:Lure}) and all $x, y \in E$ there exists
     $d \in [\sigma_1, \sigma_2]^m$ such that
     \[ f(x) - f(y) = (A + B [d] C)(x - y), \]
     with the vertex map $A + B [d] C$ (\cref{def:lure-vertexMap}).
@@ -404,8 +405,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     \begin{enumerate}
     \item for every elementwise map $\psi$ whose components are $(\sigma_1, \sigma_2)$
       slope-restricted (\cref{ctds:eq:Corless-slope-restricted:increment}), the Lur'e vector field
-      $f(x) = A x + B \psi(C x)$ (\cref{def:lure-lureField}) has one-sided Lipschitz constant at
-      most $b$ (\cref{def:oneSidedLipschitz})
+      $f(x) = A x + B \psi(C x)$ (\cref{ctds:eq:vector-field:Lure}) has one-sided Lipschitz
+      constant at most $b$ (\cref{def:oneSidedLipschitz})
     \item for every $d \in \{\sigma_1, \sigma_2\}^m$, the vertex map $A + B [d] C$
       (\cref{def:lure-vertexMap}) has one-sided Lipschitz constant at most $b$, that is, log norm
       at most $b$.
@@ -463,6 +464,42 @@ theorem lure_osL_le_iff_vertices
     have hstep := (div_le_iff₀ (hτ s₀)).1 (hmono.trans hquot)
     linarith
 
+/-- Theorem 9.10 for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has
+one-sided Lipschitz constant at most `-c`, then every system whose state equation is a Lur'e
+vector field `x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is
+infinitesimally contracting with rate `c`, under every input.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.10. -/
+@[blueprint "cor:lure-vertices-system"
+  (title := "Absolute contractivity from the vertices")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{ctds:thm:Lure-vertices:i}, let every vertex map
+    $A + B [d] C$, $d \in \{\sigma_1, \sigma_2\}^m$, have one-sided Lipschitz
+    constant at most $-c$ (\cref{def:oneSidedLipschitz}).  Then every continuous-time system
+    (\cref{def:continuousSystem}) on $E$ with state equation $\dot x = A x + B \psi(C x)$
+    (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise $(\sigma_1, \sigma_2)$
+    slope-restricted, is infinitesimally contracting with rate $c$ on $E$ under every input
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~9.10. -/)]
+theorem isInfinitesimallyContractingOn_of_vertices
+    {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
+    {σ₁ σ₂ c : ℝ}
+    (hσ : σ₁ ≤ σ₂)
+    (hv : ∀ d : Fin m → ℝ, (∀ i, d i = σ₁ ∨ d i = σ₂) →
+      osL (⇑(vertexMap A B C d)) ≤ ((-c : ℝ) : EReal))
+    {ψ : Fin m → ℝ → ℝ} (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
+    {U Y : Type*} {s : ContinuousSystem E U Y}
+    (hF : ∀ t x v, s.F t x v = lureField A B C ψ x)
+    (w : ℝ → U) :
+    s.IsInfinitesimallyContractingOn w Set.univ c := by
+  refine Filter.Eventually.of_forall fun t ↦ ?_
+  -- at every time the vector field is the Lur'e vector field
+  have hfield : s.vectorField w t = lureField A B C ψ := funext fun x ↦ hF t x (w t)
+  rw [hfield]
+  exact (lure_osL_le_iff_vertices hσ).2 hv ψ hψ
+
 /-- Discrete-time vertex criterion: in any norm, every map `x ↦ Ax + Bψ(Cx)` with
 elementwise `(σ₁, σ₂)` slope-restricted `ψ` is Lipschitz with constant `ρ` if and only if
 every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has induced norm at most `ρ`.
@@ -505,6 +542,42 @@ theorem lure_lipschitz_iff_vertices
     obtain ⟨d', hd', hle⟩ := exists_vertex_ge_of_convexOn hconv hd
     rw [hΔ]
     exact hle.trans (H d' hd' (x - y))
+
+/-- Remark 9.11 (iii) for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has induced
+norm at most `ρ`, then every discrete-time system whose next-state map is a Lur'e map
+`x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is contracting with factor
+`ρ`, under every input sequence.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.11 (iii). -/
+@[blueprint "cor:lure-vertices-discrete-system"
+  (title := "Discrete-time contractivity from the vertices")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{ctds:rem:Lure-vertices:discrete}, let $\rho \ge 0$
+    and let every vertex map satisfy $\|(A + B [d] C) v\| \le \rho \|v\|$ for all $v \in E$.
+    Then every discrete-time system (\cref{def:discreteSystem}) on $E$ with next-state map
+    $x \mapsto A x + B \psi(C x)$ (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise
+    $(\sigma_1, \sigma_2)$ slope-restricted, is contracting with factor $\rho$ on $E$ under every
+    input sequence (\cref{ctds:def:discrete-contractivity}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~9.11 (iii). -/)]
+theorem isContractingOn_of_vertices
+    {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
+    {σ₁ σ₂ : ℝ} {ρ : NNReal}
+    (hσ : σ₁ ≤ σ₂)
+    (hv : ∀ d : Fin m → ℝ, (∀ i, d i = σ₁ ∨ d i = σ₂) →
+      ∀ v : E, ‖vertexMap A B C d v‖ ≤ ρ * ‖v‖)
+    {ψ : Fin m → ℝ → ℝ} (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
+    {U Y : Type*} {s : DiscreteSystem E U Y}
+    (hF : ∀ k x v, s.F k x v = lureField A B C ψ x)
+    (w : ℕ → U) :
+    s.IsContractingOn w Set.univ ρ := by
+  intro k
+  rw [lipschitzConstant_le_iff]
+  refine LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  simpa only [DiscreteSystem.vectorField, hF] using
+    (lure_lipschitz_iff_vertices hσ).2 hv ψ hψ x y
 
 end Vertex
 
@@ -552,7 +625,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.1
     \begin{enumerate}
     \item for every elementwise map $\psi$ whose components are $(\sigma_1, \sigma_2)$
       slope-restricted (\cref{ctds:eq:Corless-slope-restricted:increment}), the Lur'e vector field
-      $f(x) = A x + B \psi(C x)$ (\cref{def:lure-lureFieldMat}) satisfies
+      $f(x) = A x + B \psi(C x)$ (\cref{ctds:eq:vector-field:Lure}) satisfies
       \[ \bigl(f(x_1) - f(x_2)\bigr)^\top P (x_1 - x_2) \le -c (x_1 - x_2)^\top P (x_1 - x_2)
         \qquad \text{for all } x_1, x_2 \in \mathbb{R}^n \]
     \item $P J_d + J_d^\top P \preceq -2 c P$ for every vertex matrix $J_d = A + B [d] C$,
@@ -570,7 +643,8 @@ theorem lure_metric_iff_vertices
     (hP : P.IsSymm) :
     (∀ ψ : Fin m → ℝ → ℝ, (∀ i, SlopeRestricted σ₁ σ₂ (ψ i)) →
         ∀ x₁ x₂ : Fin n → ℝ,
-          (lureFieldMat A B C ψ x₁ - lureFieldMat A B C ψ x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
+          (lureField A.mulVecLin B.mulVecLin C.mulVecLin ψ x₁ -
+              lureField A.mulVecLin B.mulVecLin C.mulVecLin ψ x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
             -c * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)))) ↔
       ∀ d : Fin m → ℝ, (∀ i, d i = σ₁ ∨ d i = σ₂) →
         (-(P * (A + B * diagonal d * C) + (A + B * diagonal d * C)ᵀ * P +
@@ -579,11 +653,11 @@ theorem lure_metric_iff_vertices
   · -- each vertex is realized by the linear member `ψᵢ(t) = dᵢ t` of the class
     intro H d hd
     have hlin : ∀ x : Fin n → ℝ,
-        lureFieldMat A B C (fun i t ↦ d i * t) x = (A + B * diagonal d * C) *ᵥ x := by
+        lureField A.mulVecLin B.mulVecLin C.mulVecLin (fun i t ↦ d i * t) x =
+          (A + B * diagonal d * C) *ᵥ x := by
       intro x
-      rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,
+      rw [lureField_mulVecLin, add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,
         show diagonal d *ᵥ (C *ᵥ x) = fun i ↦ d i * (C *ᵥ x) i from funext (mulVec_diagonal d _)]
-      rfl
     refine PosSemidef.of_dotProduct_mulVec_nonneg
       (isHermitian_of_isSymm (isSymm_lyapunov hP _ c).neg) fun v ↦ ?_
     -- the contraction inequality of the linear member at `x₁ = v`, `x₂ = 0`
@@ -622,9 +696,11 @@ theorem lure_metric_iff_vertices
     -- the increment of `ψ` is a diagonal gain in the slope box, so the increment of the
     -- field is `(A + B[d]C)(x₁ - x₂)`
     obtain ⟨d, hd, hinc⟩ := exists_diagonal_increment hσ hψ (C *ᵥ x₁) (C *ᵥ x₂)
-    have hΔ : lureFieldMat A B C ψ x₁ - lureFieldMat A B C ψ x₂ =
-        (A + B * diagonal d * C) *ᵥ (x₁ - x₂) := by
-      rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_sub C, ← hinc]
+    have hΔ : lureField A.mulVecLin B.mulVecLin C.mulVecLin ψ x₁ -
+        lureField A.mulVecLin B.mulVecLin C.mulVecLin ψ x₂ =
+          (A + B * diagonal d * C) *ᵥ (x₁ - x₂) := by
+      rw [lureField_mulVecLin, lureField_mulVecLin, add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,
+        mulVec_sub C, ← hinc]
       exact mulVec_add_mulVec_sub A B x₁ x₂ _ _
     rw [hΔ]
     exact hvert d hd (x₁ - x₂)
@@ -641,7 +717,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
   (latexEnv := "corollary")
   (statement := /-- Let $n \ge 1$, let $K \in \mathbb{R}^{n \times n}$ satisfy $K^\top = -K$, and
     let $b \in \mathbb{R}$. Every vector field $f(x) = -x + \psi(K x)$
-    (\cref{def:lure-lureFieldMat}) with $\psi$ elementwise and $(0, 1)$ slope-restricted
+    (\cref{ctds:eq:vector-field:Lure}) with $\psi$ elementwise and $(0, 1)$ slope-restricted
     (\cref{ctds:eq:Corless-slope-restricted:increment}) has Euclidean one-sided Lipschitz constant
     at most $b$ (\cref{def:lure-oneSidedLipschitz2}) if and only if
     \[ \|K_{S,S^c}\|_2 \le 2 (b + 1) \qquad \text{for every } S \subseteq \{1, \dots, n\} \]
@@ -656,7 +732,7 @@ theorem lureSkew_osL_le_iff
     (hn : 0 < n)
     (hK : Kᵀ = -K) :
     (∀ ψ : Fin n → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureFieldMat (-1) 1 K ψ) b) ↔
+        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) b) ↔
       ∀ S : Finset (Fin n), OffBlockNormLe K S (2 * (b + 1)) := by
   have hskew := dotProduct_mulVec_self_of_skew hK
   -- a vector of Euclidean norm zero vanishes
@@ -664,15 +740,17 @@ theorem lureSkew_osL_le_iff
     dotProduct_self_eq_zero.1 (by rw [← norm₂_sq, h0]; ring)
   -- the increment of `f(x) = -x + ψ(Kx)` paired with `Δx` is `-ΔxᵀΔx + ΔψᵀΔx`
   have hfield : ∀ (ψ : Fin n → ℝ → ℝ) (x₁ x₂ : Fin n → ℝ),
-      (lureFieldMat (-1) 1 K ψ x₁ - lureFieldMat (-1) 1 K ψ x₂) ⬝ᵥ (x₁ - x₂) =
+      (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₁ -
+          lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₂) ⬝ᵥ (x₁ - x₂) =
         -((x₁ - x₂) ⬝ᵥ (x₁ - x₂)) +
           (fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i)) ⬝ᵥ (x₁ - x₂) := by
     intro ψ x₁ x₂
-    have e : lureFieldMat (-1) 1 K ψ x₁ - lureFieldMat (-1) 1 K ψ x₂ =
+    have e : lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₁ -
+        lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₂ =
         -(x₁ - x₂) + fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i) := by
       funext i
-      simp only [lureFieldMat, neg_mulVec, one_mulVec, Pi.sub_apply, Pi.add_apply,
-        Pi.neg_apply]
+      simp only [lureField, LinearMap.neg_apply, LinearMap.id_apply, Matrix.mulVecLin_apply,
+        Pi.sub_apply, Pi.add_apply, Pi.neg_apply]
       ring
     rw [e, add_dotProduct, neg_dotProduct]
   constructor
@@ -809,7 +887,7 @@ theorem lureSkew_contracting_iff
     (hn : 0 < n)
     (hK : Kᵀ = -K) :
     (∃ c > (0 : ℝ), ∀ ψ : Fin n → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureFieldMat (-1) 1 K ψ) (-c)) ↔
+        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) (-c)) ↔
       ∃ r < (2 : ℝ), ∀ S : Finset (Fin n), OffBlockNormLe K S r := by
   -- by statement (i) with `b = -c`, the class has the common rate `c` exactly when
   -- `‖K_{S,Sᶜ}‖₂ ≤ 2(1 - c)` for every `S`
@@ -835,7 +913,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
   (latexEnv := "corollary")
   (statement := /-- Let $K \in \mathbb{R}^{3 \times 3}$ satisfy $K^\top = -K$, with rows $k_1^\top$,
     $k_2^\top$, $k_3^\top$, and let $b \in \mathbb{R}$. Every vector field $f(x) = -x + \psi(K x)$
-    (\cref{def:lure-lureFieldMat}) with $\psi$ elementwise and $(0, 1)$ slope-restricted
+    (\cref{ctds:eq:vector-field:Lure}) with $\psi$ elementwise and $(0, 1)$ slope-restricted
     (\cref{ctds:eq:Corless-slope-restricted:increment}) has Euclidean one-sided Lipschitz constant
     at most $b$ (\cref{def:lure-oneSidedLipschitz2}) if and only if $\|k_i\|_2 \le 2 (b + 1)$
     (\cref{def:lure-norm2}) for $i \in \{1, 2, 3\}$. That is, $\sup_\psi \operatorname{osL}_2(f) =
@@ -847,7 +925,7 @@ theorem lureSkew_three_osL_le_iff
     {K : Matrix (Fin 3) (Fin 3) ℝ} {b : ℝ}
     (hK : Kᵀ = -K) :
     (∀ ψ : Fin 3 → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureFieldMat (-1) 1 K ψ) b) ↔
+        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ) b) ↔
       ∀ i, norm₂ (K i) ≤ 2 * (b + 1) := by
   -- by statement (i), the bound is `‖K_{S,Sᶜ}‖₂ ≤ 2(b + 1)` for every `S ⊆ {1, 2, 3}`
   rw [lureSkew_osL_le_iff (by norm_num) hK]

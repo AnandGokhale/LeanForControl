@@ -202,8 +202,8 @@ theorem lureDesign_necessity
       IsIncrMultiplier (fromBlocks M₁₁ M₁₂ M₁₂ᵀ M₂₂) Ψ → WellPosed C 0 Ψ →
       IsLoopSolution C 0 Ψ u →
       ∀ x₁ x₂ : Fin n → ℝ,
-        ((A + B * K) *ᵥ x₁ + (BΨ + B * KΨ) *ᵥ u x₁ -
-            ((A + B * K) *ᵥ x₂ + (BΨ + B * KΨ) *ᵥ u x₂)) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
+        (implicitLureField (A + B * K) (BΨ + B * KΨ) u x₁ -
+            implicitLureField (A + B * K) (BΨ + B * KΨ) u x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
           -c * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)))) :
     ∃ Q : Matrix (Fin n) (Fin n) ℝ, Q.PosDef ∧
       (-(borderedDesignMatrix A B BΨ C M₁₂ M₂₂ G c Q (K * Q) KΨ)).PosSemidef := by

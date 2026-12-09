@@ -147,7 +147,7 @@ theorem absoluteContractivity_ct_necessity
     (hContr : ∀ (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ),
       IsIncrMultiplier M Ψ → WellPosed C D Ψ → IsLoopSolution C D Ψ u →
       ∀ x₁ x₂ : Fin n → ℝ,
-        (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂)) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
+        (implicitLureField A B u x₁ - implicitLureField A B u x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)) ≤
           -c * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)))) :
     ∃ lam > (0 : ℝ), (-(ctContractionMatrix A P B c +
       lam • ((incrTransform C D)ᵀ * M * incrTransform C D))).PosSemidef := by
@@ -160,7 +160,7 @@ theorem absoluteContractivity_ct_necessity
       rintro _ ⟨Ψ, u, x₁, x₂, hΨ, hwp, hu, rfl⟩
       dsimp only
       have h := hContr Ψ u hΨ hwp hu x₁ x₂
-      rw [mulVec_add_mulVec_sub] at h
+      rw [implicitLureField_sub] at h
       rw [ctContractionMatrix_form hPs]
       linarith)
   refine ⟨lam, lt_of_le_of_ne hlam ?_, hLMI⟩
@@ -211,8 +211,8 @@ theorem absoluteContractivity_dt_necessity
     (hContr : ∀ (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ),
       IsIncrMultiplier M Ψ → WellPosed C D Ψ → IsLoopSolution C D Ψ u →
       ∀ x₁ x₂ : Fin n → ℝ,
-        (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂)) ⬝ᵥ
-            (P *ᵥ (A *ᵥ x₁ + B *ᵥ u x₁ - (A *ᵥ x₂ + B *ᵥ u x₂))) ≤
+        (implicitLureField A B u x₁ - implicitLureField A B u x₂) ⬝ᵥ
+            (P *ᵥ (implicitLureField A B u x₁ - implicitLureField A B u x₂)) ≤
           ρ ^ 2 * ((x₁ - x₂) ⬝ᵥ (P *ᵥ (x₁ - x₂)))) :
     ∃ lam > (0 : ℝ), (-(dtContractionMatrix A P B ρ +
       lam • ((incrTransform C D)ᵀ * M * incrTransform C D))).PosSemidef := by
@@ -225,7 +225,7 @@ theorem absoluteContractivity_dt_necessity
       rintro _ ⟨Ψ, u, x₁, x₂, hΨ, hwp, hu, rfl⟩
       dsimp only
       have h := hContr Ψ u hΨ hwp hu x₁ x₂
-      rw [mulVec_add_mulVec_sub] at h
+      rw [implicitLureField_sub] at h
       rw [dtContractionMatrix_form]
       linarith)
   refine ⟨lam, lt_of_le_of_ne hlam ?_, hLMI⟩

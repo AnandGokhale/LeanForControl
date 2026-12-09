@@ -283,17 +283,17 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.
   (latexEnv := "example")
   (statement := /-- Let $K \in \mathbb{R}^{3 \times 3}$ be the matrix of \cref{def:lure-gapK}, and
     for maps $\psi_1, \psi_2, \psi_3 : \mathbb{R} \to \mathbb{R}$ let $f_\psi(x) = -x + \psi(K x)$
-    be the Lur'e vector field (\cref{def:lure-lureFieldMat}). For $b \in \mathbb{R}$, every $f_\psi$
-    with each $\psi_i$ $(0, 1)$ slope-restricted (\cref{ctds:eq:Corless-slope-restricted:increment})
-    has Euclidean one-sided Lipschitz constant at most $b$ (\cref{def:lure-oneSidedLipschitz2}) if
-    and only if $b \ge -1 + \sqrt{2/3}$. Hence $\sup_\psi \operatorname{osL}_2(f_\psi) = -1 +
-    \sqrt{2/3} < 0$.
+    be the Lur'e vector field (\cref{ctds:eq:vector-field:Lure}). For $b \in \mathbb{R}$, every
+    $f_\psi$ with each $\psi_i$ $(0, 1)$ slope-restricted
+    (\cref{ctds:eq:Corless-slope-restricted:increment}) has Euclidean one-sided Lipschitz constant
+    at most $b$ (\cref{def:lure-oneSidedLipschitz2}) if and only if $b \ge -1 + \sqrt{2/3}$.
+    Hence $\sup_\psi \operatorname{osL}_2(f_\psi) = -1 + \sqrt{2/3} < 0$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.17. -/)]
 theorem multiplierGap_osL_le_iff
     {b : ℝ} :
     (∀ ψ : Fin 3 → ℝ → ℝ, (∀ i, SlopeRestricted 0 1 (ψ i)) →
-        OneSidedLipschitz₂ (lureFieldMat (-1) 1 gapK ψ) b) ↔
+        OneSidedLipschitz₂ (lureField (-LinearMap.id) LinearMap.id gapK.mulVecLin ψ) b) ↔
       -1 + Real.sqrt (2 / 3) ≤ b := by
   -- the integer matrix `[0, 1, -1; -1, 0, 1; 1, -1, 0]` is skew-symmetric
   have hM₀ : (!![0, 1, -1; -1, 0, 1; 1, -1, 0] : Matrix (Fin 3) (Fin 3) ℝ)ᵀ =

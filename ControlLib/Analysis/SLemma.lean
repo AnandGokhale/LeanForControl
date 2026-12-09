@@ -36,7 +36,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The quadratic function `f(x) = xᵀAx + 2bᵀx + d`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.60). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.62). -/
 @[blueprint "def:lure-quadFun"
   (title := "Quadratic function")
   (statement := /-- For a finite index set $\iota$, $A \in \mathbb{R}^{\iota \times \iota}$,
@@ -45,13 +45,13 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
     \[ f(x) = x^\top A x + 2 b^\top x + d. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.60). -/)]
+    equation~(9.62). -/)]
 def quadFun (A : Matrix ι ι ℝ) (b : ι → ℝ) (d : ℝ) (x : ι → ℝ) : ℝ :=
   x ⬝ᵥ (A *ᵥ x) + 2 * (b ⬝ᵥ x) + d
 
 /-- The matrix `Θ = [A, b; bᵀ, d]` of the quadratic function `xᵀAx + 2bᵀx + d`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.60). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.62). -/
 @[blueprint "def:lure-quadMatrix"
   (title := "Matrix of a quadratic function")
   (statement := /-- The matrix of the quadratic function $x^\top A x + 2 b^\top x + d$
@@ -59,13 +59,13 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
     \[ \Theta = \begin{bmatrix} A & b \\ b^\top & d \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.60). -/)]
+    equation~(9.62). -/)]
 def quadMatrix (A : Matrix ι ι ℝ) (b : ι → ℝ) (d : ℝ) : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ :=
   fromBlocks A (of fun i _ ↦ b i) (of fun _ j ↦ b j) (of fun _ _ ↦ d)
 
 /-- A quadratic function is the quadratic form of its matrix at `[x; 1]`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.60). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.62). -/
 @[blueprint "ctds:eq:quadratic-function"
   (title := "Quadratic function as a quadratic form")
   (statement := /-- For a finite index set $\iota$, $A \in \mathbb{R}^{\iota \times \iota}$,
@@ -77,7 +77,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
     The matrix $A$ need not be symmetric.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    equation~(9.60). -/)]
+    equation~(9.62). -/)]
 theorem quadFun_eq
     (A : Matrix ι ι ℝ) (b : ι → ℝ) (d : ℝ) (x : ι → ℝ) :
     quadFun A b d x =
