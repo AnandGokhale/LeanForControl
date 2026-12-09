@@ -3622,32 +3622,33 @@ end ContinuousSystem
 
 open Set Filter Topology RealInnerProductSpace ConvexAnalysis in
 /-- **Halpern–Bergman Equilibrium Theorem.**  Let `f` be continuous on an open set `U` of a
-finite-dimensional inner product space, and `C ⊆ U` nonempty, compact, convex and forward
+finite-dimensional real normed space, and `C ⊆ U` nonempty, compact, convex and forward
 invariant for `ẋ = f(x)`.  Then `f` has an equilibrium in `C`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 2.4. -/
 @[blueprint "ctds:thm:Halpern-Bergman"
   (title := "Halpern--Bergman Equilibrium Theorem")
-  (statement := /-- Let $E$ be a finite-dimensional real inner product space, $U \subseteq E$
+  (statement := /-- Let $E$ be a finite-dimensional real normed space, $U \subseteq E$
     open, $f : E \to E$ continuous on $U$, and $C \subseteq U$ nonempty, compact, convex and
     forward invariant for $\dot x = f(x)$ (\cref{def:continuousSystem-isForwardInvariant}).  Then
     $f(x^\star) = 0$ for some $x^\star \in C$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~2.4. -/)
-  (proof := /-- The Euclidean projection $\mathrm{proj}_C$ onto $C$ is well defined and
-    nonexpansive, so $T(x) = \mathrm{proj}_C(x + f(x))$ is a continuous self-map of $C$; by
-    Brouwer's theorem (\cref{thm:brouwer}) it has a fixed point $x^\star \in C$, and the
-    variational characterization of the projection gives
-    $\langle f(x^\star), y - x^\star \rangle \le 0$ for all $y \in C$.  By Peano's theorem
-    (\cref{thm:peano}) there is a solution $x$ on some $[0, T]$ with $x(0) = x^\star$; it is a
-    trajectory (\cref{lem:continuousSystem-isTrajectoryOn-of-isIntegralCurveOn}), so it stays in
-    $C$ by invariance.  Taking $y = x(t)$ and dividing by $t > 0$,
-    $\langle f(x^\star), (x(t) - x^\star)/t \rangle \le 0$; letting $t \to 0^{+}$,
-    $\|f(x^\star)\|^2 \le 0$.  Peano is applied to the field $(t, x) \mapsto f(x)$ on
-    $\mathbb{R} \times U$, with $T$ shrunk so that the solution stays in the open set $U$; along
-    it $f \circ x$ is continuous, which gives the
-    integrability that makes it a trajectory. -/)]
-theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  (proof := /-- Fix a linear homeomorphism $e : E \to \mathbb{R}^n$; the set $D = e(C)$ is
+    nonempty, compact and convex.  The Euclidean projection $\mathrm{proj}_D$ onto $D$ is well
+    defined and nonexpansive, so $T(x) = e^{-1}\bigl(\mathrm{proj}_D(e(x) + e(f(x)))\bigr)$ is a
+    continuous self-map of $C$; by Brouwer's theorem (\cref{thm:brouwer}) it has a fixed point
+    $x^\star \in C$, and the variational characterization of the projection gives
+    $\langle e(f(x^\star)), e(y) - e(x^\star) \rangle \le 0$ for all $y \in C$.  By Peano's
+    theorem (\cref{thm:peano}) there is a solution $x$ on some $[0, T]$ with $x(0) = x^\star$; it
+    is a trajectory (\cref{lem:continuousSystem-isTrajectoryOn-of-isIntegralCurveOn}), so it
+    stays in $C$ by invariance.  Taking $y = x(t)$ and dividing by $t > 0$,
+    $\langle e(f(x^\star)), e\bigl((x(t) - x^\star)/t\bigr) \rangle \le 0$; letting
+    $t \to 0^{+}$, $\|e(f(x^\star))\|_2^2 \le 0$, so $f(x^\star) = 0$ as $e$ is injective.
+    Peano is applied to the field $(t, x) \mapsto f(x)$ on $\mathbb{R} \times U$, with $T$
+    shrunk so that the solution stays in the open set $U$; along it $f \circ x$ is continuous,
+    which gives the integrability that makes it a trajectory. -/)]
+theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {s : ContinuousSystem E Unit Y} {f : E → E}
     (hF : ∀ t x, s.F t x () = f x)
     {U C : Set E}
@@ -3659,18 +3660,32 @@ theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace 
     (hcpt : IsCompact C)
     (hinv : s.IsForwardInvariant (fun _ => ()) C) :
     ∃ xstar ∈ C, f xstar = 0 := by
-  -- `P` is the Euclidean projection onto `C`
-  set P := proj[C]
-  have hP (x p : E) :=
-    eq_prox_convexIndicator_iff (x := x) (p := p) hne hconv hcpt.isClosed one_pos
-  -- Brouwer: `x ↦ P (x + f x)` has a fixed point `xstar ∈ C`
-  obtain ⟨xstar, hxstar, hfix⟩ := brouwer (T := fun x => P (x + f x)) hne hconv hcpt
-    ((lipschitzWith_prox (isClosedConvexProper_convexIndicator hne hconv hcpt.isClosed)
-      one_pos).continuous.comp_continuousOn (continuousOn_id.add (hf.mono hCU)))
-    (fun x _ => ((hP _ _).1 rfl).1)
-  -- the variational inequality `⟪f xstar, y - xstar⟫ ≤ 0` on `C`
-  have hvar : ∀ y ∈ C, ⟪f xstar, y - xstar⟫ ≤ 0 := by
-    simpa using ((hP _ _).1 hfix.symm).2
+  -- a linear homeomorphism `e` onto Euclidean space carries `C` to a compact convex set `D`
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
+  set D := e '' C
+  have hD : D.Nonempty ∧ Convex ℝ D ∧ IsClosed D :=
+    ⟨hne.image e, hconv.linear_image e.toLinearEquiv.toLinearMap,
+      (hcpt.image e.continuous).isClosed⟩
+  -- `P` is the Euclidean projection onto `D`
+  set P := proj[D]
+  have hP (x p) := eq_prox_convexIndicator_iff (x := x) (p := p) hD.1 hD.2.1 hD.2.2 one_pos
+  -- Brouwer: `x ↦ e⁻¹ (P (e x + e (f x)))` has a fixed point `xstar ∈ C`
+  obtain ⟨xstar, hxstar, hfix⟩ := brouwer (T := fun x => e.symm (P (e x + e (f x)))) hne hconv
+    hcpt (e.symm.continuous.comp_continuousOn
+      ((lipschitzWith_prox (isClosedConvexProper_convexIndicator hD.1 hD.2.1 hD.2.2)
+        one_pos).continuous.comp_continuousOn
+          (e.continuous.comp_continuousOn continuousOn_id |>.add
+            (e.continuous.comp_continuousOn (hf.mono hCU)))))
+    (fun x _ => by
+      obtain ⟨y, hy, hyx⟩ : P (e x + e (f x)) ∈ D := ((hP _ _).1 rfl).1
+      dsimp only
+      rwa [← hyx, e.symm_apply_apply])
+  -- the variational inequality `⟪e (f xstar), e y - e xstar⟫ ≤ 0` on `C`
+  have hvar : ∀ y ∈ C, ⟪e (f xstar), e y - e xstar⟫ ≤ 0 := by
+    have hfix' : e xstar = P (e xstar + e (f xstar)) := by
+      simpa using congrArg e hfix.symm
+    intro y hy
+    simpa using ((hP _ _).1 hfix').2 (e y) ⟨y, hy, rfl⟩
   -- Peano: a solution `α` of `ẋ = f(x)` on `[0, T]` with `α 0 = xstar`
   obtain ⟨T, hT, α, hα0, hα⟩ := peano (f := fun _ => f) (isOpen_univ.prod hU)
     (hf.comp continuousOn_snd fun _ hp => hp.2) (t₀ := 0) (x₀ := xstar) ⟨trivial, hCU hxstar⟩
@@ -3692,14 +3707,14 @@ theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace 
       fun t ht => (hτU (habτ ht)).2).intervalIntegrable_of_Icc hab
   -- so it stays in `C` by invariance
   have hC : ∀ t ∈ Icc 0 τ, α t ∈ C := hinv 0 τ α htraj (hα0 ▸ hxstar)
-  -- the slopes `⟪f xstar, (α t - xstar) / t⟫ ≤ 0` tend to `‖f xstar‖²` as `t → 0⁺`
+  -- the slopes `⟪e (f xstar), e ((α t - xstar) / t)⟫ ≤ 0` tend to `‖e (f xstar)‖²` as `t → 0⁺`
   have hslope : Tendsto (slope α 0) (𝓝[>] 0) (𝓝 (f xstar)) := by
     refine (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 ?_
     exact hα0 ▸ (hα 0 ⟨le_rfl, hT.le⟩).mono_of_mem_nhdsWithin
       (mem_of_superset (Ioc_mem_nhdsGT hT) Ioc_subset_Icc_self)
-  refine ⟨xstar, hxstar, real_inner_self_nonpos.1 (le_of_tendsto
-    (tendsto_const_nhds.inner hslope) ?_)⟩
+  refine ⟨xstar, hxstar, e.map_eq_zero_iff.1 (real_inner_self_nonpos.1 (le_of_tendsto
+    (tendsto_const_nhds.inner ((e.continuous.tendsto _).comp hslope)) ?_))⟩
   filter_upwards [Ioo_mem_nhdsGT hτ] with t ht
-  rw [slope_def_module, inner_smul_right, hα0]
+  rw [Function.comp_apply, slope_def_module, map_smul, inner_smul_right, hα0, map_sub]
   exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 (sub_nonneg.2 ht.1.le))
     (hvar _ (hC t ⟨ht.1.le, ht.2.le⟩))

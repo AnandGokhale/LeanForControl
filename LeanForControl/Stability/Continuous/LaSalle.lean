@@ -6,10 +6,12 @@ Authors: Anand Gokhale
 module
 
 public import LeanForControl.Analysis.OmegaLimit
+public import LeanForControl.Contraction.Norms.OneSidedLipschitz
 public import LeanForControl.Stability.Continuous.LyapunovTheorems
 public import LeanForControl.Stability.Continuous.Linearization
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Architect
+import LeanForControl.Contraction.Systems.ContractionBound
 
 /-!
 # `Stability.Continuous.LaSalle` — LaSalle's invariance principle
@@ -24,8 +26,8 @@ theorem and its two corollaries.
 ## Main results
 
 * `isForwardInvariant_omegaLimitSet` — the ω-limit set of a trajectory in a closed forward
-  invariant `Ω`, on which `f` is Lipschitz, is forward invariant (Khalil's lemma on positive
-  limit sets).
+  invariant `Ω`, on which `f` has a one-sided Lipschitz bound (for instance, is Lipschitz), is
+  forward invariant (Khalil's lemma on positive limit sets).
 * `isForwardInvariant_closure_image` — the closure of a trajectory that stays in a compact subset
   of a forward invariant `W`, on which `f` is locally Lipschitz, is forward invariant.
 * `exists_tendsto_comp_of_fderiv_nonpos` — if `∇V · f ≤ 0` on a compact set containing the
@@ -49,8 +51,9 @@ theorem and its two corollaries.
 ## Hypotheses
 
 The invariance principle asks its hypotheses only on the compact forward invariant `Ω` the
-trajectory lives in: `f` Lipschitz on `Ω`, which gives uniqueness in the quantitative Grönwall
-form that the invariance of the ω-limit set needs, and `V` `C¹` at the points of `Ω`.  The
+trajectory lives in: `f` Lipschitz on `Ω`, which gives uniqueness in the quantitative form that
+the invariance of the ω-limit set needs (a one-sided Lipschitz bound is enough there), and `V`
+`C¹` at the points of `Ω`.  The
 stability corollaries also need forward completeness, hence existence of solutions: there `f` is
 Lipschitz on a neighbourhood of the sublevel set (Barbashin) or of `C` (Krasovskii), and `E` is
 finite-dimensional, so that solutions exist near every point and continue while they stay in a
@@ -90,8 +93,10 @@ private lemma mem_of_isForwardInvariant {s : ContinuousSystem E Unit Y} {Ω : Se
 
 /-! ## The ω-limit set of a trajectory -/
 
+open scoped LogNorm in
 /-- **The ω-limit set of a trajectory is forward invariant**, for a time-invariant system whose
-field is Lipschitz on a closed forward invariant `Ω` containing the trajectory.
+field has a one-sided Lipschitz bound `osL f ≤ K` on a closed forward invariant `Ω` containing
+the trajectory; for instance, `f` Lipschitz on `Ω` with constant `K`.
 
 The hypotheses are asked on `Ω` only: both trajectories that the proof compares stay in `Ω`, the
 first by assumption and the second because `ω(φ) ⊆ Ω` and `Ω` is forward invariant.
@@ -101,43 +106,51 @@ Reference: Khalil, *Nonlinear Systems* (3rd ed.), the lemma on positive limit se
   (title := "The $\\omega$-limit set is forward invariant")
   (latexEnv := "lemma")
   (statement := /-- Let $\dot x = f(x)$, let $\Omega$ be closed and forward invariant
-    (\cref{def:continuousSystem-isForwardInvariant}) with $f$ Lipschitz on $\Omega$, and let
-    $\varphi$ be a trajectory on $[t_0, \infty)$ with $\varphi(t_0) \in \Omega$.  Then its
-    $\omega$-limit set $\omega(\varphi)$ (\cref{def:omegaLimitSet}) is forward invariant.
+    (\cref{def:continuousSystem-isForwardInvariant}) with
+    $\operatorname{osL}(f) \le K$ on $\Omega$ (\cref{def:oneSidedLipschitz}) for some
+    $K \in \mathbb{R}$, and let $\varphi$ be a trajectory on $[t_0, \infty)$ with
+    $\varphi(t_0) \in \Omega$.  Then its $\omega$-limit set $\omega(\varphi)$
+    (\cref{def:omegaLimitSet}) is forward invariant.
 
-    Neither boundedness of $\varphi$ nor compactness of $\Omega$ is needed; those hypotheses of
-    Khalil's lemma are what make $\omega(\varphi)$ nonempty and compact, not what make it
-    invariant.
+    The bound holds with $K = \ell$ when $f$ is $\ell$-Lipschitz on $\Omega$
+    (\cref{ctds:eq:osLip:product}).  Neither boundedness of $\varphi$ nor compactness of
+    $\Omega$ is needed; those hypotheses of Khalil's lemma are what make $\omega(\varphi)$
+    nonempty and compact, not what make it invariant.
 
     Reference: Khalil, \emph{Nonlinear Systems} (3rd ed.), the lemma on positive limit
     sets. -/)
   (proof := /-- The trajectory stays in $\Omega$, which is closed, so $\omega(\varphi) \subseteq
     \Omega$ (\cref{lem:omegaLimitSet-subset-of-eventually-mem}).  Let $\psi$ be a trajectory on
     $[a, b]$ with $p = \psi(a) \in \omega(\varphi)$; it stays in $\Omega$ by invariance.  Fix
-    $t \in [a, b]$.  Given $\varepsilon > 0$, put $C = e^{K(b - a)}$ and pick, by the
+    $t \in [a, b]$.  Given $\varepsilon > 0$, put $M = e^{|K|(b - a)}$ and pick, by the
     definition of the $\omega$-limit set, arbitrarily large $r$ with
-    $\|\varphi(r) - p\| < \varepsilon / C$.  The equation does not depend on time, so the
+    $\|\varphi(r) - p\| < \varepsilon / M$.  The equation does not depend on time, so the
     time-shifted curve $u(\cdot) = \varphi(\cdot + r - a)$ is a trajectory on $[a, b]$
     (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}) with $u(a) = \varphi(r)$, and it lies
-    in $\Omega$.  Grönwall on $\Omega$
-    (\cref{thm:continuousSystem-isTrajectoryOn-dist-le-mul-exp}) gives
+    in $\Omega$.  The system is infinitesimally contracting with rate $-K$ on $\Omega$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}), so the contraction bound
+    (\cref{thm:continuousSystem-isInfinitesimallyContractingOn-isContractingOn}) gives
     \[
       \|\varphi(r + t - a) - \psi(t)\| = \|u(t) - \psi(t)\|
-        \le \|\varphi(r) - p\|\, e^{K(t - a)} < \varepsilon .
+        \le e^{K(t - a)} \|\varphi(r) - p\| < \varepsilon .
     \]
     Since $r$ may be taken arbitrarily large, so may $r + t - a$; hence $\varphi$ is frequently
     within $\varepsilon$ of $\psi(t)$, i.e. $\psi(t) \in \omega(\varphi)$.
 
     Khalil argues instead with the flow map and the semigroup identity, which presumes a
-    globally defined flow; comparing the two solutions directly needs only uniqueness, in its
-    quantitative Grönwall form. -/)]
+    globally defined flow; comparing the two solutions directly needs only the distance
+    estimate between solutions. -/)]
 theorem isForwardInvariant_omegaLimitSet {s : ContinuousSystem E Unit Y} {f : E → E}
-    (hF : ∀ t x, s.F t x () = f x) {K : NNReal} {Ω : Set E} (hf : LipschitzOnWith K f Ω)
+    (hF : ∀ t x, s.F t x () = f x) {K : ℝ} {Ω : Set E} (hf : osL f on Ω ≤ (K : EReal))
     (hΩ : IsClosed Ω) (hΩ_inv : s.IsForwardInvariant (fun _ => ()) Ω) {t₀ : ℝ} {φ : ℝ → E}
     (hφ : s.IsTrajectoryOn (fun _ => ()) φ (Ici t₀)) (hφ₀ : φ t₀ ∈ Ω) :
     s.IsForwardInvariant (fun _ => ()) (omegaLimitSet φ) := by
-  have hv : s.vectorField (fun _ => ()) = fun _ x => f x := funext fun t => funext fun x => hF t x
   have h_in := mem_of_isForwardInvariant hΩ_inv hφ hφ₀
+  -- `osL f ≤ K` on `Ω`: the system is infinitesimally contracting with rate `-K` on `Ω`
+  have hcontr : s.IsContractingOn (fun _ => ()) Ω (fun x y => ‖x - y‖) (-K) :=
+    IsInfinitesimallyContractingOn.isContractingOn
+      (.of_forall fun t => by
+        simpa [show s.vectorField (fun _ => ()) t = f from funext (hF t)] using hf)
   intro a b ψ hψ hψa t ht
   -- `ψ` starts in `ω(φ) ⊆ Ω`, so it stays in `Ω`.
   have hψΩ := hΩ_inv a b ψ hψ
@@ -145,10 +158,10 @@ theorem isForwardInvariant_omegaLimitSet {s : ContinuousSystem E Unit Y} {f : E 
   rw [mem_omegaLimitSet_iff] at hψa ⊢
   intro U hU
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hU
-  -- Shrink `ε` by the worst-case Grönwall amplification over the whole segment.
-  set C : ℝ := Real.exp (K * (b - a)) with hC_def
-  have hC_pos : 0 < C := Real.exp_pos _
-  have h_freq := hψa (ball (ψ a) (ε / C)) (ball_mem_nhds _ (div_pos hε hC_pos))
+  -- Shrink `ε` by the worst-case amplification over the whole segment.
+  set M : ℝ := Real.exp (|K| * (b - a))
+  have hM : 0 < M := Real.exp_pos _
+  have h_freq := hψa (ball (ψ a) (ε / M)) (ball_mem_nhds _ (div_pos hε hM))
   rw [frequently_atTop] at h_freq ⊢
   intro T
   obtain ⟨r, hr_ge, hr⟩ := h_freq (max T t₀)
@@ -157,20 +170,22 @@ theorem isForwardInvariant_omegaLimitSet {s : ContinuousSystem E Unit Y} {f : E 
   have hu : s.IsTrajectoryOn (fun _ => ()) (fun σ => φ (σ + (r - a))) (Icc a b) :=
     hφ.comp_add_of_mapsTo (fun t t' => funext fun x => funext fun _ => by rw [hF, hF]) (r - a)
       fun σ hσ => mem_Ici.2 (by linarith [hσ.1])
-  have h_cmp := hu.dist_le_mul_exp hψ (by rw [hv]; exact fun _ _ => hf)
-    (fun σ hσ => h_in _ (by linarith [hσ.1])) hψΩ t ht
-  simp only [show a + (r - a) = r by ring] at h_cmp
-  refine ⟨r + (t - a), by linarith [(le_max_left T t₀).trans hr_ge, ht.1], hball ?_⟩
-  have h_exp : Real.exp (K * (t - a)) ≤ C :=
-    Real.exp_le_exp.mpr (by nlinarith [K.coe_nonneg, ht.1, ht.2])
-  have h_close : dist (φ (r + (t - a))) (ψ t) < ε :=
-    calc dist (φ (r + (t - a))) (ψ t)
-        = dist (φ (t + (r - a))) (ψ t) := by rw [show r + (t - a) = t + (r - a) by ring]
-      _ ≤ dist (φ r) (ψ a) * Real.exp (K * (t - a)) := h_cmp
-      _ ≤ dist (φ r) (ψ a) * C := mul_le_mul_of_nonneg_left h_exp dist_nonneg
-      _ < (ε / C) * C := mul_lt_mul_of_pos_right (mem_ball.mp hr) hC_pos
-      _ = ε := div_mul_cancel₀ ε hC_pos.ne'
-  exact mem_ball.mpr h_close
+  refine ⟨t + (r - a), by linarith [(le_max_left T t₀).trans hr_ge, ht.1], hball ?_⟩
+  rw [mem_ball, dist_eq_norm] at hr ⊢
+  calc ‖φ (t + (r - a)) - ψ t‖
+      ≤ Real.exp (K * (t - a)) * ‖φ r - ψ a‖ := by
+        rcases ht.1.eq_or_lt with rfl | hat
+        · simp
+        · simpa [show a + (r - a) = r by ring] using hcontr a b (hat.trans_le ht.2) _ ψ hu hψ
+            (fun σ hσ => h_in _ (by linarith [hσ.1])) hψΩ t ht
+    _ ≤ M * ‖φ r - ψ a‖ := by
+        gcongr
+        -- `K (t - a) ≤ |K| (t - a) ≤ |K| (b - a)`
+        exact Real.exp_le_exp.2
+          ((mul_le_mul_of_nonneg_right (le_abs_self K) (sub_nonneg.2 ht.1)).trans
+            (mul_le_mul_of_nonneg_left (sub_le_sub_right ht.2 a) (abs_nonneg K)))
+    _ < M * (ε / M) := by gcongr
+    _ = ε := mul_div_cancel₀ ε hM.ne'
 
 /-- **The closure of a trajectory is forward invariant**, for a time-invariant system whose field
 is locally Lipschitz on a forward invariant `W`, when the trajectory stays in a compact `K ⊆ W`.
@@ -383,6 +398,7 @@ theorem fderiv_apply_eq_zero_of_mem_omegaLimitSet {s : ContinuousSystem E Unit Y
 
 /-! ## LaSalle's invariance principle -/
 
+open scoped LogNorm in
 /-- **LaSalle's invariance principle.**  Let `Ω` be compact and forward invariant for the
 time-invariant system `ẋ = f(x)`, `f` Lipschitz on `Ω`, and `V` a function `C¹` at the points of
 `Ω` with `∇V · f ≤ 0` on `Ω`.  Every trajectory starting in `Ω` approaches, for some level `b`,
@@ -442,8 +458,10 @@ theorem lasalle_invariance_principle {s : ContinuousSystem E Unit Y} {f : E → 
   -- `V(φ(t)) → b`
   obtain ⟨b, -, hb⟩ := exists_tendsto_comp_of_fderiv_nonpos hF hV_c1 hΩ h_nonpos hφ h_in
   have h_ev : ∀ᶠ t in atTop, φ t ∈ Ω := (eventually_ge_atTop t₀).mono h_in
+  -- a field Lipschitz on `Ω` with constant `K` has `osL f ≤ K` on `Ω`
   refine ⟨b, tendsto_nhdsSet_of_omegaLimitSet_subset hΩ h_ev (subset_sUnion_of_mem ⟨?_,
-    isForwardInvariant_omegaLimitSet hF hf hΩ.isClosed hΩ_inv hφ hφ₀⟩)⟩
+    isForwardInvariant_omegaLimitSet hF (hf.oneSidedLipschitz_le (RegularPairing.ofNorm E))
+      hΩ.isClosed hΩ_inv hφ hφ₀⟩)⟩
   -- On `ω(φ) ⊆ Ω`, `∇V · f = 0`, and `V = b` since `V` is continuous there.
   intro y hy
   have hyΩ : y ∈ Ω := omegaLimitSet_subset_of_eventually_mem hΩ.isClosed h_ev hy

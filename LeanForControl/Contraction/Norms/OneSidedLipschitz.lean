@@ -23,7 +23,8 @@ extends the log norm from linear to nonlinear maps,
   regular pairing `p`; `RegularPairing.pairing_le_of_oneSidedLipschitz_le` — a bound on `osL F on C`
   holds for every regular pairing; `oneSidedLipschitz_le_iff_inner` — on an inner product space,
   the pairing is `⟪·,·⟫`.
-* `RegularPairing.oneSidedLipschitz_mem_Icc_lipschitzConstant` — `-Lip(F) ≤ osL(F) ≤ Lip(F)`.
+* `RegularPairing.oneSidedLipschitz_mem_Icc_lipschitzConstant` — `-Lip(F) ≤ osL(F) ≤ Lip(F)`;
+  `LipschitzOnWith.oneSidedLipschitz_le` — a `K`-Lipschitz map has `osL(F) ≤ K`.
 * Affine maps: `Lip(x ↦ A x + d) = ‖A‖`, `osL(x ↦ A x + d) = μ(A)`; `c • id` is the case
   `A = c • 1`.
 * **The Jacobian test**: for `F` differentiable on a convex set with nonempty interior, with
@@ -302,6 +303,72 @@ theorem RegularPairing.oneSidedLipschitz_mem_Icc_lipschitzConstant (p : RegularP
   rw [← EReal.coe_neg, EReal.coe_le_coe_iff,
     le_div_iff₀ (pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy)) 2), neg_mul]
   exact (abs_le.1 (hCS x hx y hy)).1
+
+/-- **A Lipschitz map has one-sided Lipschitz constant at most its Lipschitz constant**: if `F`
+is `K`-Lipschitz on `C`, then `osL(F) ≤ K` on `C`, for every regular pairing. -/
+@[blueprint "lem:lipschitzOnWith-oneSidedLipschitz-le"
+  (title := "A Lipschitz constant bounds the one-sided Lipschitz constant")
+  (latexEnv := "lemma")
+  (statement := /-- For a regular pairing (\cref{def:regularPairing}), if $F : E \to E$ is
+    Lipschitz on $C$ with constant $K \ge 0$, then $\operatorname{osL}(F) \le K$ on $C$
+    (\cref{ctds:eq:osLip}). -/)
+  (proof := /-- If $C$ has fewer than two points, $\operatorname{osL}(F) = -\infty$.  Otherwise
+    $\operatorname{osL}(F) \le \operatorname{Lip}(F) \le K$ (\cref{ctds:eq:osLip:product} and
+    \cref{lem:lipschitzConstant-le-iff}). -/)]
+theorem LipschitzOnWith.oneSidedLipschitz_le {K : ℝ≥0} (hF : LipschitzOnWith K F C)
+    (p : RegularPairing E) :
+    p.oneSidedLipschitz C F ≤ ((K : ℝ) : EReal) := by
+  rcases C.subsingleton_or_nontrivial with hC | hC
+  · -- fewer than two points: `osL(F) = -∞`
+    exact p.oneSidedLipschitz_le_of_forall fun x hx y hy hxy => absurd (hC hx hy) hxy
+  -- `osL(F) ≤ Lip(F) ≤ K`
+  calc p.oneSidedLipschitz C F ≤ ((Lip F on C : ℝ≥0∞) : EReal) :=
+        (p.oneSidedLipschitz_mem_Icc_lipschitzConstant hC).2
+    _ ≤ ((K : ℝ≥0∞) : EReal) :=
+        EReal.coe_ennreal_le_coe_ennreal_iff.2 (lipschitzConstant_le_iff.2 hF)
+    _ = ((K : ℝ) : EReal) := rfl
+
+/-- **The Jacobian test with one excised point**: on a convex set `C`, if `F` has derivative
+`DF x` with `μ(DF x) ≤ b` at every `x ∈ C` other than one point `xstar`, and `F` is continuous
+within `C` at `xstar`, then `⟦F x - F y; x - y⟧_p ≤ b ‖x - y‖²` for all `x, y ∈ C`, for every
+regular pairing `p`.  Neither openness of `C` nor differentiability of `F` at `xstar` is needed. -/
+@[blueprint "thm:regularPairing-pairing-le-of-logNorm-le"
+  (title := "Jacobian test with one excised point")
+  (statement := /-- Let $\pair{\cdot}{\cdot}$ be a regular pairing (\cref{def:regularPairing}),
+    $C \subseteq E$ convex, $x^\star \in E$ and $b \in \mathbb{R}$.  Suppose $F : E \to E$ is
+    differentiable at every $x \in C$ with $x \ne x^\star$, with derivative $DF(x)$ satisfying
+    $\mu\bigl(DF(x)\bigr) \le b$ (\cref{def:logNorm}), and $F$ is continuous within $C$ at
+    $x^\star$.  Then
+    \[ \pair{F(x) - F(y)}{x - y} \le b \, \|x - y\|^2, \qquad x, y \in C . \] -/)
+  (proof := /-- Fix $x, y \in C$, write $d = x - y$ and $z(t) = y + t d$, which lies in $C$ for
+    $t \in [0, 1]$.  On a parameter interval $[a, a'] \subseteq [0, 1]$ whose image avoids
+    $x^\star$, $F$ is differentiable at every $z(t)$.  Consider
+    $\psi(t) = \pair{F(z(t)) - F(z(a))}{d} - (t - a) \, b \, \|d\|^2$: it is continuous, vanishes
+    at $a$, and its right slopes are eventually below every positive number, by subadditivity
+    and homogeneity of the pairing, continuity of the pairing in its first argument
+    (\cref{lem:regularPairing-continuous-left}) and Lumer's inequality
+    $\pair{DF(z) d}{d} \le \mu(DF(z)) \|d\|^2 \le b \|d\|^2$
+    (\cref{thm:regularPairing-pairing-le-logNorm}).  The mean value inequality gives
+    \[ \pair{F(z(a')) - F(z(a))}{d} \le (a' - a) \, b \, \|d\|^2 . \]
+    If the segment avoids $x^\star$, take $[a, a'] = [0, 1]$.  Otherwise $d \ne 0$ (else both
+    sides vanish) and $x^\star = z(\theta)$ for one $\theta \in [0, 1]$.  For
+    $\varepsilon \in (0, 1)$ split $[0, 1]$ at $a_\varepsilon = (1 - \varepsilon) \theta$ and
+    $a'_\varepsilon = \theta + \varepsilon (1 - \theta)$, so that
+    $a'_\varepsilon - a_\varepsilon = \varepsilon$; the outer pieces avoid $x^\star$ or are single
+    points.  Subadditivity of the pairing gives
+    \[ \pair{F(x) - F(y)}{d} \le (1 - \varepsilon) \, b \, \|d\|^2
+      + \pair{F(z(a'_\varepsilon)) - F(z(a_\varepsilon))}{d} . \]
+    As $\varepsilon \to 0^+$, $z(a_\varepsilon)$ and $z(a'_\varepsilon)$ tend to $x^\star$ within
+    $C$, so the last term tends to $\pair{\mathbf{0}}{d} = 0$, by continuity of $F$ within $C$ at
+    $x^\star$ and of the pairing in its first argument.  The limit is the claim. -/)]
+theorem RegularPairing.pairing_le_of_logNorm_le_of_continuousWithinAt (p : RegularPairing E)
+    {DF : E → E →L[ℝ] E} {xstar : E} {b : ℝ}
+    (hCc : Convex ℝ C)
+    (hF : ∀ x ∈ C, x ≠ xstar → HasFDerivAt F (DF x) x)
+    (hFc : ContinuousWithinAt F C xstar)
+    (hb : ∀ x ∈ C, x ≠ xstar → μ (DF x) ≤ b) :
+    ∀ x ∈ C, ∀ y ∈ C, ⟦F x - F y; x - y⟧_p ≤ b * ‖x - y‖ ^ 2 := by
+  sorry
 
 section Jacobian
 

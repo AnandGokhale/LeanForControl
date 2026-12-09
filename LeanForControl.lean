@@ -12,8 +12,10 @@ public import LeanForControl.Analysis.FrechetDerivative
 public import LeanForControl.Analysis.IntegralCurves
 public import LeanForControl.Analysis.Integrals
 public import LeanForControl.Analysis.Jacobian
+public import LeanForControl.Analysis.LambertW
 public import LeanForControl.Analysis.LieDerivative
 public import LeanForControl.Analysis.Lipschitz
+public import LeanForControl.Analysis.Metric.Geodesic
 public import LeanForControl.Analysis.Metric.HilbertMetric
 public import LeanForControl.Analysis.MonotoneFunctions
 public import LeanForControl.Analysis.Norm
@@ -31,6 +33,14 @@ public import LeanForControl.Comparison.ComparisonFunctions
 public import LeanForControl.Comparison.DecaySystem
 public import LeanForControl.Comparison.Massera
 public import LeanForControl.Comparison.PositiveDefiniteBounds
+public import LeanForControl.Comparison.SaturatedDecay
+public import LeanForControl.Contraction.Nonexpansive.AffineAveraging
+public import LeanForControl.Contraction.Nonexpansive.Convergence
+public import LeanForControl.Contraction.Nonexpansive.Dichotomy
+public import LeanForControl.Contraction.Nonexpansive.FixedPointIteration
+public import LeanForControl.Contraction.Nonexpansive.Geometry
+public import LeanForControl.Contraction.Nonexpansive.Monotonicity
+public import LeanForControl.Contraction.Nonexpansive.RadialModulus
 public import LeanForControl.Contraction.Norms.ComplexNorms
 public import LeanForControl.Contraction.Norms.CurveNormDerivative
 public import LeanForControl.Contraction.Norms.Defs
@@ -43,6 +53,7 @@ public import LeanForControl.Contraction.Norms.NormDesign.NormalForms
 public import LeanForControl.Contraction.Norms.NormDesign.Perron
 public import LeanForControl.Contraction.Norms.NormDesign.Quasiconvex
 public import LeanForControl.Contraction.Norms.OneSidedLipschitz
+public import LeanForControl.Contraction.Norms.Polyhedral
 public import LeanForControl.Contraction.Norms.RegularPairing
 public import LeanForControl.Contraction.Norms.WeightedNorm
 public import LeanForControl.Contraction.Properties.Entrainment
@@ -55,6 +66,7 @@ public import LeanForControl.Contraction.Systems.Defs
 public import LeanForControl.Examples.FixedPoint
 public import LeanForControl.Examples.HilbertMetric
 public import LeanForControl.Examples.Lipschitz
+public import LeanForControl.Examples.Nonexpansive
 public import LeanForControl.Examples.NonlinearSystems
 public import LeanForControl.Examples.Norms
 public import LeanForControl.Examples.StrongContraction
@@ -97,10 +109,14 @@ public import LeanForControl.MatrixAlgebra.Jordan
 public import LeanForControl.MatrixAlgebra.Metzler
 public import LeanForControl.MatrixAlgebra.PerronFrobenius
 public import LeanForControl.MatrixAlgebra.PosDef
+public import LeanForControl.MatrixAlgebra.Pseudoinverse
 public import LeanForControl.MatrixAlgebra.QuadraticForm
 public import LeanForControl.MatrixAlgebra.Rank
+public import LeanForControl.MatrixAlgebra.SingularValues
 public import LeanForControl.MatrixAlgebra.Spectrum
+public import LeanForControl.MatrixAlgebra.PowerLimit
 public import LeanForControl.MatrixAlgebra.Triangularization
+public import LeanForControl.ODEs.Analytic
 public import LeanForControl.ODEs.ComparisonLemma
 public import LeanForControl.ODEs.DefsPeanoBaker
 public import LeanForControl.ODEs.GronwallBellman

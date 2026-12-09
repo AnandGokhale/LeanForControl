@@ -16,6 +16,7 @@ public import Mathlib.Topology.ContinuousOn
 public import LeanForControl.Analysis.Continuity
 public import LeanForControl.Analysis.AbsolutelyContinuous
 public import Architect
+import LeanForControl.ODEs.PicardLindelof
 
 /-!
 # `ODEs.ComparisonLemma`
@@ -44,6 +45,8 @@ The comparison lemma for scalar ODEs: if `u` is an exact solution of `u̇ = f(t,
 * `comparison_lemma` — the full comparison inequality `v ≤ u`.
 * `gronwall_bellman_comparison` — the Grönwall–Bellman Comparison Lemma: `D⁺ x ≤ a x + b` gives
   `x(t) ≤ e^{A(t₀, t)} x(t₀) + ∫_{t₀}^t e^{A(τ, t)} b(τ) dτ`, for `a` of either sign.
+* `nonlinear_comparison` — the comparison lemma for an autonomous, locally Lipschitz right-hand
+  side: `D⁺ x ≤ f(x)`, `ṙ = f(r)` and `x(t₀) ≤ r(t₀)` give `x ≤ r`.
 * `LocallyLipschitzOn.le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le` and the asymptotic and
   uniform estimates after it — the consequences of the Promotion Lemma for `m D⁺ m ≤ a m² + b m`.
 * `AbsolutelyContinuousOnInterval.comparison_lemma` — the comparison lemma for absolutely
@@ -376,6 +379,109 @@ theorem gronwall_bellman_comparison_Ici {a b x : ℝ → ℝ} {t₀ : ℝ}
   gronwall_bellman_comparison (T := t + 1) (ha.mono Ico_subset_Ici_self)
     (hb.mono Ico_subset_Ici_self) (hx.mono Ico_subset_Ici_self) (fun s hs => hD s hs.1) t
     ⟨ht, lt_add_one t⟩
+
+/-! ## The nonlinear comparison lemma -/
+
+/-- **The nonlinear comparison lemma**: let `f` be locally Lipschitz on `J ⊆ ℝ`, let `x` be
+continuous on `[t₀, T)` and let `r` solve `ṙ = f(r)` on `[t₀, T)`, both with values in `J`.  If
+`x(t₀) ≤ r(t₀)` and `D⁺ x ≤ f(x)` on `[t₀, T)`, then `x ≤ r` on `[t₀, T)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.30 (ii). -/
+@[blueprint "ctds:ex:comparison-lemma:ii"
+  (title := "Nonlinear comparison lemma")
+  (statement := /-- Let $t_0 < T$, let $J \subseteq \mathbb{R}$, let $f : J \to \mathbb{R}$ be
+    locally Lipschitz, and let $x, r : [t_0, T) \to J$, with $x$ continuous and $r$
+    differentiable, satisfy
+    \[ x(t_0) \le r(t_0), \qquad D^{+} x(t) \le f\bigl(x(t)\bigr), \qquad
+      \dot r(t) = f\bigl(r(t)\bigr), \qquad t \in [t_0, T) \]
+    (\cref{ctds:def:Dini-derivatives}).  Then $x(t) \le r(t)$ for $t \in [t_0, T)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.30~(ii). -/)
+  (proof := /-- At $t = t_0$ this is the assumption.  Fix $t \in (t_0, T)$ and work on
+    $[t_0, t]$.  The function $r$ is continuous there, being differentiable, so
+    $K = x([t_0, t]) \cup r([t_0, t])$ is a compact subset of $J$, and $f$, locally Lipschitz on
+    $J$, is $\ell$-Lipschitz on $K$ for some $\ell \ge 0$.  Extend $f|_K$ to an $\ell$-Lipschitz
+    function $g : \mathbb{R} \to \mathbb{R}$ (McShane extension).  On $[t_0, t]$ the curves stay
+    in $K$, so $\dot r = g(r)$ and $D^{+} x \le g(x)$.  The field $(s, y) \mapsto g(y)$ is
+    jointly continuous and $(\ell + 1)$-Lipschitz in $y$, and for $\lambda > 0$ the perturbed
+    equation $\dot z = g(z) + \lambda$, $z(t_0) = r(t_0)$, has a solution on $[t_0, t]$
+    (\cref{thm:exists-isIntegralSolution-Icc-of-lipschitz}).  The comparison lemma
+    (\cref{thm:comparison-lemma}) on $[t_0, t]$ with $u = r$ and $v = x$ gives
+    $x(t) \le r(t)$. -/)]
+theorem nonlinear_comparison {f x r : ℝ → ℝ} {J : Set ℝ} {t₀ T : ℝ}
+    (hf : LocallyLipschitzOn J f)
+    (hx : ContinuousOn x (Ico t₀ T))
+    (hxJ : MapsTo x (Ico t₀ T) J)
+    (hr : IsIntegralCurveOn r (fun _ y => f y) (Ico t₀ T))
+    (hrJ : MapsTo r (Ico t₀ T) J)
+    (h₀ : x t₀ ≤ r t₀)
+    (hD : ∀ t ∈ Ico t₀ T, D⁺ x t ≤ f (x t)) :
+    ∀ t ∈ Ico t₀ T, x t ≤ r t := by
+  intro t ht
+  rcases ht.1.eq_or_lt with rfl | ht₀
+  · exact h₀
+  -- Work on `[t₀, t]`, where both curves stay in the compact set `K ⊆ J`.
+  have hsub : Icc t₀ t ⊆ Ico t₀ T := Icc_subset_Ico_right ht.2
+  have hr_cont : ContinuousOn r (Icc t₀ t) := (hr.mono hsub).continuousOn
+  set K := x '' Icc t₀ t ∪ r '' Icc t₀ t
+  have hK : IsCompact K := (isCompact_Icc.image_of_continuousOn (hx.mono hsub)).union
+    (isCompact_Icc.image_of_continuousOn hr_cont)
+  have hKJ : K ⊆ J := union_subset ((hxJ.mono_left hsub).image_subset)
+    ((hrJ.mono_left hsub).image_subset)
+  -- `f` is `ℓ`-Lipschitz on `K`; `g` is its McShane extension to `ℝ`.
+  obtain ⟨ℓ, hℓ⟩ := (hf.mono hKJ).exists_lipschitzOnWith_of_compact hK
+  obtain ⟨g, hg, hfg⟩ := hℓ.extend_real
+  have hg_cont := hg.continuous
+  have hL : (0 : ℝ) < ℓ + 1 := by positivity
+  exact comparison_lemma (f := fun _ y ↦ g y) (u := r) (v := x) (u₀ := r t₀) ht₀ hL
+    (by fun_prop) (fun _ _ ↦ hg.weaken (NNReal.coe_le_coe.mp (le_add_of_nonneg_right zero_le_one)))
+    (fun s hs ↦ by
+      rw [← hfg (Or.inr ⟨s, Ioo_subset_Icc_self hs, rfl⟩)]
+      exact (hr s (hsub (Ioo_subset_Icc_self hs))).hasDerivAt
+        (Ico_mem_nhds hs.1 (hs.2.trans ht.2)))
+    hr_cont rfl (hx.mono hsub)
+    (fun s hs ↦ by
+      rw [← hfg (Or.inl ⟨s, Ico_subset_Icc_self hs, rfl⟩)]
+      exact hD s (hsub (Ico_subset_Icc_self hs)))
+    h₀
+    (fun lam _ ↦ exists_isIntegralSolution_Icc_of_lipschitz (g := fun _ y ↦ g y + lam)
+      (by fun_prop)
+      (fun _ ↦ LipschitzWith.of_dist_le_mul fun y w ↦ by
+        simpa [Real.dist_eq] using hg.dist_le_mul y w)
+      ht₀.le)
+    t (right_mem_Icc.2 ht₀.le)
+
+/-- **The nonlinear comparison lemma on a half-line**: let `f` be locally Lipschitz on
+`J ⊆ ℝ`, let `x` be continuous on `[t₀, ∞)` and let `r` solve `ṙ = f(r)` on `[t₀, ∞)`, both with
+values in `J`.  If `x(t₀) ≤ r(t₀)` and `D⁺ x ≤ f(x)` for `t ≥ t₀`, then `x ≤ r` for `t ≥ t₀`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.30 (ii). -/
+@[blueprint "ctds:ex:comparison-lemma:ii:half-line"
+  (title := "Nonlinear comparison lemma on a half-line")
+  (statement := /-- Let $J \subseteq \mathbb{R}$, let $f : J \to \mathbb{R}$ be locally
+    Lipschitz, and let $x, r : [t_0, \infty) \to J$, with $x$ continuous and $r$
+    differentiable, satisfy
+    \[ x(t_0) \le r(t_0), \qquad D^{+} x(t) \le f\bigl(x(t)\bigr), \qquad
+      \dot r(t) = f\bigl(r(t)\bigr), \qquad t \ge t_0 \]
+    (\cref{ctds:def:Dini-derivatives}).  Then $x(t) \le r(t)$ for $t \ge t_0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.30~(ii). -/)
+  (proof := /-- Given $t \ge t_0$, apply \cref{ctds:ex:comparison-lemma:ii} on
+    $[t_0, t + 1)$. -/)]
+theorem nonlinear_comparison_Ici {f x r : ℝ → ℝ} {J : Set ℝ} {t₀ : ℝ}
+    (hf : LocallyLipschitzOn J f)
+    (hx : ContinuousOn x (Ici t₀))
+    (hxJ : MapsTo x (Ici t₀) J)
+    (hr : IsIntegralCurveOn r (fun _ y => f y) (Ici t₀))
+    (hrJ : MapsTo r (Ici t₀) J)
+    (h₀ : x t₀ ≤ r t₀)
+    (hD : ∀ t ∈ Ici t₀, D⁺ x t ≤ f (x t)) :
+    ∀ t ∈ Ici t₀, x t ≤ r t := fun t ht ↦
+  nonlinear_comparison (T := t + 1) hf (hx.mono Ico_subset_Ici_self)
+    (hxJ.mono_left Ico_subset_Ici_self) (hr.mono Ico_subset_Ici_self)
+    (hrJ.mono_left Ico_subset_Ici_self) h₀ (fun s hs ↦ hD s hs.1) t ⟨ht, lt_add_one t⟩
 
 /-! ## Consequences of the Promotion Lemma -/
 

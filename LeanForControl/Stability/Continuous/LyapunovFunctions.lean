@@ -39,6 +39,10 @@ lower and upper bound, so it is a uniform certificate as soon as it decreases al
 (`IsUniformLyapunovFunctionOn.of_timeInvariant`).  No separate time-invariant definitions are
 needed.
 
+A weak Lyapunov function for a set `S` within `C` (`IsWeakLyapunovFunctionOn`) asks no
+differentiability and no lower bound beyond nonnegativity: it is continuous and nonnegative on
+`C`, zero exactly on `S`, and nonincreasing along the trajectories in `C`.
+
 The certificates of LaSalle's invariance principle are not here: they rely on invariance of
 ω-limit sets, which holds only for time-invariant systems, and live with that theory.
 
@@ -598,5 +602,47 @@ structure IsChetaevFunction (s : ContinuousSystem E Unit Y) (V : E → ℝ)
     0 < s.lieDerivative (fun _ ↦ V) t x ()
 
 end Chetaev
+
+/-! ## Weak Lyapunov functions for a set -/
+
+section WeakLyapunov
+
+variable [CompleteSpace E]
+
+/-- A **weak Lyapunov function for a set** `S` within `C`: continuous and nonnegative on `C`,
+zero exactly on `S` (so `S ⊆ C`, and `S` is closed relative to `C`), and nonincreasing along every
+trajectory
+segment with values in `C` from an initial time `t₀ ≥ 0`.  No differentiability is asked.  For
+an equilibrium `x⋆` it is the case `S = {x⋆}`, where `V` is positive definite on `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 6.1. -/
+@[blueprint "ctds:sec:weakly-contracting:intro:weak-lyapunov"
+  (title := "Weak Lyapunov function for a set")
+  (statement := /-- Let $C \subseteq E$ and $S \subseteq C$.  A function $V : E \to \mathbb{R}$
+    is a \emph{weak Lyapunov function for} $S$ within $C$ when $V$ is continuous on $C$,
+    nonnegative on $C$, vanishes exactly on $S$,
+    \[ \{x \in C : V(x) = 0\} = S, \]
+    and is nonincreasing along the trajectories in $C$: for every trajectory $x$ on a segment
+    $[t_0, t_1]$ with $t_0 \ge 0$ (\cref{def:continuousSystem-isTrajectoryOn}) and values in
+    $C$, the map $t \mapsto V(x(t))$ is nonincreasing on $[t_0, t_1]$.  The set $S$ is then
+    closed relative to $C$.  A weak Lyapunov function for a point $x^\star$ is one for
+    $S = \{x^\star\}$; it is positive definite on $C$ about $x^\star$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~6.1. -/)]
+structure IsWeakLyapunovFunctionOn (s : ContinuousSystem E Unit Y) (V : E → ℝ) (S C : Set E) :
+    Prop where
+  /-- `V` is continuous on `C`. -/
+  continuousOn : ContinuousOn V C
+  /-- `V` is nonnegative on `C`. -/
+  nonneg : ∀ x ∈ C, 0 ≤ V x
+  /-- `V` vanishes exactly on `S`. -/
+  zero_set : {x ∈ C | V x = 0} = S
+  /-- `V` does not increase along trajectory segments in `C`. -/
+  antitoneOn : ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → MapsTo x (Icc t₀ t₁) C →
+      AntitoneOn (fun t => V (x t)) (Icc t₀ t₁)
+
+end WeakLyapunov
 
 end ContinuousSystem
