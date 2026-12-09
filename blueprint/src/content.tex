@@ -3805,6 +3805,17 @@ equilibrium is the midpoint, and the equilibrium set is convex.
 \inputleannode{ctds:thm:equilibrium-geometry:path-connected}
 \inputleannode{ctds:thm:equilibrium-geometry:convex}
 
+In discrete time the same argument applies to the fixed points of a nonexpansive map of a closed
+convex set into itself, with the Brouwer fixed point theorem in place of the Halpern--Bergman
+theorem.  Convexity of the fixed-point set in a strictly convex norm follows directly from
+nonexpansivity on a convex set: a convex combination of two fixed points is mapped to a point at
+the same distances from both, hence to itself.
+
+\inputleannode{ctds:thm:fixed-point-geometry:midpoint}
+\inputleannode{ctds:thm:fixed-point-geometry:geodesic}
+\inputleannode{ctds:thm:fixed-point-geometry:path-connected}
+\inputleannode{ctds:thm:fixed-point-geometry:convex}
+
 \subsection{Convergence}
 
 In a polyhedral norm, a bounded real-analytic curve cannot move at a constant positive speed; for
@@ -3823,6 +3834,29 @@ is then the only one, and the speed is a weak Lyapunov function that tends to ze
 \inputleannode{ctds:thm:convergence:ii:unique}
 \inputleannode{ctds:thm:convergence:ii:weak-lyapunov-speed}
 \inputleannode{ctds:thm:convergence:ii:tendsto-speed}
+
+A local exponential estimate with overshoot factor $\kappa$ spreads the same way: each round of
+the radial comparison lowers the error by a fixed amount, so the error follows a delayed
+linear--exponential decay function, and the equilibrium is globally asymptotically stable.
+Without overshoot, the error decays at the saturated rate $-c \operatorname{sat}_\delta$, and the
+linear--exponential bound holds without delay.
+
+\inputleannode{ctds:eq:continuous-overshoot-constants}
+\inputleannode{ctds:thm:convergence:iii}
+\inputleannode{ctds:thm:convergence:iii:gas}
+\inputleannode{ctds:eq:continuous-saturated-error}
+\inputleannode{ctds:eq:continuous-linear-exponential}
+
+In discrete time, for a nonexpansive map $T$ on a convex set that it maps into itself, the same
+radial comparison spreads local asymptotic stability of a fixed point to the whole set.  The
+fixed point is then the only one, and the residual $\|T(x) - x\|$ is a weak Lyapunov function that
+tends to zero.
+
+\inputleannode{lem:discreteSystem-isContractingOn-radial-comparison}
+\inputleannode{ctds:thm:discrete-convergence:i}
+\inputleannode{ctds:thm:discrete-convergence:i:unique}
+\inputleannode{ctds:thm:discrete-convergence:i:weak-lyapunov-residual}
+\inputleannode{ctds:thm:discrete-convergence:i:tendsto-residual}
 
 \subsection{Fixed-point flows and iterations}
 
@@ -3856,6 +3890,30 @@ bound turns it into exponential convergence.
 \inputleannode{ctds:thm:fixed-point-flow:iv:limit}
 \inputleannode{ctds:thm:fixed-point-flow:iv:residual}
 
+In discrete time the unaveraged iteration of a nonexpansive map need not converge, but the
+averaged iteration $x^{+} = (1 - \alpha) x + \alpha T(x)$, $0 < \alpha < 1$, does: the
+convex-combination identity gives a one-step energy estimate, hence residual decay of order
+$k^{-1/2}$, convergence to a fixed point in finite dimension, and geometric convergence under a
+linear error bound.
+
+\inputleannode{ctds:eq:convex-combination-identity}
+\inputleannode{ctds:eq:averaged-weak-iteration}
+\inputleannode{ctds:thm:averaged-iteration:i}
+\inputleannode{ctds:thm:averaged-iteration:i:fixed-points}
+\inputleannode{ctds:thm:averaged-iteration:ii:step-size}
+\inputleannode{ctds:thm:averaged-iteration:ii:antitone}
+\inputleannode{ctds:thm:averaged-iteration:iii:weak-lyapunov-distance}
+\inputleannode{ctds:thm:averaged-iteration:iii:weak-lyapunov-residual}
+\inputleannode{ctds:eq:averaged-iteration-residual-energy}
+\inputleannode{ctds:thm:averaged-iteration:iii:energy-distance}
+\inputleannode{ctds:thm:averaged-iteration:ii:residual-decay}
+\inputleannode{ctds:thm:averaged-iteration:iii:tendsto-residual}
+\inputleannode{ctds:thm:averaged-iteration:iv}
+\inputleannode{ctds:thm:averaged-iteration:iv:limit}
+\inputleannode{ctds:thm:averaged-iteration:iv:residual}
+\inputleannode{ctds:thm:averaged-iteration:ii}
+\inputleannode{ctds:thm:averaged-iteration:iii:tendsto-distance}
+
 \subsection{Radial moduli and radial profiles}
 
 A radial modulus $G$ bounds the pairing of the vector field with the error to an equilibrium
@@ -3882,6 +3940,35 @@ gives a linear--exponential bound on the error.
 \inputleannode{ctds:rem:radial-profile:largest}
 \inputleannode{ctds:rem:radial-profile:led}
 \inputleannode{ctds:rem:radial-profile:local-exponential}
+
+A radial modulus bounds every trajectory by the comparison flow $\dot\rho = -G(\rho)$, defined
+through the inverse of the travel time $H(u) = \int_u^{r_0} ds/G(s)$ and extended by zero after it
+reaches zero.  The equilibrium is then globally asymptotically stable, reached in finite time when
+the travel time is finite, and decays exponentially in a linearizing coordinate when both
+integrals of $1/G$ diverge.
+
+\inputleannode{ctds:eq:radial-travel-time}
+\inputleannode{ctds:thm:radial-modulus:comparison-flow}
+\inputleannode{ctds:eq:radial-linearizing-coordinate}
+\inputleannode{ctds:thm:radial-modulus:comparison-flow:initial-value}
+\inputleannode{ctds:thm:radial-modulus:comparison-flow:solution}
+\inputleannode{ctds:thm:radial-modulus:i:travel-time-pos}
+\inputleannode{ctds:thm:radial-modulus:i:vanish}
+\inputleannode{ctds:thm:radial-modulus:i:strict-anti}
+\inputleannode{ctds:thm:radial-modulus:ii:strict-mono}
+\inputleannode{ctds:thm:radial-modulus:ii:onto}
+\inputleannode{ctds:thm:radial-modulus:ii:flow}
+\inputleannode{ctds:thm:radial-modulus:iii}
+\inputleannode{ctds:thm:radial-modulus:travel-time-top}
+\inputleannode{ctds:thm:radial-modulus:change-of-base}
+\inputleannode{ctds:thm:radial-modulus:i:unique}
+\inputleannode{ctds:thm:radial-modulus}
+\inputleannode{ctds:thm:radial-modulus:i:arrival}
+\inputleannode{ctds:thm:radial-modulus:ii}
+\inputleannode{ctds:thm:radial-modulus:i:gas}
+\inputleannode{ctds:thm:radial-modulus:profile-divergence-zero}
+\inputleannode{ctds:thm:radial-modulus:profile-divergence-infinity}
+\inputleannode{ctds:rem:radial-profile:comparison-flow}
 
 \subsection{Affine averaging and affine flow systems}
 
