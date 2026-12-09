@@ -147,6 +147,113 @@ lemma hasDerivAt_integral {a b : ℝ} {μ : ℝ → ℝ}
     ((hμ.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo t ht)
     (hμ.continuousAt (Icc_mem_nhds ht.1 ht.2))
 
+/-- **Differentiating an integral in its lower limit**: for `f` continuous on `(a, ∞)` and
+`b > a`, the integral `x ↦ ∫ₓᵇ f` has derivative `-f(u)` at every `u > a`.  The fundamental
+theorem of calculus, with the side conditions supplied by continuity on `(a, ∞)`. -/
+@[blueprint "lem:continuousOn-hasDerivAt-integral-left"
+  (title := "Differentiating an integral in its lower limit")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f$ be continuous on $(a, \infty)$ and $b > a$.  For every $u > a$,
+    \[
+      \frac{\mathrm{d}}{\mathrm{d}x}\Big|_{x=u} \int_{x}^{b} f(s)\,\mathrm{d}s \;=\; -f(u).
+    \] -/)
+  (proof := /-- The fundamental theorem of calculus: $f$ is continuous, hence integrable, on the
+    segment between $u$ and $b$, which lies in $(a, \infty)$, and continuous at $u$. -/)]
+theorem ContinuousOn.hasDerivAt_integral_left {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a b u : ℝ}
+    (hf : ContinuousOn f (Ioi a))
+    (hb : a < b)
+    (hu : a < u) :
+    HasDerivAt (fun x => ∫ s in x..b, f s) (-f u) u :=
+  integral_hasDerivAt_left
+    (ContinuousOn.intervalIntegrable <|
+      hf.mono fun s (hs : s ∈ uIcc u b) => (lt_min hu hb).trans_le hs.1)
+    (hf.stronglyMeasurableAtFilter isOpen_Ioi u hu) (hf.continuousAt (Ioi_mem_nhds hu))
+
+/-- **An integral of a positive function decreases in its lower limit**: for `f` continuous and
+positive on `(a, ∞)` and `b > a`, `u ↦ ∫ᵤᵇ f` is strictly decreasing on `(a, ∞)`. -/
+@[blueprint "lem:continuousOn-strictAntiOn-integral-left"
+  (title := "An integral of a positive function decreases in its lower limit")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f$ be continuous and positive on $(a, \infty)$ and $b > a$.  Then
+    $u \mapsto \int_u^b f(s)\,\mathrm{d}s$ is strictly decreasing on $(a, \infty)$. -/)
+  (proof := /-- For $a < u < v$, $\int_u^b f - \int_v^b f = \int_u^v f > 0$, since $f$ is
+    continuous and positive on $[u, v]$. -/)]
+theorem ContinuousOn.strictAntiOn_integral_left {f : ℝ → ℝ} {a b : ℝ}
+    (hf : ContinuousOn f (Ioi a))
+    (hpos : ∀ x > a, 0 < f x)
+    (hb : a < b) :
+    StrictAntiOn (fun u => ∫ s in u..b, f s) (Ioi a) := by
+  intro u (hu : a < u) v (hv : a < v) huv
+  -- `f` is integrable between any two points of `(a, ∞)`
+  have hi {x y : ℝ} (hx : a < x) (hy : a < y) : IntervalIntegrable f volume x y :=
+    ContinuousOn.intervalIntegrable <|
+      hf.mono fun s (hs : s ∈ uIcc x y) => (lt_min hx hy).trans_le hs.1
+  simp only
+  rw [← integral_add_adjacent_intervals (hi hu hv) (hi hv hb), lt_add_iff_pos_left]
+  exact intervalIntegral_pos_of_pos_on (hi hu hv) (fun s hs => hpos s (hu.trans hs.1)) huv
+
+/-- A function antitone on `(c, ∞)` and integrable near `c` is interval-integrable between any
+two points of `[c, ∞)`: near `c` by hypothesis, and on `[e, r]` with `e > c` because it is
+monotone there. -/
+@[blueprint "lem:antitoneOn-intervalIntegrable-of-integrableAtFilter"
+  (title := "Integrability of an antitone function integrable near its endpoint")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f$ be nonincreasing on $(c, \infty)$ and integrable on some interval
+    $(c, c + \varepsilon)$, $\varepsilon > 0$.  Then $f$ is integrable on the segment between any
+    $a, b \ge c$. -/)
+  (proof := /-- It suffices to take the segment $[c, r]$.  Pick $e \in (c, \min\{r, c +
+    \varepsilon\})$: $f$ is integrable on $(c, e]$ by hypothesis, and on $[e, r]$ because it is
+    monotone there. -/)]
+theorem AntitoneOn.intervalIntegrable_of_integrableAtFilter {f : ℝ → ℝ} {c a b : ℝ}
+    (hf : AntitoneOn f (Ioi c))
+    (hfc : IntegrableAtFilter f (𝓝[>] c))
+    (ha : c ≤ a)
+    (hb : c ≤ b) :
+    IntervalIntegrable f volume a b := by
+  suffices h : ∀ r, c ≤ r → IntervalIntegrable f volume c r from (h a ha).symm.trans (h b hb)
+  intro r hr
+  obtain ⟨s, hs, hfs⟩ := hfc
+  obtain ⟨d, hd, hds⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' (lt_add_one c)).1 hs
+  have hd : c < d := hd
+  rcases hr.eq_or_lt with rfl | hr
+  · exact IntervalIntegrable.refl
+  -- integrable on `(c, e]` with `e < d`, and monotone, hence integrable, on `[e, r]`
+  set e := min ((c + d) / 2) r
+  have he : c < e := lt_min (by linarith) hr
+  have h₁ : IntervalIntegrable f volume c e :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le he.le).2 <| hfs.mono_set fun u hu =>
+      hds ⟨hu.1, hu.2.trans_lt ((min_le_left _ _).trans_lt (by linarith))⟩
+  have h₂ : IntervalIntegrable f volume e r := by
+    refine AntitoneOn.intervalIntegrable (hf.mono fun u hu => ?_)
+    rw [uIcc_of_le (min_le_right _ _)] at hu
+    exact he.trans_le hu.1
+  exact h₁.trans h₂
+
+/-- The primitive `r ↦ ∫_c^r f` of a function antitone on `(c, ∞)` and integrable near `c` is
+continuous on `[c, ∞)`. -/
+@[blueprint "lem:antitoneOn-continuousOn-primitive-of-integrableAtFilter"
+  (title := "Continuity of the primitive of an antitone function")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f$ be nonincreasing on $(c, \infty)$ and integrable on some interval
+    $(c, c + \varepsilon)$, $\varepsilon > 0$.  Then $r \mapsto \int_c^r f(s)\,\mathrm{d}s$ is
+    continuous on $[c, \infty)$. -/)
+  (proof := /-- By \cref{lem:antitoneOn-intervalIntegrable-of-integrableAtFilter}, $f$ is
+    integrable on every $[c, R]$, so its primitive is continuous there; every $r \ge c$ has
+    $[c, r + 1]$ as a neighborhood within $[c, \infty)$. -/)]
+theorem AntitoneOn.continuousOn_primitive_of_integrableAtFilter {f : ℝ → ℝ} {c : ℝ}
+    (hf : AntitoneOn f (Ioi c))
+    (hfc : IntegrableAtFilter f (𝓝[>] c)) :
+    ContinuousOn (fun r => ∫ s in c..r, f s) (Ici c) := by
+  intro r (hr : c ≤ r)
+  have h := continuousOn_primitive_interval'
+    (hf.intervalIntegrable_of_integrableAtFilter hfc le_rfl (by linarith : c ≤ r + 1))
+    left_mem_uIcc
+  rw [uIcc_of_le (by linarith)] at h
+  refine (h r ⟨hr, by linarith⟩).mono_of_mem_nhdsWithin (mem_of_superset
+    (inter_mem_nhdsWithin (Ici c) (Iio_mem_nhds (by linarith : r < r + 1)))
+    fun u hu => ⟨hu.1, hu.2.le⟩)
+
 /-- **Differentiating an integral with variable limits** (Leibniz's rule): for `w` continuous
 and `g`, `h` differentiable at `t`, `d/dτ ∫_{g(τ)}^{h(τ)} w = h'(t) w(h(t)) - g'(t) w(g(t))` at
 `τ = t`.  The fundamental theorem of calculus and the chain rule. -/

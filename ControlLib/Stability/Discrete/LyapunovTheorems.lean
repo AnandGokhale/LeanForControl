@@ -32,6 +32,9 @@ theorems above are the case `C = univ`.
 For a time-invariant system the bound in the stability theorem does not depend on the initial
 time, so it concludes `UniformlyStable`.
 
+`IsWeakLyapunovFunctionOn` is a weak Lyapunov function for a set `S` within `C`: continuous and
+nonnegative on `C`, zero exactly on `S`, and nonincreasing along the trajectory segments in `C`.
+
 Reference: Jungers and van de Wouw, *Discrete-time nonlinear control systems*, Encyclopedia of
 Systems and Control Engineering (2026), Theorem 2.
 
@@ -867,5 +870,42 @@ theorem globallyExponentiallyStable_of_lyapunov (hF : ∀ k x, s.F k x () = f x)
     s.GloballyExponentiallyStable x_eq :=
   globallyExponentiallyStableOn_of_lyapunov hF (mapsTo_univ f univ) hc₁ hc₁₂ hp hc₃ hc₃_lt
     (fun x _ => hV_lower x) (fun x _ => hV_upper x) fun x _ => hΔV x
+
+/-! ## Weak Lyapunov functions for a set -/
+
+/-- A **weak Lyapunov function for a set** `S` within `C` (discrete time): continuous and
+nonnegative on `C`, zero exactly on `S` (so `S ⊆ C`, and `S` is closed relative to `C`), and
+nonincreasing along every trajectory segment `x(k₀), …, x(k₁)` with values in `C` (the recursion
+holding for `k₀ ≤ k < k₁`).  For a fixed point `x⋆` it is the case `S = {x⋆}`, where `V` is
+positive definite on `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 6.1. -/
+@[blueprint "ctds:sec:weakly-contracting:intro:weak-lyapunov:discrete"
+  (title := "Weak Lyapunov function for a set, discrete time")
+  (statement := /-- Let $C \subseteq E$ and $S \subseteq C$.  A function $V : E \to \mathbb{R}$
+    is a \emph{weak Lyapunov function for} $S$ within $C$ for a discrete-time system when $V$ is
+    continuous on $C$, nonnegative on $C$, vanishes exactly on $S$,
+    \[ \{x \in C : V(x) = 0\} = S, \]
+    and is nonincreasing along the trajectories in $C$: for every trajectory segment
+    $x(k_0), \dots, x(k_1)$, satisfying the recursion for $k_0 \le k < k_1$
+    (\cref{def:discreteSystem-isTrajectoryOn}), with $x(k) \in C$ for $k_0 \le k \le k_1$, the
+    sequence $k \mapsto V(x(k))$ is nonincreasing on $[k_0, k_1]$.  The set $S$ is then closed
+    relative to $C$.  A weak Lyapunov function for a point $x^\star$ is one for
+    $S = \{x^\star\}$; it is positive definite on $C$ about $x^\star$.  This is the
+    discrete-time counterpart of \cref{ctds:sec:weakly-contracting:intro:weak-lyapunov}.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~6.1. -/)]
+structure IsWeakLyapunovFunctionOn (s : DiscreteSystem E Unit Y) (V : E → ℝ) (S C : Set E) :
+    Prop where
+  /-- `V` is continuous on `C`. -/
+  continuousOn : ContinuousOn V C
+  /-- `V` is nonnegative on `C`. -/
+  nonneg : ∀ x ∈ C, 0 ≤ V x
+  /-- `V` vanishes exactly on `S`. -/
+  zero_set : {x ∈ C | V x = 0} = S
+  /-- `V` does not increase along trajectory segments in `C`. -/
+  antitoneOn : ∀ (k₀ k₁ : ℕ) (x : ℕ → E), s.IsTrajectoryOn (fun _ => ()) x (Ico k₀ k₁) →
+    MapsTo x (Icc k₀ k₁) C → AntitoneOn (fun k => V (x k)) (Icc k₀ k₁)
 
 end DiscreteSystem

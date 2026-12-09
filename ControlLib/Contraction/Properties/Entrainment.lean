@@ -114,17 +114,15 @@ theorem IsInfinitesimallyContractingOn.exists_periodic_isTrajectoryOn {T : ℝ}
   have hu := hs.hasUniqueSolutionsOn
   -- solutions from `C` at time `0` exist on `[0, ∞)`
   have hmem : ∀ x₀ ∈ C, ∀ t ≥ 0, t ∈ s.existenceInterval u 0 x₀ := fun x₀ hx₀ t ht => by
-    obtain ⟨y, hy, hyx⟩ := hcomplete 0 le_rfl 0 (fun _ => x₀) le_rfl
-      (isTrajectoryOn_of_subsingleton (subsingleton_Icc_of_ge le_rfl)) hx₀
-    exact ⟨ht, y, hyx ⟨le_rfl, le_rfl⟩, hy.mono Icc_subset_Ici_self⟩
+    obtain ⟨y, hy, hy₀⟩ := (hcomplete 0 le_rfl).exists_isTrajectoryOn hx₀
+    exact ⟨ht, y, hy₀, hy.mono Icc_subset_Ici_self⟩
   -- `Φ = φ(T; 0, ·)` is a contraction of the complete space `C`; Banach gives a fixed point `x̄`
   obtain ⟨xbar, hxbar, -⟩ := ContractingWith.banach_existsUniqueFixedPt
     (hs.contractingWith_stateTransitionMap hc hC (fun x₀ hx₀ => hmem x₀ hx₀ T hT.le) hT)
   have hxbar' : s.stateTransitionMap u T 0 xbar = xbar := congrArg Subtype.val hxbar
   -- `x⋆(t) = φ(t; 0, x̄)` is a trajectory on `[0, ∞)` with values in `C`
   have hx : s.IsTrajectoryOn u (fun t => s.stateTransitionMap u t 0 xbar) (Ici 0) :=
-    (isTrajectoryOn_stateTransitionMap_of_isForwardInvariant hu hC xbar.2).mono
-      fun t ht => hmem xbar xbar.2 t ht
+    isTrajectoryOn_stateTransitionMap_Ici_of_isForwardInvariant hu hC (hcomplete 0 le_rfl) xbar.2
   have hxC (t : ℝ) : s.stateTransitionMap u t 0 xbar ∈ C :=
     hC.mapsTo_stateTransitionMap t 0 xbar.2
   refine ⟨fun t => ⟨_, hxC t⟩, hx, fun t ht => Subtype.ext ?_⟩

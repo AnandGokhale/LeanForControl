@@ -11,6 +11,8 @@ public import ControlLib.MatrixAlgebra.PerronFrobenius
 public import ControlLib.LinearSystems.Stability.Discrete.LyapunovEquation
 public import Mathlib.Analysis.Calculus.LHopital
 
+import ControlLib.Analysis.SpecialFunctions.Tanh
+
 /-!
 # Examples: Lipschitz and one-sided Lipschitz dynamical systems
 
@@ -810,8 +812,6 @@ theorem RegularPairing.oneSidedLipschitzVec_descentAscent (a κ : ℝ) {b : ℝ}
   -- the Jacobian test, with the Jacobian continuous in `z` since `tanh` is
   have hJc : ContinuousOn (fun z : Fin 2 → ℝ =>
       !![-a - b * (1 - Real.tanh (z 0) ^ 2), -κ; κ, -a - b * (1 - Real.tanh (z 1) ^ 2)]) univ := by
-    have hcont : Continuous Real.tanh :=
-      continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
     refine Continuous.continuousOn (continuous_pi fun i => continuous_pi fun j => ?_)
     fin_cases i <;> fin_cases j <;>
       simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero,
@@ -888,14 +888,6 @@ example (κ : ℝ) {Y : Type*}
     rw [RegularPairing.normPairing_eq_inner, WithVectorNorm.inner_weightedEuclidean] at this
     simp [hF, dotProduct, Fin.sum_univ_two] at this
 
-/-- `tanh` is increasing: `(u - w)(tanh u - tanh w) ≥ 0`. -/
-private lemma mul_tanh_sub_tanh_nonneg (u w : ℝ) :
-    0 ≤ (u - w) * (Real.tanh u - Real.tanh w) := by
-  rcases le_total u w with h | h
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 h)
-      (sub_nonpos.2 (Real.tanh_strictMono.monotone h))
-  · exact mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 (Real.tanh_strictMono.monotone h))
-
 /-- For `b > 0` and distinct `z, z̄`, `(z - z̄)ᵀ (F(z) - F(z̄)) < 0`, with
 `F(x, y) = (-b tanh x - κ y, κ x - b tanh y)`. -/
 private lemma dotProduct_sub_tanh_field_neg (κ : ℝ) {b : ℝ} (hb : 0 < b)
@@ -920,9 +912,11 @@ private lemma dotProduct_sub_tanh_field_neg (κ : ℝ) {b : ℝ} (hb : 0 < b)
     by_contra h
     push Not at h
     exact hz (funext (Fin.forall_fin_two.2 h))
+  -- `tanh` is increasing
+  have hm := (monotone_id.monovary Real.tanh_strictMono.monotone).sub_mul_sub_nonneg
   rcases hi with hi | hi
-  · exact add_pos_of_pos_of_nonneg (hpos hi) (mul_tanh_sub_tanh_nonneg _ _)
-  · exact add_pos_of_nonneg_of_pos (mul_tanh_sub_tanh_nonneg _ _) (hpos hi)
+  · exact add_pos_of_pos_of_nonneg (hpos hi) (hm (zbar 1) (z 1))
+  · exact add_pos_of_nonneg_of_pos (hm (zbar 0) (z 0)) (hpos hi)
 
 -- `a = 0`, `b > 0`: for distinct `z = (x, y)` and `z̄ = (x̄, ȳ)`,
 -- `(z - z̄)ᵀ (F(z) - F(z̄)) = -b ((x - x̄)(tanh x - tanh x̄) + (y - ȳ)(tanh y - tanh ȳ)) < 0`.
@@ -989,9 +983,11 @@ example (κ : ℝ) {a b : ℝ} (hb : 0 ≤ b) {Y : Type*}
   refine Eventually.of_forall fun _ => ?_
   rw [← weightedEuclidean_one, oneSidedLipschitz_weightedEuclidean_le_iff]
   intro z _ zbar _
+  -- `tanh` is increasing
+  have hm (u w : ℝ) : 0 ≤ (u - w) * (Real.tanh u - Real.tanh w) :=
+    (monotone_id.monovary Real.tanh_strictMono.monotone).sub_mul_sub_nonneg w u
   simp [dotProduct, Fin.sum_univ_two]
-  nlinarith [mul_nonneg hb (mul_tanh_sub_tanh_nonneg (z 0) (zbar 0)),
-    mul_nonneg hb (mul_tanh_sub_tanh_nonneg (z 1) (zbar 1))]
+  nlinarith [mul_nonneg hb (hm (z 0) (zbar 0)), mul_nonneg hb (hm (z 1) (zbar 1))]
 
 /-! ### A two-neuron Hopfield network -/
 
@@ -1169,8 +1165,6 @@ theorem RegularPairing.oneSidedLipschitzVec_twoNeuronHopfield_tanh {a b : ℝ} (
     p.oneSidedLipschitzVec univ (fun x => twoNeuronHopfield a b Real.tanh x u) =
       ((-1 + Max.max (a * (η 1 / η 0)) (b * (η 0 / η 1)) : ℝ) : EReal) := by
   -- the Jacobian `-I₂ + A diag(d(x))`, `dᵢ(xᵢ) = 1 - tanh² xᵢ`, is continuous in `x`
-  have htanh : Continuous Real.tanh :=
-    continuous_iff_continuousAt.2 fun x => (Real.hasDerivAt_tanh x).continuousAt
   rw [p.oneSidedLipschitzVec_eq_iSup_logNorm convex_univ (by simp)
     (fun x _ => hasJacobianAt_twoNeuronHopfield_tanh a b u x)
     (by simp only [twoNeuronHopfieldJacobian_eq]; fun_prop)]

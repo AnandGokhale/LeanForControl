@@ -6,6 +6,7 @@ Authors: Anand Gokhale, raaghav-t
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import ControlLib.Analysis.SpecialFunctions.Exp
 public import ControlLib.Analysis.SpectralRadius
 public import ControlLib.LinearSystems.Stability.DefsStability
 public import ControlLib.MatrixAlgebra.Complexify
@@ -28,11 +29,10 @@ spectral margin and is related to `IsHurwitz` by a spectral shift.
 Nothing here mentions a system: these are facts about a matrix. Hespanha's Theorem 8.1 turns
 them into statements about `ẋ = A x` in `LyapunovLTI.lean`.
 
-## Note on two generic lemmas
+## Note on a generic lemma
 
-`tendsto_const_mul_exp_neg` and `tendsto_zero_of_norm_le_envelope` are real analysis with no
-matrices in them, and are candidates for `Analysis/`. They are public because
-`LyapunovLTI.lean` needs them.
+`tendsto_zero_of_norm_le_envelope` is real analysis with no matrices in it, and is a candidate
+for `Analysis/`. It is public because `LyapunovLTI.lean` needs it.
 
 Reference: Hespanha, *Linear Systems Theory* (2nd ed.), Chapter 8, Theorem 8.1.
 -/
@@ -228,27 +228,6 @@ section Matrices
 variable (A : Matrix X X ℝ)
 
 omit [Fintype X] [DecidableEq X] in
-/-- The decay envelope `t ↦ K e^{-γ (t - t₀)}` vanishes at infinity, for `γ > 0`.
-
-Nothing but `Real.tendsto_exp_atBot` composed with the affine map `t ↦ -γ (t - t₀)`, which
-tends to `atBot` because `-γ < 0`. -/
-@[blueprint "lem:tendsto-const-mul-exp-neg"
-  (title := "The decay envelope vanishes")
-  (latexEnv := "lemma")
-  (statement := /-- For $\gamma > 0$ and any constants $K, t_{0}$,
-    \[
-      \lim_{t \to \infty} K\,e^{-\gamma(t - t_{0})} = 0.
-    \] -/)
-  (proof := /-- The affine map $t \mapsto -\gamma(t - t_{0})$ tends to $-\infty$ because
-    $-\gamma < 0$; compose with $\exp$ and scale by $K$. -/)]
-lemma tendsto_const_mul_exp_neg (K t₀ : ℝ) {γ : ℝ} (hγ : 0 < γ) :
-    Tendsto (fun t : ℝ => K * Real.exp (-γ * (t - t₀))) atTop (𝓝 0) := by
-  have haff : Tendsto (fun t : ℝ => -γ * (t - t₀)) atTop atBot :=
-    Tendsto.const_mul_atTop_of_neg (by linarith)
-      (by simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-t₀) tendsto_id)
-  simpa using (Real.tendsto_exp_atBot.comp haff).const_mul K
-
-omit [Fintype X] [DecidableEq X] in
 /-- **Squeeze against an exponentially decaying envelope.**
 Anything whose norm sits under `k e^{-γ (t - t₀)} c` tends to zero.
 
@@ -278,7 +257,7 @@ lemma tendsto_zero_of_norm_le_envelope {E : Type*} [NormedAddCommGroup E]
   have heq : (fun t : ℝ => k * Real.exp (-γ * (t - t₀)) * c)
       = fun t : ℝ => k * c * Real.exp (-γ * (t - t₀)) := funext fun t => by ring
   rw [heq]
-  exact tendsto_const_mul_exp_neg (k * c) t₀ hγ
+  exact Real.tendsto_const_mul_exp_neg (k * c) t₀ hγ
 
 /-- **The contractive block.**
 Under the Hurwitz condition some positive integer time `m` has `‖e^{Am}‖ < 1`.
@@ -587,7 +566,7 @@ theorem isHurwitz_iff_exists_tendsto_exp :
   · rintro ⟨γ, hγ, h⟩
     refine (isHurwitz_iff_tendsto_exp A).2 ?_
     have hdecay : Tendsto (fun t : ℝ => Real.exp (-γ * t)) atTop (𝓝 0) := by
-      simpa using tendsto_const_mul_exp_neg 1 0 hγ
+      simpa using Real.tendsto_const_mul_exp_neg 1 0 hγ
     refine (hdecay.smul h).congr' (Eventually.of_forall fun t => ?_) |>.trans (by simp)
     rw [smul_smul, ← Real.exp_add]
     simp

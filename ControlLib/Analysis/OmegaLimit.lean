@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.Order.Real
 public import Mathlib.Topology.MetricSpace.Thickening
+public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Architect
 
 /-!
@@ -20,7 +21,7 @@ Mathlib's `omegaLimit` for the one-element family (`omegaLimitSet_eq_omegaLimit`
 of cluster points it reads as what it is.
 
 Nothing here is about differential or difference equations; these are the topological facts
-LaSalle's invariance principle uses.
+LaSalle's invariance principle and the convergence theorems for nonexpansive systems use.
 
 ## Main declarations
 
@@ -32,9 +33,19 @@ LaSalle's invariance principle uses.
   ω-limit set.
 * `tendsto_nhdsSet_of_omegaLimitSet_subset` — `φ` eventually in a compact set converges to every
   set containing its ω-limit set.
+* `Filter.tendsto_add_atTop_iff` — a time shift does not change a limit at `+∞`.
+* `nonempty_omegaLimitSet_of_isBounded`, `isCompact_omegaLimitSet_of_isBounded`,
+  `tendsto_infDist_omegaLimitSet_of_isBounded` — in a proper metric space, a bounded curve or
+  sequence has a nonempty compact ω-limit set, which it approaches.
 * `exists_tendsto_infDist_of_tendsto_infDist_iUnion`, `exists_tendsto_of_tendsto_infDist_finite` —
   a continuous curve approaching finitely many disjoint compact sets approaches one of them, and
   one approaching a finite set converges to one of its points.
+* `exists_tendsto_of_tendsto_dist` — **Opial's lemma**: if the distance from `φ(t)` to every
+  point of a nonempty set `S` converges and `ω(φ) ⊆ S`, then `φ` converges to a point of `S`.
+* `tendsto_infDist_of_antitoneOn`, `exists_tendsto_of_antitoneOn_dist` — a curve whose distance
+  to `S` does not increase approaches `S` as soon as `ω(φ)` meets `S`; one whose distance to every
+  point of a closed `S` does not increase (Fejér monotone) and which approaches `S` converges to a
+  point of `S`.
 -/
 
 @[expose] public section
@@ -49,12 +60,12 @@ returns arbitrarily close to, arbitrarily late. -/
   (title := "$\\omega$-limit set")
   (statement := /-- The \emph{$\omega$-limit set} of $\varphi : \tau \to X$, for $\tau$ a
     preordered index set such as $\mathbb{R}$ or $\mathbb{N}$, is the set of cluster points of
-    $\varphi$ as $t \to \infty$:
+    $\varphi$ as $t \to \infty$: the points $y$ such that $\varphi(t)$ is frequently in every
+    neighbourhood of $y$ as $t \to \infty$.  When the index set is nonempty and directed, as
+    $\mathbb{R}$ and $\mathbb{N}$ are,
     \[
-      \omega(\varphi) = \bigcap_{T} \overline{\{\varphi(t) : t \ge T\}},
-    \]
-    the points $y$ such that $\varphi(t)$ is frequently in every neighbourhood of $y$ as
-    $t \to \infty$. -/)]
+      \omega(\varphi) = \bigcap_{T \in \tau} \overline{\{\varphi(t) : t \ge T\}}.
+    \] -/)]
 def omegaLimitSet (φ : τ → X) : Set X :=
   {y | MapClusterPt y atTop φ}
 
@@ -116,6 +127,22 @@ lemma omegaLimitSet_subset_of_eventually_mem {φ : τ → X} {Ω : Set X} (hΩ :
     ((mem_omegaLimitSet_iff.mp hy _ (hΩ.isOpen_compl.mem_nhds hyΩ)).and_eventually h_ev).exists
   exact h_out h_in
 
+/-- **A time shift does not change a limit at `+∞`**: in an ordered additive group such as `ℝ`,
+`t ↦ φ(t + k)` tends to `l` as `t → ∞` exactly when `φ` does.  Mathlib's
+`Filter.tendsto_add_atTop_iff_nat` is the case of `ℕ`. -/
+@[blueprint "lem:filter-tendsto-add-atTop-iff"
+  (title := "A time shift does not change a limit at infinity")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\alpha$ be an ordered additive group, for instance $\mathbb{R}$, let
+    $\varphi$ be a function on $\alpha$ and $k \in \alpha$.  Then $\varphi(t + k) \to l$ as
+    $t \to \infty$ if and only if $\varphi(t) \to l$ as $t \to \infty$. -/)
+  (proof := /-- The map $t \mapsto t + k$ sends the filter at $+\infty$ onto itself. -/)]
+theorem Filter.tendsto_add_atTop_iff {α β : Type*} [AddCommGroup α] [PartialOrder α]
+    [IsOrderedAddMonoid α] [IsDirectedOrder α] {φ : α → β} {l : Filter β} (k : α) :
+    Tendsto (fun t => φ (t + k)) atTop l ↔ Tendsto φ atTop l :=
+  show Tendsto (φ ∘ fun t => t + k) atTop l ↔ Tendsto φ atTop l by
+    rw [← tendsto_map'_iff, map_add_atTop_eq]
+
 /-- If `φ` is eventually in a compact set, it converges to every set `M` containing its ω-limit
 set: it is eventually inside each open neighbourhood of `M`. -/
 @[blueprint "lem:tendsto-nhdsSet-of-omegaLimitSet-subset"
@@ -139,6 +166,103 @@ lemma tendsto_nhdsSet_of_omegaLimitSet_subset [T2Space X] {φ : τ → X} {K M :
       (fun (t : τ) (_ : Unit) => φ t) univ hK (h_ev.mono fun t ht _ _ => ht) hW_open
       (omegaLimitSet_eq_omegaLimit φ ▸ hM.trans hMW)
   exact h_W.mono fun t ht => hWU (ht (mem_univ ()))
+
+/-! ## Bounded curves
+
+In a proper metric space (closed balls are compact, as in a finite-dimensional normed space) a
+curve or sequence that is bounded from some time on has a nonempty compact ω-limit set, and it
+approaches that set. -/
+
+section Bounded
+
+open Metric
+
+variable {X : Type*} [MetricSpace X] [ProperSpace X]
+
+/-- **The ω-limit set of a bounded curve is nonempty**: in a proper metric space, a curve or
+sequence bounded on `[t₀, ∞)` has a point in its ω-limit set.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E6.1 (i). -/
+@[blueprint "ctds:ex:omegalimit-weakly-contracting:i:nonempty"
+  (title := "The $\\omega$-limit set of a bounded curve is nonempty")
+  (statement := /-- Let $X$ be a proper metric space (closed balls are compact), let the index
+    set $\tau$ be directed, as $\mathbb{R}$ and $\mathbb{N}$ are, and let $x : \tau \to X$ with
+    $\{x(t) : t \ge t_0\}$ bounded.  Then the $\omega$-limit set $\omega(x)$
+    (\cref{def:omegaLimitSet}) is nonempty.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E6.1~(i). -/)
+  (proof := /-- The closure $K$ of $\{x(t) : t \ge t_0\}$ is compact, being closed and bounded in
+    a proper space, and contains $x(t)$ for every $t \ge t_0$.  The index set being nonempty and
+    directed, $t \to \infty$ is a proper filter, and $x(t)$ is frequently in $K$; by
+    compactness of $K$, $x$ has a cluster point in $K$, which is a point of $\omega(x)$. -/)]
+theorem nonempty_omegaLimitSet_of_isBounded [IsDirectedOrder τ] {x : τ → X} {t₀ : τ}
+    (hbdd : Bornology.IsBounded (x '' Ici t₀)) :
+    (omegaLimitSet x).Nonempty := by
+  have : Nonempty τ := ⟨t₀⟩
+  obtain ⟨y, -, hy⟩ := hbdd.isCompact_closure.exists_mapClusterPt_of_frequently
+    ((eventually_ge_atTop t₀).mono fun _ ht => subset_closure (mem_image_of_mem x ht)).frequently
+  exact ⟨y, hy⟩
+
+/-- **The ω-limit set of a bounded curve is compact**: in a proper metric space, a curve or
+sequence bounded on `[t₀, ∞)` has a compact ω-limit set.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E6.1 (i). -/
+@[blueprint "ctds:ex:omegalimit-weakly-contracting:i:compact"
+  (title := "The $\\omega$-limit set of a bounded curve is compact")
+  (statement := /-- Let $X$ be a proper metric space (closed balls are compact) and
+    $x : \tau \to X$ with $\{x(t) : t \ge t_0\}$ bounded.  Then the $\omega$-limit set $\omega(x)$
+    (\cref{def:omegaLimitSet}) is compact.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E6.1~(i). -/)
+  (proof := /-- The closure $K$ of $\{x(t) : t \ge t_0\}$ is compact, being closed and bounded in
+    a proper space, and $x(t) \in K$ for every $t \ge t_0$, so $\omega(x) \subseteq K$
+    (\cref{lem:omegaLimitSet-subset-of-eventually-mem}).  The $\omega$-limit set is closed,
+    as an $\omega$-limit in the sense of topological dynamics
+    (\cref{lem:omegaLimitSet-eq-omegaLimit}); a closed subset of a compact set is compact. -/)]
+theorem isCompact_omegaLimitSet_of_isBounded {x : τ → X} {t₀ : τ}
+    (hbdd : Bornology.IsBounded (x '' Ici t₀)) :
+    IsCompact (omegaLimitSet x) :=
+  hbdd.isCompact_closure.of_isClosed_subset
+    (omegaLimitSet_eq_omegaLimit x ▸ isClosed_omegaLimit _ _ _)
+    (omegaLimitSet_subset_of_eventually_mem isClosed_closure
+      ((eventually_ge_atTop t₀).mono fun _ ht => subset_closure (mem_image_of_mem x ht)))
+
+/-- **A bounded curve approaches its ω-limit set**: in a proper metric space, a curve or sequence
+bounded on `[t₀, ∞)` satisfies `infDist (x t) (ω(x)) → 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E6.1 (iii). -/
+@[blueprint "ctds:ex:omegalimit-weakly-contracting:iii"
+  (title := "A bounded curve approaches its $\\omega$-limit set")
+  (statement := /-- Let $X$ be a proper metric space (closed balls are compact) and
+    $x : \tau \to X$ with $\{x(t) : t \ge t_0\}$ bounded.  Then $x$ approaches its
+    $\omega$-limit set (\cref{def:omegaLimitSet}):
+    \[ \operatorname{dist}\bigl(x(t), \omega(x)\bigr) \to 0 \quad \text{as } t \to \infty. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E6.1~(iii). -/)
+  (proof := /-- The closure $K$ of $\{x(t) : t \ge t_0\}$ is compact, being closed and bounded in
+    a proper space, and contains $x(t)$ for every $t \ge t_0$.  So $x$ is eventually inside
+    every open set containing $\omega(x)$
+    (\cref{lem:tendsto-nhdsSet-of-omegaLimitSet-subset}), in particular inside the open
+    $\varepsilon$-neighbourhood $\{y : \operatorname{dist}(y, \omega(x)) < \varepsilon\}$ for
+    every $\varepsilon > 0$.  (If $\omega(x)$ is empty, the distance to it is $0$ by
+    convention.) -/)]
+theorem tendsto_infDist_omegaLimitSet_of_isBounded {x : τ → X} {t₀ : τ}
+    (hbdd : Bornology.IsBounded (x '' Ici t₀)) :
+    Tendsto (fun t => infDist (x t) (omegaLimitSet x)) atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha => .of_forall fun t => ha.trans_le infDist_nonneg,
+    fun ε hε => ?_⟩
+  -- `x` is eventually in the open `ε`-neighbourhood of `ω(x)`
+  refine (tendsto_nhdsSet_of_omegaLimitSet_subset hbdd.isCompact_closure
+    ((eventually_ge_atTop t₀).mono fun _ ht => subset_closure (mem_image_of_mem x ht))
+    subset_rfl).eventually
+    (p := fun y => infDist y (omegaLimitSet x) < ε) ?_
+  exact (isOpen_lt (continuous_infDist_pt _) continuous_const).mem_nhdsSet.2
+    fun y hy => by simpa [infDist_zero_of_mem hy] using hε
+
+end Bounded
 
 /-! ## Approaching a set
 
@@ -265,3 +389,124 @@ theorem exists_tendsto_of_tendsto_infDist_finite
   exact ⟨p, p.2, tendsto_iff_dist_tendsto_zero.2 (by simpa [infDist_singleton] using hp)⟩
 
 end Approach
+
+/-! ## Convergence from distances
+
+A curve or sequence `x` converges to a point of a set `S` when its distance to every point of `S`
+converges and every ω-limit point lies in `S` (Opial's lemma).  The distances are typically
+nonincreasing: `x` is *Fejér monotone* with respect to `S`. -/
+
+section Opial
+
+open Metric
+
+variable {X : Type*} [MetricSpace X]
+
+/-- **Opial's lemma**: in a proper metric space, if `S` is nonempty, the distance from `x(t)` to
+every point of `S` converges as `t → ∞`, and every ω-limit point of `x` lies in `S`, then `x(t)`
+converges to a point of `S`. -/
+@[blueprint "lem:exists-tendsto-of-tendsto-dist"
+  (title := "Opial's lemma")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a proper metric space (closed balls are compact), $S \subseteq X$
+    nonempty, and $x : \tau \to X$ such that $\operatorname{dist}(x(t), p)$ converges as
+    $t \to \infty$ for every $p \in S$, and $\omega(x) \subseteq S$
+    (\cref{def:omegaLimitSet}).  Then $x(t) \to p$ for some $p \in S$. -/)
+  (proof := /-- If $t \to \infty$ is the trivial filter there is nothing to prove; pick any
+    $p \in S$.  Otherwise fix $p_0 \in S$; $\operatorname{dist}(x(t), p_0)$ converges, so it is
+    eventually bounded, and $x(t)$ eventually lies in a closed ball, which is compact.  So $x$
+    has an $\omega$-limit point $p$, and $p \in S$.  Then $\operatorname{dist}(x(t), p)$
+    converges, to some $r \ge 0$, and it is frequently less than every $\varepsilon > 0$ since
+    $p$ is an $\omega$-limit point; so $r = \operatorname{dist}(p, p) = 0$
+    (\cref{lem:eq-of-tendsto-of-mem-omegaLimitSet}) and $x(t) \to p$. -/)]
+theorem exists_tendsto_of_tendsto_dist [ProperSpace X] {x : τ → X} {S : Set X}
+    (hS : S.Nonempty)
+    (hdist : ∀ p ∈ S, ∃ r, Tendsto (fun t => dist (x t) p) atTop (𝓝 r))
+    (hω : omegaLimitSet x ⊆ S) :
+    ∃ p ∈ S, Tendsto x atTop (𝓝 p) := by
+  rcases (atTop : Filter τ).eq_or_neBot with h_bot | h_ne
+  · obtain ⟨p, hp⟩ := hS
+    exact ⟨p, hp, h_bot ▸ tendsto_bot⟩
+  -- `x(t)` eventually lies in a closed ball about `p₀ ∈ S`, so it has an ω-limit point `p ∈ S`
+  obtain ⟨p₀, hp₀⟩ := hS
+  obtain ⟨r₀, hr₀⟩ := hdist p₀ hp₀
+  obtain ⟨p, -, hp⟩ := (isCompact_closedBall p₀ (r₀ + 1)).exists_mapClusterPt_of_frequently
+    ((hr₀.eventually (gt_mem_nhds (lt_add_one r₀))).mono fun t ht =>
+      mem_closedBall.2 ht.le).frequently
+  -- `dist (x t) p` converges, and its limit is `dist p p = 0`
+  obtain ⟨r, hr⟩ := hdist p (hω hp)
+  have hr0 : dist p p = r :=
+    eq_of_tendsto_of_mem_omegaLimitSet (g := (dist · p))
+      (continuous_id.dist continuous_const).continuousAt hr hp
+  exact ⟨p, hω hp, tendsto_iff_dist_tendsto_zero.2 (by rwa [← hr0, dist_self] at hr)⟩
+
+/-- **A nonincreasing distance to a set tends to zero** once an ω-limit point lies in the set: if
+`t ↦ infDist (x t) S` is nonincreasing on `[t₀, ∞)` and `ω(x)` meets `S`, then
+`infDist (x t) S → 0`. -/
+@[blueprint "lem:tendsto-infDist-of-antitoneOn"
+  (title := "A nonincreasing distance to a set tends to zero")
+  (latexEnv := "lemma")
+  (statement := /-- Let $x : \tau \to X$ and $S \subseteq X$.  If
+    $t \mapsto \operatorname{dist}(x(t), S)$ is nonincreasing on $\{t : t \ge t_0\}$ and some
+    point of $S$ lies in $\omega(x)$ (\cref{def:omegaLimitSet}), then
+    $\operatorname{dist}(x(t), S) \to 0$ as $t \to \infty$. -/)
+  (proof := /-- Let $p \in S \cap \omega(x)$ and $\varepsilon > 0$.  As $p$ is an
+    $\omega$-limit point, there is $t_1 \ge t_0$ with $\operatorname{dist}(x(t_1), p) <
+    \varepsilon$, so $\operatorname{dist}(x(t_1), S) < \varepsilon$, and for $t \ge t_1$ the
+    distance to $S$ is at most its value at $t_1$. -/)]
+theorem tendsto_infDist_of_antitoneOn {x : τ → X} {S : Set X} {t₀ : τ}
+    (hanti : AntitoneOn (fun t => infDist (x t) S) (Ici t₀))
+    (hω : (omegaLimitSet x ∩ S).Nonempty) :
+    Tendsto (fun t => infDist (x t) S) atTop (𝓝 0) := by
+  obtain ⟨p, hpω, hpS⟩ := hω
+  refine tendsto_order.2 ⟨fun a ha => .of_forall fun t => ha.trans_le infDist_nonneg,
+    fun ε hε => ?_⟩
+  -- a time `t₁ ≥ t₀` with `x(t₁)` within `ε` of `p`
+  obtain ⟨t₁, ht₁, ht₁₀⟩ :=
+    ((mem_omegaLimitSet_iff.1 hpω _ (ball_mem_nhds p hε)).and_eventually
+      (eventually_ge_atTop t₀)).exists
+  filter_upwards [eventually_ge_atTop t₁] with t ht
+  calc infDist (x t) S ≤ infDist (x t₁) S := hanti ht₁₀ (ht₁₀.trans ht) ht
+    _ ≤ dist (x t₁) p := infDist_le_dist_of_mem hpS
+    _ < ε := ht₁
+
+/-- **A Fejér monotone curve approaching a closed set converges to one of its points**: in a
+proper metric space, if `S` is nonempty and closed, `t ↦ dist (x t) p` is nonincreasing on
+`[t₀, ∞)` for every `p ∈ S`, and `infDist (x t) S → 0`, then `x(t)` converges to a point
+of `S`. -/
+@[blueprint "lem:exists-tendsto-of-antitoneOn-dist"
+  (title := "A Fejér monotone curve approaching a closed set converges")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a proper metric space (closed balls are compact), $S \subseteq X$
+    nonempty and closed, and $x : \tau \to X$ such that $t \mapsto \operatorname{dist}(x(t), p)$
+    is nonincreasing on $\{t : t \ge t_0\}$ for every $p \in S$, and
+    $\operatorname{dist}(x(t), S) \to 0$ as $t \to \infty$.  Then $x(t) \to p$ for some
+    $p \in S$. -/)
+  (proof := /-- Opial's lemma (\cref{lem:exists-tendsto-of-tendsto-dist}).  For $p \in S$,
+    $\operatorname{dist}(x(t), p)$ is nonincreasing for $t \ge t_0$ and bounded below by $0$, so
+    it converges, to its infimum.  An $\omega$-limit point $q$ of $x$ is at distance $0$ from
+    $S$, the limit of $\operatorname{dist}(x(t), S)$, as the distance to $S$ is continuous
+    (\cref{lem:eq-of-tendsto-of-mem-omegaLimitSet}).  As $S$ is closed, $q \in S$. -/)]
+theorem exists_tendsto_of_antitoneOn_dist [ProperSpace X] {x : τ → X} {S : Set X} {t₀ : τ}
+    (hS : S.Nonempty)
+    (hS_closed : IsClosed S)
+    (hanti : ∀ p ∈ S, AntitoneOn (fun t => dist (x t) p) (Ici t₀))
+    (hlim : Tendsto (fun t => infDist (x t) S) atTop (𝓝 0)) :
+    ∃ p ∈ S, Tendsto x atTop (𝓝 p) := by
+  refine exists_tendsto_of_tendsto_dist hS (fun p hp => ?_) fun q hq => ?_
+  · -- `dist (x t) p` is nonincreasing on `[t₀, ∞)` and nonnegative: it tends to its infimum
+    refine ⟨⨅ t : Ici t₀, dist (x t) p, tendsto_order.2 ⟨fun a ha => ?_, fun b hb => ?_⟩⟩
+    · filter_upwards [eventually_ge_atTop t₀] with t ht
+      have h_bdd : BddBelow (range fun s : Ici t₀ => dist (x s) p) :=
+        ⟨0, forall_mem_range.2 fun _ => dist_nonneg⟩
+      exact ha.trans_le (ciInf_le h_bdd ⟨t, ht⟩)
+    · have : Nonempty (Ici t₀) := ⟨⟨t₀, self_mem_Ici⟩⟩
+      obtain ⟨⟨t₁, ht₁⟩, hb₁⟩ := exists_lt_of_ciInf_lt hb
+      filter_upwards [eventually_ge_atTop t₁] with t ht
+      exact (hanti p hp ht₁ (mem_Ici.2 (le_trans ht₁ ht)) ht).trans_lt hb₁
+  · -- an ω-limit point is at distance `0` from `S`, so it lies in `S`
+    exact (hS_closed.mem_iff_infDist_zero hS).2
+      (eq_of_tendsto_of_mem_omegaLimitSet (g := (infDist · S))
+        (continuous_infDist_pt S).continuousAt hlim hq)
+
+end Opial

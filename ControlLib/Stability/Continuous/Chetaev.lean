@@ -92,7 +92,7 @@ private theorem unstable_of_cutoff_segment_escape {Y : Type*} {s : ContinuousSys
     exists_first_sphere_hit hφcont hφ0ρ ht₁ hfar
   have hφf : s.IsTrajectoryOn (fun _ => ()) φ (Icc 0 τ) :=
     (isTrajectoryOn_iff_isIntegralCurveOn_of_continuous (s := s) (u := fun _ => ())
-      ((hf.comp continuous_snd).congr fun p => (hF p.1 p.2).symm) ordConnected_Icc).2
+      (continuous_uncurry_vectorField_of_timeInvariant hF hf) ordConnected_Icc).2
       fun t ht => by
         rw [ContinuousSystem.vectorField_apply, hF]
         exact (hφderiv t ⟨ht.1, ht.2.trans hτT.2⟩ (hstay t ht)).mono

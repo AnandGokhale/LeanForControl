@@ -1026,6 +1026,26 @@ def IsForwardCompleteOn (s : ContinuousSystem E U Y) (u : ℝ → U) (t₀ : ℝ
 def IsForwardComplete (s : ContinuousSystem E U Y) (u : ℝ → U) : Prop :=
   ∀ t₀ : ℝ, s.IsForwardCompleteOn u t₀ Set.univ
 
+/-- **Solutions from a forward complete set exist for all forward time**: if the system is
+forward complete from `S` at time `t₀`, from every `p ∈ S` there is a trajectory on `[t₀, ∞)`. -/
+@[blueprint "lem:continuousSystem-isForwardCompleteOn-exists-isTrajectoryOn"
+  (title := "Solutions from a forward complete set exist for all forward time")
+  (latexEnv := "lemma")
+  (statement := /-- If the system is forward complete from $S$ at time $t_0$ under $u$
+    (\cref{def:continuousSystem-isForwardCompleteOn}), then for every $p \in S$ there is a
+    trajectory $y$ on $[t_0, \infty)$ (\cref{def:continuousSystem-isTrajectoryOn}) with
+    $y(t_0) = p$. -/)
+  (proof := /-- The constant map at $p$ is a trajectory on $[t_0, t_0]$
+    (\cref{lem:continuousSystem-isTrajectoryOn-of-subsingleton}); forward completeness extends
+    it to $[t_0, \infty)$. -/)]
+lemma IsForwardCompleteOn.exists_isTrajectoryOn {t₀ : ℝ} {S : Set E} {p : E}
+    (h : s.IsForwardCompleteOn u t₀ S)
+    (hp : p ∈ S) :
+    ∃ y : ℝ → E, s.IsTrajectoryOn u y (Set.Ici t₀) ∧ y t₀ = p := by
+  obtain ⟨y, hy, hyp⟩ := h t₀ (fun _ => p) le_rfl
+    (isTrajectoryOn_of_subsingleton (Set.subsingleton_Icc_of_ge le_rfl)) hp
+  exact ⟨y, hy, hyp ⟨le_rfl, le_rfl⟩⟩
+
 /-- Solutions are *unique* forward in time in the set `D`: two solution segments on `[t₀, t₁]`
 that stay in `D` and agree at `t₀` agree on the whole segment.
 
@@ -1144,6 +1164,22 @@ lemma vectorField_eq_of_timeInvariant {f : E → E} (hF : ∀ t x, s.F t x (u t)
     (t : ℝ) : s.vectorField u t = f :=
   funext (hF t)
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **A continuous time-invariant field is jointly continuous**: if `F(t, x, u(t)) = f(x)` for all
+`t` and `x` and `f` is continuous, then `(t, x) ↦ F(t, x, u(t))` is continuous. -/
+@[blueprint "lem:continuousSystem-continuous-uncurry-vectorField-of-timeInvariant"
+  (title := "A continuous time-invariant field is jointly continuous")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, x, u(t)) = f(x)$ for all $t$ and $x$, and $f$ is continuous, then
+    the vector field $(t, x) \mapsto F(t, x, u(t))$ (\cref{def:continuousSystem-vectorField}) is
+    continuous. -/)
+  (proof := /-- It is $f$ composed with the projection $(t, x) \mapsto x$. -/)]
+lemma continuous_uncurry_vectorField_of_timeInvariant {f : E → E}
+    (hF : ∀ t x, s.F t x (u t) = f x)
+    (hf : Continuous f) :
+    Continuous (Function.uncurry (s.vectorField u)) :=
+  (continuous_congr fun q : ℝ × E => (hF q.1 q.2).symm).1 (hf.comp continuous_snd)
+
 /-- **Time-invariant locally Lipschitz systems have unique solutions on a region.**  If the
 field under `u` is a fixed `f`, `F(t, x, u(t)) = f(x)`, and `f` is locally Lipschitz on `D`,
 solutions are unique in `D`.  `D` need not be open. -/
@@ -1165,6 +1201,44 @@ theorem hasUniqueSolutionsOn_of_locallyLipschitzOn_timeInvariant
   hasUniqueSolutionsOn_of_locallyLipschitzOn fun y hy => by
     obtain ⟨K, V, hV, hKV⟩ := hf hy
     exact ⟨K, V, hV, fun t => by rwa [vectorField_eq_of_timeInvariant hF t]⟩
+
+/-- **Uniqueness backward in time at an equilibrium**: for a time-invariant field
+`F(t, x, u(t)) = f(x)` with `f` locally Lipschitz, a trajectory on `[a, b]` that is at an
+equilibrium `p`, `f(p) = 0`, at time `b` was at `p` on all of `[a, b]`.  A trajectory that does
+not start at an equilibrium never reaches one. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-eqOn-const-of-eq-equilibrium"
+  (title := "A trajectory that reaches an equilibrium was there all along")
+  (latexEnv := "lemma")
+  (statement := /-- Suppose $F(t, x, u(t)) = f(x)$ for all $t$ and $x$, with $f$ locally
+    Lipschitz, and let $f(p) = 0$.  If $x$ is a trajectory on $[a, b]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with $x(b) = p$, then $x(t) = p$ for every
+    $t \in [a, b]$. -/)
+  (proof := /-- The field is continuous, so $x$ is a classical solution
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn-of-continuous}), and so is
+    the constant $p$.  On the compact set $\{p\} \cup x([a, b])$ the locally Lipschitz $f$ is
+    Lipschitz, and Gr\"onwall's uniqueness estimate, run backward in time from $b$, where the two
+    solutions agree, gives $x = p$ on $[a, b]$. -/)]
+theorem IsTrajectoryOn.eqOn_const_of_eq_equilibrium {f : E → E} {p : E} {a b : ℝ}
+    (hF : ∀ t x, s.F t x (u t) = f x)
+    (hf : LocallyLipschitz f)
+    (hp : f p = 0)
+    (hx : s.IsTrajectoryOn u x (Icc a b))
+    (hxb : x b = p) :
+    EqOn x (fun _ => p) (Icc a b) := by
+  have hxc := hx.continuousOn ordConnected_Icc
+  -- `f` is Lipschitz on the compact set `{p} ∪ x([a, b])`, which holds both solutions
+  obtain ⟨K, hK⟩ := hf.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
+    ((isCompact_Icc.image_of_continuousOn hxc).insert p)
+  -- `x` is a classical solution, from the left at every `t ∈ (a, b]`
+  have hcurve := (isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
+    (continuous_uncurry_vectorField_of_timeInvariant hF hf.continuous) ordConnected_Icc).1 hx
+  refine ODE_solution_unique_of_mem_Icc_left (v := fun _ => f) (fun _ _ => hK) hxc
+    (fun t ht => ?_) (fun t ht => subset_insert _ _ ⟨t, Ioc_subset_Icc_self ht, rfl⟩)
+    continuousOn_const (fun t _ => by simpa [hp] using hasDerivWithinAt_const t (Iic t) p)
+    (fun _ _ => mem_insert _ _) hxb
+  simpa only [vectorField_apply, hF] using
+    (hcurve t (Ioc_subset_Icc_self ht)).mono_of_mem_nhdsWithin
+      (Filter.mem_of_superset (Icc_mem_nhdsLE ht.1) (Icc_subset_Icc_right ht.2))
 
 /-- **Lipschitz right-hand sides have unique solutions.**  If `x ↦ F(t, x, u(t))` is
 `K`-Lipschitz for every `t`, solutions are unique forward in time.  No regularity in time is
@@ -1494,9 +1568,8 @@ the existence interval is all of `[t₀, ∞)`. -/
 lemma existenceInterval_eq_Ici (hfc : s.IsForwardComplete u) (t₀ : ℝ) (x₀ : E) :
     s.existenceInterval u t₀ x₀ = Set.Ici t₀ := by
   refine Set.Subset.antisymm (fun t ht => ht.1) fun t ht => ⟨ht, ?_⟩
-  obtain ⟨y, hy, hy_eq⟩ := hfc t₀ t₀ (fun _ => x₀) le_rfl
-    (isTrajectoryOn_of_subsingleton (Set.subsingleton_Icc_of_ge le_rfl)) (Set.mem_univ _)
-  exact ⟨y, hy_eq ⟨le_rfl, le_rfl⟩, hy.mono Set.Icc_subset_Ici_self⟩
+  obtain ⟨y, hy, hy₀⟩ := (hfc t₀).exists_isTrajectoryOn (Set.mem_univ x₀)
+  exact ⟨y, hy₀, hy.mono Set.Icc_subset_Ici_self⟩
 
 /-! ### Invariance -/
 
@@ -1540,6 +1613,24 @@ agree (`IsForwardInvariantWithin.isForwardInvariant`). -/
 def IsForwardInvariantWithin (s : ContinuousSystem E U Y) (u : ℝ → U) (D S : Set E) : Prop :=
   ∀ (t₀ t₁ : ℝ) (x : ℝ → E), s.IsTrajectoryOn u x (Set.Icc t₀ t₁) → x t₀ ∈ S →
     (∀ t ∈ Set.Icc t₀ t₁, x t ∈ D) → ∀ t ∈ Set.Icc t₀ t₁, x t ∈ S
+
+/-- **Trajectories stay in a forward invariant set**: a trajectory on `[t₀, ∞)` that starts in a
+forward invariant set `C` takes its values in `C`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-mapsTo-of-isForwardInvariant"
+  (title := "Trajectories stay in a forward invariant set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be forward invariant under $u$
+    (\cref{def:continuousSystem-isForwardInvariant}).  Every trajectory $x$ on $[t_0, \infty)$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with $x(t_0) \in C$ satisfies $x(t) \in C$ for
+    every $t \ge t_0$. -/)
+  (proof := /-- For $t \ge t_0$, apply forward invariance to the restriction of $x$ to
+    $[t_0, t]$ (\cref{lem:continuousSystem-isTrajectoryOn-mono}) at its endpoint $t$. -/)]
+lemma IsTrajectoryOn.mapsTo_of_isForwardInvariant {C : Set E} {t₀ : ℝ}
+    (hx : s.IsTrajectoryOn u x (Set.Ici t₀))
+    (hC : s.IsForwardInvariant u C)
+    (hx₀ : x t₀ ∈ C) :
+    MapsTo x (Set.Ici t₀) C := fun t ht =>
+  hC t₀ t x (hx.mono Set.Icc_subset_Ici_self) hx₀ t ⟨ht, le_rfl⟩
 
 /-- A forward invariant set is forward invariant relative to every set `D`. -/
 @[blueprint "lem:continuousSystem-isForwardInvariant-isForwardInvariantWithin"
@@ -1660,6 +1751,33 @@ lemma isTrajectoryOn_stateTransitionMap_of_isForwardInvariant {C : Set E}
   have h_eq := eq_stateTransitionMap_of_isForwardInvariant hu hC hx (hx₀' ▸ hx₀)
   rw [hx₀'] at h_eq
   exact (hx.congr fun τ hτ => h_eq τ hτ) a b hab (Icc_subset_Icc_left ha.1)
+
+/-- **The state transition map from a forward invariant, forward complete set is a trajectory for
+all forward time**: with unique solutions in a forward invariant set `C`, forward completeness from
+`C` at time `t₀`, and `x₀ ∈ C`, `t ↦ φ(t; t₀, x₀)` is a trajectory on `[t₀, ∞)`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-stateTransitionMap-Ici-of-isForwardInvariant"
+  (title := "The state transition map from a forward invariant, forward complete set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $C$ be forward invariant (\cref{def:continuousSystem-isForwardInvariant})
+    with unique solutions in $C$ (\cref{def:continuousSystem-hasUniqueSolutionsOn}) under $u$,
+    and let the system be forward complete from $C$ at time $t_0$
+    (\cref{def:continuousSystem-isForwardCompleteOn}).  For $x_0 \in C$,
+    $t \mapsto \varphi(t; t_0, x_0)$ (\cref{def:continuousSystem-stateTransitionMap}) is a
+    trajectory on $[t_0, \infty)$. -/)
+  (proof := /-- From $x_0$ there is a trajectory on $[t_0, \infty)$
+    (\cref{lem:continuousSystem-isForwardCompleteOn-exists-isTrajectoryOn}), so the existence
+    interval (\cref{def:continuousSystem-existenceInterval}) contains $[t_0, \infty)$; apply
+    \cref{lem:continuousSystem-isTrajectoryOn-stateTransitionMap-of-isForwardInvariant}. -/)]
+lemma isTrajectoryOn_stateTransitionMap_Ici_of_isForwardInvariant {C : Set E}
+    (hu : s.HasUniqueSolutionsOn u C)
+    (hC : s.IsForwardInvariant u C)
+    {t₀ : ℝ} {x₀ : E}
+    (hcomplete : s.IsForwardCompleteOn u t₀ C)
+    (hx₀ : x₀ ∈ C) :
+    s.IsTrajectoryOn u (fun t => s.stateTransitionMap u t t₀ x₀) (Set.Ici t₀) := by
+  obtain ⟨y, hy, hy₀⟩ := hcomplete.exists_isTrajectoryOn hx₀
+  exact (isTrajectoryOn_stateTransitionMap_of_isForwardInvariant hu hC hx₀).mono fun t ht =>
+    ⟨ht, y, hy₀, hy.mono Set.Icc_subset_Ici_self⟩
 
 /-- **The semigroup property on a forward invariant set**: with unique solutions in a forward
 invariant set `C` and `x₀ ∈ C`, `φ(t; τ, φ(τ; t₀, x₀)) = φ(t; t₀, x₀)` for `t₀ ≤ τ ≤ t` in the
@@ -2193,9 +2311,17 @@ theorem exists_time_mapsTo_of_isCompact
   linarith
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] in
-/-- A time-invariant system: if `F(t, x, ()) = f(x)` for all `t` and `x`, then `F(t, ·, ·)` is
-the same at every time. -/
-private lemma F_eq_of_timeInvariant (hF : ∀ t x, s.F t x () = f x) (t t' : ℝ) :
+/-- **A time-invariant system has the same equation at every time**: if `F(t, x, ()) = f(x)` for
+all `t` and `x`, then `F(t, ·, ·) = F(t', ·, ·)` for all `t` and `t'`.  This is the hypothesis of
+the time-shift lemmas (`IsTrajectoryOn.comp_add`). -/
+@[blueprint "lem:continuousSystem-F-eq-of-timeInvariant"
+  (title := "A time-invariant system has the same equation at every time")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, x) = f(x)$ for all $t$ and $x$, then $F(t, \cdot) = F(t', \cdot)$ for
+    all $t, t'$: time shifts of trajectories are trajectories
+    (\cref{lem:continuousSystem-isTrajectoryOn-comp-add}). -/)
+  (proof := /-- Both sides are $f$. -/)]
+lemma F_eq_of_timeInvariant (hF : ∀ t x, s.F t x () = f x) (t t' : ℝ) :
     s.F t = s.F t' :=
   funext₂ fun _ _ => by rw [hF, hF]
 
@@ -3009,11 +3135,8 @@ theorem kamke_muller [DecidableEq n]
       HasDerivWithinAt (fun τ => φ[s]_τ x₀) (f (φ[s]_τ x₀)) (Ici 0) τ := by
     intro x₀ hx₀
     -- a solution `γ` from `x₀` on `[0, ∞)`, by forward completeness; it stays in `X`
-    obtain ⟨γ, hγ, hγx₀⟩ := hfc 0 (fun _ => x₀) le_rfl
-      (isTrajectoryOn_of_subsingleton (subsingleton_Icc_of_ge le_rfl)) hx₀
-    have hγ0 : γ 0 = x₀ := hγx₀ ⟨le_rfl, le_rfl⟩
-    have hγX : ∀ τ ≥ 0, γ τ ∈ univ.pi I := fun τ hτ =>
-      hinv 0 τ γ (hγ.mono Icc_subset_Ici_self) (hγ0 ▸ hx₀) τ ⟨hτ, le_rfl⟩
+    obtain ⟨γ, hγ, hγ0⟩ := hfc.exists_isTrajectoryOn hx₀
+    have hγX := hγ.mapsTo_of_isForwardInvariant hinv (hγ0 ▸ hx₀)
     -- the flow follows `γ`, by uniqueness in `X`
     have hφγ : EqOn (fun τ => φ[s]_τ x₀) γ (Ici 0) := fun τ (hτ : 0 ≤ τ) => by
       rw [← hγ0]
@@ -3023,11 +3146,11 @@ theorem kamke_muller [DecidableEq n]
     have hγc : IsIntegralCurveOn γ (s.vectorField fun _ => ()) (Ici 0) :=
       hγ.isIntegralCurveOn ordConnected_Ici fun τ hτ => by
         simp only [vectorField_eq_of_timeInvariant hF]
-        exact (hJ _ (hγX τ hτ)).continuousAt.comp_continuousWithinAt
+        exact (hJ _ (hγX hτ)).continuousAt.comp_continuousWithinAt
           (hγ.continuousOn ordConnected_Ici τ hτ)
     intro τ hτ
     have hφτ : φ[s]_τ x₀ = γ τ := hφγ hτ
-    refine ⟨hφτ ▸ hγX τ hτ, ?_⟩
+    refine ⟨hφτ ▸ hγX hτ, ?_⟩
     rw [hφτ, ← vectorField_eq_of_timeInvariant hF τ]
     exact (hγc τ hτ).congr hφγ (hφγ hτ)
   tfae_have 1 → 2 := by
@@ -3344,7 +3467,7 @@ theorem monotoneOn_stateTransitionMap_zero
     simpa using h
   -- `z(b - a) ≥ 0` by positivity, so `z(a) = φ_a(0) ≤ φ_a(z(b - a)) = z(b)` by monotonicity.
   have hpos' : 0 ≤ φ[s]_(b - a) 0 :=
-    hpos 0 (b - a) _ (hz.mono Icc_subset_Ici_self) (by simp) (b - a) ⟨sub_nonneg.2 hab, le_rfl⟩
+    hz.mapsTo_of_isForwardInvariant hpos (by simp) (sub_nonneg.2 hab)
   simpa only [hshift] using hmono a ha hpos'
 
 /-- **The zero solution of a positive monotone system converges or is unbounded**: under the
@@ -3622,32 +3745,33 @@ end ContinuousSystem
 
 open Set Filter Topology RealInnerProductSpace ConvexAnalysis in
 /-- **Halpern–Bergman Equilibrium Theorem.**  Let `f` be continuous on an open set `U` of a
-finite-dimensional inner product space, and `C ⊆ U` nonempty, compact, convex and forward
+finite-dimensional real normed space, and `C ⊆ U` nonempty, compact, convex and forward
 invariant for `ẋ = f(x)`.  Then `f` has an equilibrium in `C`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 2.4. -/
 @[blueprint "ctds:thm:Halpern-Bergman"
   (title := "Halpern--Bergman Equilibrium Theorem")
-  (statement := /-- Let $E$ be a finite-dimensional real inner product space, $U \subseteq E$
+  (statement := /-- Let $E$ be a finite-dimensional real normed space, $U \subseteq E$
     open, $f : E \to E$ continuous on $U$, and $C \subseteq U$ nonempty, compact, convex and
     forward invariant for $\dot x = f(x)$ (\cref{def:continuousSystem-isForwardInvariant}).  Then
     $f(x^\star) = 0$ for some $x^\star \in C$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~2.4. -/)
-  (proof := /-- The Euclidean projection $\mathrm{proj}_C$ onto $C$ is well defined and
-    nonexpansive, so $T(x) = \mathrm{proj}_C(x + f(x))$ is a continuous self-map of $C$; by
-    Brouwer's theorem (\cref{thm:brouwer}) it has a fixed point $x^\star \in C$, and the
-    variational characterization of the projection gives
-    $\langle f(x^\star), y - x^\star \rangle \le 0$ for all $y \in C$.  By Peano's theorem
-    (\cref{thm:peano}) there is a solution $x$ on some $[0, T]$ with $x(0) = x^\star$; it is a
-    trajectory (\cref{lem:continuousSystem-isTrajectoryOn-of-isIntegralCurveOn}), so it stays in
-    $C$ by invariance.  Taking $y = x(t)$ and dividing by $t > 0$,
-    $\langle f(x^\star), (x(t) - x^\star)/t \rangle \le 0$; letting $t \to 0^{+}$,
-    $\|f(x^\star)\|^2 \le 0$.  Peano is applied to the field $(t, x) \mapsto f(x)$ on
-    $\mathbb{R} \times U$, with $T$ shrunk so that the solution stays in the open set $U$; along
-    it $f \circ x$ is continuous, which gives the
-    integrability that makes it a trajectory. -/)]
-theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  (proof := /-- Fix a linear homeomorphism $e : E \to \mathbb{R}^n$; the set $D = e(C)$ is
+    nonempty, compact and convex.  The Euclidean projection $\mathrm{proj}_D$ onto $D$ is well
+    defined and nonexpansive, so $T(x) = e^{-1}\bigl(\mathrm{proj}_D(e(x) + e(f(x)))\bigr)$ is a
+    continuous self-map of $C$; by Brouwer's theorem (\cref{thm:brouwer}) it has a fixed point
+    $x^\star \in C$, and the variational characterization of the projection gives
+    $\langle e(f(x^\star)), e(y) - e(x^\star) \rangle \le 0$ for all $y \in C$.  By Peano's
+    theorem (\cref{thm:peano}) there is a solution $x$ on some $[0, T]$ with $x(0) = x^\star$; it
+    is a trajectory (\cref{lem:continuousSystem-isTrajectoryOn-of-isIntegralCurveOn}), so it
+    stays in $C$ by invariance.  Taking $y = x(t)$ and dividing by $t > 0$,
+    $\langle e(f(x^\star)), e\bigl((x(t) - x^\star)/t\bigr) \rangle \le 0$; letting
+    $t \to 0^{+}$, $\|e(f(x^\star))\|_2^2 \le 0$, so $f(x^\star) = 0$ as $e$ is injective.
+    Peano is applied to the field $(t, x) \mapsto f(x)$ on $\mathbb{R} \times U$, with $T$
+    shrunk so that the solution stays in the open set $U$; along it $f \circ x$ is continuous,
+    which gives the integrability that makes it a trajectory. -/)]
+theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {s : ContinuousSystem E Unit Y} {f : E → E}
     (hF : ∀ t x, s.F t x () = f x)
     {U C : Set E}
@@ -3659,18 +3783,32 @@ theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace 
     (hcpt : IsCompact C)
     (hinv : s.IsForwardInvariant (fun _ => ()) C) :
     ∃ xstar ∈ C, f xstar = 0 := by
-  -- `P` is the Euclidean projection onto `C`
-  set P := proj[C]
-  have hP (x p : E) :=
-    eq_prox_convexIndicator_iff (x := x) (p := p) hne hconv hcpt.isClosed one_pos
-  -- Brouwer: `x ↦ P (x + f x)` has a fixed point `xstar ∈ C`
-  obtain ⟨xstar, hxstar, hfix⟩ := brouwer (T := fun x => P (x + f x)) hne hconv hcpt
-    ((lipschitzWith_prox (isClosedConvexProper_convexIndicator hne hconv hcpt.isClosed)
-      one_pos).continuous.comp_continuousOn (continuousOn_id.add (hf.mono hCU)))
-    (fun x _ => ((hP _ _).1 rfl).1)
-  -- the variational inequality `⟪f xstar, y - xstar⟫ ≤ 0` on `C`
-  have hvar : ∀ y ∈ C, ⟪f xstar, y - xstar⟫ ≤ 0 := by
-    simpa using ((hP _ _).1 hfix.symm).2
+  -- a linear homeomorphism `e` onto Euclidean space carries `C` to a compact convex set `D`
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
+  set D := e '' C
+  have hD : D.Nonempty ∧ Convex ℝ D ∧ IsClosed D :=
+    ⟨hne.image e, hconv.linear_image e.toLinearEquiv.toLinearMap,
+      (hcpt.image e.continuous).isClosed⟩
+  -- `P` is the Euclidean projection onto `D`
+  set P := proj[D]
+  have hP (x p) := eq_prox_convexIndicator_iff (x := x) (p := p) hD.1 hD.2.1 hD.2.2 one_pos
+  -- Brouwer: `x ↦ e⁻¹ (P (e x + e (f x)))` has a fixed point `xstar ∈ C`
+  obtain ⟨xstar, hxstar, hfix⟩ := brouwer (T := fun x => e.symm (P (e x + e (f x)))) hne hconv
+    hcpt (e.symm.continuous.comp_continuousOn
+      ((lipschitzWith_prox (isClosedConvexProper_convexIndicator hD.1 hD.2.1 hD.2.2)
+        one_pos).continuous.comp_continuousOn
+          (e.continuous.comp_continuousOn continuousOn_id |>.add
+            (e.continuous.comp_continuousOn (hf.mono hCU)))))
+    (fun x _ => by
+      obtain ⟨y, hy, hyx⟩ : P (e x + e (f x)) ∈ D := ((hP _ _).1 rfl).1
+      dsimp only
+      rwa [← hyx, e.symm_apply_apply])
+  -- the variational inequality `⟪e (f xstar), e y - e xstar⟫ ≤ 0` on `C`
+  have hvar : ∀ y ∈ C, ⟪e (f xstar), e y - e xstar⟫ ≤ 0 := by
+    have hfix' : e xstar = P (e xstar + e (f xstar)) := by
+      simpa using congrArg e hfix.symm
+    intro y hy
+    simpa using ((hP _ _).1 hfix').2 (e y) ⟨y, hy, rfl⟩
   -- Peano: a solution `α` of `ẋ = f(x)` on `[0, T]` with `α 0 = xstar`
   obtain ⟨T, hT, α, hα0, hα⟩ := peano (f := fun _ => f) (isOpen_univ.prod hU)
     (hf.comp continuousOn_snd fun _ hp => hp.2) (t₀ := 0) (x₀ := xstar) ⟨trivial, hCU hxstar⟩
@@ -3692,14 +3830,14 @@ theorem halpern_bergman {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace 
       fun t ht => (hτU (habτ ht)).2).intervalIntegrable_of_Icc hab
   -- so it stays in `C` by invariance
   have hC : ∀ t ∈ Icc 0 τ, α t ∈ C := hinv 0 τ α htraj (hα0 ▸ hxstar)
-  -- the slopes `⟪f xstar, (α t - xstar) / t⟫ ≤ 0` tend to `‖f xstar‖²` as `t → 0⁺`
+  -- the slopes `⟪e (f xstar), e ((α t - xstar) / t)⟫ ≤ 0` tend to `‖e (f xstar)‖²` as `t → 0⁺`
   have hslope : Tendsto (slope α 0) (𝓝[>] 0) (𝓝 (f xstar)) := by
     refine (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 ?_
     exact hα0 ▸ (hα 0 ⟨le_rfl, hT.le⟩).mono_of_mem_nhdsWithin
       (mem_of_superset (Ioc_mem_nhdsGT hT) Ioc_subset_Icc_self)
-  refine ⟨xstar, hxstar, real_inner_self_nonpos.1 (le_of_tendsto
-    (tendsto_const_nhds.inner hslope) ?_)⟩
+  refine ⟨xstar, hxstar, e.map_eq_zero_iff.1 (real_inner_self_nonpos.1 (le_of_tendsto
+    (tendsto_const_nhds.inner ((e.continuous.tendsto _).comp hslope)) ?_))⟩
   filter_upwards [Ioo_mem_nhdsGT hτ] with t ht
-  rw [slope_def_module, inner_smul_right, hα0]
+  rw [Function.comp_apply, slope_def_module, map_smul, inner_smul_right, hα0, map_sub]
   exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 (sub_nonneg.2 ht.1.le))
     (hvar _ (hC t ⟨ht.1.le, ht.2.le⟩))

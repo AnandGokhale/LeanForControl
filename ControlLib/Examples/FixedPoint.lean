@@ -7,6 +7,7 @@ module
 
 public import ControlLib.Analysis.ConvexAnalysis.Prox
 public import ControlLib.Analysis.FixedPoint
+public import ControlLib.Comparison.SaturatedDecay
 public import ControlLib.Contraction.Norms.LipschitzAlmostEverywhere
 public import Mathlib.Analysis.Calculus.Rademacher
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -24,9 +25,9 @@ public import Mathlib.Topology.Instances.Rat
 Worked examples on metric spaces and fixed points that the rest of the library does not use: a
 scalar Picard iteration, the incompleteness of `ℚ`, three metric spaces with an unusual distance
 (`PosRealLog`, `ArcSphere n`, `PuncturedPlane`) and their completeness, affine scalar maps,
-Euclidean projections and the saturation, expansive maps, the Newton–Raphson method as a
-contraction, Ćirić's quasi-contractions, and minimal invariant sets of a contraction with a
-compact disturbance.
+Euclidean projections and the saturation (defined in `Comparison.SaturatedDecay`), expansive
+maps, the Newton–Raphson method as a contraction, Ćirić's quasi-contractions, and minimal
+invariant sets of a contraction with a compact disturbance.
 -/
 
 @[expose] public section
@@ -436,17 +437,6 @@ section Projections
 
 open scoped ConvexAnalysis
 
-/-- The **saturation** of `x : ι → ℝ` to the box `[a, b]`, for `a i ∈ [-∞, +∞)` and
-`b i ∈ (-∞, +∞]`: componentwise `min (b i) (max (a i) (x i))`.  With `a i ≤ b i` the value is
-finite; otherwise it is an unspecified real number. -/
-noncomputable def saturation {ι : Type*} (a b : ι → EReal) (x : ι → ℝ) : ι → ℝ :=
-  fun i => (min (b i) (max (a i) (x i : EReal))).toReal
-
-/-- The components of the saturation: `min (b i) (max (a i) (x i))`. -/
-theorem saturation_apply {ι : Type*} (a b : ι → EReal) (x : ι → ℝ) (i : ι) :
-    saturation a b x i = (min (b i) (max (a i) (x i : EReal))).toReal :=
-  rfl
-
 /- Proof sketch: $\operatorname{Lip} \le 1$ since the projection, the proximal operator of the
 indicator of $C$, is nonexpansive; the projection fixes the points of $C$, so the quotient at two
 distinct points of $C$ is $1$. -/
@@ -554,34 +544,6 @@ theorem norm_saturation_sub_le {n : ℕ} {a b : Fin n → EReal} {p : ℝ≥0∞
     rw [PiLp.norm_eq_sum hp₀, PiLp.norm_eq_sum hp₀]
     gcongr with i
     simpa using hcomp i
-
-/- Proof sketch: Case split on the sign of $x_i$ and on $|x_i| \le \delta$. -/
-/-- The symmetric saturation has components `sign (x i) * min |x i| δ`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4(iv). -/
-theorem saturation_symmetric {n : ℕ} {δ : ℝ}
-    (hδ : 0 < δ)
-    (x : Fin n → ℝ)
-    (i : Fin n) :
-    saturation (fun _ => ((-δ : ℝ) : EReal)) (fun _ => (δ : EReal)) x i =
-      Real.sign (x i) * min |x i| δ := by
-  rw [saturation_apply, ← EReal.coe_strictMono.monotone.map_max,
-    ← EReal.coe_strictMono.monotone.map_min, EReal.toReal_coe]
-  rcases lt_trichotomy (x i) 0 with h | h | h
-  · rw [Real.sign_of_neg h, abs_of_neg h, min_def, max_def, min_def]
-    split_ifs <;> linarith
-  · rw [h, Real.sign_zero, abs_zero, zero_mul, max_eq_right (by linarith), min_eq_right hδ.le]
-  · rw [Real.sign_of_pos h, abs_of_pos h, min_def, max_def, min_def]
-    split_ifs <;> linarith
-
-/- Proof sketch: $\min\{+\infty, \max\{0, x_i\}\} = \max\{0, x_i\}$. -/
-/-- The saturation to `[0, +∞]` is the positive part (rectified linear unit).
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E1.4(iv). -/
-theorem saturation_zero_top {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
-    saturation 0 (fun _ => ⊤) x i = max 0 (x i) := by
-  rw [saturation_apply, Pi.zero_apply, ← EReal.coe_zero, ← EReal.coe_strictMono.monotone.map_max,
-    min_top_left, EReal.toReal_coe]
 
 /- Proof sketch: $\operatorname{proj}_C$ is nonexpansive (it is the proximal operator of the
 indicator of $C$) and $x \mapsto \ell x + v$ is $\ell$-Lipschitz. -/
