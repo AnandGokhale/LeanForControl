@@ -41,7 +41,7 @@ extends the log norm from linear to nonlinear maps,
   `osL F on C ≤ b` bounds `μ(DF(x)) ≤ b` at every point `x` of the interior of `C` where `F` is
   differentiable (`RegularPairing.logNorm_le_of_oneSidedLipschitz_le`).
 * Properties, as for the log norm: positive homogeneity, subadditivity, translation, the lower
-  bound `‖F x - F y‖ ≥ max {-osL(F), -osL(-F)} ‖x - y‖`, the norm of difference, and, when
+  bound `‖F x - F y‖ ≥ max {-osL(F), -osL(-F)} ‖x - y‖`, the perturbation property, and, when
   `osL < 0`, injectivity with a Lipschitz inverse.
 * `norm_sub_le_exp_integral_of_oneSidedLipschitz` — two absolutely continuous curves driven by a
   field one-sided Lipschitz with `b(t)` satisfy `‖x(t) - y(t)‖ ≤ exp (∫ b) ‖x(t₀) - y(t₀)‖`.
@@ -998,12 +998,12 @@ theorem RegularPairing.oneSidedLipschitz_lower_bound (p : RegularPairing E)
   · rw [sup_eq_left.2 h]
     exact hG F
 
-/-- **Norm of difference property of `osL`**: `osL(F) ≤ osL(G) + Lip(F - G)`; with `F` and `G`
+/-- **Perturbation property of `osL`**: `osL(F) ≤ osL(G) + Lip(F - G)`; with `F` and `G`
 exchanged, `|osL(F) - osL(G)| ≤ Lip(F - G)` whenever the constants are finite.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (OL5). -/
 @[blueprint "ctds:eq:osLip:difference-Lip"
-  (title := "Norm of difference property of the one-sided Lipschitz constant")
+  (title := "Perturbation property of the one-sided Lipschitz constant")
   (latexEnv := "lemma")
   (statement := /-- For a regular pairing (\cref{def:regularPairing}) and $F, G : E \to E$, the
     one-sided Lipschitz constants (\cref{ctds:eq:osLip}) and the minimal Lipschitz constant
