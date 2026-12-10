@@ -26,7 +26,7 @@ equality `μ(A) = sup_{x ≠ 0} ⟦A x; x⟧ / ‖x‖²`, for every regular pai
 
 The basic properties of `μ` then follow from those of a pairing, through the regular pairing of the
 norm: subadditivity, positive homogeneity, the translation property `μ(A + c I) = μ(A) + c`, the
-norm of difference property `|μ(A) - μ(B)| ≤ ‖A - B‖`, and the product property
+perturbation property `μ(A) ≤ μ(B) + ‖A - B‖`, and the product property
 `-μ(A) ‖x‖ ≤ ‖A x‖`.  A change of coordinates that preserves the norm preserves the log norm
 (`logNorm_conj`) and the one-sided Lipschitz constant (`oneSidedLipschitz_conj`).  It is convex,
 so on a polytope of operators it is at most its largest value at a vertex
@@ -339,26 +339,45 @@ lemma logNorm_le_norm (A : E →L[ℝ] E) : μ A ≤ ‖A‖ :=
       _ ≤ ‖A‖ * ‖x‖ * ‖x‖ := by gcongr; exact A.le_opNorm x
       _ = ‖A‖ * ‖x‖ ^ 2 := by ring
 
-/-- **The norm of difference property of the log norm**, `|μ(A) - μ(B)| ≤ ‖A - B‖`. -/
+/-- **The perturbation property of the log norm**, `μ(A) ≤ μ(B) + ‖A - B‖`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN5). -/
+@[blueprint "ctds:eq:lognorm:difference-norm"
+  (title := "Perturbation property of the log norm")
+  (latexEnv := "lemma")
+  (statement := /-- $\mu(A) \le \mu(B) + \|A - B\|$ (\cref{def:logNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
+    (LN5). -/)
+  (proof := /-- By subadditivity (\cref{lem:logNorm-add-le}),
+    $\mu(A) \le \mu(B) + \mu(A - B) \le \mu(B) + \|A - B\|$, since $\mu(C) \le \|C\|$ by
+    Cauchy--Schwarz. -/)]
+theorem logNorm_le_logNorm_add_norm_sub (A B : E →L[ℝ] E) : μ A ≤ μ B + ‖A - B‖ := by
+  have := logNorm_add_le B (A - B)
+  rw [add_sub_cancel] at this
+  linarith [logNorm_le_norm (A - B)]
+
+/-- **The log norm is `1`-Lipschitz**, `|μ(A) - μ(B)| ≤ ‖A - B‖`: the perturbation property
+`logNorm_le_logNorm_add_norm_sub` applied with `A` and `B` in both orders.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN5) and the
+remarks after it. -/
 @[blueprint "lem:abs-logNorm-sub-logNorm-le"
-  (title := "Norm of difference property of the log norm")
+  (title := "Two-sided perturbation bound for the log norm")
   (latexEnv := "lemma")
   (statement := /-- $|\mu(A) - \mu(B)| \le \|A - B\|$ (\cref{def:logNorm}).
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~1.0), Lemma 2.10,
-    (2.29e). -/)
-  (proof := /-- By subadditivity (\cref{lem:logNorm-add-le}),
-    $\mu(A) \le \mu(B) + \mu(A - B) \le \mu(B) + \|A - B\|$, since $\mu(C) \le \|C\|$ by
-    Cauchy--Schwarz; exchange $A$ and $B$. -/)]
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
+    (LN5) and the remarks after it. -/)
+  (proof := /-- Apply \cref{ctds:eq:lognorm:difference-norm} to $(A, B)$ and to $(B, A)$,
+    using $\|B - A\| = \|A - B\|$. -/)]
 theorem abs_logNorm_sub_logNorm_le (A B : E →L[ℝ] E) :
     |μ A - μ B| ≤ ‖A - B‖ := by
-  have h (A B : E →L[ℝ] E) : μ A - μ B ≤ ‖A - B‖ := by
-    have := logNorm_add_le B (A - B)
-    rw [add_sub_cancel] at this
-    linarith [logNorm_le_norm (A - B)]
-  exact abs_sub_le_iff.2 ⟨h A B, by rw [norm_sub_rev]; exact h B A⟩
+  refine abs_sub_le_iff.2 ⟨?_, ?_⟩
+  · linarith [logNorm_le_logNorm_add_norm_sub A B]
+  · linarith [logNorm_le_logNorm_add_norm_sub B A, norm_sub_rev A B]
 
-/-- The log norm is `1`-Lipschitz, by the norm of difference property; in particular it is
+/-- The log norm is `1`-Lipschitz, by the perturbation property; in particular it is
 continuous. -/
 lemma lipschitzWith_logNorm : LipschitzWith 1 (logNorm : (E →L[ℝ] E) → ℝ) :=
   LipschitzWith.of_dist_le_mul fun A B => by
