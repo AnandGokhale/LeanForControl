@@ -271,9 +271,10 @@ theorem LipschitzOnWith.ae_norm_deriv_comp_le {X Y : Type*} [NormedAddCommGroup 
 
 /-- **Almost every translated segment avoids a null set**: for a null set `N` and `x, y ∈ E`, for
 almost every `w`, the point `y + w + s (x - y)` lies outside `N` for almost every `s ∈ [0, 1]`.
+The avoidance part of `exists_pos_translatedSegment_subset_and_ae_notMem`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.27(i). -/
-@[blueprint "ctds:lemma:mvt-translated:i"
+@[blueprint "lem:ae-ae-translatedSegment-notMem"
   (title := "Translated segments avoid a null set")
   (latexEnv := "lemma")
   (statement := /-- Let $E$ be a finite-dimensional real normed space with a Haar measure $\nu$
@@ -324,6 +325,39 @@ private lemma add_mem_thickening_segment {E : Type*} [NormedAddCommGroup E] [Nor
   exact add_mem_add ((convex_segment x y).add_smul_sub_mem (right_mem_segment ℝ x y)
     (left_mem_segment ℝ x y) hs) hw
 
+/-- **Translated segments stay in `U` and avoid a null set**: for `U` open, a null set `N` and a
+segment `[x, y] ⊆ U`, there is `ε > 0` such that, for every `w` with `‖w‖ ≤ ε`, the translated
+segment `s ↦ y + w + s (x - y)`, `s ∈ [0, 1]`, lies in `U` and, for almost every such `w`, meets
+`N` for almost no `s`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.27(i). -/
+@[blueprint "ctds:lemma:mvt-translated:i"
+  (title := "Translated segments stay in an open set and avoid a null set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space with a Haar measure $\nu$
+    (on $\mathbb{R}^n$, Lebesgue measure), $U \subseteq E$ open, $N \subseteq E$ a null set,
+    and $x, y \in E$ with $[x, y] \subseteq U$.  Then there exists $\varepsilon > 0$ such that,
+    for every $w$ with $\|w\| \le \varepsilon$, the translated segment $[x + w, y + w]$ is
+    contained in $U$ and, for almost every such $w$,
+    \[ y + w + s (x - y) \notin N \quad \text{for almost every } s \in [0, 1]. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~4.27(i). -/)
+  (proof := /-- The segment $[x, y]$ is compact and lies in the open set $U$, so some
+    $r$-thickening of it lies in $U$; every translate of the segment by $\|w\| \le r/2$ lies in
+    that thickening, and we take $\varepsilon = r/2$.  The avoidance holds for almost every $w$
+    by \cref{lem:ae-ae-translatedSegment-notMem}. -/)]
+theorem exists_pos_translatedSegment_subset_and_ae_notMem {U N : Set E} (hU : IsOpen U)
+    (hN : ν N = 0) {x y : E} (hxy : segment ℝ x y ⊆ U) :
+    ∃ ε > 0, (∀ w : E, ‖w‖ ≤ ε → ∀ s ∈ Icc (0 : ℝ) 1, y + w + s • (x - y) ∈ U) ∧
+      ∀ᵐ w ∂ν, ‖w‖ ≤ ε → ∀ᵐ s ∂(volume.restrict (Icc (0 : ℝ) 1)), y + w + s • (x - y) ∉ N := by
+  -- a thickening of the compact segment lies in the open set `U`
+  obtain ⟨r, hr, hrU⟩ := (isCompact_segment x y).exists_thickening_subset_open hU hxy
+  refine ⟨r / 2, half_pos hr, fun w hw s hs => hrU (add_mem_thickening_segment ?_ hs), ?_⟩
+  · rw [mem_ball_zero_iff]
+    linarith
+  · filter_upwards [ae_ae_translatedSegment_notMem hN x y] with w hw _ using hw
+
 /-- **Translations arbitrarily close to `0` along which the mean value formula holds**: for `F`
 locally Lipschitz on an open set `U` and differentiable at every point of `U` outside a null set
 `N`, and a segment `[x, y] ⊆ U`, every neighborhood of `0` contains a translation `w` whose
@@ -347,10 +381,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.27
     Lemma~4.27(iii). -/)
   (proof := /-- The segment $[x, y]$ is compact and lies in the open set $U$, so there is
     $r > 0$ with $y + w + s (x - y) \in U$ for all $\|w\| \le r$ and $s \in [0, 1]$.  By
-    \cref{ctds:lemma:mvt-translated:i}, the translations $w$ whose segment meets $N$ for almost no
-    $s$ have full measure, and every ball of positive radius has positive measure; so every ball
-    of radius at most $r$ about $0$ contains such a $w$, and \cref{ctds:lemma:mvt-translated:ii}
-    gives the formula along it. -/)]
+    \cref{lem:ae-ae-translatedSegment-notMem}, the translations $w$ whose segment meets $N$ for
+    almost no $s$ have full measure, and every ball of positive radius has positive measure;
+    so every ball of radius at most $r$ about $0$ contains such a $w$, and
+    \cref{ctds:lemma:mvt-translated:ii} gives the formula along it. -/)]
 theorem LocallyLipschitzOn.frequently_meanValue_translatedSegment {U N : Set E} {F : E → W}
     (hU : IsOpen U)
     (hF : LocallyLipschitzOn U F)
