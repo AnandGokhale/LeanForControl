@@ -8,6 +8,7 @@ module
 public import Architect
 public import ControlLib.Contraction.Lure.Defs
 import ControlLib.Analysis.SLemma
+import ControlLib.MatrixAlgebra.Complexify
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -16,9 +17,6 @@ import Mathlib.Algebra.Order.Star.Real
 Certificates of absolute contractivity for the weighted gradient dynamics `ẋ = -F ∇f(x)` with
 strongly convex smooth costs: the LMI characterization, the eigenvalue bound, and the optimal
 rate for symmetric weights.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2),
-Propositions 9.26-9.27, Corollary 9.28.
 -/
 
 @[expose] public section
@@ -114,7 +112,7 @@ theorem exists_symm_mulVec_iff
           dotProduct_self_eq_zero.1 (le_antisymm hpp (dotProduct_self_nonneg_real p)), add_zero]
       · rw [smul_smul, inv_mul_cancel₀ hpos.ne', one_smul, ha]
 
-/-- The quadratic form of the LMI matrix of Proposition 9.26 at `[x; y]`. -/
+/-- The quadratic form of the weighted gradient LMI matrix at `[x; y]`. -/
 private theorem dotProduct_wgLMI_mulVec
     {P F : Matrix (Fin n) (Fin n) ℝ}
     (hP : P.IsSymm)
@@ -132,7 +130,7 @@ private theorem dotProduct_wgLMI_mulVec
   rw [dotProduct_transpose_mulVec_mulVec hP x x, dotProduct_transpose_mulVec_mulVec hP y x]
   ring
 
-/-- The LMI of Proposition 9.26 as an inequality of quadratic forms at `[x; y]`. -/
+/-- The weighted gradient LMI as an inequality of quadratic forms at `[x; y]`. -/
 private theorem wgLMI_form_nonpos
     {P F : Matrix (Fin n) (Fin n) ℝ} {a b τ : ℝ}
     (hP : P.IsSymm)
@@ -203,7 +201,7 @@ private theorem certifiesAbsoluteRate_of_form_nonpos
   rw [star_trivial, neg_mulVec, dotProduct_neg, dotProduct_certificate_mulVec hP hQs]
   linarith [h b (Q *ᵥ b) hf]
 
-/-- The S-Lemma step of Proposition 9.26: if `f₂(b, a) ≤ 0` implies `f₁(b, a) ≤ 0`, then the
+/-- The S-Lemma step of the exact certificate: if `f₂(b, a) ≤ 0` implies `f₁(b, a) ≤ 0`, then the
 LMI holds with `k = 4c/(ℓ+ν)`, `κ = (ℓ-ν)²/(ℓ+ν)²` and some `τ > 0`. -/
 private theorem exists_wgLMI_of_form_nonpos
     {P F : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c k κ : ℝ}
@@ -309,7 +307,7 @@ private theorem exists_wgLMI_of_form_nonpos
     dotProduct_wgLMI_mulVec hPs]
   linarith [hreal _ _ _ _ _ (hchg (v ∘ Sum.inl) (v ∘ Sum.inr))]
 
-/-- The converse step of Proposition 9.26: the LMI with `τ > 0` gives the implication
+/-- The converse step of the exact certificate: the LMI with `τ > 0` gives the implication
 `f₂(b, a) ≤ 0 → f₁(b, a) ≤ 0`, through the LMI form at `((ℓ+ν)b, 2a - (ℓ+ν)b)`. -/
 private theorem form_nonpos_of_wgLMI
     {P F : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c k κ τ : ℝ}
@@ -391,29 +389,6 @@ private theorem CertifiesAbsoluteRate.posSemidef_smul_one
   rwa [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul,
     ← smul_add] at h
 
-/-- The real and imaginary parts `u`, `v` of an eigenvector `z = u + iv` of the real matrix `F`
-for the eigenvalue `μ`: one of them is nonzero, and `Fu = Re μ u - Im μ v`,
-`Fv = Re μ v + Im μ u`. -/
-private theorem exists_re_im_of_eigen
-    {F : Matrix (Fin n) (Fin n) ℝ} {μ : ℂ} {z : Fin n → ℂ}
-    (hz : z ≠ 0)
-    (hμ : F.map Complex.ofReal *ᵥ z = μ • z) :
-    ∃ u v : Fin n → ℝ, (u ≠ 0 ∨ v ≠ 0) ∧ F *ᵥ u = μ.re • u - μ.im • v ∧
-      F *ᵥ v = μ.re • v + μ.im • u := by
-  refine ⟨fun i ↦ (z i).re, fun i ↦ (z i).im, ?_, ?_, ?_⟩
-  · by_contra hc
-    push Not at hc
-    exact hz (funext fun i ↦ Complex.ext (congrFun hc.1 i) (congrFun hc.2 i))
-  · funext i
-    have h := congrArg Complex.re (congrFun hμ i)
-    simpa only [mulVec, dotProduct, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
-      Complex.re_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
-      sub_zero, Pi.sub_apply] using h
-  · funext i
-    have h := congrArg Complex.im (congrFun hμ i)
-    simpa only [mulVec, dotProduct, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
-      Complex.im_sum, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
-      add_zero, Pi.add_apply] using h
 
 /-- The eigenvalue bound for `F = 0`: then `μ = 0`, and the certificate at `Q = νIₙ` gives
 `c ≤ 0`. -/
@@ -442,7 +417,7 @@ private theorem eigenvalue_bound_of_eq_zero
   rw [hμ0, Complex.zero_re, norm_zero]
   nlinarith
 
-/-- The eigenvalue bound from the LMI of Proposition 9.26, in scalar form: with `α = z* P z > 0`,
+/-- The eigenvalue bound from the weighted gradient LMI, in scalar form: with `α = z* P z > 0`,
 `N = z* z > 0` and `t = α / (τ N)`, the LMI at the complex vector `(z, t μ̄ z)` and a completion
 of the square give `2c ≤ (ℓ+ν)(-Re μ) - (ℓ-ν)|μ|`. -/
 private theorem eigenvalue_bound_of_wgLMI
@@ -478,7 +453,7 @@ private theorem eigenvalue_bound_of_wgLMI
   have hnorm : ‖μ‖ ^ 2 = μ.re ^ 2 + μ.im ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_apply]
     ring
-  -- the scalar `t = z* P z / (τ z* z)` of the textbook (there `p`, with `z* z = 1`)
+  -- the scalar `t = z* P z / (τ z* z)`
   obtain ⟨t, ht⟩ : ∃ t : ℝ, t * (τ * N) = α :=
     ⟨α * (τ * N)⁻¹, by rw [mul_assoc, inv_mul_cancel₀ (mul_pos hτ hN).ne', mul_one]⟩
   -- the sum of the LMI at the real and imaginary parts of the complex vector `(z, t μ̄ z)`
@@ -534,12 +509,20 @@ theorem certifiesAbsoluteRate_eigenvalue_bound
     (hμ : F.map Complex.ofReal *ᵥ z = μ • z) :
     2 * c ≤ (ℓ + ν) * (-μ.re) - (ℓ - ν) * ‖μ‖ := by
   -- real and imaginary parts `u`, `v` of the eigenvector `z = u + iv`, one of them nonzero
-  obtain ⟨u, v, hcase, hFu, hFv⟩ := exists_re_im_of_eigen hz hμ
+  obtain ⟨u, hu⟩ : ∃ u : Fin n → ℝ, u = fun i ↦ (z i).re := ⟨_, rfl⟩
+  obtain ⟨v, hv⟩ : ∃ v : Fin n → ℝ, v = fun i ↦ (z i).im := ⟨_, rfl⟩
+  have hcase : u ≠ 0 ∨ v ≠ 0 := by
+    by_contra hc
+    push Not at hc
+    exact hz (funext fun i ↦ Complex.ext (congrFun (hu ▸ hc.1) i) (congrFun (hv ▸ hc.2) i))
+  obtain ⟨hFu, hFv⟩ := Matrix.eigenpair_real_imag F μ z hμ
+  rw [← hu, ← hv] at hFu hFv
+  rw [add_comm] at hFv
   rcases eq_or_ne F 0 with rfl | hF
   · -- degenerate case `F = 0`
     obtain ⟨w, hw⟩ : ∃ w : Fin n → ℝ, w ≠ 0 := hcase.elim (⟨u, ·⟩) (⟨v, ·⟩)
     exact eigenvalue_bound_of_eq_zero hνℓ hP hcert hz hμ hw
-  · -- `F ≠ 0`: the LMI of Proposition 9.26, with some `τ > 0`
+  · -- `F ≠ 0`: the weighted gradient LMI, with some `τ > 0`
     have hd : 0 < ℓ + ν := by linarith
     obtain ⟨τ, hτ, hLMI⟩ := (certifiesAbsoluteRate_iff_lmi hν hνℓ hF hP).1 hcert
     exact eigenvalue_bound_of_wgLMI hP hd (div_mul_cancel₀ _ hd.ne')
@@ -602,7 +585,7 @@ theorem eigenvalue_mem_sector
 /-- Symmetric weights: if `F = Fᵀ` and `-F ⪰ μIₙ` with `μ > 0`, then `P = (-F)⁻¹` gives
 `(FΔg)ᵀ P Δx ≤ -νμ ΔxᵀPΔx` for every `ν`-strongly monotone map `g`, in particular for the
 gradient of every differentiable `ν`-strongly convex cost, smooth or not.  With
-`μ = λ_min(-F)` this is the rate `ν λ_min(-F)` of the book.
+`μ = λ_min(-F)` this is the rate `ν λ_min(-F)`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 9.28. -/
 @[blueprint "ctds:cor:wg-symmetric:rate"

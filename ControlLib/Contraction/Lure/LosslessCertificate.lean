@@ -18,8 +18,6 @@ With one multiplier, under a strict feasibility condition and the realizability 
 multiplier class, absolute contractivity of every described nonlinearity implies the multiplier
 certificate, in continuous and discrete time.  The proof goes through the S-Lemma, which is
 lossless for one constraint.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15(ii).
 -/
 
 @[expose] public section
@@ -55,7 +53,7 @@ Theorem 9.15(ii). -/
     \item[(N3)] every pair $(\Delta x, \Delta u)$ with
       $\begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}^\top T^\top M T
       \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix} \ge 0$ lies in the closure of the set of
-      realizable increments (\cref{def:lure-implicitSystem-realizableIncrements})
+      realizable increments (\cref{ctds:eq:Lure-set-R})
     \item $z^\top K z \le 0$ for every realizable increment $z$.
     \end{enumerate}
     Then there exists $\lambda \ge 0$ such that $K + \lambda T^\top M T \preceq 0$.
@@ -134,7 +132,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     (\cref{ctds:eq:vector-field:Lure-implicit}) satisfies
     $\operatorname{osL}_{2,P^{1/2}}(f) \le -c$ (\cref{def:vectorNorm-oneSidedLipschitz}), then
     there exists $\lambda > 0$ such that $(P, c, M, \lambda)$ is a continuous-time multiplier
-    certificate (\cref{def:lure-implicitSystem-isCTCertificate}):
+    certificate (\cref{ctds:eq:Lure-LMI-implicit}):
     \[ \begin{bmatrix} P A + A^\top P + 2 c P & P B \\ B^\top P & 0 \end{bmatrix}
       + \lambda T^\top M T \preceq 0. \]
 
@@ -193,7 +191,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     (\cref{ctds:eq:vector-field:Lure-implicit}) satisfies
     $\operatorname{Lip}_{2,P^{1/2}}(f) \le \rho$ (\cref{def:vectorNorm-lipschitzConstant}), then
     there exists $\lambda > 0$ such that $(P, \rho, M, \lambda)$ is a discrete-time multiplier
-    certificate (\cref{def:lure-implicitSystem-isDTCertificate}):
+    certificate (\cref{ctds:eq:Lure-LMI-dt-implicit}):
     \[ \begin{bmatrix} A^\top P A - \rho^2 P & A^\top P B \\ B^\top P A & B^\top P B \end{bmatrix}
       + \lambda T^\top M T \preceq 0. \]
 

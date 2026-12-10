@@ -18,9 +18,6 @@ For a Lur'e vector field with elementwise slope-restricted nonlinearities, the o
 Lipschitz constant (in any norm on a real normed space) and the Lipschitz constant are the
 largest ones over the vertex systems.  Consequences: the weighted Euclidean criterion and the
 skew-symmetric feedback interconnections.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2),
-Theorem 9.10, Remark 9.11, Corollary 9.12.
 -/
 
 @[expose] public section
@@ -63,10 +60,10 @@ theorem exists_diagonal_increment
     (hσ : σ₁ ≤ σ₂)
     (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
     (y₁ y₂ : Fin m → ℝ) :
-    ∃ d : Fin m → ℝ, (∀ i, σ₁ ≤ d i ∧ d i ≤ σ₂) ∧
+    ∃ d : Fin m → ℝ, (∀ i, d i ∈ Set.Icc σ₁ σ₂) ∧
       (fun i ↦ ψ i (y₁ i) - ψ i (y₂ i)) = diagonal d *ᵥ (y₁ - y₂) := by
   -- componentwise: each scalar increment is a slope in `[σ₁, σ₂]` times the input increment
-  have hsc : ∀ i, ∃ s : ℝ, (σ₁ ≤ s ∧ s ≤ σ₂) ∧
+  have hsc : ∀ i, ∃ s ∈ Set.Icc σ₁ σ₂,
       ψ i (y₁ i) - ψ i (y₂ i) = s * (y₁ i - y₂ i) := by
     intro i
     rcases eq_or_ne (y₁ i) (y₂ i) with h | h
@@ -109,7 +106,7 @@ Theorem 9.10. -/
 theorem exists_vertex_ge_of_convexOn
     {σ₁ σ₂ : ℝ} {g : (Fin m → ℝ) → ℝ} {d : Fin m → ℝ}
     (hg : ConvexOn ℝ Set.univ g)
-    (hd : ∀ i, σ₁ ≤ d i ∧ d i ≤ σ₂) :
+    (hd : ∀ i, d i ∈ Set.Icc σ₁ σ₂) :
     ∃ d' : Fin m → ℝ, (∀ i, d' i = σ₁ ∨ d' i = σ₂) ∧ g d ≤ g d' := by
   -- One coordinate: if `e a ∈ [σ₁, σ₂]`, then `e` is a convex combination of the two points
   -- obtained by moving coordinate `a` to an endpoint, so `g` is at least `g e` at one of them.
@@ -217,7 +214,21 @@ theorem norm_add_smul_quotient_mono
 satisfies `‖(x - y) + h (F x - F y)‖ - ‖x - y‖ ≤ h (b ‖x - y‖ + ε)`.  The difference quotient
 is nondecreasing in `h`, so its limit as `h → 0⁺`, the right derivative in the pairing of the
 norm, is its infimum. -/
-private theorem oneSidedLipschitz_le_iff_quotient {F : E → E} {b : ℝ} :
+@[blueprint "lem:lure-oneSidedLipschitz-le-iff-quotient"
+  (title := "One-sided Lipschitz bounds through difference quotients")
+  (latexEnv := "lemma")
+  (statement := /-- On a real normed space $E$, let $F : E \to E$ and $b \in \mathbb{R}$.  Then
+    $\operatorname{osL}(F) \le b$ (\cref{def:oneSidedLipschitz}) if and only if for all
+    $x, y \in E$ and $\varepsilon > 0$ some $h > 0$ satisfies
+    \[ \bigl\|(x - y) + h (F(x) - F(y))\bigr\| - \|x - y\|
+      \le h \bigl(b \|x - y\| + \varepsilon\bigr). \] -/)
+  (proof := /-- Use the pairing characterization (\cref{thm:oneSidedLipschitz-le-iff}): the
+    pairing of the norm at $(F(x) - F(y), x - y)$ is $\|x - y\|$ times the right derivative at
+    $0$ of $h \mapsto \|(x - y) + h (F(x) - F(y))\|$.  Its difference quotients are nondecreasing
+    in $h > 0$ (\cref{ctds:thm:Lure-vertices:quotient}), so the right derivative is their
+    infimum, and it is at most $b \|x - y\|$ if and only if every $\varepsilon > 0$ admits a
+    quotient below $b \|x - y\| + \varepsilon$. -/)]
+theorem oneSidedLipschitz_le_iff_quotient {F : E → E} {b : ℝ} :
     osL F ≤ b ↔ ∀ x y : E, ∀ ε > 0, ∃ h > 0,
       ‖(x - y) + h • (F x - F y)‖ - ‖x - y‖ ≤ h * (b * ‖x - y‖ + ε) := by
   rw [oneSidedLipschitz_le_iff]
@@ -290,22 +301,10 @@ private theorem mem_box_of_vertex
     {σ₁ σ₂ a : ℝ}
     (hσ : σ₁ ≤ σ₂)
     (h : a = σ₁ ∨ a = σ₂) :
-    σ₁ ≤ a ∧ a ≤ σ₂ := by
+    a ∈ Set.Icc σ₁ σ₂ := by
   rcases h with rfl | rfl
   · exact ⟨le_rfl, hσ⟩
   · exact ⟨hσ, le_rfl⟩
-
-/-- The linear function `t ↦ a t` is `(σ₁, σ₂)` slope-restricted when `σ₁ ≤ a ≤ σ₂`. -/
-private theorem slopeRestricted_const_mul
-    {σ₁ σ₂ a : ℝ}
-    (h : σ₁ ≤ a ∧ a ≤ σ₂) :
-    SlopeRestricted σ₁ σ₂ (fun t ↦ a * t) := by
-  intro y₁ y₂
-  dsimp only
-  have e : (a * y₁ - a * y₂) * (y₁ - y₂) = a * (y₁ - y₂) ^ 2 := by ring
-  rw [e]
-  exact ⟨mul_le_mul_of_nonneg_right h.1 (sq_nonneg _),
-    mul_le_mul_of_nonneg_right h.2 (sq_nonneg _)⟩
 
 /-- The increment of a Lur'e field with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is
 `f(x) - f(y) = (A + B[d]C)(x - y)` for some `d ∈ [σ₁, σ₂]ᵐ`.
@@ -332,7 +331,7 @@ theorem exists_lureField_sub
     (hσ : σ₁ ≤ σ₂)
     (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
     (x y : E) :
-    ∃ d : Fin m → ℝ, (∀ i, σ₁ ≤ d i ∧ d i ≤ σ₂) ∧
+    ∃ d : Fin m → ℝ, (∀ i, d i ∈ Set.Icc σ₁ σ₂) ∧
       lureField A B C ψ x - lureField A B C ψ y = vertexMap A B C d (x - y) := by
   -- the increment of `ψ` is a diagonal gain in the slope box
   obtain ⟨d, hd, hinc⟩ := exists_diagonal_increment hσ hψ (C x) (C y)
@@ -395,8 +394,8 @@ theorem convexOn_norm_add_smul_vertexMap
 /-- Exact vertex criterion: in any norm, every Lur'e vector field `x ↦ Ax + Bψ(Cx)` with
 elementwise `(σ₁, σ₂)` slope-restricted `ψ` has one-sided Lipschitz constant at most `b` if
 and only if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has log norm at most `b`.
-For each `b` this is the equality `sup_ψ osL(f) = max_d μ(A + B[d]C)` of the book, and
-statement (ii), absolute contractivity with rate `c`, is the case `b = -c`.
+For each `b` this gives the equality `sup_ψ osL(f) = max_d μ(A + B[d]C)`, and absolute
+contractivity with rate `c` is the case `b = -c`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.10. -/
 @[blueprint "ctds:thm:Lure-vertices:i"
@@ -589,7 +588,7 @@ theorem lure_metric_iff_vertices
     linarith
   · intro H
     -- every gain `d` in the slope box satisfies the inequality of the vertices
-    have hvert : ∀ d : Fin m → ℝ, (∀ i, σ₁ ≤ d i ∧ d i ≤ σ₂) → ∀ v : Fin n → ℝ,
+    have hvert : ∀ d : Fin m → ℝ, (∀ i, d i ∈ Set.Icc σ₁ σ₂) → ∀ v : Fin n → ℝ,
         ((A + B * diagonal d * C) *ᵥ v) ⬝ᵥ (P *ᵥ v) ≤ -c * (v ⬝ᵥ (P *ᵥ v)) := by
       intro d hd v
       -- `e ↦ (J_e v)ᵀ P v` is affine in `e`, hence convex
@@ -762,9 +761,9 @@ private theorem gain_bound_of_offBlockNormLe
 
 /-- Skew-symmetric feedback: for `Kᵀ = -K`, every field `x ↦ -x + ψ(Kx)` with elementwise
 `(0, 1)` slope-restricted `ψ` has Euclidean one-sided Lipschitz constant at most `b` if and
-only if `‖K_{S,Sᶜ}‖₂ ≤ 2(b + 1)` for every `S ⊆ {1, …, n}`.  For each `b` this is the
-equality `sup_ψ osL₂(f) = -1 + ½ max_S ‖K_{S,Sᶜ}‖₂` of the book.  The book assumes
-`n ≥ 2`; `n ≥ 1` suffices, and for `n = 0` the left side holds for every `b`.
+only if `‖K_{S,Sᶜ}‖₂ ≤ 2(b + 1)` for every `S ⊆ {1, …, n}`.  For each `b` this gives the
+equality `sup_ψ osL₂(f) = -1 + ½ max_S ‖K_{S,Sᶜ}‖₂`.  The statement assumes `n ≥ 1`; for
+`n = 0` the left side holds for every `b`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 9.12(i). -/
 @[blueprint "ctds:cor:Lure-skew:i"
@@ -777,8 +776,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
     at most $b$ (\cref{def:vectorNorm-oneSidedLipschitz}) if and only if
     \[ \|K_{S,S^c}\|_2 \le 2 (b + 1) \qquad \text{for every } S \subseteq \{1, \dots, n\} \]
     (\cref{def:lure-offBlockNormLe}).  For each $b$ this is the equality
-    $\sup_\psi \operatorname{osL}_2(f) = -1 + \frac{1}{2} \max_S \|K_{S,S^c}\|_2$.  The book
-    assumes $n \ge 2$.
+    $\sup_\psi \operatorname{osL}_2(f) = -1 + \frac{1}{2} \max_S \|K_{S,S^c}\|_2$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Corollary~9.12 (i). -/)]
@@ -942,12 +940,10 @@ open Lure
 
 variable {m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Theorem 9.10 for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has
+/-- Vertex criterion for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has
 one-sided Lipschitz constant at most `-c`, then every system whose state equation is a Lur'e
 vector field `x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is
-infinitesimally contracting with rate `c`, under every input.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.10. -/
+infinitesimally contracting with rate `c`, under every input. -/
 @[blueprint "cor:lure-vertices-system"
   (title := "Absolute contractivity from the vertices")
   (latexEnv := "corollary")
@@ -957,10 +953,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     (\cref{def:continuousSystem}) on $E$ with state equation $\dot x = A x + B \psi(C x)$
     (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise $(\sigma_1, \sigma_2)$
     slope-restricted, is infinitesimally contracting with rate $c$ on $E$ under every input
-    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~9.10. -/)]
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}). -/)]
 theorem isInfinitesimallyContractingOn_of_lure_vertices
     {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
     {σ₁ σ₂ c : ℝ}
@@ -986,12 +979,11 @@ open Lure
 
 variable {m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Remark 9.11 (iii) for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has induced
+/-- Discrete-time vertex criterion for systems: if every vertex map `A + B[d]C`,
+`d ∈ {σ₁, σ₂}ᵐ`, has induced
 norm at most `ρ`, then every discrete-time system whose next-state map is a Lur'e map
 `x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is contracting with factor
-`ρ`, under every input sequence.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.11 (iii). -/
+`ρ`, under every input sequence. -/
 @[blueprint "cor:lure-vertices-discrete-system"
   (title := "Discrete-time contractivity from the vertices")
   (latexEnv := "corollary")
@@ -1000,10 +992,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.1
     Then every discrete-time system (\cref{def:discreteSystem}) on $E$ with next-state map
     $x \mapsto A x + B \psi(C x)$ (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise
     $(\sigma_1, \sigma_2)$ slope-restricted, is contracting with factor $\rho$ on $E$ under every
-    input sequence (\cref{ctds:def:discrete-contractivity}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Remark~9.11 (iii). -/)]
+    input sequence (\cref{ctds:def:discrete-contractivity}). -/)]
 theorem isContractingOn_of_lure_vertices
     {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
     {σ₁ σ₂ : ℝ} {ρ : NNReal}

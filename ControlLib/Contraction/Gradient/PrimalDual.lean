@@ -824,7 +824,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
     $\alpha = 8 \tau a^3 b_{\min}^2 (b_{\max} + b_{\min}) / ((D + 4 a)^2 (D + 2 a)) \ge 0$ and
     $\alpha b_{\min} - \gamma = 4 \tau^2 a^3 b_{\min}^4 b_{\max} (b_{\max} + 2 b_{\min})
     / ((D + 4 a)^2 (D + 2 a)^2) \ge 0$, so $Q \ge 0$. -/)]
-theorem saddleOperator_lmi [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
+theorem saddleOperator_lmi [FiniteDimensional ℝ Λ]
     {b_min b_max a_min : ℝ} {B : X →L[ℝ] X}
     (hτ : 0 < τ)
     (hb_min : 0 < b_min)
@@ -1733,7 +1733,7 @@ on `{x | A x = b}` at which `E` is differentiable, there is a unique `λ⋆` wit
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 8.15 (i). -/
 @[blueprint "ctds:thm:primal-dual-contractivity:i:multiplier"
   (title := "Primal-dual dynamics: the unique multiplier")
-  (statement := /-- Let $X$, $\Lambda$ be finite-dimensional, $A$ surjective, and $x^\star$ a
+  (statement := /-- Let $\Lambda$ be finite-dimensional, $A$ surjective, and $x^\star$ a
     minimizer of $\mathcal{E}$ on $\{x : A x = b\}$ at which $\mathcal{E}$ is differentiable.
     Then there is a unique $\lambda^\star \in \Lambda$ with
     $\nabla \mathcal{E}(x^\star) + A^{\dagger} \lambda^\star = 0$.
@@ -1745,8 +1745,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 8.
     $\langle \nabla \mathcal{E}(x^\star), v \rangle = 0$.  Hence $\nabla \mathcal{E}(x^\star) \in
     (\ker A)^{\perp} = \operatorname{range} A^{\dagger}$ (finite dimension), which gives
     $\lambda^\star$.  It is unique: $A^{\dagger}$ is injective because $A$ is surjective. -/)]
-theorem existsUnique_gradient_add_adjoint_eq_zero [FiniteDimensional ℝ X]
-    [FiniteDimensional ℝ Λ] {xstar : X}
+theorem existsUnique_gradient_add_adjoint_eq_zero [FiniteDimensional ℝ Λ] {xstar : X}
     (hE : DifferentiableAt ℝ E xstar)
     (hA : Function.Surjective A)
     (hfeas : A xstar = b)

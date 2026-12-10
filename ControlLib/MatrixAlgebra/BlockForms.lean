@@ -128,7 +128,10 @@ theorem isHermitian_of_isSymm
   exact h
 
 /-- A positive semidefinite block matrix with a zero lower-right block has a zero
-upper-right block. -/
+upper-right block.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), proof of
+Theorem 9.15(ii). -/
 @[blueprint "ctds:thm:absolute-contractivity:corner"
   (title := "Positive semidefinite block matrix with a zero corner")
   (latexEnv := "lemma")
@@ -136,7 +139,10 @@ upper-right block. -/
     $X \in \mathbb{R}^{k \times k}$, $Y \in \mathbb{R}^{k \times l}$ and
     $Z \in \mathbb{R}^{l \times k}$, if
     \[ \begin{bmatrix} X & Y \\ Z & 0 \end{bmatrix} \succeq 0, \]
-    then $Y = 0$. -/)]
+    then $Y = 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    proof of Theorem~9.15 (ii). -/)]
 theorem eq_zero_of_posSemidef_fromBlocks_zero
     {k l : Type*} [Finite k] [Finite l]
     {X : Matrix k k ℝ} {Y : Matrix k l ℝ} {Z : Matrix l k ℝ}
@@ -424,5 +430,75 @@ theorem dotProduct_transpose_mulVec_left
     (b : k → ℝ) :
     a ⬝ᵥ (Eᵀ *ᵥ b) = (E *ᵥ a) ⬝ᵥ b := by
   rw [dotProduct_mulVec, vecMul_transpose]
+
+/-- A quadratic form is homogeneous of degree two: `(sz)ᵀ Θ (sz) = s² zᵀΘz`. -/
+@[blueprint "lem:lure-smul-dotProduct-mulVec-smul"
+  (title := "Homogeneity of a quadratic form")
+  (latexEnv := "lemma")
+  (statement := /-- For a finite index set $\iota$, $\Theta \in \mathbb{R}^{\iota \times \iota}$,
+    $s \in \mathbb{R}$ and $z \in \mathbb{R}^\iota$,
+    \[ (s z)^\top \Theta (s z) = s^2\, z^\top \Theta z. \] -/)
+  (proof := /-- Pull the scalar $s$ out of both factors of the bilinear expression. -/)]
+theorem smul_dotProduct_mulVec_smul
+    {ι : Type*} [Fintype ι]
+    (Θ : Matrix ι ι ℝ)
+    (s : ℝ)
+    (z : ι → ℝ) :
+    (s • z) ⬝ᵥ (Θ *ᵥ (s • z)) = s ^ 2 * (z ⬝ᵥ (Θ *ᵥ z)) := by
+  simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+  ring
+
+/-- A quadratic form along the line `ε ↦ z + ε e`:
+`(z + εe)ᵀ Θ (z + εe) = zᵀΘz + ε (zᵀΘe + eᵀΘz) + ε² eᵀΘe`. -/
+@[blueprint "lem:lure-dotProduct-add-smul-mulVec-add-smul"
+  (title := "Quadratic form along a line")
+  (latexEnv := "lemma")
+  (statement := /-- For a finite index set $\iota$, $\Theta \in \mathbb{R}^{\iota \times \iota}$,
+    $z, e \in \mathbb{R}^\iota$ and $\varepsilon \in \mathbb{R}$,
+    \[ (z + \varepsilon e)^\top \Theta (z + \varepsilon e) = z^\top \Theta z
+      + \varepsilon \bigl(z^\top \Theta e + e^\top \Theta z\bigr)
+      + \varepsilon^2\, e^\top \Theta e. \] -/)
+  (proof := /-- Expand the bilinear expression and collect the powers of $\varepsilon$. -/)]
+theorem dotProduct_add_smul_mulVec_add_smul
+    {ι : Type*} [Fintype ι]
+    (Θ : Matrix ι ι ℝ)
+    (z e : ι → ℝ)
+    (ε : ℝ) :
+    (z + ε • e) ⬝ᵥ (Θ *ᵥ (z + ε • e)) =
+      z ⬝ᵥ (Θ *ᵥ z) + ε * (z ⬝ᵥ (Θ *ᵥ e) + e ⬝ᵥ (Θ *ᵥ z)) + ε ^ 2 * (e ⬝ᵥ (Θ *ᵥ e)) := by
+  simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, dotProduct_smul,
+    smul_dotProduct, smul_eq_mul]
+  ring
+
+/-- The form of `[X Y]ᵀ R [X Y] - diag(ρ² S, 0)` at `[a; b]` is
+`(Xa + Yb)ᵀ R (Xa + Yb) - ρ² aᵀ S a`. -/
+@[blueprint "lem:lure-dotProduct-metricMatrix-mulVec"
+  (title := "Quadratic form of a congruence minus a diagonal block")
+  (latexEnv := "lemma")
+  (statement := /-- For $\rho \in \mathbb{R}$, $R, S, X \in \mathbb{R}^{n \times n}$,
+    $Y \in \mathbb{R}^{n \times q}$, $a \in \mathbb{R}^n$ and $b \in \mathbb{R}^q$,
+    \[ \begin{bmatrix} a \\ b \end{bmatrix}^\top
+      \left( \begin{bmatrix} X & Y \end{bmatrix}^\top R \begin{bmatrix} X & Y \end{bmatrix}
+      - \begin{bmatrix} \rho^2 S & 0 \\ 0 & 0 \end{bmatrix} \right)
+      \begin{bmatrix} a \\ b \end{bmatrix}
+      = (X a + Y b)^\top R (X a + Y b) - \rho^2\, a^\top S a. \] -/)
+  (proof := /-- Expand the block form (\cref{lem:lure-dotProduct-fromBlocks-mulVec}) and move
+    each transpose across the dot product, $a^\top (X^\top R Y) b = (X a)^\top R (Y b)$. -/)]
+theorem dotProduct_metricMatrix_mulVec (ρ : ℝ) (R S X : Matrix (Fin n) (Fin n) ℝ)
+    (Y : Matrix (Fin n) (Fin q) ℝ) (a : Fin n → ℝ) (b : Fin q → ℝ) :
+    Sum.elim a b ⬝ᵥ
+        (fromBlocks (Xᵀ * R * X - (ρ ^ 2) • S) (Xᵀ * R * Y) (Yᵀ * R * X) (Yᵀ * R * Y) *ᵥ
+          Sum.elim a b) =
+      (X *ᵥ a + Y *ᵥ b) ⬝ᵥ (R *ᵥ (X *ᵥ a + Y *ᵥ b)) - ρ ^ 2 * (a ⬝ᵥ (S *ᵥ a)) := by
+  -- `aᵀ (Xᵀ R Y) b = (X a)ᵀ R (Y b)`
+  have key : ∀ (r s : ℕ) (X : Matrix (Fin n) (Fin r) ℝ) (Y : Matrix (Fin n) (Fin s) ℝ)
+      (a : Fin r → ℝ) (b : Fin s → ℝ),
+      a ⬝ᵥ ((Xᵀ * R * Y) *ᵥ b) = (X *ᵥ a) ⬝ᵥ (R *ᵥ (Y *ᵥ b)) := by
+    intro r s X Y a b
+    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
+  rw [dotProduct_fromBlocks_mulVec, sub_mulVec, dotProduct_sub,
+    smul_mulVec, dotProduct_smul, smul_eq_mul, key, key, key, key, mulVec_add,
+    add_dotProduct, dotProduct_add, dotProduct_add]
+  ring
 
 end Lure

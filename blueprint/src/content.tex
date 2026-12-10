@@ -988,11 +988,15 @@ Quadratic functions and their matrices, Dines' theorem, and Yakubovich's S-Lemma
 homogeneous, classic, and implication forms.  Used by the necessity of the Lur'e matrix
 inequalities.
 
-\inputleannode{def:lure-quadFun}
+\inputleannode{ctds:eq:quadratic-function:function}
 
-\inputleannode{def:lure-quadMatrix}
+\inputleannode{ctds:eq:quadratic-function:matrix}
 
 \inputleannode{ctds:eq:quadratic-function}
+
+\inputleannode{lem:lure-quadMatrix-isSymm}
+
+\inputleannode{lem:lure-exists-sq-add-mul-eq}
 
 \inputleannode{ctds:lemma:S:dines}
 
@@ -1473,6 +1477,12 @@ corner.  Used throughout the Lur'e systems.
 \inputleannode{lem:lure-dotProduct-transpose-mulVec-mulVec}
 
 \inputleannode{lem:lure-dotProduct-transpose-mulVec-left}
+
+\inputleannode{lem:lure-smul-dotProduct-mulVec-smul}
+
+\inputleannode{lem:lure-dotProduct-add-smul-mulVec-add-smul}
+
+\inputleannode{lem:lure-dotProduct-metricMatrix-mulVec}
 
 \section{Gronwall--Bellman inequality}
 
@@ -3773,6 +3783,7 @@ Spaces carrying related norms are isometric, and a regular pairing passes along 
 \inputleannode{thm:vectorNorm-weightedEuclidean-eq-weighted-sqrt}
 \inputleannode{thm:vectorNorm-weighted-lpNorm-two-eq-weightedEuclidean}
 \inputleannode{lem:vectorNorm-weightedEuclidean-one}
+\inputleannode{lem:vectorNorm-weightedEuclidean-le-of-sq-le}
 \inputleannode{lem:vectorNorm-weightedL1-one}
 \inputleannode{ctds:sec:norms:weightedEuclidean-diagonal}
 \inputleannode{lem:isUnit-diagonal-sqrt-div}
@@ -4239,6 +4250,7 @@ $\rho < 1$).  On a convex set the nonexpansive and strong grades are bounds on t
 \inputleannode{ctds:def:strong-contractivity:jacobian}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-iff-vectorNorm}
 \inputleannode{lem:continuousSystem-isTrajectoryOn-withVectorNorm-iff}
+\inputleannode{lem:continuousSystem-isInfinitesimallyContractingOn-of-forall-oneSidedLipschitz-le}
 \inputleannode{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}
 \inputleannode{lem:continuousSystem-isForwardInvariant-withVectorNorm-iff}
 \inputleannode{thm:continuousSystem-isForwardInvariant-iff-vectorNorm}
@@ -5331,6 +5343,7 @@ inequalities, and the design certificates.
 
 \inputleannode{ctds:eq:Corless-slope-restricted:increment}
 \inputleannode{lem:lure-slopeRestricted-le}
+\inputleannode{lem:lure-slopeRestricted-const-mul}
 \inputleannode{ctds:eq:M-for-sigma1sigma2}
 \inputleannode{ctds:def:imm}
 \inputleannode{ctds:def:imm-vector}
@@ -5358,19 +5371,19 @@ inequalities, and the design certificates.
 \inputleannode{def:lure-implicitSystem-multiplierMatrix}
 \inputleannode{lem:lure-implicitSystem-multiplierMatrix-single}
 \inputleannode{lem:lure-implicitSystem-multiplierMatrix-isSymm}
-\inputleannode{def:lure-implicitSystem-isCTCertificate}
-\inputleannode{def:lure-implicitSystem-isDTCertificate}
-\inputleannode{def:lure-implicitSystem-realizableIncrements}
+\inputleannode{ctds:eq:Lure-LMI-implicit}
+\inputleannode{ctds:eq:Lure-LMI-dt-implicit}
+\inputleannode{ctds:eq:Lure-set-R}
 \inputleannode{lem:lure-implicitSystem-outputInputMatrix-congr-fromBlocks}
 \inputleannode{def:lure-offBlockNormLe}
 \inputleannode{ctds:eq:wg-absolute-rate}
-\inputleannode{def:lure-designMatrix}
-\inputleannode{def:lure-borderedDesignMatrix}
+\inputleannode{ctds:eq:design-LMI-base:matrix}
+\inputleannode{ctds:eq:design-LMI-bordered:matrix}
 \inputleannode{lem:lure-designMatrix-form}
 \inputleannode{lem:lure-borderedDesignMatrix-form}
-\inputleannode{def:lure-implicitSystem-closedLoop}
-\inputleannode{def:lure-implicitSystem-isDesignCertificate}
-\inputleannode{def:lure-implicitSystem-isBorderedDesignCertificate}
+\inputleannode{ctds:eq:Lure-closed-loop}
+\inputleannode{ctds:eq:design-LMI-base:lmi}
+\inputleannode{ctds:eq:design-LMI-bordered:lmi}
 
 \subsection{Multipliers}
 
@@ -5408,6 +5421,7 @@ weighted Euclidean and skew-symmetric consequences.
 \inputleannode{ctds:thm:Lure-vertices:increment}
 \inputleannode{ctds:thm:Lure-vertices:convex}
 \inputleannode{ctds:thm:Lure-vertices:quotient}
+\inputleannode{lem:lure-oneSidedLipschitz-le-iff-quotient}
 \inputleannode{def:lure-vertexOf}
 \inputleannode{ctds:thm:Lure-vertices:increment-field}
 \inputleannode{ctds:thm:Lure-vertices:convex-norm}
@@ -5441,6 +5455,7 @@ contractivity with a rate, also for time-varying systems and time-varying metric
 \inputleannode{cor:lure-time-varying-system}
 \inputleannode{ctds:rem:Lure-time-varying:discrete}
 \inputleannode{ctds:rem:Lure-time-varying:metric-dt}
+\inputleannode{lem:lure-hasDerivAt-quadForm}
 \inputleannode{ctds:rem:Lure-time-varying:metric-ct}
 
 \subsection{Necessity}
@@ -5458,9 +5473,13 @@ The bounded-real and positive-real special cases of the absolute contractivity m
 and the passivity special cases for cocoercive and incrementally passive maps.
 
 \inputleannode{ctds:prop:Lure-special-cases:bounded-real}
-\inputleannode{ctds:prop:Lure-special-cases:positive-real}
+\inputleannode{ctds:prop:Lure-special-cases:positive-real:lmi}
+\inputleannode{ctds:prop:Lure-special-cases:positive-real:blocks}
+\inputleannode{ctds:prop:Lure-special-cases:positive-real:dissipation}
 \inputleannode{ctds:prop:Lure-special-cases:passivity}
-\inputleannode{ctds:prop:Lure-special-cases:passive}
+\inputleannode{ctds:prop:Lure-special-cases:passive:lmi}
+\inputleannode{ctds:prop:Lure-special-cases:passive:blocks}
+\inputleannode{ctds:prop:Lure-special-cases:passive:dissipation}
 \inputleannode{ctds:rem:weighted-cocoercivity:lmi}
 
 \subsection{Weighted gradient systems}
@@ -5493,11 +5512,13 @@ with its exact range of certified rates, absolute contractivity without a multip
 and an infeasible sector design for two masses and a nonlinear spring.
 
 \inputleannode{ctds:lemma:S-revised+revised:slater}
-\inputleannode{ctds:exa:S-two-constraints}
+\inputleannode{ctds:exa:S-two-constraints:feasible}
+\inputleannode{ctds:exa:S-two-constraints:implication}
+\inputleannode{ctds:exa:S-two-constraints:no-certificate}
 \inputleannode{ctds:exa:scalar-Lure:direct}
 \inputleannode{ctds:exa:scalar-Lure:certificate}
 \inputleannode{ctds:exa:scalar-Lure:lmi}
-\inputleannode{def:lure-gapK}
+\inputleannode{ctds:exa:Lure-multiplier-gap:matrix}
 \inputleannode{ctds:exa:Lure-multiplier-gap:contractivity}
 \inputleannode{ctds:exa:Lure-multiplier-gap:no-certificate}
 \inputleannode{ctds:exa:Lure-two-mass:sector-infeasible}
