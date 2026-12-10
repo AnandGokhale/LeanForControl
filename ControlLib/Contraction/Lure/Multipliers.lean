@@ -699,10 +699,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.25
 @[blueprint "ctds:lemma:imm-strongly-convex"
   (title := "Multiplier of the gradient of a strongly convex smooth function")
   (latexEnv := "lemma")
-  (statement := /-- Let $\nu < \ell$ and let $\mathcal{E} : \mathbb{R}^n \to \mathbb{R}$, with
-    $\mathbb{R}^n$ the Euclidean space, be $\nu$-strongly convex with gradient $\nabla
-    \mathcal{E}(x)$ at every $x$ and $\|\nabla \mathcal{E}(x) - \nabla \mathcal{E}(y)\|_2 \le \ell
-    \|x - y\|_2$ for all $x, y \in \mathbb{R}^n$.  Then
+  (statement := /-- Let $\nu, \ell \in \mathbb{R}$ and let
+    $\mathcal{E} : \mathbb{R}^n \to \mathbb{R}$, with $\mathbb{R}^n$ the Euclidean space, be
+    $\nu$-strongly convex with gradient $\nabla \mathcal{E}(x)$ at every $x$ and
+    $\|\nabla \mathcal{E}(x) - \nabla \mathcal{E}(y)\|_2 \le \ell \|x - y\|_2$ for all
+    $x, y \in \mathbb{R}^n$.  Then
     \[ \begin{bmatrix} -2 \nu \ell I_n & (\ell + \nu) I_n \\ (\ell + \nu) I_n & -2 I_n
       \end{bmatrix} \]
     describes $\nabla \mathcal{E}$ (\cref{ctds:def:imm-vector}).  The book's hypothesis
@@ -712,7 +713,6 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.25
 theorem isIncrMultiplier_of_stronglyConvex_smooth
     {E : EuclideanSpace ℝ (Fin n) → ℝ}
     {g : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {ν ℓ : ℝ}
-    (hνℓ : ν < ℓ)
     (hE : StrongConvexOn Set.univ ν E)
     (hg : ∀ x, HasGradientAt E (g x) x)
     (hℓ : ∀ x y, ‖g x - g y‖ ≤ ℓ * ‖x - y‖) :
@@ -746,7 +746,7 @@ theorem isIncrMultiplier_of_stronglyConvex_smooth
   refine key _ _ ?_
   -- the interpolation inequality of Remark 8.3 at `x = y₁`, `y = y₂`, in coordinates
   obtain rfl : g = gradient E := funext fun x ↦ ((hg x).gradient).symm
-  have h := hE.interpolation_inequality hνℓ (fun x ↦ (hg x).differentiableAt) hℓ
+  have h := hE.interpolation_inequality (fun x ↦ (hg x).differentiableAt) hℓ
     (WithLp.toLp 2 y₁) (WithLp.toLp 2 y₂)
   rw [hnorm, hnorm, hinner] at h
   exact h

@@ -42,6 +42,8 @@ This file holds:
   `Network.isMetzler_gainMatrix`;
 * `Network.norm_sub_update_le_of_linear` — linear interconnections `∑_{j ≠ i} Hᵢⱼ xⱼ` have the
   gains `ℓᵢⱼ = ‖Hᵢⱼ‖`;
+* `Network.norm_sub_update_le_sum_of_lipschitzWith` — a map `ℓⱼ`-Lipschitz in each block `xⱼ`,
+  `j ≠ i`, has the gains `ℓⱼ`;
 * `Network.isHurwitz_gainMatrix_fin_two_iff`, `Network.isHurwitz_gainMatrix_fin_two_of_lt` — two
   subsystems: the small-gain condition `ℓ₁₂ ℓ₂₁ < c₁ c₂`;
 * `Network.network_contraction` — the Network Contraction Theorem: for every `ε > 0` some weighted
@@ -152,6 +154,62 @@ theorem norm_sub_update_le_of_linear [Fintype ι] {E : ι → Type*}
     _ ≤ ∑ j ∈ Finset.univ.erase i, ‖H i j (x j - y j)‖ := norm_sum_le _ _
     _ ≤ ∑ j ∈ Finset.univ.erase i, ‖H i j‖ * ‖x j - y j‖ :=
         Finset.sum_le_sum fun j _ => (H i j).le_opNorm _
+
+/-- **Lipschitz dependence on each other block gives Lipschitz interconnections**: if `F` is
+`ℓⱼ`-Lipschitz in each block `xⱼ`, `j ≠ i`, uniformly in the other blocks, then
+`‖F(x) - F(xᵢ, y₋ᵢ)‖ ≤ ∑_{j ≠ i} ℓⱼ ‖xⱼ - yⱼ‖`. -/
+@[blueprint "lem:network-norm-sub-update-le-sum-of-lipschitzWith"
+  (title := "Lipschitz dependence on each other block gives Lipschitz interconnections")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E_1, \dots, E_r$ and $G$ be real normed spaces, $i \in \{1, \dots, r\}$,
+    and $\mathsf{F} : E_1 \times \dots \times E_r \to G$ such that, for each $j \ne i$, the map
+    $x_j \mapsto \mathsf{F}(x)$ is $\ell_j$-Lipschitz, uniformly in the remaining blocks.  Then
+    \[ \|\mathsf{F}(x_i, x_{-i}) - \mathsf{F}(x_i, y_{-i})\| \le
+      \sum_{j \ne i} \ell_j \|x_j - y_j\|_j \qquad \text{for all } x, y. \] -/)
+  (proof := /-- Enumerate the blocks $j \ne i$ as $j_1, \dots, j_{r-1}$ and pass from
+    $(x_i, x_{-i})$ to $(x_i, y_{-i})$ by replacing one block at a time.  The profiles before and
+    after the $k$-th replacement differ only in block $j_k$, so their images differ by at most
+    $\ell_{j_k} \|x_{j_k} - y_{j_k}\|$.  The triangle inequality over the $r - 1$ steps gives the
+    bound. -/)]
+theorem norm_sub_update_le_sum_of_lipschitzWith [Fintype ι] {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] {G : Type*} [NormedAddCommGroup G]
+    {F : (Π j, E j) → G}
+    {i : ι}
+    {ℓ : ι → ℝ≥0}
+    (hF : ∀ j, j ≠ i → ∀ x, LipschitzWith (ℓ j) fun w => F (Function.update x j w))
+    (x y : Π j, E j) :
+    ‖F x - F (Function.update y i (x i))‖ ≤ ∑ j ∈ Finset.univ.erase i, ℓ j * ‖x j - y j‖ := by
+  -- replace the blocks `j ∈ S` of `x` by those of `y`, one block at a time
+  have key : ∀ S : Finset ι, i ∉ S →
+      ‖F x - F (fun j => if j ∈ S then y j else x j)‖ ≤ ∑ j ∈ S, ℓ j * ‖x j - y j‖ := by
+    intro S
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert a S ha ih =>
+      intro hi
+      set z : Π j, E j := fun j => if j ∈ S then y j else x j
+      have hai : a ≠ i := fun h => hi (h ▸ Finset.mem_insert_self a S)
+      -- the profiles before and after the step differ only in block `a`
+      have hz : Function.update z a (x a) = z := Function.update_eq_self_iff.2 (by simp [z, ha])
+      have hz' : (fun j => if j ∈ insert a S then y j else x j) = Function.update z a (y a) := by
+        ext j
+        by_cases hj : j = a
+        · subst hj; simp
+        · simp [z, hj]
+      calc ‖F x - F (fun j => if j ∈ insert a S then y j else x j)‖
+          ≤ ‖F x - F z‖ + ‖F z - F (fun j => if j ∈ insert a S then y j else x j)‖ :=
+            norm_sub_le_norm_sub_add_norm_sub _ _ _
+        _ ≤ ∑ j ∈ S, ℓ j * ‖x j - y j‖ + ℓ a * ‖x a - y a‖ := by
+            gcongr
+            · exact ih fun h => hi (Finset.mem_insert_of_mem h)
+            · have := (hF a hai z).dist_le_mul (x a) (y a)
+              rwa [hz, dist_eq_norm, dist_eq_norm, ← hz'] at this
+        _ = ∑ j ∈ insert a S, ℓ j * ‖x j - y j‖ := by rw [Finset.sum_insert ha, add_comm]
+  convert key _ (Finset.notMem_erase i _) using 4
+  ext j
+  by_cases hj : j = i
+  · subst hj; simp
+  · simp [hj]
 
 /-! ## The Network Contraction Theorem -/
 

@@ -946,3 +946,116 @@ theorem DiscreteSystem.isContractingOn_iff_ae_norm_le
   simp only [ENNReal.ofReal_le_coe]
 
 end Grades
+
+/-! ### Operator-weighted Euclidean norms -/
+
+section WeightedInner
+
+namespace VectorNorm
+
+open ContinuousLinearMap
+open scoped RealInnerProductSpace
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
+  [MeasurableSpace X] [BorelSpace X] {ν : Measure X} [ν.IsAddHaarMeasure]
+  {C : Set X} {F : X → X} {P : X →L[ℝ] X}
+
+/-- **Demidovich almost everywhere in an operator-weighted Euclidean norm**: on a convex set `C`
+with nonempty interior, for `F` locally Lipschitz on `C` and `P` strictly positive,
+`osL F ≤ b` on `C` in `‖·‖_P` iff `DF(x)† P + P DF(x) ⪯ 2 b P` for almost every `x` in the
+interior of `C`.  The measure is a Haar measure of `X` itself, so no measure on `X` carrying
+`‖·‖_P` is needed. -/
+@[blueprint "thm:oneSidedLipschitz-weightedInner-le-iff-ae-lmi"
+  (title := "Demidovich almost everywhere in an operator-weighted Euclidean norm")
+  (statement := /-- Let $X$ be a finite-dimensional real inner product space with a Haar
+    measure, $P$ a strictly positive operator on $X$, $C \subseteq X$ convex with nonempty
+    interior, and $F : X \to X$ locally Lipschitz on $C$.  Then
+    $\operatorname{osL}_{P}(F) \le b$ on $C$ (\cref{def:vectorNorm-oneSidedLipschitz},
+    \cref{def:vectorNorm-weightedInner}) if and only if
+    \[ DF(x)^{\dagger} P + P \, DF(x) \preceq 2 b P \quad \text{for almost every }
+      x \in \operatorname{int} C, \]
+    where $DF(x)$ is the derivative of $F$ at $x$, defined at almost every $x$. -/)
+  (proof := /-- If $X = \{0\}$, both sides hold: every operator is $0$, and so is every
+    increment (\cref{thm:oneSidedLipschitz-weightedInner-le-iff}).  Otherwise, at each $z$ the
+    LMI is $\mu_{P}(DF(z)) \le b$ (\cref{thm:logNorm-weightedInner-le-iff-lmi}).
+    ($\Leftarrow$) Fix $x, y \in \operatorname{int} C$ and $v = x - y$.  The set
+    $S = \{u : \langle P u, v \rangle \le b \langle P v, v \rangle\}$ is a closed half-space.  At
+    almost every interior $z$, $\mu_{P}(DF(z)) \le b$ gives
+    $\langle P \, DF(z) v, v \rangle \le b \langle P v, v \rangle$
+    (\cref{thm:logNorm-le-iff-inner-le} on $X$ carrying $\|\cdot\|_{P}$), so $DF(z) v \in S$, and
+    the mean value inclusion
+    (\cref{lem:locallyLipschitzOn-sub-mem-of-ae-fderiv-mem}) gives $F(x) - F(y) \in S$.  Pass to
+    the boundary of $C$ as in \cref{ctds:eq:osL-ae-Jacobian-appendix} (through
+    $x + \varepsilon (z_0 - x)$, $z_0$ interior, and continuity of $F$ on $C$), and conclude by
+    \cref{thm:oneSidedLipschitz-weightedInner-le-iff}.  ($\Rightarrow$) At almost every interior
+    $x$, $F$ is differentiable (\cref{lem:locallyLipschitzOn-ae-differentiableWithinAt}) and
+    $C$ is a neighbourhood of $x$.  Read on $X$ carrying $\|\cdot\|_{P}$ through the identity $e$
+    (\cref{def:withVectorNorm-continuousLinearEquiv}), $e \circ F \circ e^{-1}$ has derivative
+    $e \, DF(x) \, e^{-1}$ at $e(x)$ and one-sided Lipschitz constant at most $b$ on the
+    neighbourhood $e(C)$ of $e(x)$, so $\mu_{P}(DF(x)) \le b$
+    (\cref{lem:logNorm-le-of-oneSidedLipschitz-le}): the LMI at $x$. -/)]
+theorem oneSidedLipschitz_weightedInner_le_iff_ae_lmi (hP : IsStrictlyPositive P)
+    (b : ℝ)
+    (hCc : Convex ℝ C)
+    (hCi : (interior C).Nonempty)
+    (hF : LocallyLipschitzOn C F) :
+    (weightedInner hP).oneSidedLipschitz C F ≤ b ↔
+      ∀ᵐ x ∂(ν.restrict (interior C)),
+        adjoint (fderiv ℝ F x) ∘L P + P ∘L fderiv ℝ F x ≤ (2 * b) • P := by
+  -- on `X = {0}` both sides hold: every operator is `0`, and so is every increment
+  cases subsingleton_or_nontrivial X
+  · refine iff_of_true ((oneSidedLipschitz_weightedInner_le_iff hP b).2 fun x _ y _ => ?_)
+      (.of_forall fun x => (Subsingleton.elim _ _).le)
+    simp [Subsingleton.elim (F x - F y) 0, Subsingleton.elim (x - y) 0]
+  -- at each `z`, the LMI is `μ_P(DF z) ≤ b`, read on `X` carrying `‖·‖_P` through the identity `e`
+  let e := WithVectorNorm.continuousLinearEquiv (weightedInner hP)
+  constructor
+  · intro h
+    -- at a differentiability point `z` of the interior (almost every point, by Rademacher's
+    -- theorem), `e '' C` is a neighbourhood of `e z`, so `osL ≤ b` bounds `μ_P(DF z) ≤ b`
+    filter_upwards [ae_restrict_of_ae
+        ((hF.mono interior_subset).ae_differentiableWithinAt_of_mem (ν := ν)),
+      ae_restrict_mem measurableSet_interior] with z hd hz
+    refine (logNorm_weightedInner_le_iff_lmi hP _ b).1
+      ((RegularPairing.ofNorm _).logNorm_le_of_oneSidedLipschitz_le
+        (F := fun w => e (F (e.symm w))) (C := e '' C) h
+        (mem_of_superset ((e.isOpenMap _ isOpen_interior).mem_nhds ⟨z, hz, rfl⟩)
+          (image_mono interior_subset)) ?_)
+    refine e.hasFDerivAt.comp _ (HasFDerivAt.comp _ ?_ e.symm.hasFDerivAt)
+    rw [e.symm_apply_apply]
+    exact ((hd hz).differentiableAt (isOpen_interior.mem_nhds hz)).hasFDerivAt
+  · intro h
+    -- at almost every interior `z`, Lumer's inequality for `μ_P(DF z) ≤ b` gives
+    -- `⟪P DF(z) v, v⟫ ≤ b ⟪P v, v⟫` for every `v`
+    have hbound : ∀ᵐ z ∂(ν.restrict (interior C)),
+        ∀ v, ⟪P (fderiv ℝ F z v), v⟫ ≤ b * ⟪P v, v⟫ := h.mono fun z hz v => by
+      have h1 : ⟪P (fderiv ℝ F z v), v⟫ ≤ b * √⟪P v, v⟫ ^ 2 :=
+        (logNorm_le_iff_inner_le _ b).1 ((logNorm_weightedInner_le_iff_lmi hP _ b).2 hz)
+          (WithVectorNorm.of _ v)
+      rwa [Real.sq_sqrt ((nonneg_iff_isPositive.1 hP.nonneg).inner_nonneg_left v)] at h1
+    -- on the interior, `F x - F y` lies in the closed half-space `⟪P u, x - y⟫ ≤ b ⟪P v, v⟫`,
+    -- `v = x - y`, by the mean value inclusion
+    have hint (x : X) (hx : x ∈ interior C) (y : X) (hy : y ∈ interior C) :
+        ⟪P (F x - F y), x - y⟫ ≤ b * ⟪P (x - y), x - y⟫ :=
+      (hF.mono interior_subset).sub_mem_of_ae_fderiv_mem
+        (S := {u | ⟪P u, x - y⟫ ≤ b * ⟪P (x - y), x - y⟫}) isOpen_interior
+        (convex_halfSpace_le ⟨fun u w => by rw [map_add, inner_add_left],
+          fun c u => by rw [map_smul, inner_smul_left, conj_trivial, smul_eq_mul]⟩ _)
+        (isClosed_le (by fun_prop) continuous_const) (hCc.interior.segment_subset hx hy)
+        (hbound.mono fun z hz => hz _)
+    -- on `C`: pass to the boundary through the interior points `x + t (p - x)` and
+    -- `y + t (p - y)`, `t ∈ (0, 1)`, whose difference is `(1 - t) (x - y)`
+    obtain ⟨p, hp⟩ := hCi
+    refine (oneSidedLipschitz_weightedInner_le_iff hP b).2 fun x hx y hy => ?_
+    have h := mem_of_interior_increments
+      (P := fun u t => ⟪P u, x - y⟫ ≤ (1 - t) * (b * ⟪P (x - y), x - y⟫)) hCc hF.continuousOn hp
+      hx hy (isClosed_le (by fun_prop) (by fun_prop)) fun t ht hxt hyt => by
+        have h := hint _ hxt _ hyt
+        rw [show x + t • (p - x) - (y + t • (p - y)) = (1 - t) • (x - y) by module] at h
+        simp only [map_smul, inner_smul_left, inner_smul_right, conj_trivial] at h
+        exact le_of_mul_le_mul_left (h.trans_eq (by ring)) (sub_pos.2 ht.2)
+    simpa using h
+
+end VectorNorm
+
+end WeightedInner

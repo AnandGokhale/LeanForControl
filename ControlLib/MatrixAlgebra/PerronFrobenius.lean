@@ -44,7 +44,13 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
   eigenvectors span its eigenspaces.
 * **Hurwitz Metzler matrices.**  A Metzler matrix is Hurwitz if and only if it maps some positive
   vector to a negative one, if and only if some positive vector is mapped to a negative one by
-  its transpose, if and only if it has a diagonal Lyapunov matrix.
+  its transpose, if and only if it has a diagonal Lyapunov matrix.  For a Schur `N`, `N - I` is
+  Hurwitz (`Matrix.isHurwitz_sub_one_of_isSchur`).
+* **Diagonal scaling and Schur nonnegative matrices.**  Multiplying a Hurwitz Metzler matrix on
+  either side by a positive diagonal matrix keeps it Hurwitz and Metzler; for `d > 0` and `N ≥ 0`,
+  `-diagonal d + N` is Hurwitz if and only if `D⁻¹ N` is Schur, if and only if `N D⁻¹` is Schur
+  (`Matrix.isHurwitz_neg_diagonal_add_iff_isSchur_diagonal_inv_mul`,
+  `Matrix.isHurwitz_neg_diagonal_add_iff_isSchur_mul_diagonal_inv`).
 
 Complex eigenvalues are eigenpairs of `A.complexify`; a real eigenvalue is an eigenvalue of
 `toLin' A`; algebraic multiplicity is the root multiplicity in the characteristic polynomial;
@@ -1673,6 +1679,231 @@ theorem IsMetzler.isHurwitz_iff_exists_pos_diagonal_lyapunov
   · rintro ⟨p, hp, hneg⟩
     exact (isHurwitz_iff_exists_posDef_lyapunovResidual M).2
       ⟨diagonal p, posDef_diagonal_iff.2 hp, by rwa [add_comm]⟩
+
+/-- **A Schur matrix minus the identity is Hurwitz**: for a Schur `N`, `N - I` is Hurwitz, since
+an eigenvalue `ν` of `N - I` has `Re ν ≤ |ν + 1| - 1 < 0`. -/
+@[blueprint "lem:isHurwitz-sub-one-of-isSchur"
+  (title := "A Schur matrix minus the identity is Hurwitz")
+  (latexEnv := "lemma")
+  (statement := /-- If $N \in \mathbb{R}^{n \times n}$ is Schur (\cref{def:stability-isSchur}),
+    then $N - I_n$ is Hurwitz (\cref{def:stability-isHurwitz}). -/)
+  (proof := /-- Let $(N - I_n) v = \nu v$ with $v \in \mathbb{C}^n \setminus \{0\}$.  Then
+    $N v = (\nu + 1) v$, so $|\nu + 1| < 1$, and
+    $\operatorname{Re} \nu = \operatorname{Re}(\nu + 1) - 1 \le |\nu + 1| - 1 < 0$. -/)]
+theorem isHurwitz_sub_one_of_isSchur {N : Matrix ι ι ℝ} (hS : IsSchur N) :
+    IsHurwitz (N - 1) := by
+  intro ν v hv hAv
+  -- `v` is an eigenvector of `N` for `ν + 1`
+  have hNv : N.complexify *ᵥ v = (ν + 1) • v := by
+    rw [complexify_sub, complexify_one, sub_mulVec, one_mulVec] at hAv
+    rw [add_smul, one_smul, ← hAv]
+    abel
+  have h := hS (ν + 1) v hv hNv
+  have := Complex.re_le_norm (ν + 1)
+  simp only [Complex.add_re, Complex.one_re] at this
+  linarith
+
+/-! ## Hurwitz Metzler matrices, diagonal scaling, and Schur nonnegative matrices -/
+
+omit [Fintype ι] in
+/-- **A negative diagonal plus a nonnegative matrix is Metzler**: for `N ≥ 0`, `-D + N` is
+Metzler, with `D = diagonal d`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.21. -/
+@[blueprint "ctds:thm:Metzler-Schur:metzler"
+  (title := "A negative diagonal plus a nonnegative matrix is Metzler")
+  (latexEnv := "lemma")
+  (statement := /-- Let $D = \operatorname{diag}(d_1, \dots, d_n)$ and let
+    $N \in \mathbb{R}^{n \times n}$ be nonnegative (\cref{def:isNonnegative}).  Then $M = -D + N$
+    is Metzler (\cref{def:isMetzler}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~A.21. -/)
+  (proof := /-- The off-diagonal entries of $M$ coincide with those of $N$, which are
+    nonnegative. -/)]
+theorem isMetzler_neg_diagonal_add {d : ι → ℝ} {N : Matrix ι ι ℝ} (hN : N.IsNonnegative) :
+    (-diagonal d + N).IsMetzler := by
+  intro i j hij
+  simpa [diagonal_apply_ne _ hij] using hN i j
+
+/-- **Diagonal scaling of a Metzler matrix, on the left**: if `M` is Metzler and `e ≥ 0`, then
+`E M` is Metzler, with `E = diagonal e`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.21. -/
+@[blueprint "ctds:thm:Metzler-Schur:scaling:left:metzler"
+  (title := "Metzler matrices: diagonal scaling on the left")
+  (latexEnv := "lemma")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}) and let
+    $E = \operatorname{diag}(e_1, \dots, e_n)$ with $e_i \ge 0$.  Then $E M$ is Metzler.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~A.21. -/)
+  (proof := /-- $(E M)_{ij} = e_i M_{ij} \ge 0$ for $i \ne j$. -/)]
+theorem IsMetzler.diagonal_mul {M : Matrix ι ι ℝ} {e : ι → ℝ} (hM : M.IsMetzler)
+    (he : ∀ i, 0 ≤ e i) :
+    (diagonal e * M).IsMetzler := fun i j hij => by
+  rw [Matrix.diagonal_mul]
+  exact mul_nonneg (he i) (hM i j hij)
+
+/-- **Diagonal scaling of a Hurwitz Metzler matrix, on the left**: if `M` is Metzler and Hurwitz
+and `e > 0`, then `E M` is Hurwitz, with `E = diagonal e`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.21. -/
+@[blueprint "ctds:thm:Metzler-Schur:scaling:left"
+  (title := "Hurwitz Metzler matrices: diagonal scaling on the left")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}) and
+    Hurwitz (\cref{def:stability-isHurwitz}), and let $E = \operatorname{diag}(e_1, \dots, e_n)$
+    with $e_i > 0$.  Then $E M$ is Hurwitz.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~A.21. -/)
+  (proof := /-- $E M$ is Metzler (\cref{ctds:thm:Metzler-Schur:scaling:left:metzler}).  Since $M$
+    is Hurwitz and Metzler, there is $\xi > 0$ with $M \xi < 0$
+    (\cref{ctds:thm:Hurwitz-Metzler:iv}).  Then $(E M \xi)_i = e_i (M \xi)_i < 0$, so the Metzler
+    matrix $E M$ is Hurwitz by \cref{ctds:thm:Hurwitz-Metzler:iv} again. -/)]
+theorem IsMetzler.isHurwitz_diagonal_mul {M : Matrix ι ι ℝ} {e : ι → ℝ} (hM : M.IsMetzler)
+    (hH : IsHurwitz M)
+    (he : ∀ i, 0 < e i) :
+    IsHurwitz (diagonal e * M) := by
+  obtain ⟨ξ, hξ, hMξ⟩ := hM.isHurwitz_iff_exists_pos_mulVec_neg.1 hH
+  refine (hM.diagonal_mul fun i => (he i).le).isHurwitz_iff_exists_pos_mulVec_neg.2
+    ⟨ξ, hξ, fun i => ?_⟩
+  rw [← mulVec_mulVec, mulVec_diagonal]
+  exact mul_neg_of_pos_of_neg (he i) (hMξ i)
+
+/-- **Diagonal scaling of a Metzler matrix, on the right**: if `M` is Metzler and `e ≥ 0`, then
+`M E` is Metzler, with `E = diagonal e`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.21. -/
+@[blueprint "ctds:thm:Metzler-Schur:scaling:right:metzler"
+  (title := "Metzler matrices: diagonal scaling on the right")
+  (latexEnv := "lemma")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}) and let
+    $E = \operatorname{diag}(e_1, \dots, e_n)$ with $e_i \ge 0$.  Then $M E$ is Metzler.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~A.21. -/)
+  (proof := /-- $(M E)_{ij} = M_{ij} e_j \ge 0$ for $i \ne j$. -/)]
+theorem IsMetzler.mul_diagonal {M : Matrix ι ι ℝ} {e : ι → ℝ} (hM : M.IsMetzler)
+    (he : ∀ i, 0 ≤ e i) :
+    (M * diagonal e).IsMetzler := fun i j hij => by
+  rw [Matrix.mul_diagonal]
+  exact mul_nonneg (hM i j hij) (he j)
+
+/-- **Diagonal scaling of a Hurwitz Metzler matrix, on the right**: if `M` is Metzler and Hurwitz
+and `e > 0`, then `M E` is Hurwitz, with `E = diagonal e`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.21. -/
+@[blueprint "ctds:thm:Metzler-Schur:scaling:right"
+  (title := "Hurwitz Metzler matrices: diagonal scaling on the right")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}) and
+    Hurwitz (\cref{def:stability-isHurwitz}), and let $E = \operatorname{diag}(e_1, \dots, e_n)$
+    with $e_i > 0$.  Then $M E$ is Hurwitz.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~A.21. -/)
+  (proof := /-- $M E$ is Metzler (\cref{ctds:thm:Metzler-Schur:scaling:right:metzler}).  Take
+    $\xi > 0$ with $M \xi < 0$ (\cref{ctds:thm:Hurwitz-Metzler:iv}); the vector $E^{-1} \xi$ is
+    positive and $M E (E^{-1} \xi) = M \xi < 0$, so the Metzler matrix $M E$ is Hurwitz by
+    \cref{ctds:thm:Hurwitz-Metzler:iv} again. -/)]
+theorem IsMetzler.isHurwitz_mul_diagonal {M : Matrix ι ι ℝ} {e : ι → ℝ} (hM : M.IsMetzler)
+    (hH : IsHurwitz M)
+    (he : ∀ i, 0 < e i) :
+    IsHurwitz (M * diagonal e) := by
+  obtain ⟨ξ, hξ, hMξ⟩ := hM.isHurwitz_iff_exists_pos_mulVec_neg.1 hH
+  -- `E⁻¹ ξ > 0` and `M E (E⁻¹ ξ) = M ξ < 0`
+  have hEξ : diagonal e *ᵥ (fun i => ξ i / e i) = ξ := by
+    ext i
+    rw [mulVec_diagonal, mul_div_cancel₀ _ (he i).ne']
+  refine (hM.mul_diagonal fun i => (he i).le).isHurwitz_iff_exists_pos_mulVec_neg.2
+    ⟨fun i => ξ i / e i, fun i => div_pos (hξ i) (he i), fun i => ?_⟩
+  rw [← mulVec_mulVec, hEξ]
+  exact hMξ i
+
+/-- **Hurwitz Metzler matrices and Schur nonnegative matrices, left scaling**: for `d > 0` and
+`N ≥ 0`, `-D + N` is Hurwitz if and only if `D⁻¹ N` is Schur, with `D = diagonal d`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.21 (i), (ii). -/
+@[blueprint "ctds:thm:Metzler-Schur:ii"
+  (title := "Hurwitz Metzler matrices and Schur nonnegative matrices: left scaling")
+  (statement := /-- Let $D = \operatorname{diag}(d_1, \dots, d_n)$ with $d_i > 0$, and let
+    $N \in \mathbb{R}^{n \times n}$ be nonnegative (\cref{def:isNonnegative}).  Then $M = -D + N$
+    is Hurwitz (\cref{def:stability-isHurwitz}) if and only if the nonnegative matrix $D^{-1} N$
+    is Schur (\cref{def:stability-isSchur}), that is, $\rho(D^{-1} N) < 1$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~A.21 (i), (ii). -/)
+  (proof := /-- $M$ is Metzler (\cref{ctds:thm:Metzler-Schur:metzler}).  By diagonal scaling
+    with $E = D^{-1}$ and with $E = D$ (\cref{ctds:thm:Metzler-Schur:scaling:left}), $M$ is
+    Hurwitz if and only if $D^{-1} M = -I_n + D^{-1} N$ is Hurwitz.  The matrix $D^{-1} N$ is
+    nonnegative, so $\rho(D^{-1} N)$ is a real eigenvalue of it (\cref{ctds:thm:pf:ii}) and every
+    eigenvalue $\nu$ of $D^{-1} N$ has $|\nu| \le \rho(D^{-1} N)$.  If $\rho(D^{-1} N) < 1$, then
+    $D^{-1} N$ is Schur (\cref{ctds:sec:spectral:isSchur-iff}) and
+    $-I_n + D^{-1} N$ is Hurwitz (\cref{lem:isHurwitz-sub-one-of-isSchur}).  Conversely, if
+    $-I_n + D^{-1} N$ is Hurwitz, its real eigenvalue $\rho(D^{-1} N) - 1$ is negative, so
+    $D^{-1} N$ is Schur. -/)]
+theorem isHurwitz_neg_diagonal_add_iff_isSchur_diagonal_inv_mul {d : ι → ℝ} {N : Matrix ι ι ℝ}
+    (hd : ∀ i, 0 < d i)
+    (hN : N.IsNonnegative) :
+    IsHurwitz (-diagonal d + N) ↔ IsSchur (diagonal d⁻¹ * N) := by
+  have hM := isMetzler_neg_diagonal_add (d := d) hN
+  have hd' (i : ι) : 0 < d⁻¹ i := inv_pos.2 (hd i)
+  have hDD : diagonal d * diagonal d⁻¹ = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg diagonal (funext fun i => mul_inv_cancel₀ (hd i).ne')
+  have hD'D : diagonal d⁻¹ * diagonal d = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg diagonal (funext fun i => inv_mul_cancel₀ (hd i).ne')
+  -- `D⁻¹ M = -I + D⁻¹ N` and `M = D (-I + D⁻¹ N)`
+  have hscale : diagonal d⁻¹ * (-diagonal d + N) = diagonal d⁻¹ * N - 1 := by
+    rw [mul_add, mul_neg, hD'D, neg_add_eq_sub]
+  have hD'N : (diagonal d⁻¹ * N).IsNonnegative := fun i j => by
+    rw [diagonal_mul]
+    exact mul_nonneg (hd' i).le (hN i j)
+  constructor
+  · intro hH
+    have hH' := hM.isHurwitz_diagonal_mul hH hd'
+    rw [hscale] at hH'
+    rw [isSchur_iff_realSpectralRadius_lt_one]
+    cases isEmpty_or_nonempty ι
+    · simp
+    -- `ρ(D⁻¹ N) - 1` is a real eigenvalue of `D⁻¹ N - I`, so it is negative
+    obtain ⟨v, hv, -, hAv⟩ := perron_frobenius_exists_nonneg_eigenvector hD'N
+    have hAv' : (diagonal d⁻¹ * N - 1) *ᵥ v = ((diagonal d⁻¹ * N).realSpectralRadius - 1) • v := by
+      rw [sub_mulVec, hAv, one_mulVec, sub_smul, one_smul]
+    obtain ⟨w, hw, hAw⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1
+      (ofReal_mem_spectrum_complexify hv hAv')
+    have := hH' _ w hw hAw
+    rw [Complex.ofReal_re] at this
+    linarith
+  · intro hS
+    have hH := isHurwitz_sub_one_of_isSchur hS
+    have hM' : (diagonal d⁻¹ * N - 1).IsMetzler := by
+      rw [← hscale]
+      exact hM.diagonal_mul fun i => (hd' i).le
+    have := hM'.isHurwitz_diagonal_mul hH hd
+    rwa [← hscale, ← mul_assoc, hDD, one_mul] at this
+
+/-- **Hurwitz Metzler matrices and Schur nonnegative matrices, right scaling**: for `d > 0` and
+`N ≥ 0`, `-D + N` is Hurwitz if and only if `N D⁻¹` is Schur, with `D = diagonal d`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem A.21 (i), (iii). -/
+@[blueprint "ctds:thm:Metzler-Schur:iii"
+  (title := "Hurwitz Metzler matrices and Schur nonnegative matrices: right scaling")
+  (statement := /-- Let $D = \operatorname{diag}(d_1, \dots, d_n)$ with $d_i > 0$, and let
+    $N \in \mathbb{R}^{n \times n}$ be nonnegative (\cref{def:isNonnegative}).  Then $M = -D + N$
+    is Hurwitz (\cref{def:stability-isHurwitz}) if and only if the nonnegative matrix $N D^{-1}$
+    is Schur (\cref{def:stability-isSchur}), that is, $\rho(N D^{-1}) < 1$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~A.21 (i), (iii). -/)
+  (proof := /-- $N D^{-1}$ is Schur if and only if $D^{-1} N$ is (\cref{lem:isSchur-mul-comm}),
+    and \cref{ctds:thm:Metzler-Schur:ii} gives the claim. -/)]
+theorem isHurwitz_neg_diagonal_add_iff_isSchur_mul_diagonal_inv {d : ι → ℝ} {N : Matrix ι ι ℝ}
+    (hd : ∀ i, 0 < d i)
+    (hN : N.IsNonnegative) :
+    IsHurwitz (-diagonal d + N) ↔ IsSchur (N * diagonal d⁻¹) := by
+  rw [isHurwitz_neg_diagonal_add_iff_isSchur_diagonal_inv_mul hd hN, isSchur_mul_comm]
 
 /-- **The spectral abscissa of `A` is at most that of its Metzler majorant**, `α(A) ≤ α(⌈A⌉)`.
 

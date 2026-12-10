@@ -10,6 +10,7 @@ public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Algebra.Group.Order
+public import Mathlib.Topology.Semicontinuity.Basic
 
 public import Architect
 import ControlLib.Analysis.AbsolutelyContinuous
@@ -34,6 +35,9 @@ import ControlLib.Analysis.AbsolutelyContinuous
 * `LocallyLipschitzOn.diniDerivRight_le_of_ae_deriv_le`,
   `LocallyLipschitzOn.diniDerivRight_le_of_ae_mul_diniDerivRight_le` : the Promotion Lemma, from an
   almost-everywhere bound on a locally Lipschitz function to a Dini bound at every point.
+* `LowerSemicontinuousOn.antitoneOn_of_diniDerivRight_nonpos` : a lower semicontinuous function
+  with `D⁺ f ≤ 0` is nonincreasing.
+* `diniDerivRight_add_le`, `diniDerivRight_add_of_hasDerivWithinAt` : the sum rule.
 
 ## Why `EReal`
 
@@ -656,5 +660,131 @@ theorem antitoneOn_iSup_of_diniDerivRight_nonpos {ι : Type*} [Finite ι] {f : �
   · simpa using continuousOn_const
   · simpa only [← Finset.sup'_univ_eq_ciSup] using
       ContinuousOn.finset_sup'_apply Finset.univ_nonempty fun i _ => (hf i).continuousOn
+
+/-! ### Lower semicontinuous functions and the sum rule -/
+
+-- Port: `../predictiveCoding/Research/Foundations/DiniRates.lean`,
+-- `antitoneOn_of_diniDerivRight_nonpos` (line 70); same statement, proof ports as-is.
+/-- **A lower semicontinuous function with nonpositive Dini derivative is nonincreasing**: if `f`
+is lower semicontinuous on `[a, b]` and `D⁺ f ≤ 0` on `[a, b)`, then `f` is nonincreasing on
+`[a, b]`.  Continuity is not needed. -/
+@[blueprint "lem:lowerSemicontinuousOn-antitoneOn-of-diniDerivRight-nonpos"
+  (title := "Lower semicontinuous functions with nonpositive Dini derivative")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f : \mathbb{R} \to \mathbb{R}$ be lower semicontinuous on $[a, b]$ with
+    $D^{+} f(t) \le 0$ for all $t \in [a, b)$ (\cref{def:diniDerivRight}).  Then $f$ is
+    nonincreasing on $[a, b]$. -/)
+  (proof := /-- Fix $x \le y$ in $[a, b]$ and $\varepsilon > 0$, and let
+    $g(t) = f(t) - \varepsilon (t - x)$; it suffices to show $g(y) \le g(x)$.  The set
+    $T = \{t \in [x, y] : g(t) \le g(x)\}$ is closed in $[x, y]$ by lower semicontinuity of $g$,
+    and contains $x$; let $s$ be its supremum, so $s \in T$.  If $s < y$, then
+    $D^{+} g(s) = D^{+} f(s) - \varepsilon < 0$ (\cref{lem:diniDerivRight-le-iff}), so $g(t) < g(s)
+    \le g(x)$ for $t$ slightly larger than $s$, which contradicts the maximality of $s$.  Hence
+    $s = y$ and $f(y) \le f(x) + \varepsilon (y - x)$; let $\varepsilon \to 0$. -/)]
+theorem LowerSemicontinuousOn.antitoneOn_of_diniDerivRight_nonpos {f : ℝ → ℝ} {a b : ℝ}
+    (hf : LowerSemicontinuousOn f (Icc a b))
+    (hD : ∀ t ∈ Ico a b, D⁺ f t ≤ 0) :
+    AntitoneOn f (Icc a b) := by
+  intro x hx y hy hxy
+  -- for each `ε > 0`, `g = f - ε (· - x)` stays at most `g x` on `[x, y]`
+  have key : ∀ ε > 0, f y ≤ f x + ε * (y - x) := fun ε hε => by
+    set g : ℝ → ℝ := fun t => f t + -(ε * (t - x))
+    have hg : LowerSemicontinuousOn g (Icc x y) :=
+      (hf.mono (Icc_subset_Icc hx.1 hy.2)).add
+        (continuousOn_const.mul (continuousOn_id.sub continuousOn_const)).neg.lowerSemicontinuousOn
+    -- the sublevel set `{g ≤ g x}` is closed in `[x, y]`
+    have hclosed : IsClosed (g ⁻¹' Iic (g x) ∩ Icc x y) := by
+      obtain ⟨v, hv, hv'⟩ := lowerSemicontinuousOn_iff_preimage_Iic.1 hg (g x)
+      rw [inter_comm, hv']
+      exact isClosed_Icc.inter hv
+    -- from each of its points in `[x, y)` it extends to the right, since `D⁺ f ≤ 0 < ε`
+    have hgt : ∀ t ∈ g ⁻¹' Iic (g x) ∩ Ico x y, g ⁻¹' Iic (g x) ∈ 𝓝[>] t := by
+      rintro t ⟨hts, ht⟩
+      have hD0 : D⁺ f t ≤ ((0 : ℝ) : EReal) := by
+        exact_mod_cast hD t ⟨hx.1.trans ht.1, ht.2.trans_le hy.2⟩
+      have h_shift : Tendsto (fun z => z - t) (𝓝[>] t) (𝓝[>] 0) := by
+        unfold Tendsto
+        simp only [sub_eq_add_neg]
+        rw [Filter.map_add_right_nhdsGT, add_neg_cancel]
+      filter_upwards [h_shift.eventually (diniDerivRight_le_iff.1 hD0 ε hε),
+        self_mem_nhdsWithin] with z hz (hzt : t < z)
+      rw [add_sub_cancel, zero_add, div_le_iff₀ (sub_pos.2 hzt)] at hz
+      have hts' : g t ≤ g x := hts
+      change g z ≤ g x
+      simp only [g] at hts' ⊢
+      nlinarith
+    have hy' := hclosed.Icc_subset_of_forall_mem_nhdsWithin (le_refl (g x)) hgt ⟨hxy, le_rfl⟩
+    change g y ≤ g x at hy'
+    simp only [g, sub_self, mul_zero, neg_zero, add_zero] at hy'
+    linarith
+  -- let `ε → 0`
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  have hpos : 0 < y - x + 1 := by linarith
+  have := key (ε / (y - x + 1)) (div_pos hε hpos)
+  have hfrac : ε / (y - x + 1) * (y - x) ≤ ε := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hpos]
+    nlinarith
+  linarith
+
+-- Port: `../predictiveCoding/Research/Foundations/DiniRates.lean`, `diniDerivRight_add_le`
+-- (line 164); same statement, proof ports as-is (`EReal.limsup_add_le`).
+/-- **Sum rule** for the upper right Dini derivative: `D⁺(f + g) ≤ D⁺ f + D⁺ g`, unless the right
+side is the undefined sum `+∞ + (-∞)`. -/
+@[blueprint "lem:diniDerivRight-add-le"
+  (title := "Sum rule for the Dini derivative")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f, g : \mathbb{R} \to \mathbb{R}$ and $t \in \mathbb{R}$, and suppose
+    that $D^{+} f(t) + D^{+} g(t)$ is not of the form $+\infty + (-\infty)$ or
+    $-\infty + (+\infty)$ (\cref{def:diniDerivRight}).  Then
+    $D^{+}(f + g)(t) \le D^{+} f(t) + D^{+} g(t)$. -/)
+  (proof := /-- The forward quotient of $f + g$ is the sum of the forward quotients of $f$ and
+    $g$, and the $\limsup$ of a sum is at most the sum of the $\limsup$s whenever that sum is
+    defined. -/)]
+theorem diniDerivRight_add_le {f g : ℝ → ℝ} {t : ℝ}
+    (h : D⁺ f t ≠ ⊥ ∨ D⁺ g t ≠ ⊤)
+    (h' : D⁺ f t ≠ ⊤ ∨ D⁺ g t ≠ ⊥) :
+    D⁺ (f + g) t ≤ D⁺ f t + D⁺ g t := by
+  -- the forward quotient of `f + g` is the sum of the forward quotients
+  have hsplit : (fun h => ((((f + g) (t + h) - (f + g) t) / h : ℝ) : EReal)) =
+      (fun h => (((f (t + h) - f t) / h : ℝ) : EReal)) +
+        fun h => (((g (t + h) - g t) / h : ℝ) : EReal) := by
+    funext h
+    simp only [Pi.add_apply, ← EReal.coe_add]
+    congr 1
+    ring
+  unfold diniDerivRight
+  rw [hsplit]
+  exact EReal.limsup_add_le h h'
+
+-- Port: `../predictiveCoding/Research/Foundations/DiniRates.lean`,
+-- `diniDerivRight_add_of_hasDerivWithinAt` (line 180); same statement, proof ports as-is.
+/-- **Sum rule, equality case**: adding a function with right derivative `g'` at `t` adds `g'` to
+the upper right Dini derivative. -/
+@[blueprint "lem:diniDerivRight-add-of-hasDerivWithinAt"
+  (title := "Sum rule with a differentiable summand")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f, g : \mathbb{R} \to \mathbb{R}$ and let $g$ have right derivative
+    $g'$ at $t$.  Then $D^{+}(f + g)(t) = D^{+} f(t) + g'$ (\cref{def:diniDerivRight}). -/)
+  (proof := /-- $D^{+} g(t) = g'$ and $D^{+}(-g)(t) = -g'$
+    (\cref{lem:diniDerivRight-of-hasDerivWithinAt}).  The sum rule
+    (\cref{lem:diniDerivRight-add-le}) gives $D^{+}(f + g)(t) \le D^{+} f(t) + g'$, and, applied to
+    $f = (f + g) + (-g)$, the reverse inequality. -/)]
+theorem diniDerivRight_add_of_hasDerivWithinAt {f g : ℝ → ℝ} {g' t : ℝ}
+    (hg : HasDerivWithinAt g g' (Ici t) t) :
+    D⁺ (f + g) t = D⁺ f t + g' := by
+  have hDg := diniDerivRight_of_hasDerivWithinAt hg
+  have hDg' : D⁺ (-g) t = ((-g' : ℝ) : EReal) := diniDerivRight_of_hasDerivWithinAt hg.neg
+  apply le_antisymm
+  · rw [← hDg]
+    exact diniDerivRight_add_le (.inr (hDg ▸ EReal.coe_ne_top _))
+      (.inr (hDg ▸ EReal.coe_ne_bot _))
+  · -- `f = (f + g) + (-g)`
+    have h := diniDerivRight_add_le (f := f + g) (g := -g) (t := t)
+      (.inr (hDg' ▸ EReal.coe_ne_top _)) (.inr (hDg' ▸ EReal.coe_ne_bot _))
+    rw [show f + g + -g = f by ext; simp, hDg'] at h
+    have := add_le_add_right h (g' : EReal)
+    rw [add_comm (D⁺ (f + g) t), ← add_assoc, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero,
+      zero_add] at this
+    rwa [add_comm]
 
 end

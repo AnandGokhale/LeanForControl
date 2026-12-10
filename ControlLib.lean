@@ -4,6 +4,7 @@ public import ControlLib.Analysis.AbsolutelyContinuous
 public import ControlLib.Analysis.Brouwer
 public import ControlLib.Analysis.Continuity
 public import ControlLib.Analysis.ConvexAnalysis.CocoerciveGradient
+public import ControlLib.Analysis.ConvexAnalysis.MoreauEnvelope
 public import ControlLib.Analysis.ConvexAnalysis.Prox
 public import ControlLib.Analysis.ConvexAnalysis.StrongConvex
 public import ControlLib.Analysis.ConvexAnalysis.Subdifferential
@@ -39,6 +40,13 @@ public import ControlLib.Comparison.DecaySystem
 public import ControlLib.Comparison.Massera
 public import ControlLib.Comparison.PositiveDefiniteBounds
 public import ControlLib.Comparison.SaturatedDecay
+public import ControlLib.Contraction.Gradient.GradientFlow
+public import ControlLib.Contraction.Gradient.ParametricOptimization
+public import ControlLib.Contraction.Gradient.PrimalDual
+public import ControlLib.Contraction.Gradient.ProximalAugmentedLagrangian
+public import ControlLib.Contraction.Gradient.ProximalGradient
+public import ControlLib.Contraction.Gradient.SaddleFlow
+public import ControlLib.Contraction.Interconnection.Games
 public import ControlLib.Contraction.Interconnection.Network
 public import ControlLib.Contraction.Interconnection.SensitivityConditioning
 public import ControlLib.Contraction.Interconnection.TwoTimescale
@@ -81,6 +89,7 @@ public import ControlLib.Contraction.Properties.Tracking
 public import ControlLib.Contraction.Systems.ContractionBound
 public import ControlLib.Contraction.Systems.Defs
 public import ControlLib.Examples.FixedPoint
+public import ControlLib.Examples.Gradient
 public import ControlLib.Examples.HilbertMetric
 public import ControlLib.Examples.Interconnection
 public import ControlLib.Examples.Lipschitz

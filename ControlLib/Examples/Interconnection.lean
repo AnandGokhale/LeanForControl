@@ -11,6 +11,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Monotone.Basic
 public import Mathlib.Order.Interval.Set.Defs
+import ControlLib.Contraction.Gradient.PrimalDual
 import ControlLib.Contraction.Norms.LogNorm
 import ControlLib.Contraction.Norms.OneSidedLipschitz
 import Mathlib.Analysis.Calculus.ContDiff.WithLp

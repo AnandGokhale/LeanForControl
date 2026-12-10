@@ -323,6 +323,22 @@ noncomputable def oneSidedLipschitz (N : VectorNorm ℝ V) (C : Set V) (F : V �
   _root_.oneSidedLipschitz (WithVectorNorm.equiv N '' C)
     fun x => WithVectorNorm.equiv N (F x.vec)
 
+/-- **The one-sided Lipschitz constant in a norm, on the whole space**: `osL` of `F` on `V` in the
+norm `N` is `osL` on the whole of `V` carrying `N` of `F` read there. -/
+@[blueprint "lem:vectorNorm-oneSidedLipschitz-univ"
+  (title := "One-sided Lipschitz constant in a norm, on the whole space")
+  (latexEnv := "lemma")
+  (statement := /-- For a norm $N$ on a real vector space $V$ and $F : V \to V$, the one-sided
+    Lipschitz constant of $F$ on $V$ in the norm $N$ (\cref{def:vectorNorm-oneSidedLipschitz}) is
+    the one-sided Lipschitz constant (\cref{def:oneSidedLipschitz}) on the whole of $V$ carrying
+    $N$ (\cref{def:withVectorNorm}) of $z \mapsto F(z)$. -/)
+  (proof := /-- The identity of $V$ onto $V$ carrying $N$ is onto. -/)]
+theorem oneSidedLipschitz_univ (N : VectorNorm ℝ V) (F : V → V) :
+    N.oneSidedLipschitz univ F =
+      _root_.oneSidedLipschitz univ fun z : WithVectorNorm N => WithVectorNorm.of N (F z.vec) := by
+  rw [VectorNorm.oneSidedLipschitz, image_univ_of_surjective (WithVectorNorm.equiv N).surjective]
+  rfl
+
 end VectorNorm
 
 namespace RegularPairing

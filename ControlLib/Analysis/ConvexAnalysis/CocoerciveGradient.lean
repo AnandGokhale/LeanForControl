@@ -7,9 +7,11 @@ module
 
 public import Architect
 public import ControlLib.Analysis.ConvexAnalysis.Subdifferential
+public import ControlLib.Analysis.FrechetDerivative
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
 
 /-!
 # `Analysis.ConvexAnalysis.CocoerciveGradient` — cocoercivity of smooth convex gradients
@@ -25,11 +27,21 @@ The proof combines the descent lemma `descent_lemma` with the first-order inequa
 `ConvexOn.add_inner_gradient_le` into the sharpened first-order inequality
 `ConvexOn.add_inner_add_norm_sq_div_le`, and adds it at `(x, y)` and `(y, x)`.
 
+A differentiable convex `E` is `ℓ`-smooth when `∇E` is `ℓ`-Lipschitz.  The smoothness conditions
+are equivalent (`ConvexOn.lipschitzWith_gradient_tfae`): `∇E` is `ℓ`-Lipschitz, `ℓ/2 ‖·‖² - E` is
+convex, the descent lemma, the one-sided bound, and cocoercivity.  With a twice differentiable `E`
+they are equivalent to the Hessian bound `⟪D∇E(x) u, u⟫ ≤ ℓ ‖u‖²`
+(`ConvexOn.lipschitzWith_gradient_iff_inner_fderiv_gradient_le`; without convexity, the
+two-sided bound, `lipschitzWith_gradient_iff_abs_inner_fderiv_gradient_le`).  The operator form
+of the gradient step, for a self-adjoint `H` with `ν ‖u‖² ≤ ⟪H u, u⟫ ≤ ℓ ‖u‖²`, is
+`IsSelfAdjoint.norm_one_sub_smul_le_max`.
+
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.2.
 -/
 
 @[expose] public section
 
+open Set
 open scoped RealInnerProductSpace Gradient
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
@@ -207,3 +219,252 @@ theorem ConvexOn.cocoercive_gradient {E : X → ℝ} {ℓ : NNReal} (hE : Convex
     (hd : Differentiable ℝ E) (hL : LipschitzWith ℓ (∇ E)) (x y : X) :
     ‖∇ E x - ∇ E y‖ ^ 2 ≤ ℓ * ⟪∇ E x - ∇ E y, x - y⟫ :=
   hE.cocoercive_gradient_of_inner_le hd hL.inner_sub_sub_le ℓ.coe_nonneg x y
+
+/-! ### Smoothness equivalences -/
+
+/-- The norm of a self-adjoint operator is at most any bound `c ≥ 0` on its quadratic form,
+`|⟪T u, u⟫| ≤ c ‖u‖²`. -/
+private theorem norm_le_of_abs_inner_le {T : X →L[ℝ] X} (hT : IsSelfAdjoint T) {c : ℝ}
+    (hc0 : 0 ≤ c) (hc : ∀ u, |⟪T u, u⟫| ≤ c * ‖u‖ ^ 2) : ‖T‖ ≤ c := by
+  rw [T.norm_eq_iSup_rayleighQuotient hT.isSymmetric]
+  refine ciSup_le fun u => ?_
+  rcases eq_or_ne u 0 with rfl | hu
+  · simpa using hc0
+  · have hu' : 0 < ‖u‖ ^ 2 := by positivity
+    rw [ContinuousLinearMap.rayleighQuotient, ContinuousLinearMap.reApplyInnerSelf_apply,
+      RCLike.re_to_real, abs_div, abs_of_pos hu', div_le_iff₀ hu']
+    exact hc u
+
+/-- The gradient of `x ↦ ℓ/2 ‖x‖² - E x` is `ℓ x - ∇E x`. -/
+private theorem hasGradientAt_half_mul_norm_sq_sub {E : X → ℝ} (hd : Differentiable ℝ E) (ℓ : ℝ)
+    (x : X) : HasGradientAt (fun x => ℓ / 2 * ‖x‖ ^ 2 - E x) (ℓ • x - ∇ E x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (ℓ / 2)).sub
+    (hd x).hasGradientAt.hasFDerivAt using 1
+  ext v
+  simp only [map_sub, map_smul, sub_apply, smul_apply,
+    InnerProductSpace.toDual_apply_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
+
+-- Port: `../predictiveCoding/Research/Foundations/Convex/Smooth.lean`, `isSmoothWith_tfae`
+-- (line 213); restated without PC's `IsSmoothWith` and `CocoerciveWith` (inline conditions).
+-- PC assumes `0 < ℓ`; here `0 ≤ ℓ`, through `ConvexOn.cocoercive_gradient_of_inner_le`.
+/-- **Smoothness of a convex function**: for a differentiable convex `E` and `ℓ ≥ 0` the following
+are equivalent: `∇E` is `ℓ`-Lipschitz (L1); `ℓ/2 ‖·‖² - E` is convex (L2); the descent lemma
+(L3); `⟪∇E x - ∇E y, x - y⟫ ≤ ℓ ‖x - y‖²` (L4); the cocoercivity
+`‖∇E x - ∇E y‖² ≤ ℓ ⟪∇E x - ∇E y, x - y⟫` (L5).  Such an `E` is called `ℓ`-smooth.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.2. -/
+@[blueprint "ctds:lemma:smoothness"
+  (title := "Smoothness and cocoercivity")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $E : X \to \mathbb{R}$ convex and
+    differentiable, and $\ell \ge 0$.  The following are equivalent, each inequality being
+    required for all $x, y \in X$:
+    \begin{enumerate}
+    \item[(L1)] $\nabla E$ is $\ell$-Lipschitz,
+      $\|\nabla E(x) - \nabla E(y)\| \le \ell \|x - y\|$;
+    \item[(L2)] $x \mapsto \frac{\ell}{2}\|x\|^2 - E(x)$ is convex;
+    \item[(L3)] $E(x) \le E(y) + \langle \nabla E(y), x - y \rangle
+      + \frac{\ell}{2}\|x - y\|^2$ (descent lemma);
+    \item[(L4)] $\langle \nabla E(x) - \nabla E(y), x - y \rangle \le \ell \|x - y\|^2$;
+    \item[(L5)] $\|\nabla E(x) - \nabla E(y)\|^2 \le
+      \ell \, \langle \nabla E(x) - \nabla E(y), x - y \rangle$ ($\nabla E$ is
+      $1/\ell$-cocoercive).
+    \end{enumerate}
+    A convex function with these properties is called $\ell$-smooth.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~8.2. -/)
+  (proof := /-- (L1) $\Rightarrow$ (L4) is the Cauchy--Schwarz inequality
+    (\cref{lem:lipschitzWith-inner-sub-sub-le}), (L4) $\Rightarrow$ (L5) is
+    \cref{ctds:lemma:smoothness:cocoercive}, and (L5) $\Rightarrow$ (L1) is the Cauchy--Schwarz
+    inequality, after dividing by $\|\nabla E(x) - \nabla E(y)\|$.  (L4) $\Rightarrow$ (L3) is
+    the descent lemma (\cref{ctds:lemma:smoothness:descent}); conversely, adding (L3) at
+    $(x, y)$ and at $(y, x)$ gives (L4).  The function $\frac{\ell}{2}\|\cdot\|^2 - E$ is
+    differentiable with gradient $\ell x - \nabla E(x)$.  By
+    \cref{ctds:lemma:convexity+Demidovich:C1-iff-C4} at $\nu = 0$, its convexity (L2) is
+    equivalent to the monotonicity of its gradient, which is (L4). -/)]
+theorem ConvexOn.lipschitzWith_gradient_tfae {E : X → ℝ} {ℓ : NNReal}
+    (hE : ConvexOn ℝ univ E)
+    (hd : Differentiable ℝ E) :
+    List.TFAE
+      [LipschitzWith ℓ (∇ E),
+        ConvexOn ℝ univ fun x => ℓ / 2 * ‖x‖ ^ 2 - E x,
+        ∀ x y, E x ≤ E y + ⟪∇ E y, x - y⟫ + ℓ / 2 * ‖x - y‖ ^ 2,
+        ∀ x y, ⟪∇ E x - ∇ E y, x - y⟫ ≤ ℓ * ‖x - y‖ ^ 2,
+        ∀ x y, ‖∇ E x - ∇ E y‖ ^ 2 ≤ ℓ * ⟪∇ E x - ∇ E y, x - y⟫] := by
+  have hg := hasGradientAt_half_mul_norm_sq_sub hd (ℓ : ℝ)
+  tfae_have 1 → 4 := LipschitzWith.inner_sub_sub_le
+  tfae_have 4 → 5 := fun h4 x y => hE.cocoercive_gradient_of_inner_le hd h4 ℓ.coe_nonneg x y
+  tfae_have 5 → 1 := fun h5 => LipschitzWith.of_dist_le_mul fun x y => by
+    -- Cauchy–Schwarz, after dividing by `‖∇E x - ∇E y‖`.
+    rw [dist_eq_norm, dist_eq_norm]
+    rcases (norm_nonneg (∇ E x - ∇ E y)).eq_or_lt with h0 | hpos
+    · rw [← h0]; positivity
+    refine le_of_mul_le_mul_right ?_ hpos
+    calc ‖∇ E x - ∇ E y‖ * ‖∇ E x - ∇ E y‖ = ‖∇ E x - ∇ E y‖ ^ 2 := by ring
+      _ ≤ ℓ * ⟪∇ E x - ∇ E y, x - y⟫ := h5 x y
+      _ ≤ ℓ * (‖∇ E x - ∇ E y‖ * ‖x - y‖) := by gcongr; exact real_inner_le_norm _ _
+      _ = ℓ * ‖x - y‖ * ‖∇ E x - ∇ E y‖ := by ring
+  tfae_have 4 → 3 := fun h4 x y => descent_lemma hd h4 y x
+  tfae_have 3 → 4 := fun h3 x y => by
+    -- Add the descent lemma at `(x, y)` and at `(y, x)`.
+    have h1 := h3 x y
+    have h2 := h3 y x
+    rw [norm_sub_rev y x] at h2
+    have : ⟪∇ E y, x - y⟫ + ⟪∇ E x, y - x⟫ = -⟪∇ E x - ∇ E y, x - y⟫ := by
+      rw [inner_sub_left, ← neg_sub x y, inner_neg_right]; ring
+    linarith
+  tfae_have 2 ↔ 4 := by
+    -- The gradient `ℓ x - ∇E x` of `ℓ/2 ‖·‖² - E` is monotone exactly when (L4) holds.
+    rw [← strongConvexOn_zero, strongConvexOn_iff_mul_norm_sub_sq_le_inner_gradient_sub convex_univ
+      fun x _ => (hg x).differentiableAt]
+    simp only [mem_univ, forall_const, zero_mul]
+    refine forall_congr' fun x => forall_congr' fun y => ?_
+    rw [(hg x).gradient, (hg y).gradient,
+      show (ℓ : ℝ) • x - ∇ E x - ((ℓ : ℝ) • y - ∇ E y) = (ℓ : ℝ) • (x - y) - (∇ E x - ∇ E y) by
+        module,
+      inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, sub_nonneg]
+  tfae_finish
+
+-- Port: `../predictiveCoding/Research/Foundations/SecondOrder.lean`,
+-- `lipschitzOnWith_gradient_of_hessian` (line 327) for (⇐) and
+-- `maxEigenvalueOnSubspace_hessian_le_of_lipschitzOnWith` (line 345) for (⇒); restated without
+-- PC's `hessian` and `maxEigenvalueOnSubspace` (the quadratic form `⟪fderiv ℝ (∇ E) x u, u⟫`),
+-- for `∇E` differentiable (PC: `C²` on an open set).
+/-- **Smoothness from the Hessian**: a differentiable convex `E` with differentiable gradient is
+`ℓ`-smooth if and only if `⟪D∇E(x) u, u⟫ ≤ ℓ ‖u‖²` for every `x` and every direction `u`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.2. -/
+@[blueprint "ctds:lemma:smoothness:hessian"
+  (title := "Smoothness and the Hessian")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $E : X \to \mathbb{R}$ convex and
+    differentiable with differentiable gradient, write $\nabla^2 E(x) = D(\nabla E)(x)$, and let
+    $\ell \ge 0$.  Then $\nabla E$ is $\ell$-Lipschitz if and only if
+    \[ \bigl\langle \nabla^2 E(x)\, u, u \bigr\rangle \le \ell \|u\|^2
+      \qquad \text{for all } x, u \in X, \]
+    that is, $\nabla^2 E(x) \preceq \ell I$ for all $x$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~8.2. -/)
+  (proof := /-- By \cref{ctds:lemma:smoothness}, $\nabla E$ is $\ell$-Lipschitz if and only if
+    $\frac{\ell}{2}\|\cdot\|^2 - E$ is convex.  That function is differentiable with
+    differentiable gradient $\ell x - \nabla E(x)$, whose derivative is $\ell I - \nabla^2 E(x)$.
+    By \cref{ctds:lemma:convexity+Demidovich:C1-iff-C5} at $\nu = 0$ on $X$, it is convex if and
+    only if $\langle (\ell I - \nabla^2 E(x)) u, u \rangle \ge 0$ for all $x, u$, which is the
+    claim. -/)]
+theorem ConvexOn.lipschitzWith_gradient_iff_inner_fderiv_gradient_le {E : X → ℝ} {ℓ : NNReal}
+    (hE : ConvexOn ℝ univ E)
+    (hd : Differentiable ℝ E)
+    (hd2 : Differentiable ℝ (∇ E)) :
+    LipschitzWith ℓ (∇ E) ↔ ∀ x u, ⟪fderiv ℝ (∇ E) x u, u⟫ ≤ ℓ * ‖u‖ ^ 2 := by
+  -- `ℓ/2 ‖·‖² - E` has gradient `ℓ x - ∇E x`, whose derivative is `ℓ I - ∇²E(x)`.
+  have hg := hasGradientAt_half_mul_norm_sq_sub hd (ℓ : ℝ)
+  have hgrad : ∇ (fun x => (ℓ : ℝ) / 2 * ‖x‖ ^ 2 - E x) = fun x => (ℓ : ℝ) • x - ∇ E x :=
+    funext fun x => (hg x).gradient
+  have hD : ∀ x, HasFDerivAt (fun x => (ℓ : ℝ) • x - ∇ E x)
+      ((ℓ : ℝ) • ContinuousLinearMap.id ℝ X - fderiv ℝ (∇ E) x) x := fun x =>
+    ((hasFDerivAt_id x).const_smul (ℓ : ℝ)).sub (hd2 x).hasFDerivAt
+  have h12 := (hE.lipschitzWith_gradient_tfae (ℓ := ℓ) hd).out 1 2
+  rw [h12, ← strongConvexOn_zero,
+    strongConvexOn_iff_mul_norm_sq_le_inner_fderiv_gradient isOpen_univ convex_univ
+      (fun x _ => (hg x).differentiableAt)
+      (fun x _ => by rw [hgrad]; exact (hD x).differentiableAt), hgrad]
+  simp only [mem_univ, forall_const, zero_mul]
+  refine forall_congr' fun x => forall_congr' fun u => ?_
+  rw [(hD x).fderiv, sub_apply, smul_apply,
+    ContinuousLinearMap.id_apply, inner_sub_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, sub_nonneg]
+
+-- New (no PC source).  The Hessian `D∇E(x)` is self-adjoint
+-- (`DifferentiableAt.isSelfAdjoint_fderiv_gradient`); for a self-adjoint operator the norm is the
+-- supremum of `|⟪H u, u⟫| / ‖u‖²` (Mathlib `ContinuousLinearMap.norm_eq_iSup_rayleighQuotient`).
+/-- **Gradient Lipschitz without convexity**: for a differentiable `E` with differentiable
+gradient, `∇E` is `ℓ`-Lipschitz if and only if `|⟪D∇E(x) u, u⟫| ≤ ℓ ‖u‖²` for every `x` and `u`,
+that is `-ℓI ⪯ ∇²E(x) ⪯ ℓI`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 8.2. -/
+@[blueprint "ctds:lemma:smoothness:nonconvex"
+  (title := "Gradient Lipschitz and the two-sided Hessian bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $E : X \to \mathbb{R}$ differentiable with
+    differentiable gradient, $\nabla^2 E(x) = D(\nabla E)(x)$, and $\ell \ge 0$.  Then
+    $\nabla E$ is $\ell$-Lipschitz if and only if
+    \[ \bigl| \bigl\langle \nabla^2 E(x)\, u, u \bigr\rangle \bigr| \le \ell \|u\|^2
+      \qquad \text{for all } x, u \in X, \]
+    that is, $-\ell I \preceq \nabla^2 E(x) \preceq \ell I$ for all $x$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~8.2. -/)
+  (proof := /-- ($\Rightarrow$) As $\nabla E$ is $\ell$-Lipschitz, its derivative has operator
+    norm $\|\nabla^2 E(x)\| \le \ell$, and
+    $|\langle \nabla^2 E(x) u, u \rangle| \le \|\nabla^2 E(x)\| \|u\|^2$.  ($\Leftarrow$) The
+    Hessian $\nabla^2 E(x)$ is self-adjoint
+    (\cref{lem:differentiableAt-isSelfAdjoint-fderiv-gradient}), and the norm of a
+    self-adjoint operator is $\sup_{u \ne 0} |\langle \nabla^2 E(x) u, u \rangle| / \|u\|^2 \le
+    \ell$.  The mean value inequality on the segment from $y$ to $x$ gives
+    $\|\nabla E(x) - \nabla E(y)\| \le \ell \|x - y\|$. -/)]
+theorem lipschitzWith_gradient_iff_abs_inner_fderiv_gradient_le {E : X → ℝ} {ℓ : NNReal}
+    (hd : Differentiable ℝ E)
+    (hd2 : Differentiable ℝ (∇ E)) :
+    LipschitzWith ℓ (∇ E) ↔ ∀ x u, |⟪fderiv ℝ (∇ E) x u, u⟫| ≤ ℓ * ‖u‖ ^ 2 := by
+  refine ⟨fun hL x u => ?_, fun h => lipschitzWith_of_nnNorm_fderiv_le hd2 fun x => ?_⟩
+  · -- The derivative of an `ℓ`-Lipschitz map has norm at most `ℓ`.
+    calc |⟪fderiv ℝ (∇ E) x u, u⟫| ≤ ‖fderiv ℝ (∇ E) x u‖ * ‖u‖ := abs_real_inner_le_norm _ _
+      _ ≤ ‖fderiv ℝ (∇ E) x‖ * ‖u‖ * ‖u‖ := by gcongr; exact (fderiv ℝ (∇ E) x).le_opNorm u
+      _ ≤ ℓ * ‖u‖ * ‖u‖ := by gcongr; exact norm_fderiv_le_of_lipschitz ℝ hL
+      _ = ℓ * ‖u‖ ^ 2 := by ring
+  · -- The Hessian is self-adjoint, so its norm is the largest `|⟪D∇E(x) u, u⟫| / ‖u‖²`.
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
+    exact norm_le_of_abs_inner_le ((hd2 x).isSelfAdjoint_fderiv_gradient (.of_forall hd)) ℓ.2
+      (h x)
+
+-- Port: `../predictiveCoding/Research/Foundations/SecondOrder.lean` (line 178, the operator
+-- bound for the average Hessian) and
+-- `../predictiveCoding/Research/Foundations/ProximalGradient/Hierarchy.lean`,
+-- `norm_sub_smul_le_of_inner_nonneg` (line 123, the vector form: `⟪q - ν e, ℓ e - q⟫ ≥ 0` gives
+-- `‖e - γ q‖ ≤ max {|1 - γν|, |1 - γℓ|} ‖e‖`; apply it with `q = H e`).
+/-- **The gradient step of a bounded self-adjoint operator**: if `H` is self-adjoint with
+`ν ‖u‖² ≤ ⟪H u, u⟫ ≤ ℓ ‖u‖²` for every `u`, then `‖1 - γ H‖ ≤ max {|1 - γν|, |1 - γℓ|}` for every
+real `γ`. -/
+@[blueprint "lem:isSelfAdjoint-norm-one-sub-smul-le-max"
+  (title := "Norm of the gradient step of a self-adjoint operator")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $\nu, \ell, \gamma \in \mathbb{R}$, and
+    $H : X \to X$ a bounded self-adjoint operator with $\nu I \preceq H \preceq \ell I$, that
+    is, $\nu \|u\|^2 \le \langle H u, u \rangle \le \ell \|u\|^2$ for all $u \in X$.  Then
+    \[ \|I - \gamma H\| \le \max\{|1 - \gamma \nu|, |1 - \gamma \ell|\}. \] -/)
+  (proof := /-- The operator $I - \gamma H$ is self-adjoint, so its norm is
+    $\sup_{u \ne 0} |\langle (I - \gamma H) u, u \rangle| / \|u\|^2$.  For every $u$,
+    $\langle (I - \gamma H) u, u \rangle = \|u\|^2 - \gamma \langle H u, u \rangle$, and the two
+    bounds on $\langle H u, u \rangle$ (multiplied by $-\gamma$, of either sign) place it
+    between $(1 - \gamma\nu)\|u\|^2$ and $(1 - \gamma\ell)\|u\|^2$.  Hence its absolute value is
+    at most $\max\{|1 - \gamma\nu|, |1 - \gamma\ell|\} \|u\|^2$. -/)]
+theorem IsSelfAdjoint.norm_one_sub_smul_le_max {H : X →L[ℝ] X} {ν ℓ : ℝ}
+    (hH : IsSelfAdjoint H)
+    (hν : ∀ u, ν * ‖u‖ ^ 2 ≤ ⟪H u, u⟫)
+    (hℓ : ∀ u, ⟪H u, u⟫ ≤ ℓ * ‖u‖ ^ 2)
+    (γ : ℝ) :
+    ‖1 - γ • H‖ ≤ max |1 - γ * ν| |1 - γ * ℓ| := by
+  refine norm_le_of_abs_inner_le ((IsSelfAdjoint.one _).sub ((IsSelfAdjoint.all γ).smul hH))
+    ((abs_nonneg _).trans (le_max_left _ _)) fun u => ?_
+  -- `⟪(1 - γ H) u, u⟫ = ‖u‖² - γ ⟪H u, u⟫` lies between `(1 - γν) ‖u‖²` and `(1 - γℓ) ‖u‖²`.
+  rw [sub_apply, one_apply_eq_self,
+    smul_apply, inner_sub_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq]
+  have hn := sq_nonneg ‖u‖
+  have hM1 : |1 - γ * ν| * ‖u‖ ^ 2 ≤ max |1 - γ * ν| |1 - γ * ℓ| * ‖u‖ ^ 2 := by
+    gcongr; exact le_max_left _ _
+  have hM2 : |1 - γ * ℓ| * ‖u‖ ^ 2 ≤ max |1 - γ * ν| |1 - γ * ℓ| * ‖u‖ ^ 2 := by
+    gcongr; exact le_max_right _ _
+  have ha1 := mul_le_mul_of_nonneg_right (le_abs_self (1 - γ * ν)) hn
+  have ha2 := mul_le_mul_of_nonneg_right (neg_abs_le (1 - γ * ν)) hn
+  have hb1 := mul_le_mul_of_nonneg_right (le_abs_self (1 - γ * ℓ)) hn
+  have hb2 := mul_le_mul_of_nonneg_right (neg_abs_le (1 - γ * ℓ)) hn
+  rw [abs_le]
+  rcases le_total 0 γ with hγ | hγ
+  · have h1 := mul_le_mul_of_nonneg_left (hν u) hγ
+    have h2 := mul_le_mul_of_nonneg_left (hℓ u) hγ
+    constructor <;> nlinarith
+  · have h1 := mul_le_mul_of_nonpos_left (hν u) hγ
+    have h2 := mul_le_mul_of_nonpos_left (hℓ u) hγ
+    constructor <;> nlinarith

@@ -505,6 +505,86 @@ theorem IsInfinitesimallyContractingOn.not_isBounded_image {x y : ℝ → E} {t�
 
 end Unboundedness
 
+section VectorNorm
+
+variable {E U Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {N : VectorNorm ℝ E} {C : Set E}
+
+/-- **Distances in a norm `N` between trajectories do not increase**: if, for almost every `t`,
+the vector field has `osL ≤ 0` on `C` in the norm `N`, then `N(x(t) - y(t))` is nonincreasing
+along two trajectory segments with values in `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.1 (i). -/
+@[blueprint "ctds:thm:monotonicity:i:vectorNorm"
+  (title := "Monotonicity in a norm: distances between trajectories do not increase")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space and $N$ a norm on $E$
+    (\cref{def:vectorNorm}), and assume that for almost every $t$ the vector field satisfies
+    $\operatorname{osL}_N\bigl(F(t, \cdot, u(t))\bigr) \le 0$ on $C$
+    (\cref{def:vectorNorm-oneSidedLipschitz}).  For trajectories $x$ and $y$ on $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with values in $C$,
+    \[ N\bigl(x(t) - y(t)\bigr) \le N\bigl(x(s) - y(s)\bigr),
+      \qquad t_0 \le s \le t \le t_1. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~6.1 (i). -/)
+  (proof := /-- For $s < t$, the contraction bound in $N$ with rate $0$
+    (\cref{ctds:thm:main-contractivity-result:i:vectorNorm}) on $[s, t]$ gives
+    $N(x(t) - y(t)) \le e^{0} N(x(s) - y(s))$.  For $s = t$ there is nothing to prove. -/)]
+theorem antitoneOn_vectorNorm_sub_of_oneSidedLipschitz_nonpos
+    {s : ContinuousSystem E U Y} {u : ℝ → U} {x y : ℝ → E} {t₀ t₁ : ℝ}
+    (hN : ∀ᵐ t, N.oneSidedLipschitz C (s.vectorField u t) ≤ 0)
+    (hx : s.IsTrajectoryOn u x (Icc t₀ t₁))
+    (hy : s.IsTrajectoryOn u y (Icc t₀ t₁))
+    (hxC : MapsTo x (Icc t₀ t₁) C)
+    (hyC : MapsTo y (Icc t₀ t₁) C) :
+    AntitoneOn (fun t => N (x t - y t)) (Icc t₀ t₁) := by
+  intro a ha b hb hab
+  rcases hab.eq_or_lt with rfl | hab'
+  · exact le_rfl
+  have hsub : Icc a b ⊆ Icc t₀ t₁ := Icc_subset_Icc ha.1 hb.2
+  -- the contraction bound in `N` with rate `0` on `[a, b]`
+  simpa using IsContractingOn.of_vectorNorm_oneSidedLipschitz_le (c := 0)
+    (by simpa using hN) a b hab' x y (hx.mono hsub) (hy.mono hsub) (fun t ht => hxC (hsub ht))
+    (fun t ht => hyC (hsub ht)) b ⟨hab, le_rfl⟩
+
+/-- **The error to an equilibrium in a norm `N` does not increase**: for the time-invariant
+system `ẋ = F(x)`, with `osL(F) ≤ 0` on `C` in the norm `N` and an equilibrium `x⋆ ∈ C`, the
+error `N(x(t) - x⋆)` is nonincreasing along every trajectory segment with values in `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.1 (iii). -/
+@[blueprint "ctds:thm:monotonicity:iii:vectorNorm"
+  (title := "Monotonicity in a norm: the error to an equilibrium does not increase")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space and $N$ a norm on $E$
+    (\cref{def:vectorNorm}).  Consider the time-invariant system $\dot x = F(x)$, with
+    $\operatorname{osL}_N(F) \le 0$ on $C$ (\cref{def:vectorNorm-oneSidedLipschitz}), and let
+    $x^\star \in C$ with $F(x^\star) = 0$.  Every trajectory $x$ on $[t_0, t_1]$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with values in $C$ satisfies
+    \[ N\bigl(x(t) - x^\star\bigr) \le N\bigl(x(s) - x^\star\bigr),
+      \qquad t_0 \le s \le t \le t_1. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~6.1 (iii). -/)
+  (proof := /-- The constant curve at $x^\star$ is a trajectory
+    (\cref{lem:continuousSystem-isTrajectoryOn-const}) with values in $C$, and the vector field is
+    $F$ at every time.  Apply \cref{ctds:thm:monotonicity:i:vectorNorm} to $x$ and this constant
+    trajectory. -/)]
+theorem IsTrajectoryOn.antitoneOn_vectorNorm_sub_of_oneSidedLipschitz_nonpos
+    {s : ContinuousSystem E Unit Y} {F : E → E} {xstar : E} {x : ℝ → E} {t₀ t₁ : ℝ}
+    (hF : ∀ t x, s.F t x () = F x)
+    (hosL : N.oneSidedLipschitz C F ≤ 0)
+    (hxstar : xstar ∈ C)
+    (hFxstar : F xstar = 0)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁))
+    (hxC : MapsTo x (Icc t₀ t₁) C) :
+    AntitoneOn (fun t => N (x t - xstar)) (Icc t₀ t₁) := by
+  -- `x` and the constant trajectory at `x⋆`, the field being `F` at every time
+  exact ContinuousSystem.antitoneOn_vectorNorm_sub_of_oneSidedLipschitz_nonpos
+    (.of_forall fun t => by rwa [vectorField_eq_of_timeInvariant hF]) hx
+    (isTrajectoryOn_const fun t => by rw [vectorField_eq_of_timeInvariant hF, hFxstar]) hxC
+    fun _ _ => hxstar
+
+end VectorNorm
+
 end ContinuousSystem
 
 /-! ## Discrete time -/
