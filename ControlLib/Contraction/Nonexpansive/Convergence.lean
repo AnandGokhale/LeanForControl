@@ -72,7 +72,11 @@ starting in `C` within `δ` of `x⋆`, spreads to a linear–exponential bound o
   — every trajectory from `C` satisfies `‖x(t) - x⋆‖ ≤ led((t - t_κ)₊; ‖x(0) - x⋆‖, δ_ϑ, c)`,
   with `t_κ = log κ / c`;
 * `ContinuousSystem.globallyAsymptoticallyStableOn_of_norm_sub_le_mul_exp_mul` — `x⋆` is
-  globally asymptotically stable relative to `C`, so the consequences above apply.
+  globally asymptotically stable relative to `C`, so the consequences above apply;
+* in `ContinuousSystem`,
+  `IsTrajectoryOn.vectorNorm_sub_le_linearExponentialDecay_of_vectorNorm_sub_le_mul_exp_mul` and
+  `globallyAsymptoticallyStableOn_of_vectorNorm_sub_le_mul_exp_mul` — the same in a norm `N` on a
+  finite-dimensional space, with `osL_N(F) ≤ 0` and the local estimate in `N`.
 
 Without overshoot (`κ = 1`):
 
@@ -1411,6 +1415,172 @@ theorem IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_norm_sub_le_exp_mul
     (IsTrajectoryOn.diniDerivRight_norm_sub_le_of_norm_sub_le_exp_mul hF hosL hC_conv hC_inv
       hcomplete hxstar hδ hloc hx hx₀)
 
+/-! #### In a norm `N` -/
+
+section VectorNorm
+
+variable [FiniteDimensional ℝ E] {N : VectorNorm ℝ E}
+
+/-- **Local-to-global linear–exponential convergence in a norm `N`**: for the time-invariant
+system `ẋ = F(x)` on a finite-dimensional space, with `osL_N(F) ≤ 0` on a convex forward
+invariant set `C`, forward complete from `C`, and `x⋆ ∈ C`, assume every trajectory `y` on
+`[0, ∞)` starting in `C` with `N(y(0) - x⋆) ≤ δ` satisfies
+`N(y(t) - x⋆) ≤ κ e^{-ct} N(y(0) - x⋆)`, with `c > 0`, `δ > 0`, `κ ≥ 1`.  For every
+`ϑ ∈ (0, 1)`, every trajectory `x` on `[0, ∞)` starting in `C` satisfies
+`N(x(t) - x⋆) ≤ led((t - t_κ)₊; N(x(0) - x⋆), δ_ϑ, c)`, with `t_κ = log κ / c` and
+`δ_ϑ = δ (1 - ϑ) / log(κ/ϑ)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.7 (iii),
+equation (6.14). -/
+@[blueprint "ctds:thm:convergence:iii:vectorNorm"
+  (title := "Local-to-global linear--exponential convergence in a norm")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space and $N$ a norm on $E$
+    (\cref{def:vectorNorm}).  Consider the time-invariant system $\dot x = F(x)$, with
+    $\operatorname{osL}_N(F) \le 0$ on $C$ (\cref{def:vectorNorm-oneSidedLipschitz}), where $C$
+    is convex and forward invariant (\cref{def:continuousSystem-isForwardInvariant}) and
+    solutions from $C$ are forward complete from time $0$
+    (\cref{def:continuousSystem-isForwardCompleteOn}).  Let $x^\star \in C$, $c > 0$,
+    $\delta > 0$ and $\kappa \ge 1$, and assume every trajectory $y$ on $[0, \infty)$
+    (\cref{def:continuousSystem-isTrajectoryOn}) with $y(0) \in C$ and
+    $N(y(0) - x^\star) \le \delta$ satisfies
+    \[ N\bigl(y(t) - x^\star\bigr) \le \kappa e^{-ct} N\bigl(y(0) - x^\star\bigr),
+      \qquad t \ge 0. \]
+    Then for every $\vartheta \in (0, 1)$ every trajectory $x$ on $[0, \infty)$ with
+    $x(0) \in C$ satisfies
+    \[ N\bigl(x(t) - x^\star\bigr) \le \operatorname{led}\bigl((t - t_\kappa)_{+};
+      N(x(0) - x^\star), \delta_\vartheta, c\bigr), \qquad t \ge 0, \]
+    with $t_\kappa = \log \kappa / c$ and
+    $\delta_\vartheta = \delta (1 - \vartheta)/\log(\kappa/\vartheta)$
+    (\cref{ctds:def:linear-exponential-decay}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~6.7~(iii), equation~(6.14). -/)
+  (proof := /-- Let $V$ be $E$ with the norm $N$ (\cref{def:withVectorNorm}) and
+    $e : E \to V$ the identity, a continuous linear equivalence in finite dimension.  Let
+    $s'$ be the time-invariant system on $V$ with field $F' = e \circ F \circ e^{-1}$
+    (\cref{def:continuousSystem-timeInvariant}).  Trajectories correspond under $e$ in both
+    directions (\cref{lem:continuousSystem-isTrajectoryOn-semiconj}, with $e$ and with
+    $e^{-1}$), so $e(C)$ is forward invariant for $s'$, solutions of $s'$ from $e(C)$ are
+    forward complete, and the local estimate holds for $s'$ in the norm of $V$, which is $N$.
+    The set $e(C)$ is convex, and $\operatorname{osL}(F') \le 0$ on $e(C)$ is the hypothesis
+    $\operatorname{osL}_N(F) \le 0$ on $C$ (\cref{def:vectorNorm-oneSidedLipschitz}).
+    \Cref{ctds:thm:convergence:iii} for $s'$, $e(C)$, $e(x^\star)$ and the trajectory
+    $e \circ x$ gives the bound, since $\|e(x(t)) - e(x^\star)\| = N(x(t) - x^\star)$. -/)]
+theorem IsTrajectoryOn.vectorNorm_sub_le_linearExponentialDecay_of_vectorNorm_sub_le_mul_exp_mul
+    {x : ℝ → E} {c δ κ ϑ : ℝ}
+    (hF : ∀ t x, s.F t x () = F x)
+    (hosL : N.oneSidedLipschitz C F ≤ 0)
+    (hC_conv : Convex ℝ C)
+    (hC_inv : s.IsForwardInvariant (fun _ => ()) C)
+    (hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 C)
+    (hxstar : xstar ∈ C)
+    (hc : 0 < c)
+    (hδ : 0 < δ)
+    (hκ : 1 ≤ κ)
+    (hloc : ∀ y : ℝ → E, s.IsTrajectoryOn (fun _ => ()) y (Ici 0) → y 0 ∈ C →
+      N (y 0 - xstar) ≤ δ →
+      ∀ t ∈ Ici (0 : ℝ), N (y t - xstar) ≤ κ * Real.exp (-c * t) * N (y 0 - xstar))
+    (hϑ : ϑ ∈ Ioo 0 1)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0))
+    (hx₀ : x 0 ∈ C) :
+    ∀ t ∈ Ici (0 : ℝ), N (x t - xstar) ≤ linearExponentialDecay (max (t - Real.log κ / c) 0)
+      (N (x 0 - xstar)) (δ * (1 - ϑ) / Real.log (κ / ϑ)) c := by
+  -- `s` read on `E` carrying `N`: the field `z ↦ F(z)` there, with the same trajectories
+  let s' : ContinuousSystem (WithVectorNorm N) Unit Unit :=
+    timeInvariant (fun z _ => WithVectorNorm.of N (F z.vec)) fun _ _ => ()
+  have hF' : ∀ t z v, (s'.F t z v).vec = s.F t z.vec v := fun t z _ => (hF t z.vec).symm
+  exact IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_norm_sub_le_mul_exp_mul
+    (F := fun z => WithVectorNorm.of N (F z.vec)) (fun _ _ => rfl) hosL
+    (hC_conv.linear_image (WithVectorNorm.equiv N).toLinearMap)
+    ((isForwardInvariant_withVectorNorm_iff hF').2 hC_inv)
+    ((isForwardCompleteOn_withVectorNorm_iff hF').2 hcomplete) ⟨xstar, hxstar, rfl⟩ hc hδ hκ
+    (fun y hy hy₀ hyδ => hloc _ ((isTrajectoryOn_withVectorNorm_iff hF').1 hy)
+      (WithVectorNorm.mem_image_of_iff.1 hy₀) hyδ)
+    hϑ ((isTrajectoryOn_withVectorNorm_iff (x := fun t => WithVectorNorm.of N (x t)) hF').2 hx)
+    ⟨x 0, hx₀, rfl⟩
+
+/-- **A local exponential estimate in a norm `N` gives global asymptotic stability**: under the
+hypotheses of
+`IsTrajectoryOn.vectorNorm_sub_le_linearExponentialDecay_of_vectorNorm_sub_le_mul_exp_mul`
+(without `ϑ`), the equilibrium `x⋆` is globally asymptotically stable relative to `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 6.7 (iii). -/
+@[blueprint "ctds:thm:convergence:iii:gas:vectorNorm"
+  (title := "A local exponential estimate in a norm gives global asymptotic stability")
+  (statement := /-- Under the hypotheses of \cref{ctds:thm:convergence:iii:vectorNorm} on the
+    system, $N$, $C$, $x^\star$ and the local exponential estimate in $N$ (no comparison factor),
+    $x^\star$ is globally asymptotically stable relative to $C$
+    (\cref{def:continuousSystem-globallyAsymptoticallyStableOn}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~6.7 (iii). -/)
+  (proof := /-- With $V$, $e$ and $s'$ as in the proof of
+    \cref{ctds:thm:convergence:iii:vectorNorm}, \cref{ctds:thm:convergence:iii:gas} makes
+    $e(x^\star)$ globally asymptotically stable for $s'$ relative to $e(C)$.  Trajectories
+    correspond under $e$ in both directions
+    (\cref{lem:continuousSystem-isTrajectoryOn-semiconj}), and $e$ and $e^{-1}$ are continuous
+    and map $x^\star$ and $e(x^\star)$ to each other, so stability, forward completeness and
+    convergence to the equilibrium transfer back to $s$, $C$ and $x^\star$. -/)]
+theorem globallyAsymptoticallyStableOn_of_vectorNorm_sub_le_mul_exp_mul {c δ κ : ℝ}
+    (hF : ∀ t x, s.F t x () = F x)
+    (hosL : N.oneSidedLipschitz C F ≤ 0)
+    (hC_conv : Convex ℝ C)
+    (hC_inv : s.IsForwardInvariant (fun _ => ()) C)
+    (hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 C)
+    (hxstar : xstar ∈ C)
+    (hc : 0 < c)
+    (hδ : 0 < δ)
+    (hκ : 1 ≤ κ)
+    (hloc : ∀ y : ℝ → E, s.IsTrajectoryOn (fun _ => ()) y (Ici 0) → y 0 ∈ C →
+      N (y 0 - xstar) ≤ δ →
+      ∀ t ∈ Ici (0 : ℝ), N (y t - xstar) ≤ κ * Real.exp (-c * t) * N (y 0 - xstar)) :
+    s.GloballyAsymptoticallyStableOn C xstar := by
+  -- `s` read on `E` carrying `N`: the field `z ↦ F(z)` there, with the same trajectories
+  let s' : ContinuousSystem (WithVectorNorm N) Unit Unit :=
+    timeInvariant (fun z _ => WithVectorNorm.of N (F z.vec)) fun _ _ => ()
+  have hF' : ∀ t z v, (s'.F t z v).vec = s.F t z.vec v := fun t z _ => (hF t z.vec).symm
+  -- `of N x⋆` is globally asymptotically stable for `s'` relative to `of N '' C`
+  obtain ⟨hstable, hconv⟩ := globallyAsymptoticallyStableOn_of_norm_sub_le_mul_exp_mul
+    (F := fun z => WithVectorNorm.of N (F z.vec)) (fun _ _ => rfl) hosL
+    (hC_conv.linear_image (WithVectorNorm.equiv N).toLinearMap)
+    ((isForwardInvariant_withVectorNorm_iff hF').2 hC_inv)
+    ((isForwardCompleteOn_withVectorNorm_iff hF').2 hcomplete) ⟨xstar, hxstar, rfl⟩ hc hδ hκ
+    (fun y hy hy₀ hyδ => hloc _ ((isTrajectoryOn_withVectorNorm_iff hF').1 hy)
+      (WithVectorNorm.mem_image_of_iff.1 hy₀) hyδ)
+  -- `N` and the norm of `E` are equivalent: `‖z‖ ≤ a N(z)` and `N(z) ≤ b ‖z‖`
+  set e := WithVectorNorm.continuousLinearEquiv N
+  set a := ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖
+  set b := ‖(e : E →L[ℝ] WithVectorNorm N)‖
+  have ha (z : E) : ‖z‖ ≤ a * N z := N.norm_le_mul z
+  have hb (z : E) : N z ≤ b * ‖z‖ := N.le_mul_norm z
+  have ha₀ : 0 < a + 1 := by positivity
+  have hb₀ : 0 < b + 1 := by positivity
+  refine ⟨fun ε hε t₀ ht₀ => ?_, fun t₀ ht₀ =>
+    ⟨(isForwardCompleteOn_withVectorNorm_iff hF').1 (hconv t₀ ht₀).1, fun x hx hx₀ => ?_⟩⟩
+  · -- stability: `ε / (a + 1)` for `s'` in `N`, and `δ = δ' / (b + 1)`
+    obtain ⟨δ', hδ', h⟩ := hstable (ε / (a + 1)) (by positivity) t₀ ht₀
+    refine ⟨δ' / (b + 1), by positivity, fun t₁ x hx hx₀ hxδ t ht => ?_⟩
+    have hN := h t₁ (fun t => WithVectorNorm.of N (x t))
+      ((isTrajectoryOn_withVectorNorm_iff (x := fun t => WithVectorNorm.of N (x t)) hF').2 hx)
+      ⟨x t₀, hx₀, rfl⟩ (by
+        change N (x t₀ - xstar) < δ'
+        calc N (x t₀ - xstar) ≤ (b + 1) * ‖x t₀ - xstar‖ :=
+              (hb _).trans (by gcongr; linarith)
+          _ < (b + 1) * (δ' / (b + 1)) := by gcongr
+          _ = δ' := mul_div_cancel₀ _ hb₀.ne') t ht
+    change N (x t - xstar) < ε / (a + 1) at hN
+    calc ‖x t - xstar‖ ≤ (a + 1) * N (x t - xstar) :=
+          (ha _).trans (by gcongr; linarith)
+      _ < (a + 1) * (ε / (a + 1)) := by gcongr
+      _ = ε := mul_div_cancel₀ _ ha₀.ne'
+  · -- convergence: read `x` on `E` carrying `N`, where it converges, and come back through `e⁻¹`
+    have h := (hconv t₀ ht₀).2 (fun t => WithVectorNorm.of N (x t))
+      ((isTrajectoryOn_withVectorNorm_iff (x := fun t => WithVectorNorm.of N (x t)) hF').2 hx)
+      ⟨x t₀, hx₀, rfl⟩
+    exact (e.symm.continuous.tendsto _).comp h
+
+end VectorNorm
+
 end LinearExponential
 
 end ContinuousSystem
@@ -2010,11 +2180,8 @@ theorem exists_norm_sub_le_mul_exp_mul_of_isHurwitz [FiniteDimensional ℝ E]
   obtain ⟨c, hc, r, hr, hosL_G⟩ :=
     exists_oneSidedLipschitz_ball_le_of_logNorm_fderiv_neg hG₁ (hDG ▸ hμ)
   -- `N` and the norm of `E` are equivalent
-  have hκloc (z : E) : N z ≤ ‖(e : E →L[ℝ] WithVectorNorm N)‖ * ‖z‖ :=
-    (e : E →L[ℝ] WithVectorNorm N).le_opNorm z
-  have hκglb (z : E) : ‖z‖ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * N z :=
-    calc ‖z‖ = ‖(e.symm : WithVectorNorm N →L[ℝ] E) (e z)‖ := by simp
-      _ ≤ _ := (e.symm : WithVectorNorm N →L[ℝ] E).le_opNorm (e z)
+  have hκloc (z : E) : N z ≤ ‖(e : E →L[ℝ] WithVectorNorm N)‖ * ‖z‖ := N.le_mul_norm z
+  have hκglb (z : E) : ‖z‖ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * N z := N.norm_le_mul z
   set κloc := ‖(e : E →L[ℝ] WithVectorNorm N)‖
   -- on `C ∩ B̄(x⋆, δ)`, `δ = r / (2 (κ_loc + 1))`, the system contracts with rate `c` in `N`
   have hδ : 0 < r / (2 * (κloc + 1)) := by positivity

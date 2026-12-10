@@ -916,11 +916,6 @@ section GradientFlow
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- Along the negative gradient flow the Lie derivative of `V` is `-‖∇V‖²`. -/
-private lemma fderiv_apply_neg_gradient [CompleteSpace H] (V : H → ℝ) (y : H) :
-    fderiv ℝ V y (-gradient V y) = -‖gradient V y‖ ^ 2 := by
-  rw [map_neg, ← inner_gradient_left, real_inner_self_eq_norm_sq]
-
 /-- **Sublevel sets are invariant under the negative gradient flow**: for `V` that is `C¹`, every
 sublevel set `{x | V x ≤ b}` is forward invariant for `ẋ = -∇V(x)`.
 

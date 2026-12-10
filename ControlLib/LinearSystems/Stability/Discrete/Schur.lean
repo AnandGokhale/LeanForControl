@@ -430,6 +430,31 @@ theorem isSchur_iff_realSpectralRadius_lt_one (A : Matrix n n ℝ) :
     exact (norm_le_realSpectralRadius A
       ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv⟩)).trans_lt hρ
 
+omit [DecidableEq n] in
+/-- **`A B` and `B A` are Schur together**: the two products have the same nonzero eigenvalues. -/
+@[blueprint "lem:isSchur-mul-comm"
+  (title := "The products in either order are Schur together")
+  (latexEnv := "lemma")
+  (statement := /-- For $A, B \in \mathbb{R}^{n \times n}$, $A B$ is Schur
+    (\cref{def:stability-isSchur}) if and only if $B A$ is. -/)
+  (proof := /-- By symmetry it suffices to show that $B A$ is Schur when $A B$ is.  Let
+    $B A v = \nu v$ with $v \in \mathbb{C}^n \setminus \{0\}$; if $\nu = 0$ there is nothing
+    to show.  Otherwise $A v \ne 0$, since $A v = 0$ would give $\nu v = B A v = 0$, and
+    $A B (A v) = A (\nu v) = \nu A v$, so $|\nu| < 1$. -/)]
+theorem isSchur_mul_comm (A B : Matrix n n ℝ) :
+    LinearSystems.IsSchur (A * B) ↔ LinearSystems.IsSchur (B * A) := by
+  suffices ∀ A B : Matrix n n ℝ, LinearSystems.IsSchur (A * B) → LinearSystems.IsSchur (B * A)
+    from ⟨this A B, this B A⟩
+  intro A B h ν v hv hBAv
+  rcases eq_or_ne ν 0 with rfl | hν
+  · simp
+  -- `A v` is an eigenvector of `A B` for `ν`
+  rw [complexify_mul, ← mulVec_mulVec] at hBAv
+  refine h ν (A.complexify *ᵥ v) (fun hAv => hv ?_) ?_
+  · rw [hAv, mulVec_zero] at hBAv
+    exact (smul_eq_zero.1 hBAv.symm).resolve_left hν
+  · rw [complexify_mul, ← mulVec_mulVec, hBAv, mulVec_smul]
+
 /-- **A matrix with induced norm less than one is Schur**, in any norm on `ℝⁿ`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.3.4. -/

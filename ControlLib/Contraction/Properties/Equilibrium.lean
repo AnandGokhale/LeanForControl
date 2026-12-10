@@ -54,6 +54,12 @@ For a time-invariant system `ẋ = F(x)` with `osL(F) ≤ -c` on a forward invar
 * `ContinuousSystem.IsTrajectoryOn.norm_sub_le_integral_of_oneSidedLipschitz_le` — trajectories
   in `C` have finite length.
 
+In a norm `N : VectorNorm ℝ E` of a finite-dimensional `E`, with `osL ≤ -c` in `N`:
+`ContinuousSystem.IsContractingOn.of_vectorNorm_oneSidedLipschitz_le` (contraction in
+`N (x - y)`),
+`ContinuousSystem.globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le` and
+`existsUnique_eq_zero_of_vectorNorm_oneSidedLipschitz_le`.
+
 ## Discrete time
 
 For a system contracting with factor `ρ` on a set `C` that its next-state maps send into itself:
@@ -501,11 +507,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~5.1 (ii). -/)
   (proof := /-- Consider the time-invariant system $\dot x = F(x)$.  The whole space is closed,
-    nonempty and forward invariant, and solutions are forward complete from time $0$: from every
-    $x_0$ there is a trajectory on $[0, \infty)$ with $x(0) = x_0$
-    (\cref{ctds:thm:osL-well-posedness:iii:exists}, with the constant bound $b = -c$), and every
-    trajectory on a segment $[0, t_1]$ agrees with it there
-    (\cref{ctds:thm:osL-well-posedness:ii:unique}).  Apply
+    nonempty and forward invariant, and solutions are forward complete from time $0$
+    (\cref{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}, with the
+    constant bound $b = -c$).  Apply
     \cref{ctds:thm:main-contractivity-result:ii:equilibrium} with $C = E$. -/)]
 theorem existsUnique_eq_zero_of_oneSidedLipschitz_le [FiniteDimensional ℝ E]
     (hF : Continuous F)
@@ -516,17 +520,11 @@ theorem existsUnique_eq_zero_of_oneSidedLipschitz_le [FiniteDimensional ℝ E]
   -- the time-invariant system `ẋ = F(x)` on the whole space
   let s : ContinuousSystem E Unit Unit :=
     ContinuousSystem.timeInvariant (fun x _ => F x) fun _ _ => ()
-  have hosL' : ∀ t, osL (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal) := fun _ => hosL
-  -- solutions from every point are forward complete: a trajectory on `[0, ∞)` from `x(0)`,
-  -- which agrees with `x` on `[0, t₁]` by forward uniqueness, with the constant bound `-c`
-  have hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 univ := by
-    intro t₁ x ht₁ hx _
-    obtain ⟨y, hy, hy₀⟩ := ContinuousSystem.exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le
-      (s := s) (u := fun _ => ()) (b := fun _ => -c) (hF.comp continuous_snd).continuousOn
-      continuousOn_const (fun t _ => hosL' t) le_rfl (x 0)
-    exact ⟨y, hy, ContinuousSystem.IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le
-      (p := RegularPairing.ofNorm E) (b := fun _ => -c) continuousOn_const (fun r _ => hosL' r)
-      (hy.mono Icc_subset_Ici_self) hx hy₀⟩
+  -- solutions from every point are forward complete, with the constant bound `-c`
+  have hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 univ :=
+    ContinuousSystem.isForwardCompleteOn_univ_of_oneSidedLipschitz_le (s := s) (u := fun _ => ())
+      (b := fun _ => -c) (hF.comp continuous_snd).continuousOn continuousOn_const
+      (fun _ _ => hosL) le_rfl
   simpa using ContinuousSystem.existsUnique_equilibrium_of_oneSidedLipschitz_le (s := s)
     (fun _ _ => rfl) hosL hc isClosed_univ univ_nonempty (fun _ _ _ _ _ _ _ => mem_univ _)
     hcomplete
@@ -675,6 +673,159 @@ theorem hasCompactSublevelsOn_norm_apply_of_oneSidedLipschitz_le [ProperSpace E]
     norm_sub_le (F x) (F y), hx.2]
 
 end OneSidedLipschitz
+
+/-! ## Continuous time, in a norm `N`
+
+The results above, for a field one-sided Lipschitz in a norm `N : VectorNorm ℝ E` other than the
+norm of the finite-dimensional state space: `N.oneSidedLipschitz C F` is `osL` of `F` read on `E`
+carrying `N`.  The proofs read the system in the coordinates `WithVectorNorm.continuousLinearEquiv
+N` (`ContinuousSystem.IsTrajectoryOn.semiconj`,
+`ContinuousSystem.IsContractingOn.of_oneSidedLipschitz_conj`). -/
+
+namespace ContinuousSystem
+
+section VectorNorm
+
+variable {E U Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {N : VectorNorm ℝ E} {C : Set E} {c : ℝ}
+
+/-- **The contraction bound in a norm `N`**: if, for almost every `t`, the vector field has
+`osL ≤ -c` on `C` in the norm `N`, then any two trajectories with values in `C` satisfy
+`N(x(t) - y(t)) ≤ e^{-c(t - t₀)} N(x(t₀) - y(t₀))`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.1 (i). -/
+@[blueprint "ctds:thm:main-contractivity-result:i:vectorNorm"
+  (title := "Contraction bound in a norm")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space, $N$ a norm on $E$
+    (\cref{def:vectorNorm}), $C \subseteq E$ and $c \in \mathbb{R}$, and assume that for almost
+    every $t$ the vector field satisfies $\operatorname{osL}_N\bigl(F(t, \cdot, u(t))\bigr) \le -c$
+    on $C$ (\cref{def:vectorNorm-oneSidedLipschitz}).  Then the system is contracting with rate
+    $c$ on $C$ in the distance $N(x - y)$ (\cref{def:continuousSystem-isContractingOn}): any two
+    trajectories $x$, $y$ on $[t_0, t_1]$ with values in $C$ satisfy
+    \[ N\bigl(x(t) - y(t)\bigr) \le e^{-c (t - t_0)} N\bigl(x(t_0) - y(t_0)\bigr),
+      \qquad t \in [t_0, t_1]. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.1 (i). -/)
+  (proof := /-- Let $e$ be the identity of $E$ onto $E$ carrying $N$
+    (\cref{def:withVectorNorm-continuousLinearEquiv}), a linear homeomorphism since $E$ is
+    finite-dimensional, with $\|e z\| = N(z)$.  The vector field in the coordinates $e$,
+    $z \mapsto e\, F(t, e^{-1} z, u(t))$, has $\operatorname{osL} \le -c$ on $e(C)$: this is the
+    hypothesis, by definition of $\operatorname{osL}_N$.  The contraction bound in a change of
+    coordinates (\cref{thm:continuousSystem-isContractingOn-of-oneSidedLipschitz-conj}) gives
+    contraction with rate $c$ on $C$ in $\|e(x - y)\| = N(x - y)$. -/)]
+theorem IsContractingOn.of_vectorNorm_oneSidedLipschitz_le {s : ContinuousSystem E U Y}
+    {u : ℝ → U}
+    (hN : ∀ᵐ t, N.oneSidedLipschitz C (s.vectorField u t) ≤ ((-c : ℝ) : EReal)) :
+    s.IsContractingOn u C (fun x y => N (x - y)) c := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  -- `‖e (x - y)‖ = N (x - y)`, and the field read through `e` is the field read in `N`
+  exact IsContractingOn.of_oneSidedLipschitz_conj (WithVectorNorm.continuousLinearEquiv N) hN
+
+/-- **Global exponential stability with rate `c`, from contraction in a norm `N`**: for the
+time-invariant system `ẋ = F(x)` on a finite-dimensional space, with `osL(F) ≤ -c` on `C` in the
+norm `N`, `C` forward invariant and an equilibrium `x⋆ ∈ C`, the equilibrium is globally
+exponentially stable with rate `c` relative to `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.1 (ii). -/
+@[blueprint "ctds:thm:main-contractivity-result:ii:vectorNorm"
+  (title := "From contraction in a norm to global exponential stability")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space and $N$ a norm on $E$
+    (\cref{def:vectorNorm}).  Consider the time-invariant system $\dot x = F(x)$ with
+    $\operatorname{osL}_N(F) \le -c$ on $C$ (\cref{def:vectorNorm-oneSidedLipschitz}), $C$ forward
+    invariant (\cref{def:continuousSystem-isForwardInvariant}), and an equilibrium
+    $x^\star \in C$, $F(x^\star) = 0$.  Then $x^\star$ is globally exponentially stable with rate
+    $c$ relative to $C$ (\cref{def:continuousSystem-globallyExponentiallyStableWithRateOn}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.1 (ii). -/)
+  (proof := /-- The constant curve at $x^\star$ is a trajectory
+    (\cref{lem:continuousSystem-isTrajectoryOn-const}) with values in $C$, and a trajectory
+    starting in $C$ stays in $C$.  The contraction bound in $N$
+    (\cref{ctds:thm:main-contractivity-result:i:vectorNorm}) applied to the two gives
+    $N(x(t) - x^\star) \le e^{-c(t - t_0)} N(x(t_0) - x^\star)$.  In finite dimension there are
+    $a, b > 0$ with $a \|z\| \le N(z) \le b \|z\|$, so
+    $\|x(t) - x^\star\| \le (b / a) \|x(t_0) - x^\star\| e^{-c(t - t_0)}$: the estimate with
+    constant $b / a$ and rate $c$. -/)]
+theorem globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le
+    {s : ContinuousSystem E Unit Y} {F : E → E} {xstar : E}
+    (hF : ∀ t x, s.F t x () = F x)
+    (hosL : N.oneSidedLipschitz C F ≤ ((-c : ℝ) : EReal))
+    (hC : s.IsForwardInvariant (fun _ => ()) C)
+    (hxstar : xstar ∈ C)
+    (hfix : F xstar = 0) :
+    s.GloballyExponentiallyStableWithRateOn C xstar c := by
+  have hcontr : s.IsContractingOn (fun _ => ()) C (fun x y => N (x - y)) c :=
+    IsContractingOn.of_vectorNorm_oneSidedLipschitz_le (.of_forall fun t => by
+      rwa [vectorField_eq_of_timeInvariant hF])
+  -- `N` and the norm of `E` are equivalent: `‖z‖ ≤ a N(z)` and `N(z) ≤ b ‖z‖`
+  set e := WithVectorNorm.continuousLinearEquiv N
+  set a := ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖
+  set b := ‖(e : E →L[ℝ] WithVectorNorm N)‖
+  refine ⟨max (a * b) 1, by positivity, fun t₀ _ t₁ x hx hx₀ t ht => ?_⟩
+  rcases ht.1.eq_or_lt with rfl | ht₀
+  · rw [sub_self, mul_zero, Real.exp_zero, mul_one]
+    exact le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _)
+  -- the contraction bound for `x` and the constant trajectory at `x⋆`
+  have h := hcontr t₀ t₁ (ht₀.trans_le ht.2) x _ hx
+    (isTrajectoryOn_const fun t => by rw [vectorField_eq_of_timeInvariant hF, hfix])
+    (hC t₀ t₁ x hx hx₀) (fun _ _ => hxstar) t ht
+  calc ‖x t - xstar‖
+      ≤ a * N (x t - xstar) := N.norm_le_mul _
+    _ ≤ a * (Real.exp (-c * (t - t₀)) * (b * ‖x t₀ - xstar‖)) := by
+        gcongr
+        exact h.trans (by gcongr; exact N.le_mul_norm _)
+    _ = a * b * ‖x t₀ - xstar‖ * Real.exp (-c * (t - t₀)) := by ring
+    _ ≤ max (a * b) 1 * ‖x t₀ - xstar‖ * Real.exp (-c * (t - t₀)) := by
+        gcongr
+        exact le_max_left _ _
+
+end VectorNorm
+
+end ContinuousSystem
+
+section VectorNorm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {N : VectorNorm ℝ E} {F : E → E}
+  {c : ℝ}
+
+/-- **Unique equilibrium on the whole space, from contraction in a norm `N`**: on a
+finite-dimensional space, a continuous vector field `F` with `osL(F) ≤ -c`, `c > 0`, on the whole
+space in the norm `N` has exactly one zero.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.1 (ii). -/
+@[blueprint "ctds:thm:main-contractivity-result:ii:equilibrium:whole-space:vectorNorm"
+  (title := "A vector field strongly contracting in a norm has a unique equilibrium")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space, $N$ a norm on $E$
+    (\cref{def:vectorNorm}), and $F : E \to E$ continuous with $\operatorname{osL}_N(F) \le -c$ on
+    $E$ (\cref{def:vectorNorm-oneSidedLipschitz}) for some $c > 0$.  Then $F$ has a unique
+    equilibrium $x^\star \in E$: $F(x^\star) = 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.1 (ii). -/)
+  (proof := /-- Read $F$ on $E$ carrying $N$ (\cref{def:withVectorNorm}): the field
+    $z \mapsto e\, F(e^{-1} z)$, with $e$ the identity onto it
+    (\cref{def:withVectorNorm-continuousLinearEquiv}), is continuous, since $e$ is a linear
+    homeomorphism, and has $\operatorname{osL} \le -c$ by definition of $\operatorname{osL}_N$.
+    It has a unique zero (\cref{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space}),
+    and its zeros are the images under $e$ of the zeros of $F$. -/)]
+theorem existsUnique_eq_zero_of_vectorNorm_oneSidedLipschitz_le [FiniteDimensional ℝ E]
+    (hF : Continuous F)
+    (hosL : N.oneSidedLipschitz Set.univ F ≤ ((-c : ℝ) : EReal))
+    (hc : 0 < c) :
+    ∃! xstar, F xstar = 0 := by
+  -- `F` read on `E` carrying `N`: `G = e ∘ F ∘ e⁻¹`, continuous, with `osL(G) ≤ -c`
+  set e := WithVectorNorm.continuousLinearEquiv N
+  have hG : osL (fun z => e (F (e.symm z))) ≤ ((-c : ℝ) : EReal) := by
+    rwa [VectorNorm.oneSidedLipschitz_univ] at hosL
+  obtain ⟨zstar, hzstar, huniq⟩ := existsUnique_eq_zero_of_oneSidedLipschitz_le
+    (e.continuous.comp (hF.comp e.symm.continuous)) hG hc
+  -- the zeros of `G` are the images under `e` of the zeros of `F`
+  refine ⟨e.symm zstar, e.map_eq_zero_iff.1 hzstar, fun x hx => e.injective ?_⟩
+  rw [e.apply_symm_apply]
+  exact huniq (e x) (by simp [hx])
+
+end VectorNorm
 
 /-! ## Discrete time -/
 

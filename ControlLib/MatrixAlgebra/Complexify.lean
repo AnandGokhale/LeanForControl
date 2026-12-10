@@ -80,10 +80,9 @@ variable {X : Type*}
 @[simp] lemma complexify_one [DecidableEq X] : (1 : Matrix X X ℝ).complexify = 1 := by
   ext i j; by_cases h : i = j <;> simp [Matrix.one_apply, h]
 
-@[simp] lemma complexify_mul [Fintype X] (A B : Matrix X X ℝ) :
-    (A * B).complexify = A.complexify * B.complexify := by
-  ext i j
-  simp [Matrix.mul_apply, Complex.ofReal_sum]
+@[simp] lemma complexify_mul {l : Type*} [Fintype n] (A : Matrix m n ℝ) (B : Matrix n l ℝ) :
+    (A * B).complexify = A.complexify * B.complexify :=
+  Matrix.map_mul
 
 @[simp] lemma complexify_pow [Fintype X] [DecidableEq X] (A : Matrix X X ℝ) (k : ℕ) :
     (A ^ k).complexify = A.complexify ^ k := by

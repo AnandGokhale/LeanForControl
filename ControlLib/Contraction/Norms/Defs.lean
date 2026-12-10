@@ -378,6 +378,20 @@ variable {N}
 
 @[simp] lemma of_smul (a : 𝕜) (x : V) : of N (a • x) = a • of N x := rfl
 
+/-- **A set read in the space carrying a norm**: `x` lies in the copy `of N '' C` of `C` exactly
+when its underlying vector lies in `C`. -/
+@[blueprint "lem:withVectorNorm-mem-image-of-iff"
+  (title := "A set read in the space carrying a norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $V$ (\cref{def:vectorNorm}) and $C \subseteq V$.  A
+    vector $x$ of $V$ carrying $N$ (\cref{def:withVectorNorm}) lies in the copy of $C$ there if
+    and only if its underlying vector lies in $C$. -/)
+  (proof := /-- A vector of $V$ carrying $N$ is the copy of exactly one vector of $V$, its
+    underlying vector. -/)]
+lemma mem_image_of_iff {C : Set V} {x : WithVectorNorm N} :
+    x ∈ of N '' C ↔ x.vec ∈ C :=
+  ⟨by rintro ⟨y, hy, rfl⟩; exact hy, fun h => ⟨x.vec, h, rfl⟩⟩
+
 end WithVectorNorm
 
 namespace WithVectorNorm
@@ -399,6 +413,35 @@ noncomputable def continuousLinearEquiv : V ≃L[𝕜] WithVectorNorm N :=
 @[simp] lemma continuousLinearEquiv_apply (x : V) : continuousLinearEquiv N x = of N x := rfl
 
 lemma norm_continuousLinearEquiv (x : V) : ‖continuousLinearEquiv N x‖ = N x := rfl
+
+/-- **The norm of a finite-dimensional space is bounded by any norm**: `‖x‖ ≤ ‖e⁻¹‖ N(x)`, for
+`e = WithVectorNorm.continuousLinearEquiv N` the identity of `V` onto `V` carrying `N`. -/
+@[blueprint "lem:vectorNorm-norm-le-mul"
+  (title := "The norm of a finite-dimensional space is bounded by any norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V$ be a finite-dimensional normed space, $N$ a norm on $V$
+    (\cref{def:vectorNorm}) and $e$ the identity of $V$ onto $V$ carrying $N$
+    (\cref{def:withVectorNorm-continuousLinearEquiv}).  Then $\|x\| \le \|e^{-1}\| \, N(x)$ for
+    every $x \in V$. -/)
+  (proof := /-- $x = e^{-1}(e x)$ and $\|e x\| = N(x)$: the bound of the operator norm of
+    $e^{-1}$ at $e x$. -/)]
+theorem _root_.VectorNorm.norm_le_mul (x : V) :
+    ‖x‖ ≤ ‖((continuousLinearEquiv N).symm : WithVectorNorm N →L[𝕜] V)‖ * N x :=
+  ((continuousLinearEquiv N).symm : WithVectorNorm N →L[𝕜] V).le_opNorm (of N x)
+
+/-- **Any norm of a finite-dimensional space is bounded by its norm**: `N(x) ≤ ‖e‖ ‖x‖`, for
+`e = WithVectorNorm.continuousLinearEquiv N` the identity of `V` onto `V` carrying `N`. -/
+@[blueprint "lem:vectorNorm-le-mul-norm"
+  (title := "Any norm of a finite-dimensional space is bounded by its norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V$ be a finite-dimensional normed space, $N$ a norm on $V$
+    (\cref{def:vectorNorm}) and $e$ the identity of $V$ onto $V$ carrying $N$
+    (\cref{def:withVectorNorm-continuousLinearEquiv}).  Then $N(x) \le \|e\| \, \|x\|$ for every
+    $x \in V$. -/)
+  (proof := /-- $N(x) = \|e x\|$: the bound of the operator norm of $e$ at $x$. -/)]
+theorem _root_.VectorNorm.le_mul_norm (x : V) :
+    N x ≤ ‖(continuousLinearEquiv N : V →L[𝕜] WithVectorNorm N)‖ * ‖x‖ :=
+  (continuousLinearEquiv N : V →L[𝕜] WithVectorNorm N).le_opNorm x
 
 end WithVectorNorm
 

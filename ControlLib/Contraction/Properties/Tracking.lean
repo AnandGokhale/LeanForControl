@@ -1116,6 +1116,298 @@ end Feedforward
 
 end ContinuousSystem
 
+/-! ### Tracking in a norm `N`
+
+The tracking results for a family contracting in a norm `N : VectorNorm ℝ E` other than the norm
+of the state space, with (B2) and the errors measured in `N`.  The proofs read the system on `E`
+carrying `N` through `WithVectorNorm.continuousLinearEquiv N`
+(`ContinuousSystem.IsTrajectoryOn.semiconj`) and apply the results above there. -/
+
+section VectorNorm
+
+/-- (B1) in a norm `N` is (B1) for the family read on `E` carrying `N`. -/
+private lemma oneSidedLipschitz_withVectorNorm_le {E U : Type*} [AddCommGroup E] [Module ℝ E]
+    {N : VectorNorm ℝ E} {F : E → U → E} {𝒰 : Set U} {b : EReal}
+    (h : ∀ v ∈ 𝒰, N.oneSidedLipschitz univ (fun z => F z v) ≤ b) :
+    ∀ v ∈ 𝒰, osL (fun z : WithVectorNorm N => WithVectorNorm.of N (F z.vec v)) ≤ b :=
+  fun v hv => (N.oneSidedLipschitz_univ fun z => F z v).symm.trans_le (h v hv)
+
+/-- A bound `N(g(v) - g(w)) ≤ L ‖v - w‖` on `𝒰` is Lipschitz continuity of `g` read in `N`. -/
+private lemma lipschitzOnWith_withVectorNorm {E U : Type*} [AddCommGroup E] [Module ℝ E]
+    [NormedAddCommGroup U] {N : VectorNorm ℝ E} {g : U → E} {𝒰 : Set U} {L : ℝ≥0}
+    (h : ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (g v - g w) ≤ L * ‖v - w‖) :
+    LipschitzOnWith L (fun v => WithVectorNorm.of N (g v)) 𝒰 :=
+  LipschitzOnWith.of_dist_le_mul fun v hv w hw => by
+    rw [dist_eq_norm, dist_eq_norm]; exact h v hv w hw
+
+/-- **The equilibrium map is Lipschitz, in a norm `N`**: if every map `F(·, v)`, `v ∈ 𝒰`, has
+`osL ≤ -c` in `N`, `c > 0`, `N(F(x, v) - F(x, w)) ≤ ℓ ‖v - w‖` for all `x` and `v, w ∈ 𝒰`, and
+`F(x⋆(v), v) = 0` for `v ∈ 𝒰`, then `N(x⋆(v) - x⋆(w)) ≤ ℓ / c ‖v - w‖` on `𝒰`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.13 (i). -/
+@[blueprint "ctds:thm:equilibrium-tracking:i:vectorNorm"
+  (title := "Equilibrium tracking in a norm: the equilibrium map is Lipschitz")
+  (statement := /-- Let $E$ be a real vector space with a norm $N$ (\cref{def:vectorNorm}),
+    $\mathcal{U} \subseteq U$, $c > 0$, and let $F : E \times U \to E$ satisfy
+    \begin{enumerate}
+    \item[(B1)] $\operatorname{osL}_N\bigl(F(\cdot, v)\bigr) \le -c$
+      (\cref{def:vectorNorm-oneSidedLipschitz}) for all $v \in \mathcal{U}$;
+    \item[(B2)] $N\bigl(F(x, v) - F(x, w)\bigr) \le \ell\, \|v - w\|$ for all states $x$ and
+      $v, w \in \mathcal{U}$.
+    \end{enumerate}
+    Let $x^\star : \mathcal{U} \to E$ satisfy $F(x^\star(v), v) = 0$ for $v \in \mathcal{U}$.
+    Then $N\bigl(x^\star(v) - x^\star(w)\bigr) \le \frac{\ell}{c} \|v - w\|$ for
+    $v, w \in \mathcal{U}$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.13 (i). -/)
+  (proof := /-- Read $F$ on $E$ carrying $N$ (\cref{def:withVectorNorm}): the family
+    $(z, v) \mapsto F(z, v)$ there satisfies (B1) by definition of $\operatorname{osL}_N$ and
+    (B2) in the norm of that space, which is $N$.  \Cref{ctds:thm:equilibrium-tracking:i} there
+    gives the bound. -/)]
+theorem vectorNorm_equilibrium_sub_le_of_vectorNorm_oneSidedLipschitz_le {E U : Type*}
+    [AddCommGroup E] [Module ℝ E] [NormedAddCommGroup U] {N : VectorNorm ℝ E} {F : E → U → E}
+    {𝒰 : Set U} {xstar : U → E} {c ℓ : ℝ≥0}
+    (hosL : ∀ v ∈ 𝒰, N.oneSidedLipschitz univ (fun z => F z v) ≤ ((-c : ℝ) : EReal))
+    (hc : 0 < c)
+    (hℓ : ∀ z, ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (F z v - F z w) ≤ ℓ * ‖v - w‖)
+    (hxstar : ∀ v ∈ 𝒰, F (xstar v) v = 0) :
+    ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (xstar v - xstar w) ≤ ℓ / c * ‖v - w‖ := by
+  -- read on `E` carrying `N`: (B1) is the hypothesis, (B2) is Lipschitz continuity there
+  intro v hv w hw
+  have h := (lipschitzOnWith_equilibrium_of_oneSidedLipschitz_le
+    (F := fun z v => WithVectorNorm.of N (F z.vec v))
+    (xstar := fun v => WithVectorNorm.of N (xstar v))
+    (oneSidedLipschitz_withVectorNorm_le (F := F) hosL) hc
+    (fun z => lipschitzOnWith_withVectorNorm (hℓ z.vec)) (fun v hv => by simp [hxstar v hv])
+    ).dist_le_mul v hv w hw
+  rwa [dist_eq_norm, dist_eq_norm, NNReal.coe_div] at h
+
+namespace ContinuousSystem
+
+variable {E U Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup U] [NormedSpace ℝ U] {s : ContinuousSystem E U Y} {N : VectorNorm ℝ E}
+  {F : E → U → E} {𝒰 : Set U} {xstar : U → E} {c ℓ : ℝ≥0} {u u' : ℝ → U} {x : ℝ → E}
+
+omit [NormedAddCommGroup U] [NormedSpace ℝ U] in
+/-- A trajectory of `ẋ = F(x, u(t))`, read on `E` carrying the norm `N`: a trajectory of
+`ż = F(z, u(t))` there. -/
+private lemma IsTrajectoryOn.withVectorNorm {I : Set ℝ}
+    (hF : ∀ t z v, s.F t z v = F z v)
+    (hx : s.IsTrajectoryOn u x I) :
+    (timeInvariant (fun z v => WithVectorNorm.of N (F z.vec v)) fun _ _ => ()).IsTrajectoryOn u
+      (fun t => WithVectorNorm.of N (x t)) I :=
+  (isTrajectoryOn_withVectorNorm_iff (x := fun t => WithVectorNorm.of N (x t))
+    fun t z v => (hF t z.vec v).symm).2 hx
+
+omit [NormedSpace ℝ U] in
+/-- `F` read on `E` carrying `N`, `(z, v) ↦ F(z, v)`, is continuous on the image of `E × 𝒰`. -/
+private lemma continuousOn_withVectorNorm
+    (hFc : ContinuousOn (Function.uncurry F) (univ ×ˢ 𝒰)) :
+    ContinuousOn (Function.uncurry fun (z : WithVectorNorm N) v => WithVectorNorm.of N (F z.vec v))
+      (univ ×ˢ 𝒰) :=
+  (WithVectorNorm.continuousLinearEquiv N).continuous.comp_continuousOn
+    (hFc.comp ((WithVectorNorm.continuousLinearEquiv N).symm.continuous.prodMap
+      continuous_id).continuousOn fun p (hp : p ∈ univ ×ˢ 𝒰) => ⟨mem_univ _, hp.2⟩)
+
+/-- `F` read on `E` carrying `N`, `(z, v) ↦ F(z, v)`, is continuously differentiable on the
+preimage of `W` under `e⁻¹ × id`, `e` the identity of `E` onto `E` carrying `N`. -/
+private lemma contDiffOn_withVectorNorm {W : Set (E × U)}
+    (hFW : ContDiffOn ℝ 1 (Function.uncurry F) W) :
+    ContDiffOn ℝ 1
+      (Function.uncurry fun (z : WithVectorNorm N) v => WithVectorNorm.of N (F z.vec v))
+      (Prod.map (WithVectorNorm.continuousLinearEquiv N).symm id ⁻¹' W) :=
+  (WithVectorNorm.continuousLinearEquiv N).contDiff.comp_contDiffOn
+    (hFW.comp ((WithVectorNorm.continuousLinearEquiv N).symm.contDiff.prodMap
+      contDiff_id).contDiffOn fun _ hp => hp)
+
+/-- **The tracking error bound, in a norm `N`**: for `ẋ = F(x, u(t))` on finite-dimensional `E`,
+`U`, with `F` continuous on `E × 𝒰`, every `F(·, v)`, `v ∈ 𝒰`, with `osL ≤ -c` in `N`, the
+equilibrium map `x⋆` satisfying `N(x⋆(v) - x⋆(w)) ≤ L⋆ ‖v - w‖` on `𝒰`, and a continuously
+differentiable parameter curve `u` in `𝒰`, every trajectory on `[0, ∞)` satisfies
+`N(x(t) - x⋆(u(t))) ≤ e^{-ct} N(x(0) - x⋆(u(0))) + L⋆ ∫_0^t e^{-c(t-τ)} ‖u'(τ)‖ dτ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.13 (ii). -/
+@[blueprint "ctds:thm:equilibrium-tracking:ii:integral:vectorNorm"
+  (title := "Equilibrium tracking in a norm: the tracking error bound")
+  (statement := /-- Let $E$ and $U$ be finite-dimensional, $N$ a norm on $E$
+    (\cref{def:vectorNorm}), $\mathcal{U} \subseteq U$, and consider $\dot x = F(x, u(t))$
+    (\cref{def:continuousSystem}) with $F$ continuous on $E \times \mathcal{U}$ and
+    $\operatorname{osL}_N\bigl(F(\cdot, v)\bigr) \le -c$
+    (\cref{def:vectorNorm-oneSidedLipschitz}) for all $v \in \mathcal{U}$.  Let
+    $x^\star : \mathcal{U} \to E$ satisfy $F(x^\star(v), v) = 0$ and
+    $N\bigl(x^\star(v) - x^\star(w)\bigr) \le L^\star \|v - w\|$ for $v, w \in \mathcal{U}$, and
+    let $u : [0, \infty) \to \mathcal{U}$ be continuously differentiable.  Each trajectory $x$ on
+    $[0, \infty)$ (\cref{def:continuousSystem-isTrajectoryOn}) satisfies, for $t \ge 0$,
+    \[ N\bigl(x(t) - x^\star(u(t))\bigr) \le e^{-c t} N\bigl(x(0) - x^\star(u(0))\bigr)
+      + L^\star \int_0^t e^{-c (t - \tau)} \|\dot u(\tau)\|\,\mathrm{d}\tau. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.13 (ii). -/)
+  (proof := /-- Let $e$ be the identity of $E$ onto $E$ carrying $N$
+    (\cref{def:withVectorNorm-continuousLinearEquiv}).  The system
+    $\dot z = e\, F(e^{-1} z, u(t))$ there has $e \circ x$ as a trajectory
+    (\cref{lem:continuousSystem-isTrajectoryOn-semiconj}), a vector field continuous on the
+    image of $E \times \mathcal{U}$ with $\operatorname{osL} \le -c$, and the equilibrium map
+    $e \circ x^\star$, which is $L^\star$-Lipschitz on $\mathcal{U}$ since $\|e z\| = N(z)$.
+    Apply \cref{ctds:thm:equilibrium-tracking:ii:integral} there. -/)]
+theorem IsTrajectoryOn.vectorNorm_sub_equilibrium_le_exp_integral [FiniteDimensional ℝ U]
+    {Lstar : ℝ≥0}
+    (hF : ∀ t z v, s.F t z v = F z v)
+    (hFc : ContinuousOn (Function.uncurry F) (univ ×ˢ 𝒰))
+    (hosL : ∀ v ∈ 𝒰, N.oneSidedLipschitz univ (fun z => F z v) ≤ ((-c : ℝ) : EReal))
+    (hxstar : ∀ v ∈ 𝒰, F (xstar v) v = 0)
+    (hLstar : ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (xstar v - xstar w) ≤ Lstar * ‖v - w‖)
+    (hu : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt u (u' t) (Ici 0) t)
+    (hu' : ContinuousOn u' (Ici 0))
+    (hu𝒰 : MapsTo u (Ici 0) 𝒰)
+    (hx : s.IsTrajectoryOn u x (Ici 0)) :
+    ∀ t ∈ Ici (0 : ℝ), N (x t - xstar (u t)) ≤ Real.exp (-c * t) * N (x 0 - xstar (u 0)) +
+      Lstar * ∫ τ in (0 : ℝ)..t, Real.exp (-c * (t - τ)) * ‖u' τ‖ := by
+  -- read on `E` carrying `N`, where the errors are measured in `N`
+  exact (hx.withVectorNorm hF).norm_sub_equilibrium_le_exp_integral
+    (F := fun z v => WithVectorNorm.of N (F z.vec v))
+    (xstar := fun v => WithVectorNorm.of N (xstar v)) (fun _ _ _ => rfl)
+    (continuousOn_withVectorNorm hFc) (oneSidedLipschitz_withVectorNorm_le (F := F) hosL)
+    (fun v hv => by simp [hxstar v hv]) (lipschitzOnWith_withVectorNorm hLstar) hu hu' hu𝒰
+
+/-- **The asymptotic tracking error, in a norm `N`**: under the hypotheses of the tracking error
+bound in `N`, with `c > 0` and `‖u'‖` bounded above as `t → ∞`,
+`limsup N(x(t) - x⋆(u(t))) ≤ L⋆ / c limsup ‖u'(t)‖`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.13 (ii). -/
+@[blueprint "ctds:thm:equilibrium-tracking:ii:limsup:vectorNorm"
+  (title := "Equilibrium tracking in a norm: the asymptotic tracking error")
+  (statement := /-- Under the assumptions of
+    \cref{ctds:thm:equilibrium-tracking:ii:integral:vectorNorm}, with $c > 0$ and
+    $\|\dot u(t)\|$ bounded above as $t \to +\infty$, each trajectory $x$ on $[0, \infty)$
+    satisfies
+    \[ \limsup_{t \to +\infty} N\bigl(x(t) - x^\star(u(t))\bigr) \le \frac{L^\star}{c}
+      \limsup_{t \to +\infty} \|\dot u(t)\|. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.13 (ii). -/)
+  (proof := /-- As in \cref{ctds:thm:equilibrium-tracking:ii:integral:vectorNorm}, read the
+    system on $E$ carrying $N$ and apply \cref{ctds:thm:equilibrium-tracking:ii:limsup}
+    there. -/)]
+theorem IsTrajectoryOn.limsup_vectorNorm_sub_equilibrium_le [FiniteDimensional ℝ U]
+    {Lstar : ℝ≥0}
+    (hF : ∀ t z v, s.F t z v = F z v)
+    (hFc : ContinuousOn (Function.uncurry F) (univ ×ˢ 𝒰))
+    (hosL : ∀ v ∈ 𝒰, N.oneSidedLipschitz univ (fun z => F z v) ≤ ((-c : ℝ) : EReal))
+    (hc : 0 < c)
+    (hxstar : ∀ v ∈ 𝒰, F (xstar v) v = 0)
+    (hLstar : ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (xstar v - xstar w) ≤ Lstar * ‖v - w‖)
+    (hu : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt u (u' t) (Ici 0) t)
+    (hu' : ContinuousOn u' (Ici 0))
+    (hu𝒰 : MapsTo u (Ici 0) 𝒰)
+    (hu'_bdd : IsBoundedUnder (· ≤ ·) atTop (fun t => ‖u' t‖))
+    (hx : s.IsTrajectoryOn u x (Ici 0)) :
+    limsup (fun t => N (x t - xstar (u t))) atTop ≤
+      Lstar / c * limsup (fun t => ‖u' t‖) atTop := by
+  -- read on `E` carrying `N`, where the errors are measured in `N`
+  exact (hx.withVectorNorm hF).limsup_norm_sub_equilibrium_le
+    (F := fun z v => WithVectorNorm.of N (F z.vec v))
+    (xstar := fun v => WithVectorNorm.of N (xstar v)) (fun _ _ _ => rfl)
+    (continuousOn_withVectorNorm hFc) (oneSidedLipschitz_withVectorNorm_le (F := F) hosL)
+    hc (fun v hv => by simp [hxstar v hv]) (lipschitzOnWith_withVectorNorm hLstar) hu hu' hu𝒰
+    hu'_bdd
+
+/-- **The residual bound, in a norm `N`**: for `ẋ = F(x, u(t))` with `F` continuously
+differentiable on an open `W ⊇ E × 𝒰`, every `F(·, v)`, `v ∈ 𝒰`, with `osL ≤ -c` in `N`, and
+`N(F(x, v) - F(x, w)) ≤ ℓ ‖v - w‖`, every trajectory on `[0, ∞)` satisfies
+`N(F(x(t), u(t))) ≤ e^{-ct} N(F(x(0), u(0))) + ℓ ∫_0^t e^{-c(t-τ)} ‖u'(τ)‖ dτ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.13 (iii). -/
+@[blueprint "ctds:thm:equilibrium-tracking:iii:integral:vectorNorm"
+  (title := "Equilibrium tracking in a norm: the residual bound")
+  (statement := /-- Let $E$ be finite-dimensional, $N$ a norm on $E$ (\cref{def:vectorNorm}),
+    $\mathcal{U} \subseteq U$, and consider $\dot x = F(x, u(t))$ (\cref{def:continuousSystem})
+    with $F$ continuously differentiable on an open set $W \supseteq E \times \mathcal{U}$,
+    $\operatorname{osL}_N\bigl(F(\cdot, v)\bigr) \le -c$
+    (\cref{def:vectorNorm-oneSidedLipschitz}) for all $v \in \mathcal{U}$, and
+    $N\bigl(F(x, v) - F(x, w)\bigr) \le \ell\, \|v - w\|$ for all states $x$ and
+    $v, w \in \mathcal{U}$.  Let $u : [0, \infty) \to \mathcal{U}$ be continuously
+    differentiable.  Each trajectory $x$ on $[0, \infty)$
+    (\cref{def:continuousSystem-isTrajectoryOn}) satisfies, for $t \ge 0$,
+    \[ N\bigl(F(x(t), u(t))\bigr) \le e^{-c t} N\bigl(F(x(0), u(0))\bigr)
+      + \ell \int_0^t e^{-c (t - \tau)} \|\dot u(\tau)\|\,\mathrm{d}\tau. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.13 (iii). -/)
+  (proof := /-- Read the system on $E$ carrying $N$ through the identity $e$
+    (\cref{def:withVectorNorm-continuousLinearEquiv}), a linear homeomorphism: the field
+    $(z, v) \mapsto e\, F(e^{-1} z, v)$ is continuously differentiable on the image of $W$, which
+    is open and contains the image of $E \times \mathcal{U}$, and satisfies (B1) and (B2) in the
+    norm of that space.  Its trajectories are the images of those of the system
+    (\cref{lem:continuousSystem-isTrajectoryOn-semiconj}).  Apply
+    \cref{ctds:thm:equilibrium-tracking:iii:integral} there. -/)]
+theorem IsTrajectoryOn.vectorNorm_residual_le_exp_integral {W : Set (E × U)}
+    (hF : ∀ t z v, s.F t z v = F z v)
+    (hW : IsOpen W)
+    (hW𝒰 : univ ×ˢ 𝒰 ⊆ W)
+    (hFW : ContDiffOn ℝ 1 (Function.uncurry F) W)
+    (hosL : ∀ v ∈ 𝒰, N.oneSidedLipschitz univ (fun z => F z v) ≤ ((-c : ℝ) : EReal))
+    (hℓ : ∀ z, ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (F z v - F z w) ≤ ℓ * ‖v - w‖)
+    (hu : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt u (u' t) (Ici 0) t)
+    (hu' : ContinuousOn u' (Ici 0))
+    (hu𝒰 : MapsTo u (Ici 0) 𝒰)
+    (hx : s.IsTrajectoryOn u x (Ici 0)) :
+    ∀ t ∈ Ici (0 : ℝ), N (F (x t) (u t)) ≤ Real.exp (-c * t) * N (F (x 0) (u 0)) +
+      ℓ * ∫ τ in (0 : ℝ)..t, Real.exp (-c * (t - τ)) * ‖u' τ‖ := by
+  -- read on `E` carrying `N` through `e`, with `W` read through `e⁻¹ × id`
+  exact (hx.withVectorNorm hF).norm_residual_le_exp_integral
+    (F := fun z v => WithVectorNorm.of N (F z.vec v)) (fun _ _ _ => rfl)
+    (hW.preimage ((WithVectorNorm.continuousLinearEquiv N).symm.continuous.prodMap continuous_id))
+    (fun p hp => hW𝒰 ⟨mem_univ _, hp.2⟩) (contDiffOn_withVectorNorm hFW)
+    (oneSidedLipschitz_withVectorNorm_le (F := F) hosL)
+    (fun z => lipschitzOnWith_withVectorNorm (hℓ z.vec)) hu hu' hu𝒰
+
+/-- **The asymptotic residual, in a norm `N`**: under the hypotheses of the residual bound in
+`N`, with `c > 0` and `‖u'‖` bounded above as `t → ∞`,
+`limsup N(F(x(t), u(t))) ≤ ℓ / c limsup ‖u'(t)‖`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.13 (iii). -/
+@[blueprint "ctds:thm:equilibrium-tracking:iii:limsup:vectorNorm"
+  (title := "Equilibrium tracking in a norm: the asymptotic residual")
+  (statement := /-- Under the assumptions of
+    \cref{ctds:thm:equilibrium-tracking:iii:integral:vectorNorm}, with $c > 0$ and
+    $\|\dot u(t)\|$ bounded above as $t \to +\infty$, each trajectory $x$ on $[0, \infty)$
+    satisfies
+    \[ \limsup_{t \to +\infty} N\bigl(F(x(t), u(t))\bigr) \le \frac{\ell}{c}
+      \limsup_{t \to +\infty} \|\dot u(t)\|. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~5.13 (iii). -/)
+  (proof := /-- As in \cref{ctds:thm:equilibrium-tracking:iii:integral:vectorNorm}, read the
+    system on $E$ carrying $N$ and apply \cref{ctds:thm:equilibrium-tracking:iii:limsup}
+    there. -/)]
+theorem IsTrajectoryOn.limsup_vectorNorm_residual_le {W : Set (E × U)}
+    (hF : ∀ t z v, s.F t z v = F z v)
+    (hW : IsOpen W)
+    (hW𝒰 : univ ×ˢ 𝒰 ⊆ W)
+    (hFW : ContDiffOn ℝ 1 (Function.uncurry F) W)
+    (hosL : ∀ v ∈ 𝒰, N.oneSidedLipschitz univ (fun z => F z v) ≤ ((-c : ℝ) : EReal))
+    (hc : 0 < c)
+    (hℓ : ∀ z, ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (F z v - F z w) ≤ ℓ * ‖v - w‖)
+    (hu : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt u (u' t) (Ici 0) t)
+    (hu' : ContinuousOn u' (Ici 0))
+    (hu𝒰 : MapsTo u (Ici 0) 𝒰)
+    (hu'_bdd : IsBoundedUnder (· ≤ ·) atTop (fun t => ‖u' t‖))
+    (hx : s.IsTrajectoryOn u x (Ici 0)) :
+    limsup (fun t => N (F (x t) (u t))) atTop ≤ ℓ / c * limsup (fun t => ‖u' t‖) atTop := by
+  -- read on `E` carrying `N` through `e`, with `W` read through `e⁻¹ × id`
+  exact (hx.withVectorNorm hF).limsup_norm_residual_le
+    (F := fun z v => WithVectorNorm.of N (F z.vec v)) (fun _ _ _ => rfl)
+    (hW.preimage ((WithVectorNorm.continuousLinearEquiv N).symm.continuous.prodMap continuous_id))
+    (fun p hp => hW𝒰 ⟨mem_univ _, hp.2⟩) (contDiffOn_withVectorNorm hFW)
+    (oneSidedLipschitz_withVectorNorm_le (F := F) hosL) hc
+    (fun z => lipschitzOnWith_withVectorNorm (hℓ z.vec)) hu hu' hu𝒰 hu'_bdd
+
+end ContinuousSystem
+
+end VectorNorm
+
 namespace DiscreteSystem
 
 /-! ## Discrete time -/

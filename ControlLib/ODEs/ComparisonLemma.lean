@@ -50,6 +50,11 @@ The comparison lemma for scalar ODEs: if `u` is an exact solution of `u̇ = f(t,
   `x(t) ≤ e^{A(t₀, t)} x(t₀) + ∫_{t₀}^t e^{A(τ, t)} b(τ) dτ`, for `a` of either sign.
 * `nonlinear_comparison` — the comparison lemma for an autonomous, locally Lipschitz right-hand
   side: `D⁺ x ≤ f(x)`, `ṙ = f(r)` and `x(t₀) ≤ r(t₀)` give `x ≤ r`.
+* `nonlinear_comparison_of_antitoneOn` — the same for a nonincreasing `f`, with no Lipschitz
+  bound; for `f = -G` with `G` nondecreasing, the solutions of `ρ̇ = -G(ρ)` exist on `[0, ∞)`
+  (`exists_isIntegralCurveOn_neg_of_monotone`) and, when `G(0) = 0` and `ρ(0) ≥ 0`, stay
+  nonnegative, are nonincreasing and converge to a zero of `G`
+  (`IsIntegralCurveOn.exists_tendsto_of_monotone`, `IsIntegralCurveOn.tendsto_zero_of_monotone`).
 * `LocallyLipschitzOn.le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le` and the asymptotic and
   uniform estimates after it — the consequences of the Promotion Lemma for `m D⁺ m ≤ a m² + b m`.
 * `AbsolutelyContinuousOnInterval.comparison_lemma` — the comparison lemma for absolutely
@@ -490,6 +495,345 @@ theorem nonlinear_comparison_Ici {f x r : ℝ → ℝ} {J : Set ℝ} {t₀ : ℝ
   nonlinear_comparison (T := t + 1) hf (hx.mono Ico_subset_Ici_self)
     (hxJ.mono_left Ico_subset_Ici_self) (hr.mono Ico_subset_Ici_self)
     (hrJ.mono_left Ico_subset_Ici_self) h₀ (fun s hs ↦ hD s hs.1) t ⟨ht, lt_add_one t⟩
+
+/-! ## Comparison for a nonincreasing field
+
+For `ṙ = f(r)` with `f` nonincreasing, as `f = -G` with `G` nondecreasing, comparison needs no
+Lipschitz bound, and the solutions from `r(0) ≥ 0` of `ṙ = -G(r)` with `G(0) = 0` decrease to a
+zero of `G`. -/
+
+-- Port: `../predictiveCoding/Research/Foundations/DiniRates.lean`, `le_of_diniDerivRight_le_neg`
+-- (line 465; `f = -k` with `k` monotone on `ℝ`, `t₀ = 0`, `J = ℝ`); PC proves it through
+-- `max (x - r) 0`, which has `D⁺ ≤ 0`.
+/-- **Comparison for a nonincreasing field**: let `f` be nonincreasing on `J ⊆ ℝ`, let `x` be
+continuous on `[t₀, ∞)` and let `r` solve `ṙ = f(r)` on `[t₀, ∞)`, both with values in `J`.  If
+`x(t₀) ≤ r(t₀)` and `D⁺ x ≤ f(x)` for `t ≥ t₀`, then `x ≤ r` for `t ≥ t₀`.  No Lipschitz or
+continuity assumption on `f`. -/
+@[blueprint "thm:nonlinear-comparison-of-antitoneOn"
+  (title := "Comparison lemma for a nonincreasing field")
+  (statement := /-- Let $J \subseteq \mathbb{R}$, let $f : J \to \mathbb{R}$ be nonincreasing,
+    and let $x, r : [t_0, \infty) \to J$, with $x$ continuous and $r$ differentiable, satisfy
+    \[ x(t_0) \le r(t_0), \qquad D^{+} x(t) \le f\bigl(x(t)\bigr), \qquad
+      \dot r(t) = f\bigl(r(t)\bigr), \qquad t \ge t_0 \]
+    (\cref{ctds:def:Dini-derivatives}).  Then $x(t) \le r(t)$ for $t \ge t_0$. -/)
+  (proof := /-- Let $W = x - r$, continuous on $[t_0, \infty)$, and $W^{+} = \max(W, 0)$, with
+    $W^{+}(t_0) = 0$.  We show $D^{+} W^{+}(t) \le 0$ for $t \ge t_0$.  If $W(t) < 0$, then
+    $W^{+} = 0$ just after $t$.  If $W(t) \ge 0$, then $x(t) \ge r(t)$ and, $f$ being
+    nonincreasing, $D^{+} W(t) = D^{+} x(t) - \dot r(t) \le f(x(t)) - f(r(t)) \le 0$
+    (\cref{lem:diniDerivRight-add-of-hasDerivWithinAt}); as $W^{+}(t) = W(t) \ge 0$,
+    $W^{+}(t + h) - W^{+}(t) \le \max(W(t + h) - W(t), 0)$, so $D^{+} W^{+}(t) \le 0$.  By
+    \cref{lem:lowerSemicontinuousOn-antitoneOn-of-diniDerivRight-nonpos}, $W^{+}$ is
+    nonincreasing on $[t_0, t]$, so $W^{+}(t) \le W^{+}(t_0) = 0$, that is $x(t) \le r(t)$. -/)]
+theorem nonlinear_comparison_of_antitoneOn {f x r : ℝ → ℝ} {J : Set ℝ} {t₀ : ℝ}
+    (hf : AntitoneOn f J)
+    (hx : ContinuousOn x (Ici t₀))
+    (hxJ : MapsTo x (Ici t₀) J)
+    (hr : IsIntegralCurveOn r (fun _ y => f y) (Ici t₀))
+    (hrJ : MapsTo r (Ici t₀) J)
+    (h₀ : x t₀ ≤ r t₀)
+    (hD : ∀ t ∈ Ici t₀, D⁺ x t ≤ f (x t)) :
+    ∀ t ∈ Ici t₀, x t ≤ r t := by
+  -- `W⁺ = max (x - r) 0` is continuous, vanishes at `t₀` and has `D⁺ W⁺ ≤ 0`, so it stays `0`.
+  set W : ℝ → ℝ := fun s => x s - r s
+  have hWc : ContinuousOn W (Ici t₀) := hx.sub hr.continuousOn
+  set Wp : ℝ → ℝ := fun s => max (W s) 0
+  have hDWp : ∀ t ∈ Ici t₀, D⁺ Wp t ≤ 0 := fun t ht => by
+    have hWt : ContinuousWithinAt W (Ici t) t := (hWc t ht).mono (Ici_subset_Ici.2 ht)
+    suffices h : D⁺ Wp t ≤ ((0 : ℝ) : EReal) by exact_mod_cast h
+    refine diniDerivRight_le_iff.2 fun ε hε => ?_
+    rcases lt_or_ge (W t) 0 with hneg | hnn
+    · -- `W < 0` just after `t`, where `W⁺ = 0`.
+      have h_shift : Tendsto (fun h : ℝ => t + h) (𝓝[>] 0) (𝓝[Ici t] t) :=
+        tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add continuous_id).tendsto' 0 t
+          (add_zero t)).mono_left nhdsWithin_le_nhds,
+          eventually_mem_nhdsWithin.mono fun h (hh : 0 < h) => by
+            simp only [mem_Ici]; linarith⟩
+      filter_upwards [(hWt.tendsto.comp h_shift).eventually (gt_mem_nhds hneg)] with h hh
+      simp only [Function.comp_apply] at hh
+      simp [Wp, max_eq_right hh.le, max_eq_right hneg.le, hε.le]
+    · -- Where `x ≥ r`, `D⁺ W ≤ f(x) - f(r) ≤ 0`, and `W⁺` grows no faster than `W`.
+      have hDW : D⁺ W t ≤ ((0 : ℝ) : EReal) := by
+        rw [show W = x + -r by ext; simp [W, sub_eq_add_neg],
+          diniDerivRight_add_of_hasDerivWithinAt ((hr t ht).mono (Ici_subset_Ici.2 ht)).neg]
+        have hff : f (x t) ≤ f (r t) := hf (hrJ ht) (hxJ ht) (by simpa [W] using hnn)
+        calc D⁺ x t + ((-f (r t) : ℝ) : EReal) ≤ ((f (x t) : ℝ) : EReal) + ((-f (r t) : ℝ)) :=
+              add_le_add (hD t ht) le_rfl
+          _ ≤ ((0 : ℝ) : EReal) := by
+              rw [← EReal.coe_add]; exact EReal.coe_le_coe_iff.2 (by linarith)
+      filter_upwards [diniDerivRight_le_iff.1 hDW ε hε, self_mem_nhdsWithin]
+        with h hq (hh : 0 < h)
+      rw [zero_add, div_le_iff₀ hh] at hq ⊢
+      change max (W (t + h)) 0 - max (W t) 0 ≤ ε * h
+      rw [max_eq_left hnn]
+      have := max_le (show W (t + h) ≤ W t + ε * h by linarith)
+        (show (0 : ℝ) ≤ W t + ε * h by nlinarith)
+      linarith
+  intro t ht
+  have hanti := LowerSemicontinuousOn.antitoneOn_of_diniDerivRight_nonpos (a := t₀) (b := t)
+    ((hWc.sup continuousOn_const).mono Icc_subset_Ici_self).lowerSemicontinuousOn
+    fun s hs => hDWp s hs.1
+  have h2 : W t ≤ 0 := (le_max_left (W t) 0).trans
+    ((hanti (left_mem_Icc.2 ht) (right_mem_Icc.2 ht) ht).trans (max_eq_right (sub_nonpos.2 h₀)).le)
+  simpa [W, sub_nonpos] using h2
+
+/-- Uniqueness for `ρ̇ = -H(ρ)` with `H` nondecreasing: two solutions on `[0, T]` with the same
+initial value agree there, as `(u - v)²` is nonincreasing. -/
+private theorem eqOn_Icc_of_isIntegralCurveOn_neg_of_monotone {H u v : ℝ → ℝ} {T : ℝ}
+    (hH : Monotone H)
+    (hu : IsIntegralCurveOn u (fun _ r => -H r) (Icc 0 T))
+    (hv : IsIntegralCurveOn v (fun _ r => -H r) (Icc 0 T))
+    (h0 : u 0 = v 0) :
+    EqOn u v (Icc 0 T) := by
+  -- The derivative of `(u - v)²` is `-2 (u - v)(H(u) - H(v)) ≤ 0`.
+  have hanti : AntitoneOn (fun t => (u t - v t) ^ 2) (Icc 0 T) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T)
+      ((hu.continuousOn.sub hv.continuousOn).pow 2)
+      (fun t ht => (((hu t (interior_subset ht)).sub (hv t (interior_subset ht))).pow 2).mono
+        interior_subset) fun t _ => ?_
+    have h : 0 ≤ (u t - v t) * (H (u t) - H (v t)) := by
+      rcases le_total (v t) (u t) with h | h
+      · exact mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 (hH h))
+      · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 h) (sub_nonpos.2 (hH h))
+    rw [show (2 : ℕ) - 1 = 1 from rfl, pow_one]
+    simp only [Nat.cast_ofNat, Pi.sub_apply]
+    nlinarith
+  intro t ht
+  have h : (u t - v t) ^ 2 ≤ (u 0 - v 0) ^ 2 := hanti ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1
+  rw [h0, sub_self, zero_pow two_ne_zero] at h
+  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (sq_nonneg _)))
+
+/-- Global solutions of `ρ̇ = -H(ρ)` for `H` continuous, nondecreasing and bounded: Peano on each
+`[0, n]`, and the solutions agree, so they glue. -/
+private theorem exists_isIntegralCurveOn_neg_of_monotone_of_abs_le {H : ℝ → ℝ} {c : ℝ}
+    (hH : Continuous H)
+    (hHm : Monotone H)
+    (hc : ∀ r, |H r| ≤ c)
+    (r₀ : ℝ) :
+    ∃ ρ, ρ 0 = r₀ ∧ IsIntegralCurveOn ρ (fun _ r => -H r) (Ici 0) := by
+  have hc0 : 0 ≤ c := (abs_nonneg _).trans (hc 0)
+  -- A solution on `[0, n]`, from Peano on the cylinder of radius `(c + 1)(n + 1)`.
+  have hloc (n : ℕ) :
+      ∃ α : ℝ → ℝ, α 0 = r₀ ∧ IsIntegralCurveOn α (fun _ r => -H r) (Icc 0 n) := by
+    obtain ⟨α, hα0, hα⟩ := exists_isIntegralCurveOn_Icc_of_norm_le (f := fun _ r => -H r)
+      (t₀ := 0) (x₀ := r₀) (r := (c + 1) * (n + 1)) (M := c) (by positivity)
+      (hH.comp continuous_snd).neg.continuousOn
+      (fun _ _ x _ => by rw [norm_neg, Real.norm_eq_abs]; exact hc x)
+    refine ⟨α, hα0, hα.mono (Icc_subset_Icc le_rfl ?_)⟩
+    rw [zero_add, mul_div_cancel_left₀ _ (by positivity : c + 1 ≠ 0)]
+    exact le_min (by nlinarith) (by linarith)
+  choose α hα0 hα using hloc
+  have hagree (m n : ℕ) (hmn : m ≤ n) : EqOn (α m) (α n) (Icc 0 (m : ℝ)) :=
+    eqOn_Icc_of_isIntegralCurveOn_neg_of_monotone hHm (hα m)
+      ((hα n).mono (Icc_subset_Icc le_rfl (Nat.cast_le.2 hmn))) ((hα0 m).trans (hα0 n).symm)
+  -- `Φ(t) = α_{⌈t⌉}(t)` agrees with every `α n` on `[0, n]`.
+  set Φ : ℝ → ℝ := fun t => α ⌈t⌉₊ t
+  have hΦeq (n : ℕ) (t : ℝ) (ht : t ∈ Icc 0 (n : ℝ)) : Φ t = α n t :=
+    hagree _ n (Nat.ceil_le.2 ht.2) ⟨ht.1, Nat.le_ceil t⟩
+  refine ⟨Φ, by simp [Φ, hα0 0], fun t ht => ?_⟩
+  set n : ℕ := ⌈t⌉₊ + 1
+  have htn : t < n := by have := Nat.le_ceil t; push_cast [n]; linarith
+  have hmem : Icc 0 (n : ℝ) ∈ 𝓝[Ici 0] t :=
+    mem_of_superset (inter_mem_nhdsWithin _ (Iio_mem_nhds htn)) fun y hy => ⟨hy.1, hy.2.le⟩
+  have hΦt := hΦeq n t ⟨ht, htn.le⟩
+  refine (((hα n t ⟨ht, htn.le⟩).mono_of_mem_nhdsWithin hmem).congr_of_eventuallyEq ?_
+    hΦt).congr_deriv (by rw [hΦt])
+  filter_upwards [hmem] with y hy using hΦeq n y hy
+
+-- New (no PC source: PC assumes the solution `ρ` given).  Local solutions by Peano
+-- (`peano`, `exists_isIntegralCurveOn_Icc_of_norm_le` in `ODEs/PicardLindelof.lean`).
+/-- **Solutions of `ρ̇ = -G(ρ)` exist on `[0, ∞)`** for `G` continuous and nondecreasing, from
+every initial value. -/
+@[blueprint "thm:exists-isIntegralCurveOn-neg-of-monotone"
+  (title := "Global solutions for a nondecreasing scalar field")
+  (statement := /-- Let $G : \mathbb{R} \to \mathbb{R}$ be continuous and nondecreasing, and
+    $r_0 \in \mathbb{R}$.  There is $\rho$ with $\rho(0) = r_0$ and
+    $\dot\rho(t) = -G(\rho(t))$ for $t \ge 0$. -/)
+  (proof := /-- Replacing $G$ by $r \mapsto -G(-r)$ and $\rho$ by $-\rho$, we may assume
+    $G(r_0) \ge 0$.  Let $\tilde G(r) = \max(G(\min(r, r_0)), 0)$, which is continuous,
+    nondecreasing, and satisfies $0 \le \tilde G \le G(r_0)$.  For every $n$,
+    $\dot\rho = -\tilde G(\rho)$ has a solution on $[0, n]$ from $r_0$
+    (\cref{thm:exists-isIntegralCurveOn-Icc-of-norm-le}, with the bound $G(r_0)$ on a cylinder of
+    radius $(G(r_0) + 1)(n + 1)$).  Two solutions $u, v$ agree:
+    $(u - v)(\tilde G(u) - \tilde G(v)) \ge 0$, so $(u - v)^2$ is nonincreasing and vanishes at
+    $0$.  Gluing the solutions on $[0, n]$ gives a solution $\rho$ on $[0, \infty)$.  As
+    $\dot\rho = -\tilde G(\rho) \le 0$, $\rho \le r_0$.  If $G(z) \le 0$ for some $z \le r_0$,
+    $G$ has a zero $a \in [z, r_0]$, the constant $a$ solves $\dot z = -\tilde G(z)$, and
+    \cref{thm:nonlinear-comparison-of-antitoneOn} gives $a \le \rho$, so $G(\rho) \ge G(a) = 0$;
+    otherwise $G > 0$ on $(-\infty, r_0]$.  Either way $G(\rho(t)) \ge 0$ and
+    $\tilde G(\rho(t)) = G(\rho(t))$. -/)]
+theorem exists_isIntegralCurveOn_neg_of_monotone {G : ℝ → ℝ}
+    (hG : Continuous G)
+    (hGm : Monotone G)
+    (r₀ : ℝ) :
+    ∃ ρ, ρ 0 = r₀ ∧ IsIntegralCurveOn ρ (fun _ r => -G r) (Ici 0) := by
+  -- Reduce to `G(r₀) ≥ 0` through the reflection `r ↦ -r`.
+  wlog hr₀ : 0 ≤ G r₀ generalizing G r₀
+  · obtain ⟨ρ, hρ0, hρ⟩ := this (G := fun r => -G (-r)) (hG.comp continuous_neg).neg
+      (fun a b hab => neg_le_neg (hGm (neg_le_neg hab))) (-r₀) (by simp; linarith)
+    refine ⟨fun t => -ρ t, by simp [hρ0], fun t ht => ?_⟩
+    have h := (hρ t ht).neg
+    simp only [neg_neg] at h
+    exact h
+  -- `H(r) = max (G (min r r₀)) 0` is continuous, nondecreasing and `0 ≤ H ≤ G(r₀)`.
+  set H : ℝ → ℝ := fun r => max (G (min r r₀)) 0
+  have hHm : Monotone H := fun a b hab => max_le_max_right 0 (hGm (min_le_min_right r₀ hab))
+  obtain ⟨ρ, hρ0, hρ⟩ := exists_isIntegralCurveOn_neg_of_monotone_of_abs_le (c := G r₀)
+    ((hG.comp (continuous_id.min continuous_const)).max continuous_const) hHm
+    (fun r => by
+      rw [abs_of_nonneg (le_max_right _ _)]
+      exact max_le (hGm (min_le_right _ _)) hr₀) r₀
+  -- `ρ̇ = -H(ρ) ≤ 0`, so `ρ ≤ r₀`.
+  have hle : ∀ t ∈ Ici (0 : ℝ), ρ t ≤ r₀ := fun t ht => by
+    have hanti := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0) hρ.continuousOn
+      (fun s hs => (hρ s (interior_subset hs)).mono interior_subset)
+      (fun s _ => neg_nonpos.2 (le_max_right _ _))
+    exact hρ0 ▸ hanti self_mem_Ici ht ht
+  -- `G(ρ) ≥ 0`: either `G > 0` below `r₀`, or `ρ` stays above a zero `a ≤ r₀` of `G`, a constant
+  -- solution.
+  have hpos : ∀ t ∈ Ici (0 : ℝ), 0 ≤ G (ρ t) := by
+    by_cases hz : ∃ z ≤ r₀, G z ≤ 0
+    · obtain ⟨z, hzr, hGz⟩ := hz
+      obtain ⟨a, ha, hGa⟩ := intermediate_value_Icc hzr hG.continuousOn ⟨hGz, hr₀⟩
+      have hHa : H a = 0 := by simp [H, min_eq_left ha.2, hGa]
+      intro t ht
+      have hat := nonlinear_comparison_of_antitoneOn (f := fun r => -H r) (x := fun _ => a)
+        (J := univ) (fun _ _ _ _ hab => neg_le_neg (hHm hab)) continuousOn_const
+        (mapsTo_univ _ _) hρ (mapsTo_univ _ _) (hρ0 ▸ ha.2)
+        (fun s _ => by simp [diniDerivRight_const, hHa]) t ht
+      rw [← hGa]
+      exact hGm hat
+    · simp only [not_exists, not_and, not_le] at hz
+      exact fun t ht => (hz _ (hle t ht)).le
+  -- Along `ρ`, `H(ρ) = G(ρ)`.
+  refine ⟨ρ, hρ0, fun t ht => ?_⟩
+  have hH : H (ρ t) = G (ρ t) := by simp [H, min_eq_left (hle t ht), max_eq_left (hpos t ht)]
+  change HasDerivWithinAt ρ (-G (ρ t)) (Ici 0) t
+  rw [← hH]
+  exact hρ t ht
+
+-- New (no PC source).
+/-- **Solutions of `ρ̇ = -G(ρ)` stay nonnegative** when `G` is nondecreasing with `G(0) = 0` and
+`ρ(0) ≥ 0`. -/
+@[blueprint "lem:isIntegralCurveOn-nonneg-of-monotone"
+  (title := "Nonnegative solutions for a nondecreasing scalar field")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G : \mathbb{R} \to \mathbb{R}$ be nondecreasing with $G(0) = 0$, and let
+    $\rho$ satisfy $\dot\rho(t) = -G(\rho(t))$ for $t \ge 0$, with $\rho(0) \ge 0$.  Then
+    $\rho(t) \ge 0$ for $t \ge 0$. -/)
+  (proof := /-- The constant $0$ solves $\dot z = -G(z)$, as $G(0) = 0$, and $0 \le \rho(0)$.
+    Apply \cref{thm:nonlinear-comparison-of-antitoneOn} with $f = -G$, nonincreasing on
+    $\mathbb{R}$, $x = 0$ and $r = \rho$. -/)]
+theorem IsIntegralCurveOn.nonneg_of_monotone {G ρ : ℝ → ℝ}
+    (hρ : IsIntegralCurveOn ρ (fun _ r => -G r) (Ici 0))
+    (hGm : Monotone G)
+    (hG0 : G 0 = 0)
+    (hρ0 : 0 ≤ ρ 0) :
+    ∀ t ∈ Ici (0 : ℝ), 0 ≤ ρ t :=
+  -- The constant `0` solves `ż = -G(z)`; compare it with `ρ`.
+  nonlinear_comparison_of_antitoneOn (f := fun r => -G r) (x := fun _ => 0) (J := univ)
+    (fun _ _ _ _ hab => neg_le_neg (hGm hab)) continuousOn_const (mapsTo_univ _ _) hρ
+    (mapsTo_univ _ _) hρ0 fun t _ => by simp [diniDerivRight_const, hG0]
+
+-- New (no PC source).
+/-- **Solutions of `ρ̇ = -G(ρ)` are nonincreasing** when `G` is nondecreasing with `G(0) = 0` and
+`ρ(0) ≥ 0`. -/
+@[blueprint "lem:isIntegralCurveOn-antitoneOn-of-monotone"
+  (title := "Nonincreasing solutions for a nondecreasing scalar field")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G : \mathbb{R} \to \mathbb{R}$ be nondecreasing with $G(0) = 0$, and let
+    $\rho$ satisfy $\dot\rho(t) = -G(\rho(t))$ for $t \ge 0$, with $\rho(0) \ge 0$.  Then $\rho$ is
+    nonincreasing on $[0, \infty)$. -/)
+  (proof := /-- By \cref{lem:isIntegralCurveOn-nonneg-of-monotone}, $\rho(t) \ge 0$, so
+    $\dot\rho(t) = -G(\rho(t)) \le -G(0) = 0$ for $t \ge 0$.  A function with nonpositive
+    derivative on an interval is nonincreasing there. -/)]
+theorem IsIntegralCurveOn.antitoneOn_of_monotone {G ρ : ℝ → ℝ}
+    (hρ : IsIntegralCurveOn ρ (fun _ r => -G r) (Ici 0))
+    (hGm : Monotone G)
+    (hG0 : G 0 = 0)
+    (hρ0 : 0 ≤ ρ 0) :
+    AntitoneOn ρ (Ici 0) := by
+  -- `ρ̇ = -G(ρ) ≤ -G(0) = 0`, as `ρ ≥ 0`.
+  refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0) hρ.continuousOn
+    (fun t ht => (hρ t (interior_subset ht)).mono interior_subset) fun t ht => ?_
+  rw [neg_nonpos, ← hG0]
+  exact hGm (hρ.nonneg_of_monotone hGm hG0 hρ0 t (interior_subset ht))
+
+-- New (no PC source).
+/-- **Solutions of `ρ̇ = -G(ρ)` converge to a zero of `G`** when `G` is nondecreasing with
+`G(0) = 0` and `ρ(0) ≥ 0`. -/
+@[blueprint "lem:isIntegralCurveOn-exists-tendsto-of-monotone"
+  (title := "Solutions for a nondecreasing scalar field converge to a zero")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G : \mathbb{R} \to \mathbb{R}$ be nondecreasing with $G(0) = 0$, and
+    let $\rho$ satisfy $\dot\rho(t) = -G(\rho(t))$ for $t \ge 0$, with $\rho(0) \ge 0$.  Then
+    $\rho(t) \to L$ as $t \to \infty$ for some $L$ with $G(L) = 0$. -/)
+  (proof := /-- By \cref{lem:isIntegralCurveOn-nonneg-of-monotone} and
+    \cref{lem:isIntegralCurveOn-antitoneOn-of-monotone}, $\rho$ is nonincreasing and bounded
+    below by $0$, so $\rho(t) \to L \ge 0$.  Then $G(L) \ge G(0) = 0$, and if $G(L) > 0$, then
+    $\dot\rho(t) = -G(\rho(t)) \le -G(L)$ for all $t \ge 0$, as $\rho(t) \ge L$, so
+    $\rho(t) \le \rho(0) - G(L) t \to -\infty$, a contradiction.  Hence $G(L) = 0$. -/)]
+theorem IsIntegralCurveOn.exists_tendsto_of_monotone {G ρ : ℝ → ℝ}
+    (hρ : IsIntegralCurveOn ρ (fun _ r => -G r) (Ici 0))
+    (hGm : Monotone G)
+    (hG0 : G 0 = 0)
+    (hρ0 : 0 ≤ ρ 0) :
+    ∃ L, G L = 0 ∧ Tendsto ρ atTop (𝓝 L) := by
+  have hnn := hρ.nonneg_of_monotone hGm hG0 hρ0
+  have hanti := hρ.antitoneOn_of_monotone hGm hG0 hρ0
+  -- `ρ` is nonincreasing and bounded below by `0`: it converges to its infimum `L`, via the
+  -- nonincreasing function `ρ̃(t) = ρ(max t 0)`, equal to `ρ` for `t ≥ 0`.
+  set ρ' : ℝ → ℝ := fun t => ρ (max t 0)
+  have hanti' : Antitone ρ' := fun s t hst =>
+    hanti (le_max_right s 0) (le_max_right t 0) (max_le_max_right 0 hst)
+  have hbdd : BddBelow (range ρ') := ⟨0, by rintro _ ⟨t, rfl⟩; exact hnn _ (le_max_right t 0)⟩
+  set L := ⨅ t, ρ' t
+  have hlim : Tendsto ρ atTop (𝓝 L) := (tendsto_atTop_ciInf hanti' hbdd).congr'
+    (eventually_ge_atTop 0 |>.mono fun t ht => by simp [ρ', max_eq_left ht])
+  have hLle : ∀ t ∈ Ici (0 : ℝ), L ≤ ρ t := fun t ht => by
+    simpa [ρ', max_eq_left (show 0 ≤ t from ht)] using ciInf_le hbdd t
+  have hL0 : 0 ≤ L := ge_of_tendsto hlim (eventually_ge_atTop 0 |>.mono fun t ht => hnn t ht)
+  refine ⟨L, le_antisymm (not_lt.1 fun hGL => ?_) (hG0 ▸ hGm hL0), hlim⟩
+  · -- If `G(L) > 0`, then `ρ̇ ≤ -G(L)` and `ρ(t) ≤ ρ(0) - G(L) t` eventually drops below `L`.
+    have hmono : AntitoneOn (fun t => ρ t + G L * t) (Ici 0) := by
+      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
+        (hρ.continuousOn.add (by fun_prop))
+        (fun t ht => ((hρ t (interior_subset ht)).mono interior_subset).add
+          ((hasDerivWithinAt_id t _).const_mul (G L))) fun t ht => ?_
+      have := hGm (hLle t (interior_subset ht))
+      simp only [mul_one]
+      linarith
+    have ht : 0 ≤ (ρ 0 + 1) / G L := div_nonneg (by linarith) hGL.le
+    have h1 := hmono self_mem_Ici ht ht
+    have h2 := hLle _ ht
+    simp only [mul_zero, add_zero] at h1
+    rw [mul_div_cancel₀ _ hGL.ne'] at h1
+    linarith
+
+-- New (no PC source).
+/-- **Solutions of `ρ̇ = -G(ρ)` converge to `0`** when `G` is nondecreasing with `G(0) = 0` and
+`G > 0` on `(0, ∞)`, and `ρ(0) ≥ 0`. -/
+@[blueprint "lem:isIntegralCurveOn-tendsto-zero-of-monotone"
+  (title := "Solutions for a positive nondecreasing scalar field converge to zero")
+  (latexEnv := "lemma")
+  (statement := /-- Let $G : \mathbb{R} \to \mathbb{R}$ be nondecreasing with $G(0) = 0$ and
+    $G(r) > 0$ for $r > 0$, and let $\rho$ satisfy $\dot\rho(t) = -G(\rho(t))$
+    for $t \ge 0$, with $\rho(0) \ge 0$.  Then $\rho(t) \to 0$ as $t \to \infty$. -/)
+  (proof := /-- By \cref{lem:isIntegralCurveOn-exists-tendsto-of-monotone}, $\rho(t) \to L$ with
+    $G(L) = 0$, and $L \ge 0$ by \cref{lem:isIntegralCurveOn-nonneg-of-monotone}.  As $G > 0$ on
+    $(0, \infty)$, $L = 0$. -/)]
+theorem IsIntegralCurveOn.tendsto_zero_of_monotone {G ρ : ℝ → ℝ}
+    (hρ : IsIntegralCurveOn ρ (fun _ r => -G r) (Ici 0))
+    (hGm : Monotone G)
+    (hG0 : G 0 = 0)
+    (hGpos : ∀ r > 0, 0 < G r)
+    (hρ0 : 0 ≤ ρ 0) :
+    Tendsto ρ atTop (𝓝 0) := by
+  obtain ⟨L, hGL, hlim⟩ := hρ.exists_tendsto_of_monotone hGm hG0 hρ0
+  -- `L ≥ 0` as a limit of nonnegative values, and `G > 0` on `(0, ∞)`.
+  have hL : 0 ≤ L := ge_of_tendsto hlim
+    (eventually_ge_atTop 0 |>.mono fun t ht => hρ.nonneg_of_monotone hGm hG0 hρ0 t ht)
+  obtain rfl : L = 0 := le_antisymm (not_lt.1 fun hpos => (hGpos L hpos).ne' hGL) hL
+  exact hlim
 
 /-! ## Consequences of the Promotion Lemma -/
 

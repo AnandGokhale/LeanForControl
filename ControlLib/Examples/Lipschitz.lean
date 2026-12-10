@@ -637,21 +637,6 @@ example {n : Type*} [Fintype n] [DecidableEq n] (T : Matrix n n ℝ) (e : n → 
     exact (weightedEuclidean hS).le_opNorm T (x - y)
   · exact ENNReal.coe_lt_one_iff.2 hTS
 
-/-- For a Schur `N`, `N - I` is Hurwitz: an eigenvalue `ν` of `N - I` has
-`Re ν ≤ |ν + 1| - 1 < 0`. -/
-private lemma isHurwitz_sub_one_of_isSchur {n : Type*} [Fintype n] [DecidableEq n]
-    {N : Matrix n n ℝ} (hS : LinearSystems.IsSchur N) : LinearSystems.IsHurwitz (N - 1) := by
-  intro ν v hv hAv
-  -- `v` is an eigenvector of `N` for `ν + 1`
-  have hNv : N.complexify *ᵥ v = (ν + 1) • v := by
-    rw [complexify_sub, complexify_one, sub_mulVec, one_mulVec] at hAv
-    rw [add_smul, one_smul, ← hAv]
-    abel
-  have h := hS (ν + 1) v hv hNv
-  have := Complex.re_le_norm (ν + 1)
-  simp only [Complex.add_re, Complex.one_re] at this
-  linarith
-
 -- A Schur nonnegative matrix `N` admits positive weights with `ηᵀ N < ηᵀ`.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.19.
 example {n : Type*} [Fintype n] (N : Matrix n n ℝ) (hN : N.IsNonnegative)

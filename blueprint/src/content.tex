@@ -91,6 +91,14 @@ bound at every point, on a bounded interval and on a half-line.
 
 \inputleannode{ctds:lemma:Dini-properties:iv}
 
+\subsubsection{Lower semicontinuous functions and the sum rule}
+
+\inputleannode{lem:lowerSemicontinuousOn-antitoneOn-of-diniDerivRight-nonpos}
+
+\inputleannode{lem:diniDerivRight-add-le}
+
+\inputleannode{lem:diniDerivRight-add-of-hasDerivWithinAt}
+
 \subsection{Interval integrals}
 
 Estimates and integrability side conditions for the interval integral, used wherever a
@@ -428,9 +436,43 @@ Lyapunov's indirect method.
 
 \inputleannode{lem:fderiv-eq-fderiv-uncurry-comp-inl}
 
+\inputleannode{lem:differentiableAt-partial-left}
+
+\inputleannode{lem:differentiableAt-partial-right}
+
+\inputleannode{lem:hasFDerivAt-comp-update}
+
+\inputleannode{lem:differentiable-comp-update}
+
 \inputleannode{lem:norm-fderiv-inner-apply-self-le}
 
 \inputleannode{lem:contDiff-gradient}
+
+\inputleannode{lem:contDiffOn-gradient-of-isOpen}
+
+\inputleannode{lem:gradient-neg}
+
+\inputleannode{lem:isLocalMin-gradient-eq-zero}
+
+\inputleannode{lem:fderiv-apply-neg-gradient}
+
+On the $\ell^2$ product of two inner product spaces, operators are $2 \times 2$ blocks, the
+gradient is the pair of partial gradients, and the Jacobian of a field is the block operator of
+its partial derivatives.
+
+\inputleannode{def:continuousLinearMap-fromBlocks}
+
+\inputleannode{lem:continuousLinearMap-adjoint-fromBlocks}
+
+\inputleannode{lem:gradient-withLp-prod}
+
+\inputleannode{lem:fderiv-withLp-prod-eq-fromBlocks}
+
+\inputleannode{lem:hasFDerivAt-withLp-prodMk}
+
+\inputleannode{lem:differentiableAt-withLp-partial-left}
+
+\inputleannode{lem:differentiableAt-withLp-partial-right}
 
 \inputleannode{lem:contDiff-one-of-hasDerivAt}
 
@@ -439,6 +481,16 @@ Lyapunov's indirect method.
 \inputleannode{lem:tendsto-div-nhdsGT-of-hasDerivAt}
 
 \inputleannode{lem:tendsto-div-of-tendsto-deriv}
+
+The Hessian, the derivative of the gradient, is self-adjoint.  Along a segment, the difference of
+gradients is an averaged Hessian applied to the difference of points, and a lower bound on the
+curvature along rays integrates to a lower bound on the monotonicity of the field.
+
+\inputleannode{lem:differentiableAt-isSelfAdjoint-fderiv-gradient}
+
+\inputleannode{lem:exists-averaged-hessian}
+
+\inputleannode{ctds:fact:gradient-radial:convexity:integrated}
 
 \subsection{Jacobians}
 
@@ -541,7 +593,59 @@ equations is an application.
 
 \inputleannode{ctds:thm:incremental-small-gain:iii:outputs}
 
+\subsection{Convex functions with values in \texorpdfstring{$\mathbb{R} \cup \{+\infty\}$}{R with infinity}}
+
+Functions with values in $\mathbb{R} \cup \{+\infty\}$: the effective domain, properness,
+convexity through the epigraph, and the subdifferential, which is empty off the effective domain
+and monotone, strictly so for a strictly convex function.  The composite Fermat rule
+characterizes the minimizers of a differentiable function plus a convex one.
+
+\inputleannode{ctds:sec:composite-optimization:effective-domain}
+
+\inputleannode{ctds:fig:lower-semicontinuity:proper}
+
+\inputleannode{ctds:sec:composite-optimization:convex}
+
+\inputleannode{ctds:sec:composite-optimization:closed-convex-proper}
+
+\inputleannode{lem:convexOn-isClosedConvexProper}
+
+\inputleannode{lem:eReal-sum-eq-coe-sum-toReal}
+
+\inputleannode{lem:isClosedConvexProper-separable}
+
+\inputleannode{ctds:sec:composite-optimization:subdifferential}
+
+\inputleannode{ctds:sec:composite-optimization:subdifferential-empty}
+
+\inputleannode{ctds:sec:composite-optimization:subdifferential-monotone}
+
+\inputleannode{ctds:sec:composite-optimization:subdifferential-strictly-monotone}
+
+\inputleannode{lem:strongConvexOn-add-inner-add-le-of-mem-subdifferential}
+
+\inputleannode{lem:mem-effectiveDomain-of-isMinOn}
+
+\inputleannode{ctds:lemma:composite-Fermat:i}
+
+\inputleannode{ctds:lemma:composite-Fermat:ii}
+
 \subsection{The proximal operator}
+
+The proximal operator of a proper, lower semicontinuous convex function is well defined, is
+characterized by the subdifferential, and is firmly nonexpansive.
+
+\inputleannode{ctds:eq:prox-definition}
+
+\inputleannode{ctds:lemma:prox:i}
+
+\inputleannode{ctds:lemma:prox:i:unique}
+
+\inputleannode{ctds:lemma:prox:ii}
+
+\inputleannode{ctds:lemma:prox:iii}
+
+\inputleannode{ctds:lemma:prox:iii:lipschitz}
 
 The Euclidean projection onto a nonempty closed convex set is the proximal operator of its
 indicator, and its variational characterizations.
@@ -550,12 +654,116 @@ indicator, and its variational characterizations.
 
 \inputleannode{lem:eq-prox-convexIndicator-iff}
 
+For a strongly convex function the proximal operator is a strict contraction.
+
+\inputleannode{ctds:lemma:prox:iv}
+
+\inputleannode{ctds:lemma:prox:iv:lipschitz}
+
+Projections onto a point, an orthant and a box are explicit, and the last two depend
+Lipschitz-continuously on the bounds.
+
+\inputleannode{ctds:table:prox-catalog:proj-point}
+
+\inputleannode{lem:nonempty-setOf-forall-apply-mem}
+
+\inputleannode{lem:convex-setOf-forall-apply-mem}
+
+\inputleannode{lem:isClosed-setOf-forall-apply-mem}
+
+\inputleannode{ctds:table:prox-catalog:proj-nonneg}
+
+\inputleannode{ctds:table:prox-catalog:proj-box}
+
+\inputleannode{ctds:table:prox-catalog:proj-le}
+
+\inputleannode{ctds:ex:prox-parameter-sensitivity:ii}
+
+\inputleannode{ctds:ex:prox-parameter-sensitivity:ii:orthant}
+
+\subsection{The Moreau envelope}
+
+The Moreau envelope is the optimal value of the proximal problem: a convex, continuously
+differentiable smoothing of a closed convex proper function, whose gradient is the proximal
+residual.
+
+\inputleannode{ctds:eq:Moreau-envelope}
+
+\inputleannode{ctds:eq:Moreau-envelope:prox}
+
+\inputleannode{ctds:eq:Moreau-gradient}
+
+\inputleannode{ctds:lemma:Moreau-envelope:i:contDiff}
+
+\inputleannode{ctds:lemma:Moreau-envelope:i:convex}
+
+\inputleannode{ctds:lemma:Moreau-envelope:i:upper-bound}
+
+\inputleannode{ctds:lemma:Moreau-envelope:ii}
+
+\inputleannode{ctds:lemma:Moreau-envelope:ii:lipschitz}
+
+\inputleannode{lem:continuous-toReal-comp-prox}
+
+Almost everywhere the proximal operator has a symmetric Jacobian between $0$ and the identity.
+
+\inputleannode{ctds:lemma:Moreau-envelope:iii:ae}
+
+\inputleannode{ctds:lemma:Moreau-envelope:iii:symmetric}
+
+\inputleannode{ctds:lemma:Moreau-envelope:iii:nonneg}
+
+\inputleannode{ctds:lemma:Moreau-envelope:iii:le-one}
+
+\inputleannode{ctds:lemma:Moreau-envelope:iii:jacobian}
+
+Separable functions have blockwise proximal operators, and many proximal operators and envelopes
+are explicit.
+
+\inputleannode{ctds:ex:prox-formulas:i}
+
+\inputleannode{ctds:ex:prox-formulas:i:envelope}
+
+\inputleannode{lem:isClosedConvexProper-inner}
+
+\inputleannode{lem:isClosedConvexProper-norm-sq-div-two}
+
+\inputleannode{lem:isClosedConvexProper-mul-norm}
+
+\inputleannode{ctds:table:prox-catalog:linear}
+
+\inputleannode{ctds:table:prox-catalog:linear:envelope}
+
+\inputleannode{ctds:table:prox-catalog:quadratic}
+
+\inputleannode{ctds:table:prox-catalog:quadratic:envelope}
+
+\inputleannode{ctds:table:prox-catalog:indicator:envelope}
+
+\inputleannode{ctds:table:prox-catalog:l2}
+
+\inputleannode{ctds:table:prox-catalog:l2:envelope}
+
+\inputleannode{ctds:table:prox-catalog:l1}
+
+\inputleannode{ctds:table:prox-catalog:l1:envelope}
+
+\inputleannode{ctds:eq:Moreau-negative-orthant-gradient}
+
 \subsection{Smooth convex functions}
 
 First-order conditions for differentiable convex functions: the gradient of a strongly convex
 function is strongly monotone, a strongly convex function on a finite-dimensional space has exactly
 one minimizer, a convex function is minimal exactly where its gradient vanishes, and a
 convex--concave function has its saddle points exactly where both partial gradients vanish.
+
+\inputleannode{lem:mul-norm-le-norm-of-mul-norm-sq-le-inner}
+
+\inputleannode{lem:hasGradientAt-half-mul-norm-sq}
+
+\inputleannode{lem:hasDerivAt-comp-add-smul}
+
+\inputleannode{lem:strongConvexOn-convexOn}
 
 \inputleannode{lem:strongConvexOn-add-inner-gradient-add-le}
 
@@ -567,17 +775,51 @@ convex--concave function has its saddle points exactly where both partial gradie
 
 \inputleannode{thm:isSaddlePointOn-univ-iff-gradient-eq-zero}
 
-The descent lemma and the Baillon--Haddad theorem: the gradient of a convex function satisfying
-the one-sided bound $\langle \nabla E(x) - \nabla E(y), x - y \rangle \le \ell \|x - y\|^2$, in
-particular with $\ell$-Lipschitz gradient, is $1/\ell$-cocoercive.  A strongly convex function
-satisfies the interpolation inequality.  Used by the multipliers of gradient nonlinearities in
-Lur'e systems.
+The first-order and second-order conditions characterize strong convexity: by the first-order
+inequality, by the strong monotonicity of the gradient (equivalently, a one-sided Lipschitz bound
+on the negative gradient, \cref{ctds:lemma:convexity+Demidovich:C1-iff-C4:osL}), and by a lower
+bound on the Hessian.  Strict convexity is the strict monotonicity of the gradient, and follows
+from a positive definite Hessian.  A strongly convex function is coercive and has exactly one
+minimizer on every nonempty closed set.
 
 \inputleannode{ctds:lemma:convexity+Demidovich:gradient-inequality}
+
+\inputleannode{ctds:lemma:convexity+Demidovich:C1-iff-C3}
+
+\inputleannode{ctds:lemma:convexity+Demidovich:C1-iff-C4}
+
+\inputleannode{lem:strongConvexOn-mul-norm-sq-le-inner-fderiv-gradient}
+
+\inputleannode{ctds:lemma:convexity+Demidovich:C1-iff-C5}
+
+\inputleannode{ctds:lemma:convexity+Demidovich:positive-definite}
+
+\inputleannode{thm:strictConvexOn-iff-inner-gradient-sub-pos}
+
+\inputleannode{ctds:lemma:convex-minimizers:iii:coercive}
+
+\inputleannode{thm:strongConvexOn-existsUnique-isMinOn-of-isClosed}
+
+Jensen's inequality holds for closed convex proper functions with values in
+$\mathbb{R} \cup \{+\infty\}$, through their closed convex epigraph.
+
+\inputleannode{lem:isClosedConvexProper-map-integral-le}
+
+\subsection{Smooth convex functions and cocoercive gradients}
+
+The descent lemma and the Baillon--Haddad theorem: the gradient of a convex function satisfying
+the one-sided bound $\langle \nabla E(x) - \nabla E(y), x - y \rangle \le \ell \|x - y\|^2$, in
+particular with $\ell$-Lipschitz gradient, is $1/\ell$-cocoercive.  For a convex function the
+Lipschitz bound on the gradient, the descent lemma, an upper bound on the Hessian and the
+cocoercivity of the gradient are equivalent.  For a strongly convex smooth function the
+interpolation inequality combines both bounds and gives the sharp contraction factor of the
+gradient step.
 
 \inputleannode{lem:lipschitzWith-inner-sub-sub-le}
 
 \inputleannode{ctds:lemma:smoothness:descent}
+
+\inputleannode{lem:convex-descent-lemma-of-lipschitzOnWith}
 
 \inputleannode{lem:convexOn-add-inner-add-norm-sq-div-le}
 
@@ -585,7 +827,21 @@ Lur'e systems.
 
 \inputleannode{lem:convexOn-cocoercive-gradient}
 
+\inputleannode{lem:convexOn-neg-inner-sub-inner-gradient-le}
+
+\inputleannode{ctds:lemma:smoothness}
+
+\inputleannode{ctds:lemma:smoothness:hessian}
+
+\inputleannode{lem:isSelfAdjoint-norm-le-of-abs-inner-le}
+
+\inputleannode{ctds:lemma:smoothness:nonconvex}
+
 \inputleannode{ctds:rem:interpolation-inequality}
+
+\inputleannode{lem:isSelfAdjoint-norm-one-sub-smul-le-max}
+
+\inputleannode{ctds:ex:gradient-step-contraction:iii}
 
 \subsection{Brouwer's fixed-point theorem}
 
@@ -641,6 +897,7 @@ $\kappa(A) = \tanh(\operatorname{diam}_{H}(A) / 4) < 1$.
 
 \inputleannode{lem:real-tanh-strictMono}
 \inputleannode{lem:real-hasDerivAt-tanh}
+\inputleannode{lem:real-hasDerivAt-log-cosh}
 
 \inputleannode{ctds:eq:Birkhoff-weight-change}
 
@@ -1098,6 +1355,26 @@ mapped to a negative one, on either side, or a diagonal Lyapunov matrix.
 
 \inputleannode{ctds:thm:Hurwitz-Metzler:vi}
 
+\inputleannode{lem:isHurwitz-sub-one-of-isSchur}
+
+A Metzler matrix $-D + N$, with $D$ positive diagonal and $N$ nonnegative, is Hurwitz exactly
+when $D^{-1} N$, or $N D^{-1}$, is Schur; positive diagonal scaling preserves Hurwitz Metzler
+matrices.
+
+\inputleannode{ctds:thm:Metzler-Schur:metzler}
+
+\inputleannode{ctds:thm:Metzler-Schur:scaling:left:metzler}
+
+\inputleannode{ctds:thm:Metzler-Schur:scaling:left}
+
+\inputleannode{ctds:thm:Metzler-Schur:scaling:right:metzler}
+
+\inputleannode{ctds:thm:Metzler-Schur:scaling:right}
+
+\inputleannode{ctds:thm:Metzler-Schur:ii}
+
+\inputleannode{ctds:thm:Metzler-Schur:iii}
+
 \subsection{Convergent powers and rank-one limits}
 
 A matrix whose powers converge to a rank-one projector $u v^{\mathsf T}$, as the averaging matrices
@@ -1329,6 +1606,23 @@ inequality stays below the solution of the differential equation that starts abo
 \inputleannode{ctds:ex:comparison-lemma:ii:half-line}
 
 \inputleannode{thm:absolutelyContinuousOnInterval-comparison-lemma}
+
+For a nonincreasing right-hand side no Lipschitz bound is needed.  The scalar equation
+$\dot\rho = -G(\rho)$ with $G$ continuous and nondecreasing has solutions on $[0, \infty)$;
+when $G(0) = 0$, those starting at $\rho(0) \ge 0$ stay nonnegative, are nonincreasing, and
+converge to a zero of $G$.
+
+\inputleannode{thm:nonlinear-comparison-of-antitoneOn}
+
+\inputleannode{thm:exists-isIntegralCurveOn-neg-of-monotone}
+
+\inputleannode{lem:isIntegralCurveOn-nonneg-of-monotone}
+
+\inputleannode{lem:isIntegralCurveOn-antitoneOn-of-monotone}
+
+\inputleannode{lem:isIntegralCurveOn-exists-tendsto-of-monotone}
+
+\inputleannode{lem:isIntegralCurveOn-tendsto-zero-of-monotone}
 
 For a linear system with a Metzler matrix, the comparison is componentwise: a locally Lipschitz
 function whose derivative obeys $\dot x \le M x + u$ almost everywhere lies below the
@@ -1985,6 +2279,19 @@ the envelopes of the convergence estimates for nonexpansive systems.
 \inputleannode{ctds:ex:linear-exponential-decay:i:saturation-nonneg}
 
 \inputleannode{lem:symmetricSaturation-of-abs-le}
+
+\inputleannode{lem:integral-indicator-Iic-eq-mul-symmetricSaturation}
+
+Soft thresholding and the scaled Huber function are the proximal operator and the Moreau envelope
+of a multiple of the absolute value; both are saturations in disguise.
+
+\inputleannode{ctds:eq:soft-thresholding}
+
+\inputleannode{ctds:eq:scaled-Huber}
+
+\inputleannode{lem:softThreshold-eq-sub-mul-symmetricSaturation}
+
+\inputleannode{lem:hasDerivAt-huber}
 
 \subsection{The linear--exponential decay function}
 
@@ -3171,6 +3478,8 @@ matrix Schur.
 
 \inputleannode{ctds:sec:spectral:isSchur-iff}
 
+\inputleannode{lem:isSchur-mul-comm}
+
 \inputleannode{ctds:thm:spectrum-norm+monotonicity:schur}
 
 Every rate above the spectral radius bounds the powers of a matrix geometrically.
@@ -3411,7 +3720,10 @@ its operator and log norms relate to the unweighted ones.
 \inputleannode{def:vectorNorm-induced}
 \inputleannode{def:vectorNorm-comap}
 \inputleannode{def:withVectorNorm}
+\inputleannode{lem:withVectorNorm-mem-image-of-iff}
 \inputleannode{def:withVectorNorm-continuousLinearEquiv}
+\inputleannode{lem:vectorNorm-norm-le-mul}
+\inputleannode{lem:vectorNorm-le-mul-norm}
 \inputleannode{def:vectorNorm-lpNorm}
 \inputleannode{def:vectorNorm-weighted}
 \inputleannode{def:vectorNorm-toContinuousLinearMap}
@@ -3424,11 +3736,28 @@ its operator and log norms relate to the unweighted ones.
 \inputleannode{def:vectorNorm-opNorm}
 \inputleannode{def:vectorNorm-logNorm}
 \inputleannode{def:vectorNorm-oneSidedLipschitz}
+\inputleannode{lem:vectorNorm-oneSidedLipschitz-univ}
 \inputleannode{def:vectorNorm-lipschitzConstant}
 \inputleannode{lem:vectorNorm-lipschitzConstant-le-iff}
 \inputleannode{def:vectorNorm-weightedEuclidean}
 \inputleannode{def:vectorNorm-weightedL1}
 \inputleannode{def:vectorNorm-weightedLinfty}
+\inputleannode{lem:continuousLinearMap-isPositive-norm-inner-sq-le}
+\inputleannode{lem:continuousLinearMap-isPositive-apply-eq-zero-of-inner-eq-zero}
+\inputleannode{lem:continuousLinearMap-norm-apply-sq-le-mul-inner}
+\inputleannode{def:vectorNorm-weightedInner}
+\inputleannode{lem:continuousLinearMap-zeroLEOneClass}
+\inputleannode{lem:continuousLinearMap-mul-norm-sq-le-inner-of-smul-one-le}
+\inputleannode{lem:continuousLinearMap-smul-one-le-iff-mul-norm-sq-le-inner}
+\inputleannode{lem:continuousLinearMap-le-smul-one-iff-inner-le-mul-norm-sq}
+\inputleannode{lem:continuousLinearMap-norm-sub-smul-apply-sq-le}
+\inputleannode{lem:continuousLinearMap-lmi-iff-inner-le}
+\inputleannode{lem:vectorNorm-weightedInner-one}
+\inputleannode{lem:vectorNorm-sqrt-mul-weightedInner-le-of-smul-le}
+\inputleannode{lem:vectorNorm-weightedInner-le-sqrt-mul-of-le-smul}
+\inputleannode{lem:isStrictlyPositive-exists-pos-smul-le}
+\inputleannode{lem:isStrictlyPositive-exists-le-smul}
+\inputleannode{def:withVectorNorm-innerProductSpaceWeightedInner}
 
 Spaces carrying related norms are isometric, and a regular pairing passes along an isometry.
 
@@ -3558,6 +3887,7 @@ Euclidean norm is the case $P = I$.
 \inputleannode{thm:logNorm-weightedEuclidean-eq-lambdaMax}
 \inputleannode{ctds:eq:norm2R-formula}
 \inputleannode{thm:logNorm-weightedEuclidean-le-iff-lmi}
+\inputleannode{thm:logNorm-weightedInner-le-iff-lmi}
 \inputleannode{thm:convex-setOf-logNorm-weightedEuclidean-le}
 \inputleannode{thm:logNorm-euclidean-le-iff}
 \inputleannode{thm:logNorm-euclidean-isGreatest}
@@ -3587,6 +3917,13 @@ norms and induced norms are attained at one or two vertices of the hypercube.
 \inputleannode{ctds:lemma:lognorm-mult-weighted-matrix:opNorm-linfty}
 \inputleannode{ctds:fact:polytope-norm-bounds:Hurwitz}
 \inputleannode{ctds:lemma:polytope-norm-bounds:isHurwitz}
+
+An operator on a finite-dimensional inner product space is Hurwitz when its matrix in a basis is,
+which does not depend on the basis; the Lyapunov certificates carry over to operators.
+
+\inputleannode{lem:linearMap-isHurwitz-toMatrix-iff}
+\inputleannode{thm:continuousLinearMap-exists-isStrictlyPositive-lyapunovRate-of-isHurwitz}
+\inputleannode{thm:continuousLinearMap-isHurwitz-toMatrix-of-lyapunov-nonpos}
 
 \subsection{Optimal norms: analysis and design}
 
@@ -3769,6 +4106,7 @@ contractivity of a nonlinear system is checked in practice.
 \inputleannode{lem:regularPairing-ofNorm-oneSidedLipschitz}
 \inputleannode{def:regularPairing-oneSidedLipschitzVec}
 \inputleannode{lem:regularPairing-ofNorm-oneSidedLipschitzVec}
+\inputleannode{lem:vectorNorm-oneSidedLipschitz-induced-refl}
 
 \inputleannode{thm:oneSidedLipschitz-le-iff}
 \inputleannode{thm:regularPairing-oneSidedLipschitz-le-iff}
@@ -3776,6 +4114,7 @@ contractivity of a nonlinear system is checked in practice.
 \inputleannode{thm:regularPairing-pairing-sub-le-of-oneSidedLipschitz-le}
 \inputleannode{thm:oneSidedLipschitz-le-iff-inner}
 \inputleannode{thm:strongConvexOn-oneSidedLipschitz-neg-gradient-le}
+\inputleannode{ctds:lemma:convexity+Demidovich:C1-iff-C4:osL}
 \inputleannode{ctds:eq:osLip:product}
 \inputleannode{lem:lipschitzOnWith-oneSidedLipschitz-le}
 
@@ -3820,6 +4159,8 @@ in a weighted Euclidean norm it gives the Demidovich conditions.
 \inputleannode{thm:vectorNorm-oneSidedLipschitz-weighted-le-iff-pairing}
 \inputleannode{ctds:lemma:Demidovich-ct:ii-iii}
 \inputleannode{ctds:lemma:Demidovich-dt:ii-iii}
+\inputleannode{thm:oneSidedLipschitz-weightedInner-le-iff}
+\inputleannode{thm:oneSidedLipschitz-weightedInner-le-iff-lmi}
 \inputleannode{thm:row-test-iff-ordered-increments}
 
 For a map with a Metzler Jacobian on a rectangular set, the one-sided Lipschitz constant is a
@@ -3864,6 +4205,7 @@ that contains the derivative applied to the increment of the argument almost eve
 
 \inputleannode{ctds:eq:Lip-ae-Jacobian}
 \inputleannode{ctds:eq:osL-ae-Jacobian-appendix}
+\inputleannode{thm:oneSidedLipschitz-weightedInner-le-iff-ae-lmi}
 
 On $\mathbb{R}^n$, sign conditions on the derivative almost everywhere give inequalities between
 ordered increments.
@@ -3893,10 +4235,14 @@ $\rho < 1$).  On a convex set the nonexpansive and strong grades are bounds on t
 
 \inputleannode{ctds:fact:strong-contractivity:strict}
 \inputleannode{lem:continuousSystem-isInfinitesimallyContractingOn-of-oneSidedLipschitz-le}
+\inputleannode{lem:continuousSystem-isInfinitesimallyContractingOn-iff-oneSidedLipschitz-le}
 \inputleannode{ctds:def:strong-contractivity:jacobian}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-iff-vectorNorm}
+\inputleannode{lem:continuousSystem-isTrajectoryOn-withVectorNorm-iff}
 \inputleannode{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}
+\inputleannode{lem:continuousSystem-isForwardInvariant-withVectorNorm-iff}
 \inputleannode{thm:continuousSystem-isForwardInvariant-iff-vectorNorm}
+\inputleannode{lem:continuousSystem-isForwardCompleteOn-withVectorNorm-iff}
 \inputleannode{thm:continuousSystem-isForwardCompleteOn-iff-vectorNorm}
 \inputleannode{ctds:fact:three-grades:ordering:strong-strict}
 \inputleannode{ctds:fact:three-grades:ordering:strict-nonexpansive}
@@ -3933,6 +4279,7 @@ they exist for all forward time.
 \inputleannode{ctds:thm:osL-well-posedness:iii:displacement}
 \inputleannode{ctds:thm:osL-well-posedness:iii:exists}
 \inputleannode{ctds:thm:osL-well-posedness:iii:unique}
+\inputleannode{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}
 
 A Lipschitz bound on the maps of a discrete-time system is a one-step bound on the distance
 between its trajectories; a one-sided Lipschitz bound on a vector field is a bound on the upper
@@ -3985,6 +4332,12 @@ length.
 \inputleannode{ctds:thm:main-contractivity-result:iii:lower}
 \inputleannode{ctds:thm:main-contractivity-result:iii:upper}
 \inputleannode{ctds:thm:main-contractivity-result:iii:proper}
+
+In finite dimension the same holds with the one-sided Lipschitz constant in any norm $N$.
+
+\inputleannode{ctds:thm:main-contractivity-result:i:vectorNorm}
+\inputleannode{ctds:thm:main-contractivity-result:ii:vectorNorm}
+\inputleannode{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space:vectorNorm}
 
 In discrete time, the transition maps of a strongly contracting system are contractions, and a
 time-invariant strongly contracting map has a globally exponentially stable fixed point with two
@@ -4092,6 +4445,11 @@ of the parameter.
 \inputleannode{ctds:thm:equilibrium-tracking:ii:limsup}
 \inputleannode{ctds:thm:equilibrium-tracking:iii:integral}
 \inputleannode{ctds:thm:equilibrium-tracking:iii:limsup}
+\inputleannode{ctds:thm:equilibrium-tracking:i:vectorNorm}
+\inputleannode{ctds:thm:equilibrium-tracking:ii:integral:vectorNorm}
+\inputleannode{ctds:thm:equilibrium-tracking:ii:limsup:vectorNorm}
+\inputleannode{ctds:thm:equilibrium-tracking:iii:integral:vectorNorm}
+\inputleannode{ctds:thm:equilibrium-tracking:iii:limsup:vectorNorm}
 
 With a feedforward term that anticipates the motion of the equilibrium, solutions exist for all
 time, the residual and the tracking error decay exponentially, and a solution that starts at the
@@ -4134,6 +4492,8 @@ trajectory makes all of them unbounded.
 \inputleannode{ctds:thm:monotonicity:iii:weak-lyapunov-distance}
 \inputleannode{ctds:thm:monotonicity:iv}
 \inputleannode{ctds:thm:monotonicity:iv:unbounded}
+\inputleannode{ctds:thm:monotonicity:i:vectorNorm}
+\inputleannode{ctds:thm:monotonicity:iii:vectorNorm}
 
 In discrete time, for a system nonexpansive on $C$, distances between trajectories in $C$ do not
 increase either.  For a time-invariant system $x(k+1) = T(x(k))$, neither do the residual
@@ -4234,6 +4594,8 @@ linear--exponential bound holds without delay.
 \inputleannode{ctds:eq:continuous-overshoot-constants}
 \inputleannode{ctds:thm:convergence:iii}
 \inputleannode{ctds:thm:convergence:iii:gas}
+\inputleannode{ctds:thm:convergence:iii:vectorNorm}
+\inputleannode{ctds:thm:convergence:iii:gas:vectorNorm}
 \inputleannode{ctds:eq:continuous-saturated-error}
 \inputleannode{ctds:eq:continuous-linear-exponential}
 
@@ -4511,12 +4873,14 @@ the network contracts at every rate the spectral abscissa (spectral radius) of t
 allows.
 
 \inputleannode{ctds:fact:A:Lip-interconnections:linear}
+\inputleannode{lem:network-norm-sub-update-le-sum-of-lipschitzWith}
 \inputleannode{ctds:eq:gain-matrix}
 \inputleannode{ctds:eq:gain-matrix:metzler}
 \inputleannode{ctds:thm:contractivity-interconnected:two}
 \inputleannode{ctds:thm:contractivity-interconnected:two:rates}
 \inputleannode{ctds:thm:contractivity-interconnected}
 \inputleannode{thm:network-contraction-prod}
+\inputleannode{lem:vectorNorm-oneSidedLipschitz-le-of-subsingleton}
 \inputleannode{ctds:thm:contractivity-interconnected:jacobian}
 \inputleannode{ctds:cor:dag-interconnections}
 \inputleannode{ctds:eq:interconnected-dt:gain-matrix}
@@ -4548,6 +4912,7 @@ reduced system.
 \inputleannode{ctds:eq:ct-matrix-bound}
 \inputleannode{ctds:thm:ct-two-timescale:i:comparison}
 \inputleannode{ctds:thm:ct-two-timescale:i}
+\inputleannode{lem:twoTimescale-exists-pos-globallyExponentiallyStableWithRate}
 \inputleannode{ctds:thm:ct-two-timescale:i:forward-complete}
 \inputleannode{ctds:lemma:NCT-vs-two-timescale:top}
 \inputleannode{ctds:lemma:NCT-vs-two-timescale:left}
@@ -4583,15 +4948,10 @@ minimizer.
 \inputleannode{ctds:cor:OFO:euclidean-lfr}
 
 In low-gain integral control, the plant is fast and the integral state is slow; the error
-vanishes at every equilibrium.  In primal-dual dynamics, the primal variable is fast and the dual
-variable slow.  The equilibrium is the unique primal-dual equilibrium, and for a convex--concave
-Lagrangian it is the unique saddle point.
+vanishes at every equilibrium.
 
 \inputleannode{ctds:cor:integral-control:error}
 \inputleannode{ctds:cor:integral-control}
-\inputleannode{ctds:cor:pd-re:unique}
-\inputleannode{ctds:cor:pd-re}
-\inputleannode{ctds:cor:pd-re:saddle}
 
 \subsection{Sensitivity conditioning}
 
@@ -4616,6 +4976,345 @@ Lipschitz slow manifold, global exponential stability, all without a time-scale 
 \inputleannode{ctds:thm:sensitivity-conditioning:forward-complete}
 \inputleannode{ctds:thm:sensitivity-conditioning:iii}
 \inputleannode{ctds:thm:sensitivity-conditioning:iii:resonant}
+
+\subsection{Games}
+
+In a game, each player chooses an action to minimize its own cost, and a Nash equilibrium is a
+joint action from which no player gains by deviating alone.  Pseudogradient play descends each
+cost along the player's own gradient, best-response play moves each action toward the player's
+optimal response, and discrete-time best-response play jumps to it.  Each player contracts in its
+own action and the players are Lipschitz-coupled, so the Network Contraction Theorem applies: a
+Hurwitz gain matrix (in discrete time, a Schur one) certifies contraction and a unique, globally
+exponentially stable Nash equilibrium.
+
+\inputleannode{ctds:eq:Nash-equilibrium}
+\inputleannode{ctds:eq:pseudogradient}
+\inputleannode{lem:pseudogradientPlay-continuous-pseudogradient}
+\inputleannode{ctds:thm:pseudogradient-contraction:nash}
+\inputleannode{ctds:thm:pseudogradient-contraction:contracting}
+\inputleannode{lem:pseudogradientPlay-exists-pos-contraction-of-isHurwitz}
+\inputleannode{ctds:thm:pseudogradient-contraction:unique}
+\inputleannode{ctds:thm:pseudogradient-contraction:ges}
+\inputleannode{ctds:eq:best-response}
+\inputleannode{lem:bestResponse-update-self}
+\inputleannode{ctds:eq:best-response:isMinOn}
+\inputleannode{ctds:thm:best-response-contraction:lipschitz}
+\inputleannode{lem:bestResponsePlay-lipschitzWith-bestResponse}
+\inputleannode{ctds:thm:best-response-contraction:contracting}
+\inputleannode{lem:bestResponsePlay-exists-pos-contraction-of-isHurwitz}
+\inputleannode{ctds:thm:best-response-contraction:unique}
+\inputleannode{ctds:thm:best-response-contraction:ges}
+\inputleannode{ctds:eq:discrete-best-response:nash}
+\inputleannode{ctds:thm:discrete-best-response:contraction}
+\inputleannode{ctds:thm:discrete-best-response:unique}
+\inputleannode{ctds:thm:discrete-best-response:convergence}
+
+The pseudogradient, best-response and discrete best-response conditions are one and the same.
+In aggregative games, where each cost depends on the others only through the average action,
+rates larger than the aggregate gains certify contraction.
+
+\inputleannode{ctds:thm:Nash-equivalence:i-iff-ii}
+\inputleannode{ctds:thm:Nash-equivalence:ii-iff-iii}
+\inputleannode{ctds:prop:aggregative:G1}
+\inputleannode{ctds:prop:aggregative:G2}
+\inputleannode{ctds:prop:aggregative:hurwitz}
+\inputleannode{ctds:prop:aggregative:contracting}
+\inputleannode{ctds:prop:aggregative:unique}
+\inputleannode{ctds:prop:aggregative:ges}
+
+\section{Gradient systems}
+
+\subsection{Gradient flows}
+
+For a differentiable cost $\mathcal{E}$ on a real Hilbert space, the gradient flow
+$\dot x = -\nabla \mathcal{E}(x)$ dissipates the cost at the rate $\|\nabla \mathcal{E}\|^2$.
+Convexity, strict convexity and strong convexity of $\mathcal{E}$ are exactly nonexpansivity,
+strict contractivity and strong contractivity of the flow.  Convex costs give bounded or
+unbounded trajectories according to whether a minimizer exists, with an $O(1/t)$ optimality gap;
+lower bounds on the curvature along rays from a minimizer give comparison, linear--exponential
+and exponential rates; strongly convex costs give exponential rates that are sharp.
+
+\inputleannode{lem:gradientFlow-dissipation}
+\inputleannode{ctds:cor:convexity-contractivity:i}
+\inputleannode{ctds:cor:convexity-contractivity:ii}
+\inputleannode{ctds:cor:convexity-contractivity:iii}
+\inputleannode{ctds:thm:convex-gradient-convergence:forward-complete}
+\inputleannode{ctds:thm:convex-gradient-convergence:distance}
+\inputleannode{ctds:thm:convex-gradient-convergence:speed}
+\inputleannode{ctds:thm:convex-gradient-convergence:i}
+\inputleannode{ctds:thm:convex-gradient-convergence:ii}
+\inputleannode{ctds:thm:convex-gradient-convergence:ii:rate}
+\inputleannode{ctds:thm:convex-gradient-convergence:ii:speed-rate}
+\inputleannode{ctds:rem:convex-gradient-convergence:i:stable}
+\inputleannode{ctds:rem:convex-gradient-convergence:i:weak-lyapunov-error}
+\inputleannode{ctds:rem:convex-gradient-convergence:i:weak-lyapunov-distance}
+\inputleannode{ctds:rem:convex-gradient-convergence:i:weak-lyapunov-speed}
+\inputleannode{ctds:rem:convex-gradient-convergence:i:gas}
+\inputleannode{ctds:rem:convex-gradient-convergence:i:unique}
+\inputleannode{ctds:fact:convex-gradient:slow}
+\inputleannode{ctds:thm:gradient-radial-curvature:i}
+\inputleannode{ctds:thm:gradient-radial-curvature:i:comparison}
+\inputleannode{ctds:thm:gradient-radial-curvature:ii}
+\inputleannode{ctds:thm:gradient-radial-curvature:iii}
+\inputleannode{ctds:thm:gradient-radial-curvature:ii:gas}
+\inputleannode{ctds:thm:gradient-radial-curvature:iii:gas}
+\inputleannode{ctds:rem:gradient-radial-curvature:i:gradient}
+\inputleannode{ctds:rem:gradient-radial-curvature:i:gap}
+\inputleannode{ctds:rem:gradient-radial-curvature:ii}
+\inputleannode{ctds:rem:gradient-radial-curvature:iii}
+\inputleannode{ctds:fact:gradient-radial:convexity}
+\inputleannode{ctds:thm:strongly-convex-gradient-flow:two-trajectories}
+\inputleannode{ctds:thm:strongly-convex-gradient-flow:equilibrium}
+\inputleannode{ctds:thm:strongly-convex-gradient-flow:speed}
+\inputleannode{ctds:thm:strongly-convex-gradient-flow:gap}
+
+For a convex cost with an $\ell$-Lipschitz gradient, the gradient step
+$\mathsf{N} = \mathrm{id} - (2/\ell)\nabla \mathcal{E}$ is nonexpansive and the gradient flow is
+its fixed-point flow up to a rescaling of time, which gives a speed bound of order $1/\sqrt{t}$
+and, under an error bound, exponential decay of the distance to the minimizers.
+
+\inputleannode{ctds:rem:strongly-convex-gradient-flow:ii:rescaling}
+\inputleannode{ctds:rem:strongly-convex-gradient-flow:ii:speed}
+\inputleannode{ctds:rem:strongly-convex-gradient-flow:iii}
+\inputleannode{ctds:rem:strongly-convex-gradient-flow:iii:pl}
+
+\subsection{Saddle-point flows}
+
+For a convex--concave $\mathcal{L}(x, y)$, the saddle-point flow descends in $x$ and ascends in
+$y$; its equilibria are the saddle points.  It is nonexpansive, so trajectories are bounded exactly
+when a saddle point exists, but they need not converge; a positive integrated saddle curvature
+gives a unique, globally asymptotically stable saddle point, and strong convexity--concavity gives
+strong contractivity.
+
+\inputleannode{ctds:eq:saddle-flow}
+\inputleannode{ctds:eq:saddle-point:equilibria}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:nonexpansive}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:unbounded}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:bounded}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:stable}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:distance}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:speed}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:comparison}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:linear-exponential}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:unique}
+\inputleannode{ctds:cor:saddle-nonexpansive-hierarchy:gas}
+\inputleannode{ctds:thm:saddle-contractivity:contracting}
+\inputleannode{ctds:thm:saddle-contractivity:unique}
+\inputleannode{ctds:thm:saddle-contractivity:ges}
+
+\subsection{Primal-dual dynamics}
+
+For a Lagrangian $\mathcal{L}(x, \lambda)$, the primal-dual dynamics
+$\dot\lambda = \nabla_\lambda \mathcal{L}(x, \lambda)$,
+$\varepsilon \dot x = -\nabla_x \mathcal{L}(x, \lambda)$ is a two-time-scale interconnection in
+which the primal variable is fast and the dual variable slow.  Its equilibrium is the unique
+primal-dual equilibrium, globally exponentially stable for small $\varepsilon$, and for a
+convex--concave Lagrangian it is the unique saddle point.
+
+\inputleannode{ctds:cor:pd-re:unique}
+\inputleannode{ctds:cor:pd-re}
+\inputleannode{ctds:cor:pd-re:saddle}
+
+For $\min \mathcal{E}(x)$ subject to $A x = b$, the primal-dual gradient dynamics on the
+Euclidean product $X \times \Lambda$, with a dual time constant $\tau > 0$, are the saddle-point
+flow of the Lagrangian; their equilibria are the KKT pairs and their Jacobian is a saddle matrix,
+whose Euclidean log norm is never negative.  For convex $\mathcal{E}$ the flow is nonexpansive in
+the block-diagonal norm of $\operatorname{diag}(I, \tau I)$, and positive curvature at a KKT pair
+gives local exponential and global linear--exponential convergence.  For strongly convex, smooth
+$\mathcal{E}$ and a full-row-rank constraint, one weight built from the pseudoinverse of $A$
+certifies contraction of every admissible saddle matrix, hence of the flow.
+
+\inputleannode{ctds:eq:pd-flow}
+\inputleannode{ctds:ex:lognorm-saddle-pinv:saddle-matrix}
+\inputleannode{ctds:eq:pd-KKT:equilibria}
+\inputleannode{lem:primalDual-hasFDerivAt-primalDualField}
+\inputleannode{ctds:sec:primal-dual:lognorm-nonneg}
+\inputleannode{def:primalDual-baseWeight}
+\inputleannode{lem:primalDual-isStrictlyPositive-baseWeight}
+\inputleannode{lem:primalDual-inner-baseWeight-apply-self}
+\inputleannode{ctds:thm:primal-dual-local-curvature:nonexpansive}
+\inputleannode{lem:primalDual-adjoint-injective}
+\inputleannode{ctds:thm:primal-dual-local-curvature:unique}
+\inputleannode{ctds:thm:primal-dual-local-curvature:local}
+\inputleannode{ctds:thm:primal-dual-local-curvature:linear-exponential}
+\inputleannode{ctds:thm:primal-dual-local-curvature:gas}
+\inputleannode{ctds:thm:primal-dual-local-curvature:lognorm-zero}
+\inputleannode{ctds:ex:lognorm-saddle-pinv:weight}
+\inputleannode{lem:primalDual-inner-saddleWeight-apply-self}
+\inputleannode{lem:primalDual-isSelfAdjoint-saddleWeight}
+\inputleannode{lem:primalDual-isUnit-comp-adjoint}
+\inputleannode{lem:primalDual-apply-pinv-apply}
+\inputleannode{lem:primalDual-mul-norm-pinv-apply-sq-le}
+\inputleannode{lem:primalDual-inner-pinv-apply-apply-le}
+\inputleannode{lem:primalDual-smul-baseWeight-le-saddleWeight-of-sq-le}
+\inputleannode{lem:primalDual-saddleWeight-le-smul-baseWeight-of-sq-le}
+\inputleannode{lem:primalDual-isStrictlyPositive-saddleWeight-of-sq-le}
+\inputleannode{ctds:ex:lognorm-saddle-pinv:i:lower}
+\inputleannode{ctds:ex:lognorm-saddle-pinv:i:upper}
+\inputleannode{ctds:ex:lognorm-saddle-pinv:i}
+\inputleannode{ctds:ex:lognorm-saddle-pinv:ii}
+\inputleannode{ctds:thm:primal-dual-contractivity:i:minimizer}
+\inputleannode{ctds:thm:primal-dual-contractivity:i:multiplier}
+\inputleannode{ctds:thm:primal-dual-contractivity:i:kkt}
+\inputleannode{ctds:thm:primal-dual-contractivity:ii:contracting}
+\inputleannode{ctds:thm:primal-dual-contractivity:ii:ges}
+\inputleannode{ctds:thm:primal-dual-contractivity:ii:estimate}
+
+\subsection{Proximal gradient dynamics}
+
+A curve following $\dot x = w(t) - x$ is an exponentially weighted mean of its input, so it stays
+in every closed convex set containing its initial value and its input.
+
+\inputleannode{lem:eq-exp-smul-add-integral-of-hasDerivWithinAt-sub}
+\inputleannode{lem:mem-of-hasDerivWithinAt-sub-of-mem}
+
+For the composite problem $\min_x \mathcal{E}(x) + R(x)$, with $\mathcal{E}$ differentiable with
+an $\ell$-Lipschitz gradient and $R$ proper, lower semicontinuous and convex, the proximal
+gradient dynamics $\dot x = -x + \operatorname{prox}_{\gamma R}(x - \gamma \nabla
+\mathcal{E}(x))$ are well posed, have the minimizers as equilibria, keep $\operatorname{dom} R$
+invariant and dissipate the cost.  For $\gamma\ell < 4$ they are a time-rescaled fixed-point flow
+of a nonexpansive map, which gives convergence to a minimizer, a speed bound of order
+$1/\sqrt{t}$, weak Lyapunov functions and exponential rates under error bounds; for
+$\gamma\ell < 2$ the forward--backward iteration is an averaged iteration with the discrete
+counterparts.  Curvature of $\mathcal{E}$ or $R$ gives a hierarchy of rates, from
+linear--exponential to strongly contracting, with an optimal step.
+
+\inputleannode{ctds:eq:proximal-gradient-dynamics}
+\inputleannode{ctds:eq:proximal-gradient-dynamics:zero}
+\inputleannode{lem:prox-sub-smul-gradient-eq-add-proximalGradientField}
+\inputleannode{ctds:prop:proximal-gradient-basics:i:lipschitz}
+\inputleannode{lem:continuous-proximalGradientField}
+\inputleannode{ctds:prop:proximal-gradient-basics:i:forward-complete}
+\inputleannode{ctds:prop:proximal-gradient-basics:i:unique}
+\inputleannode{ctds:prop:proximal-gradient-basics:i:subdifferential}
+\inputleannode{ctds:prop:proximal-gradient-basics:i}
+\inputleannode{lem:setOf-proximalGradientField-eq-zero}
+\inputleannode{ctds:prop:proximal-gradient-basics:ii:invariant}
+\inputleannode{ctds:eq:proxgrad-cost-dissipation}
+\inputleannode{ctds:prop:proximal-gradient-basics:ii}
+\inputleannode{ctds:prop:proximal-gradient-basics:ii:antitone}
+\inputleannode{ctds:prop:proximal-gradient-basics:outside-domain}
+\inputleannode{ctds:eq:proxgrad-firm-expanded}
+\inputleannode{ctds:eq:proxgrad-firm-residual}
+\inputleannode{ctds:eq:proxgrad-firm-gradient}
+\inputleannode{lem:oneSidedLipschitz-proximalGradientField-nonpos}
+\inputleannode{ctds:prop:proximal-gradient-basics:iii}
+\inputleannode{ctds:prop:proximal-gradient-basics:iii:nonexpansive}
+\inputleannode{ctds:prop:proximal-gradient-basics:iii:fixed-points}
+\inputleannode{ctds:prop:proximal-gradient-basics:iii:rescaling}
+\inputleannode{ctds:prop:proximal-gradient-basics:unbounded}
+\inputleannode{ctds:prop:proximal-gradient-convergence:i}
+\inputleannode{ctds:prop:proximal-gradient-convergence:i:strict-anti}
+\inputleannode{ctds:eq:proxgrad-residual-decay}
+\inputleannode{ctds:prop:proximal-gradient-convergence:ii:speed-le}
+\inputleannode{ctds:prop:proximal-gradient-convergence:ii}
+\inputleannode{ctds:prop:proximal-gradient-convergence:ii:speed}
+\inputleannode{ctds:prop:proximal-gradient-convergence:ii:tendsto-distance}
+\inputleannode{ctds:prop:proximal-gradient-convergence:ii:tendsto-speed}
+\inputleannode{ctds:prop:proximal-gradient-convergence:ii:strict-anti}
+\inputleannode{ctds:prop:proximal-gradient-convergence:iii}
+\inputleannode{ctds:prop:proximal-gradient-convergence:iii:limit}
+\inputleannode{ctds:prop:proximal-gradient-convergence:iii:speed}
+\inputleannode{ctds:prop:proximal-gradient-convergence:iii:eventually}
+\inputleannode{ctds:prop:proximal-gradient-convergence:affine}
+\inputleannode{ctds:cor:proxgrad-iteration:i}
+\inputleannode{ctds:cor:proxgrad-iteration:i:alpha}
+\inputleannode{ctds:cor:proxgrad-iteration:i:nonexpansive}
+\inputleannode{ctds:cor:proxgrad-iteration:i:fixed-points}
+\inputleannode{ctds:cor:proxgrad-iteration:ii}
+\inputleannode{ctds:cor:proxgrad-iteration:ii:antitone}
+\inputleannode{ctds:eq:proxgrad-iteration-residual}
+\inputleannode{ctds:cor:proxgrad-iteration:iii}
+\inputleannode{ctds:cor:proxgrad-iteration:iii:residual}
+\inputleannode{ctds:cor:proxgrad-iteration:iii:tendsto-distance}
+\inputleannode{ctds:cor:proxgrad-iteration:iii:tendsto-residual}
+\inputleannode{ctds:cor:proxgrad-iteration:iv}
+\inputleannode{ctds:cor:proxgrad-iteration:iv:limit}
+\inputleannode{ctds:cor:proxgrad-iteration:iv:residual}
+\inputleannode{ctds:cor:proxgrad-iteration:iv:rate}
+\inputleannode{ctds:cor:proxgrad-iteration:iv:sigma}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:rate-pos}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:i}
+\inputleannode{ctds:eq:proxgrad-saturated-error}
+\inputleannode{ctds:eq:proxgrad-linear-exponential}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:ii}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:ii:unique}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:ii:gas}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:ii:radial-unique}
+\inputleannode{ctds:eq:proxgrad-radial-Dini}
+\inputleannode{ctds:eq:proxgrad-radial-comparison}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:ii:radial-gas}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:iii}
+\inputleannode{ctds:eq:proxgrad-exponential-contraction}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:iii:optimal-value}
+\inputleannode{ctds:thm:proximal-gradient-hierarchy:iii:optimal}
+\inputleannode{ctds:rem:proximal-gradient-hierarchy:i}
+\inputleannode{ctds:rem:proximal-gradient-hierarchy:i:firm}
+\inputleannode{ctds:rem:proximal-gradient-hierarchy:iii:dini}
+\inputleannode{ctds:rem:proximal-gradient-hierarchy:iii}
+
+\subsection{Proximal augmented Lagrangian}
+
+For the composite problem $\min_x E(x) + R(A x)$, with $E$ smooth, $R$ proper, lower
+semicontinuous and convex, and $A$ linear, the proximal augmented Lagrangian
+$\mathcal{L}_{\mathrm{prox},\gamma}(x, \lambda) = E(x) + M_{\gamma R}(A x + \gamma \lambda)
+- \frac{\gamma}{2} \|\lambda\|^2$ is the minimum over the slack of the augmented Lagrangian of the
+constraint $A x = y$.  Its primal-dual dynamics need only the proximal operator of $R$.  Their
+equilibria are the KKT pairs, their Jacobian is almost everywhere an augmented saddle operator,
+and a common weight certifies contraction for every admissible Hessian and every Jacobian of the
+proximal operator, for every penalty parameter $\gamma > 0$.
+
+\inputleannode{ctds:eq:prox-saddle}
+\inputleannode{ctds:ex:lognorm-proximal-saddle:i:lower}
+\inputleannode{ctds:ex:lognorm-proximal-saddle:i:upper}
+\inputleannode{ctds:ex:lognorm-proximal-saddle:i}
+\inputleannode{ctds:ex:lognorm-proximal-saddle:ii}
+\inputleannode{ctds:eq:pal}
+\inputleannode{ctds:eq:pal-dynamics}
+\inputleannode{ctds:eq:pal:isMinOn}
+\inputleannode{ctds:eq:pal:prox}
+\inputleannode{ctds:eq:pal:contDiff}
+\inputleannode{ctds:eq:pal:strongConvexOn}
+\inputleannode{ctds:eq:pal:concaveOn}
+\inputleannode{ctds:eq:pal-dynamics:gradient}
+\inputleannode{ctds:eq:pal-dynamics-slack}
+\inputleannode{ctds:eq:pal-dynamics-slack:equality}
+\inputleannode{ctds:eq:pal-inequality}
+\inputleannode{ctds:eq:pal-KKT:equality}
+\inputleannode{ctds:prop:pal-equilibria:i}
+\inputleannode{ctds:prop:pal-equilibria:ii}
+\inputleannode{ctds:prop:pal-equilibria:ii:dual}
+\inputleannode{ctds:prop:pal-equilibria:iii}
+\inputleannode{ctds:eq:pal-Jacobian}
+\inputleannode{ctds:thm:pal-contractivity:i}
+\inputleannode{ctds:thm:pal-contractivity:ii}
+\inputleannode{ctds:thm:pal-contractivity:ii:estimate}
+\inputleannode{ctds:prop:pal-inequality:i}
+\inputleannode{ctds:prop:pal-inequality:i:invariant}
+\inputleannode{ctds:prop:pal-inequality:ii}
+\inputleannode{ctds:prop:pal-inequality:ii:nonneg}
+\inputleannode{ctds:prop:pal-inequality:ii:slackness}
+\inputleannode{ctds:prop:pal-inequality:iv}
+\inputleannode{ctds:prop:pal-inequality:iv:lmi}
+
+\subsection{Parametric optimization}
+
+When the data of an optimization problem depend on a parameter, the equilibrium of the dynamics
+that solve it moves with the parameter.  If the dynamics contract uniformly in the parameter and
+their vector field is Lipschitz in the parameter, uniformly in the state, the equilibrium map is
+Lipschitz and the solutions track it along every parameter curve.  For each of the optimization
+dynamics of this section, the parameter Lipschitz bound holds in the norm in which they contract.
+
+\inputleannode{ctds:cor:parametric-optimization:i:continuous}
+\inputleannode{ctds:cor:parametric-optimization:iii:complete}
+\inputleannode{ctds:cor:parametric-optimization:iii}
+\inputleannode{ctds:cor:parametric-optimization:iii:limsup}
+\inputleannode{ctds:cor:parametric-optimization:i:unconstrained}
+\inputleannode{ctds:cor:parametric-optimization:i:composite}
+\inputleannode{ctds:cor:parametric-optimization:i:saddle}
+\inputleannode{ctds:ex:optimization-parameter-bounds:i}
+\inputleannode{ctds:ex:optimization-parameter-bounds:ii}
+\inputleannode{ctds:cor:parametric-optimization:primal-bound}
 
 \section{Lur'e systems}
 

@@ -17,7 +17,6 @@ public import Mathlib.Analysis.Convex.Strong
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
-public import Mathlib.Order.SaddlePoint
 public import Architect
 import ControlLib.Analysis.ConvexAnalysis.Subdifferential
 import ControlLib.Contraction.Systems.ContractionBound
@@ -118,7 +117,7 @@ the Lipschitz constant of `f_r - id`.
 
 ## Applications
 
-Three closed loops are two-time-scale interconnections, and the Two-Time-Scale Interconnection
+Two closed loops are two-time-scale interconnections, and the Two-Time-Scale Interconnection
 Theorem gives their global exponential stability below an explicit time-scale ratio.
 
 * Online feedback optimization (`TwoTimescale.OnlineFeedbackOptimization`): an LTI plant
@@ -138,10 +137,8 @@ Theorem gives their global exponential stability below an explicit time-scale ra
   `ẋ = f_plant(x, κ(η))` with integral action `η̇ = -ε h(x, κ(η))` is globally exponentially
   stable for small `ε` (`globallyExponentiallyStable`), and the error vanishes at every
   equilibrium (`error_eq_zero`).
-* Primal-dual dynamics (`TwoTimescale.PrimalDual`): `λ̇ = ∇_λ L(x, λ)`, `ε ẋ = -∇_x L(x, λ)` has
-  a unique primal-dual equilibrium (`gradient_eq_zero_iff`). That equilibrium is globally
-  exponentially stable for small `ε` (`globallyExponentiallyStable`), and for convex–concave `L`
-  it is the unique saddle point (`isSaddlePointOn_iff`).
+
+Primal-dual dynamics, a third such closed loop, is in `Contraction.Gradient.PrimalDual`.
 -/
 
 @[expose] public section
@@ -1037,10 +1034,30 @@ theorem globallyExponentiallyStableWithRate
         ((hcmp 0).trans (hB 0)) ((hcmp 1).trans (hB 1))
     _ = k * (1 + ℓ_zstar) * (2 + ℓ_zstar) * d * Real.exp (-c * (t - t₀)) := by ring
 
-/-- **Theorem 7.6 with the slow manifold of equilibrium tracking**: if moreover every
-`G(·, z)` is `ℓ_gx`-Lipschitz and `ε ℓ_gx ℓ_fz (ℓ_fred + c_fred) < c_fred c_g²`, the equilibrium
-`(x⋆, zstar x⋆)` is globally exponentially stable with some positive rate. -/
-private lemma exists_pos_globallyExponentiallyStableWithRate {ℓ_gx : ℝ≥0}
+/-- **The Two-Time-Scale Interconnection Theorem with the slow manifold of equilibrium
+tracking**: if moreover every `G(·, z)` is `ℓ_gx`-Lipschitz and
+`ε ℓ_gx ℓ_fz (ℓ_fred + c_fred) < c_fred c_g²`, the equilibrium `(x⋆, zstar x⋆)` is globally
+exponentially stable with some positive rate. -/
+@[blueprint "lem:twoTimescale-exists-pos-globallyExponentiallyStableWithRate"
+  (title := "Two-time-scale interconnections: a positive rate below the explicit threshold")
+  (latexEnv := "lemma")
+  (statement := /-- Assume the hypotheses of \cref{ctds:thm:ct-two-timescale:i}, with
+    $c_{\mathsf{G}}, c_{\mathsf{F}_{\mathrm{red}}} > 0$, but in place of a Lipschitz constant of
+    the slow manifold assume that $\mathsf{G}(\cdot, z)$ is $\ell_{\mathsf{G},x}$-Lipschitz for
+    every $z$.  If
+    \[
+      \varepsilon\, \ell_{\mathsf{G},x}\, \ell_{\mathsf{F},z}
+        \bigl(\ell_{\mathsf{F}_{\mathrm{red}}} + c_{\mathsf{F}_{\mathrm{red}}}\bigr)
+        < c_{\mathsf{F}_{\mathrm{red}}}\, c_{\mathsf{G}}^2,
+    \]
+    then $(x^\star, z^\star(x^\star))$ is globally exponentially stable with some rate $c > 0$
+    (\cref{def:continuousSystem-globallyExponentiallyStableWithRate}). -/)
+  (proof := /-- The slow manifold is $\ell_{\mathsf{G},x} / c_{\mathsf{G}}$-Lipschitz by
+    \cref{ctds:thm:equilibrium-tracking:i}.  With $\ell_{z^\star} = \ell_{\mathsf{G},x} /
+    c_{\mathsf{G}}$ the gain matrix $M_\varepsilon$ is Hurwitz by
+    \cref{ctds:thm:ct-two-timescale:ii}, so $c = -\alpha(M_\varepsilon)/2$ is positive, and
+    \cref{ctds:thm:ct-two-timescale:i} gives global exponential stability with rate $c$. -/)]
+theorem exists_pos_globallyExponentiallyStableWithRate {ℓ_gx : ℝ≥0}
     (hs : ∀ t p, s.F t p () = (F p.1 p.2, ε⁻¹ • G p.1 p.2))
     (hε : 0 < ε)
     (hF : Continuous (Function.uncurry F))
@@ -1422,11 +1439,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 7.8.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~7.8. -/)
-  (proof := /-- Read the vector field
-    $\Phi(x, z) = (\mathsf{F}(x, z), \varepsilon^{-1} \mathsf{G}(x, z))$ on $X \times Z$ carrying
-    $N$ (\cref{def:withVectorNorm}); it is continuous, since $X \times Z$ is finite-dimensional,
-    and $\operatorname{osL}(\Phi) \le -c < 0$.  So $\Phi$ has a unique zero $(\bar x, \bar z)$
-    (\cref{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space}).
+  (proof := /-- The vector field
+    $\Phi(x, z) = (\mathsf{F}(x, z), \varepsilon^{-1} \mathsf{G}(x, z))$ is continuous and
+    $\operatorname{osL}_N(\Phi) \le -c < 0$, so it has a unique zero $(\bar x, \bar z)$
+    (\cref{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space:vectorNorm}).
 
     \emph{Existence.}  $\mathsf{G}(\bar x, \bar z) = 0$ since $\varepsilon \ne 0$.  By (B1) the map
     $\mathsf{G}(\bar x, \cdot)$ is injective (\cref{ctds:eq:osLip:Lip-inv-prop:injective}), and
@@ -1449,41 +1465,20 @@ theorem existsUnique_reducedField_eq_zero [FiniteDimensional ℝ X] [FiniteDimen
     (hc_g : 0 < c_g)
     (hzstar : ∀ x, G x (zstar x) = 0) :
     ∃! xstar, F xstar (zstar xstar) = 0 := by
-  -- the vector field `Φ(x, z) = (F(x, z), ε⁻¹ G(x, z))`, read on `X × Z` carrying `N`
-  let Φ : WithVectorNorm N → WithVectorNorm N :=
-    fun w => WithVectorNorm.equiv N (s.vectorField (fun _ => ()) 0 w.vec)
-  have hΦ (p : X × Z) :
-      Φ (WithVectorNorm.of N p) = WithVectorNorm.of N (F p.1 p.2, ε⁻¹ • G p.1 p.2) := by
-    simp [Φ, ContinuousSystem.vectorField, hs]
-  have hcont : Continuous Φ := by
-    have h : Continuous fun p : X × Z => (F p.1 p.2, ε⁻¹ • G p.1 p.2) :=
-      hF.prodMk (hG.const_smul _)
-    convert (WithVectorNorm.continuousLinearEquiv N).continuous.comp
-      (h.comp (WithVectorNorm.continuousLinearEquiv N).symm.continuous) using 1
-    funext w
-    exact hΦ w.vec
-  have hosLΦ : osL Φ ≤ ((-c : ℝ) : EReal) := by
-    have h := hN 0
-    rwa [VectorNorm.oneSidedLipschitz,
-      image_univ_of_surjective (WithVectorNorm.equiv N).surjective] at h
-  -- `Φ` has a unique zero `(x̄, z̄)` (Theorem 5.1 (ii))
-  obtain ⟨⟨xbar, zbar⟩, hzero, huniq⟩ := existsUnique_eq_zero_of_oneSidedLipschitz_le hcont hosLΦ hc
-  rw [hΦ] at hzero
-  obtain ⟨hFzero, hGzero⟩ : F xbar zbar = 0 ∧ ε⁻¹ • G xbar zbar = 0 :=
-    Prod.ext_iff.1 (congrArg WithVectorNorm.vec hzero)
+  -- the vector field `Φ(x, z) = (F(x, z), ε⁻¹ G(x, z))` has a unique zero `(x̄, z̄)`
+  -- (Theorem 5.1 (ii) in the norm `N`)
+  obtain ⟨⟨xbar, zbar⟩, hzero, huniq⟩ := existsUnique_eq_zero_of_vectorNorm_oneSidedLipschitz_le
+    (F := fun p : X × Z => (F p.1 p.2, ε⁻¹ • G p.1 p.2)) (hF.prodMk (hG.const_smul _))
+    (ContinuousSystem.vectorField_eq_of_timeInvariant hs 0 ▸ hN 0) hc
+  obtain ⟨hFzero, hGzero⟩ : F xbar zbar = 0 ∧ ε⁻¹ • G xbar zbar = 0 := Prod.ext_iff.1 hzero
   rw [smul_eq_zero_iff_right (inv_ne_zero hε.ne')] at hGzero
   -- `z̄` and `zstar x̄` are zeros of `G(x̄, ·)`, which is injective by (B1)
   obtain rfl : zbar = zstar xbar := (RegularPairing.ofNorm Z).injOn_of_oneSidedLipschitz_neg
     ((hosL xbar).trans_lt (by exact_mod_cast neg_lt_zero.2 hc_g)) trivial trivial
     (hGzero.trans (hzstar xbar).symm)
-  refine ⟨xbar, hFzero, fun x' hx' => ?_⟩
   -- `(x', zstar x')` is a zero of `Φ`, so it is `(x̄, z̄)`
-  have h := huniq (WithVectorNorm.of N (x', zstar x')) (by
-    beta_reduce
-    rw [hΦ]
-    simp only [show F x' (zstar x') = 0 from hx', hzstar, smul_zero]
-    rfl)
-  exact congrArg (fun w => w.vec.1) h
+  exact ⟨xbar, hFzero, fun x' hx' =>
+    congrArg Prod.fst (huniq (x', zstar x') (by simp [hx', hzstar]))⟩
 
 /-- **A contracting two-time-scale interconnection is globally exponentially stable**: if, for
 some norm on `X × Z`, the interconnection `ẋ = F(x, z)`, `ż = ε⁻¹ G(x, z)` satisfies `osL ≤ -c`,
@@ -1512,20 +1507,12 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 7.8.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~7.8. -/)
-  (proof := /-- Write $p^\star = (x^\star, z^\star(x^\star))$; it is an equilibrium, as
-    $\mathsf{F}(x^\star, z^\star(x^\star)) = 0$ and $\mathsf{G}(x^\star, z^\star(x^\star)) = 0$,
-    so its constant trajectory is a trajectory
-    (\cref{lem:continuousSystem-isTrajectoryOn-const}).  Let $e$ be the identity of $X \times Z$,
-    read as a map to $X \times Z$ carrying $N$ (\cref{def:withVectorNorm-continuousLinearEquiv});
-    it is continuous and linear with continuous inverse, since $X \times Z$ is
-    finite-dimensional, and the vector field conjugated by $e$ is the vector field read in $N$.
-    The contraction bound in a change of coordinates
-    (\cref{thm:continuousSystem-isContractingOn-of-oneSidedLipschitz-conj}) applied to a
-    trajectory $p$ on $[t_0, t_1]$ and the constant trajectory at $p^\star$ gives
-    $N(p(t) - p^\star) \le e^{-c(t - t_0)} N(p(t_0) - p^\star)$.  On the finite-dimensional space
-    $X \times Z$ there are $a, b > 0$ with $a \|q\| \le N(q) \le b \|q\|$, so
-    $\|p(t) - p^\star\| \le (b / a)\, \|p(t_0) - p^\star\|\, e^{-c(t - t_0)}$: the exponential
-    estimate with constant $b / a$ and rate $c$.
+  (proof := /-- The point $p^\star = (x^\star, z^\star(x^\star))$ is an equilibrium, as
+    $\mathsf{F}(x^\star, z^\star(x^\star)) = 0$ and $\mathsf{G}(x^\star, z^\star(x^\star)) = 0$.
+    By \cref{ctds:thm:main-contractivity-result:ii:vectorNorm} with the vector field
+    $(x, z) \mapsto (\mathsf{F}(x, z), \varepsilon^{-1} \mathsf{G}(x, z))$, the forward invariant
+    set $C = X \times Z$ and the equilibrium $p^\star$, it is globally exponentially stable with
+    rate $c$.
 
     The last sentence: for $c > 0$ this is global exponential stability; the hypothesis holds
     for each $\varepsilon > 0$ separately, and so does the conclusion. -/)]
@@ -1537,37 +1524,11 @@ theorem globallyExponentiallyStableWithRate_of_contracting
     (hN : ∀ t, N.oneSidedLipschitz univ (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal))
     (hzstar : ∀ x, G x (zstar x) = 0)
     (hxstar : F xstar (zstar xstar) = 0) :
-    s.GloballyExponentiallyStableWithRate (xstar, zstar xstar) c := by
-  -- `p⋆ = (x⋆, zstar x⋆)` is an equilibrium, so its constant trajectory is a trajectory
-  have hpstar (t : ℝ) : s.vectorField (fun _ => ()) t (xstar, zstar xstar) = 0 := by
-    simp [ContinuousSystem.vectorField, hs, hxstar, hzstar]
-  -- contraction in `N`, through the identity `e` onto `X × Z` carrying `N`
-  set e := WithVectorNorm.continuousLinearEquiv N
-  have : CompleteSpace (X × Z) := FiniteDimensional.completeSpace ℝ _
-  have hcontr : s.IsContractingOn (fun _ => ()) univ (fun p q => ‖e (p - q)‖) c :=
-    ContinuousSystem.IsContractingOn.of_oneSidedLipschitz_conj e
-      (Filter.Eventually.of_forall fun t => hN t)
-  -- norm equivalence: `‖q‖ ≤ ‖e⁻¹‖ ‖e q‖` and `‖e q‖ ≤ ‖e‖ ‖q‖`
-  set k := max (‖(e.symm : WithVectorNorm N →L[ℝ] X × Z)‖ * ‖(e : X × Z →L[ℝ] WithVectorNorm N)‖) 1
-  refine ⟨k, by positivity, fun t₀ _ t₁ p hp _ t ht => ?_⟩
-  rcases ht.1.eq_or_lt with rfl | ht₀
-  · rw [sub_self, mul_zero, Real.exp_zero, mul_one]
-    exact le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _)
-  have h := hcontr t₀ t₁ (ht₀.trans_le ht.2) p _ hp (ContinuousSystem.isTrajectoryOn_const hpstar)
-    (fun _ _ => trivial) (fun _ _ => trivial) t ht
-  calc ‖p t - (xstar, zstar xstar)‖
-      = ‖e.symm (e (p t - (xstar, zstar xstar)))‖ := by rw [e.symm_apply_apply]
-    _ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] X × Z)‖ * ‖e (p t - (xstar, zstar xstar))‖ :=
-        (e.symm : WithVectorNorm N →L[ℝ] X × Z).le_opNorm _
-    _ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] X × Z)‖ * (Real.exp (-c * (t - t₀)) *
-          (‖(e : X × Z →L[ℝ] WithVectorNorm N)‖ * ‖p t₀ - (xstar, zstar xstar)‖)) := by
-        gcongr
-        exact h.trans (by gcongr; exact (e : X × Z →L[ℝ] WithVectorNorm N).le_opNorm _)
-    _ = ‖(e.symm : WithVectorNorm N →L[ℝ] X × Z)‖ * ‖(e : X × Z →L[ℝ] WithVectorNorm N)‖ *
-          ‖p t₀ - (xstar, zstar xstar)‖ * Real.exp (-c * (t - t₀)) := by ring
-    _ ≤ k * ‖p t₀ - (xstar, zstar xstar)‖ * Real.exp (-c * (t - t₀)) := by
-        gcongr
-        exact le_max_left _ _
+    s.GloballyExponentiallyStableWithRate (xstar, zstar xstar) c :=
+  -- Theorem 5.1 (ii) in the norm `N`, on the forward invariant set `X × Z`
+  ContinuousSystem.globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le hs
+    (ContinuousSystem.vectorField_eq_of_timeInvariant hs 0 ▸ hN 0)
+    (fun _ _ _ _ _ _ _ => trivial) trivial (by simp [hxstar, hzstar])
 
 /-- **Two-time-scale interconnections and the Two-Time-Scale Interconnection Theorem**: if the
 fast subsystem contracts (`osL(G(x, ·)) ≤ -c_g`, `c_g > 0`), `F(·, z)` is `ℓ_fx`-Lipschitz,
@@ -2895,215 +2856,5 @@ theorem globallyExponentiallyStable [FiniteDimensional ℝ E] [FiniteDimensional
   exact ⟨k, hk, ε * c, mul_pos hε hc, hest⟩
 
 end IntegralControl
-
-/-! ### Primal-dual dynamics -/
-
-namespace PrimalDual
-
-open scoped Gradient
-
-variable {X Λ Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
-  [NormedAddCommGroup Λ] [InnerProductSpace ℝ Λ] [FiniteDimensional ℝ Λ] {L : X → Λ → ℝ}
-  {xstar : Λ → X} {lamstar : Λ} {c_g c_fred : ℝ≥0}
-
-/-- **The unique primal-dual equilibrium**: if every `-∇_x L(·, λ)` is one-sided Lipschitz with
-`-c_g < 0`, `x⋆(λ)` is its zero, the reduced field `λ ↦ ∇_λ L(x⋆(λ), λ)` is one-sided Lipschitz
-with `-c_fred < 0` and `λ⋆` is its zero, then `(x⋆(λ⋆), λ⋆)` is the only primal-dual equilibrium:
-`∇_x L(x, λ) = 0` and `∇_λ L(x, λ) = 0` exactly at `(x, λ) = (x⋆(λ⋆), λ⋆)`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 7.13. -/
-@[blueprint "ctds:cor:pd-re:unique"
-  (title := "Primal-dual dynamics: the unique primal-dual equilibrium")
-  (latexEnv := "lemma")
-  (statement := /-- Let $X$, $\Lambda$ be finite-dimensional real inner product spaces,
-    $\mathcal{L} : X \times \Lambda \to \mathbb{R}$, and $c_{\mathsf{G}},
-    c_{\mathsf{F}_{\mathrm{red}}} > 0$.  Assume
-    $\operatorname{osL}\bigl(-\nabla_x \mathcal{L}(\cdot, \lambda)\bigr) \le -c_{\mathsf{G}}$
-    for every $\lambda$ (\cref{def:oneSidedLipschitz}), let $x^\star : \Lambda \to X$ satisfy
-    $\nabla_x \mathcal{L}(x^\star(\lambda), \lambda) = 0$ for every $\lambda$, assume the reduced
-    vector field $\mathsf{F}_{\mathrm{red}}(\lambda) = \nabla_\lambda \mathcal{L}(x^\star(\lambda),
-    \lambda)$ satisfies $\operatorname{osL}(\mathsf{F}_{\mathrm{red}}) \le
-    -c_{\mathsf{F}_{\mathrm{red}}}$, and let $\mathsf{F}_{\mathrm{red}}(\lambda^\star) = 0$.  Then
-    for all $(x, \lambda)$,
-    \[
-      \nabla_x \mathcal{L}(x, \lambda) = 0 \text{ and } \nabla_\lambda \mathcal{L}(x, \lambda) = 0
-      \iff (x, \lambda) = \bigl(x^\star(\lambda^\star), \lambda^\star\bigr).
-    \]
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Corollary~7.13. -/)
-  (proof := /-- \cref{ctds:sec:two-timescale:equilibrium} with slow state $\lambda$, fast state
-    $x$, $\mathsf{F}(\lambda, x) = \nabla_\lambda \mathcal{L}(x, \lambda)$,
-    $\mathsf{G}(\lambda, x) = -\nabla_x \mathcal{L}(x, \lambda)$ and slow manifold $x^\star$;
-    $\mathsf{G}(\lambda, x) = 0$ if and only if $\nabla_x \mathcal{L}(x, \lambda) = 0$. -/)]
-theorem gradient_eq_zero_iff
-    (hosL : ∀ lam, osL (fun x => -∇ (fun y => L y lam) x) ≤ ((-c_g : ℝ) : EReal))
-    (hc_g : 0 < c_g)
-    (hxstar : ∀ lam, ∇ (fun x => L x lam) (xstar lam) = 0)
-    (hf_r : osL (fun lam => ∇ (L (xstar lam)) lam) ≤ ((-c_fred : ℝ) : EReal))
-    (hc_fred : 0 < c_fred)
-    (hlamstar : ∇ (L (xstar lamstar)) lamstar = 0)
-    (x : X) (lam : Λ) :
-    ∇ (fun y => L y lam) x = 0 ∧ ∇ (L x) lam = 0 ↔ (x, lam) = (xstar lamstar, lamstar) := by
-  -- the unique equilibrium of the interconnection with slow state `λ` and fast state `x`
-  have h := TwoTimescale.equilibrium_iff (F := fun lam x => ∇ (L x) lam)
-    (G := fun lam x => -∇ (fun y => L y lam) x) hosL hc_g (fun lam => by simp [hxstar lam])
-    hf_r hc_fred hlamstar lam x
-  simp only [neg_eq_zero, Prod.mk.injEq] at h ⊢
-  rw [and_comm, h, and_comm]
-
-/-- **Global exponential stability of primal-dual dynamics**: consider
-`λ̇ = ∇_λ L(x, λ)`, `ε ẋ = -∇_x L(x, λ)`, `ε > 0`, with `L` continuously differentiable.  Assume
-that every `-∇_x L(·, λ)` is one-sided Lipschitz with `-c_g < 0`, that every
-`x ↦ ∇_λ L(x, λ)` is `ℓ_fz`-Lipschitz and every `λ ↦ -∇_x L(x, λ)` is `ℓ_gx`-Lipschitz, that
-`x⋆(λ)` is the zero of `∇_x L(·, λ)`, and that the reduced field `λ ↦ ∇_λ L(x⋆(λ), λ)` is
-one-sided Lipschitz with `-c_fred < 0`, `ℓ_fred`-Lipschitz, with zero `λ⋆`.  If
-`ε ℓ_gx ℓ_fz (ℓ_fred + c_fred) < c_fred c_g²`, then `(λ⋆, x⋆(λ⋆))` is globally exponentially
-stable.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 7.13. -/
-@[blueprint "ctds:cor:pd-re"
-  (title := "Global exponential stability of primal-dual dynamics")
-  (statement := /-- Let $X$, $\Lambda$ be finite-dimensional real inner product spaces,
-    $\mathcal{L} : X \times \Lambda \to \mathbb{R}$ continuously differentiable,
-    $\varepsilon > 0$, and consider the primal-dual dynamics
-    \[
-      \dot\lambda = \nabla_\lambda \mathcal{L}(x, \lambda), \qquad
-      \varepsilon \dot x = -\nabla_x \mathcal{L}(x, \lambda)
-    \]
-    on $\Lambda \times X$.  Let $c_{\mathsf{G}}, c_{\mathsf{F}_{\mathrm{red}}} > 0$ and
-    $\ell_{\mathsf{F},z}, \ell_{\mathsf{G},x}, \ell_{\mathsf{F}_{\mathrm{red}}} \ge 0$, and
-    assume
-    \begin{enumerate}
-    \item $\operatorname{osL}\bigl(-\nabla_x \mathcal{L}(\cdot, \lambda)\bigr) \le
-      -c_{\mathsf{G}}$ for every $\lambda$ (\cref{def:oneSidedLipschitz});
-    \item $x \mapsto \nabla_\lambda \mathcal{L}(x, \lambda)$ is $\ell_{\mathsf{F},z}$-Lipschitz
-      for every $\lambda$, and $\lambda \mapsto -\nabla_x \mathcal{L}(x, \lambda)$ is
-      $\ell_{\mathsf{G},x}$-Lipschitz for every $x$;
-    \item with $x^\star : \Lambda \to X$, $\nabla_x \mathcal{L}(x^\star(\lambda), \lambda) = 0$
-      for every $\lambda$, the reduced vector field $\mathsf{F}_{\mathrm{red}}(\lambda) =
-      \nabla_\lambda \mathcal{L}(x^\star(\lambda), \lambda)$ satisfies
-      $\operatorname{osL}(\mathsf{F}_{\mathrm{red}}) \le -c_{\mathsf{F}_{\mathrm{red}}}$ and is
-      $\ell_{\mathsf{F}_{\mathrm{red}}}$-Lipschitz.
-    \end{enumerate}
-    Let $\mathsf{F}_{\mathrm{red}}(\lambda^\star) = 0$.  If
-    \[
-      \varepsilon\, \ell_{\mathsf{G},x}\, \ell_{\mathsf{F},z}
-        \bigl(\ell_{\mathsf{F}_{\mathrm{red}}} + c_{\mathsf{F}_{\mathrm{red}}}\bigr)
-        < c_{\mathsf{F}_{\mathrm{red}}}\, c_{\mathsf{G}}^2,
-    \]
-    that is, $\varepsilon < \varepsilon^\star_{\mathrm{pd}}$ when
-    $\ell_{\mathsf{G},x} \ell_{\mathsf{F},z} > 0$, then the primal-dual equilibrium
-    $(\lambda^\star, x^\star(\lambda^\star))$, the only one by \cref{ctds:cor:pd-re:unique}, is
-    globally exponentially stable (\cref{def:continuousSystem-globallyExponentiallyStable}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Corollary~7.13. -/)
-  (proof := /-- Apply the Two-Time-Scale Interconnection Theorem with slow state $\lambda$, fast
-    state $x$, $\mathsf{F}(\lambda, x) = \nabla_\lambda \mathcal{L}(x, \lambda)$,
-    $\mathsf{G}(\lambda, x) = -\nabla_x \mathcal{L}(x, \lambda)$ and slow manifold $x^\star$.  Both
-    fields are continuous, since $\mathcal{L}$ is continuously differentiable.  (B1), (B2) and
-    (B3) are (i), (ii) and (iii).  The slow manifold is $\ell_{\mathsf{G},x} /
-    c_{\mathsf{G}}$-Lipschitz by \cref{ctds:thm:equilibrium-tracking:i}, by (i) and (ii).  So the
-    gain matrix $M_\varepsilon$ (\cref{ctds:eq:ct-gain-matrix}) with $\ell_{z^\star} =
-    \ell_{\mathsf{G},x} / c_{\mathsf{G}}$ is Hurwitz by \cref{ctds:thm:ct-two-timescale:ii}.  With
-    $c = -\alpha(M_\varepsilon)/2 > 0$, \cref{ctds:thm:ct-two-timescale:i} gives global
-    exponential stability with rate $c$
-    (\cref{lem:continuousSystem-globallyExponentiallyStableOn-iff-exists-withRateOn}). -/)]
-theorem globallyExponentiallyStable {s : ContinuousSystem (Λ × X) Unit Y} {ε : ℝ}
-    {ℓ_fz ℓ_gx ℓ_fred : ℝ≥0}
-    (hs : ∀ t p, s.F t p () = (∇ (L p.2) p.1, ε⁻¹ • -∇ (fun x => L x p.1) p.2))
-    (hε : 0 < ε)
-    (hL : ContDiff ℝ 1 (Function.uncurry L))
-    (hosL : ∀ lam, osL (fun x => -∇ (fun y => L y lam) x) ≤ ((-c_g : ℝ) : EReal))
-    (hc_g : 0 < c_g)
-    (hℓ_fz : ∀ lam, LipschitzWith ℓ_fz fun x => ∇ (L x) lam)
-    (hℓ_gx : ∀ x, LipschitzWith ℓ_gx fun lam => -∇ (fun y => L y lam) x)
-    (hxstar : ∀ lam, ∇ (fun x => L x lam) (xstar lam) = 0)
-    (hf_r : osL (fun lam => ∇ (L (xstar lam)) lam) ≤ ((-c_fred : ℝ) : EReal))
-    (hc_fred : 0 < c_fred)
-    (hℓ_fred : LipschitzWith ℓ_fred fun lam => ∇ (L (xstar lam)) lam)
-    (hlamstar : ∇ (L (xstar lamstar)) lamstar = 0)
-    (hεstar : ε * ℓ_gx * ℓ_fz * (ℓ_fred + c_fred) < c_fred * c_g ^ 2) :
-    s.GloballyExponentiallyStable (lamstar, xstar lamstar) := by
-  -- the partial gradients are continuous, as `L` is continuously differentiable
-  have hd := hL.differentiable one_ne_zero
-  have hc := hL.continuous_fderiv one_ne_zero
-  have hF : Continuous fun p : Λ × X => ∇ (L p.2) p.1 := by
-    have h : (fun p : Λ × X => ∇ (L p.2) p.1) = fun p => (InnerProductSpace.toDual ℝ Λ).symm
-        ((fderiv ℝ (Function.uncurry L) p.swap).comp (ContinuousLinearMap.inr ℝ X Λ)) := by
-      funext p
-      rw [gradient, fderiv_eq_fderiv_uncurry_comp_inr (hd _)]
-      rfl
-    rw [h]
-    exact (InnerProductSpace.toDual ℝ Λ).symm.continuous.comp
-      ((hc.comp continuous_swap).clm_comp continuous_const)
-  have hG : Continuous fun p : Λ × X => -∇ (fun x => L x p.1) p.2 := by
-    have h : (fun p : Λ × X => -∇ (fun x => L x p.1) p.2) = fun p =>
-        -(InnerProductSpace.toDual ℝ X).symm
-          ((fderiv ℝ (Function.uncurry L) p.swap).comp (ContinuousLinearMap.inl ℝ X Λ)) := by
-      funext p
-      rw [gradient, fderiv_eq_fderiv_uncurry_comp_inl (hd _)]
-      rfl
-    rw [h]
-    exact ((InnerProductSpace.toDual ℝ X).symm.continuous.comp
-      ((hc.comp continuous_swap).clm_comp continuous_const)).neg
-  -- Theorem 7.6 with slow state `λ`, fast state `x`, `F(λ, x) = ∇_λ L(x, λ)`,
-  -- `G(λ, x) = -∇_x L(x, λ)`, slow manifold `x⋆`, and the constants `c_g`, `ℓ_fz`, `ℓ_gx`,
-  -- `c_fred`, `ℓ_fred`
-  obtain ⟨c, hc, k, hk, hest⟩ := exists_pos_globallyExponentiallyStableWithRate (s := s)
-    (F := fun lam x => ∇ (L x) lam) (G := fun lam x => -∇ (fun y => L y lam) x) hs hε hF hG
-    -- (B1) is (i), (B2) is (ii)
-    hosL hc_g hℓ_fz hℓ_gx
-    -- slow manifold `x⋆`, and (B3) is (iii)
-    (fun lam => by simp [hxstar lam]) hf_r hc_fred hℓ_fred
-    -- equilibrium `λ⋆`, and the threshold
-    hlamstar hεstar
-  exact ⟨k, hk, c, hc, hest⟩
-
-/-- **The primal-dual equilibrium is the unique saddle point**: under the hypotheses of
-`PrimalDual.gradient_eq_zero_iff`, if `L` is differentiable, convex in `x` and concave in `λ`,
-then `(x⋆(λ⋆), λ⋆)` is the unique saddle point of `min_x max_λ L(x, λ)`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 7.13. -/
-@[blueprint "ctds:cor:pd-re:saddle"
-  (title := "Primal-dual dynamics: the unique saddle point")
-  (latexEnv := "lemma")
-  (statement := /-- In the setting of \cref{ctds:cor:pd-re:unique}, let moreover $\mathcal{L}$ be
-    differentiable, $x \mapsto \mathcal{L}(x, \lambda)$ convex for every $\lambda$ and
-    $\lambda \mapsto \mathcal{L}(x, \lambda)$ concave for every $x$.  Then
-    $(x^\star(\lambda^\star), \lambda^\star)$ is the unique saddle point of
-    $\min_{x \in X} \max_{\lambda \in \Lambda} \mathcal{L}(x, \lambda)$: for all $(x, \lambda)$,
-    \[
-      \mathcal{L}(x, \lambda') \le \mathcal{L}(x, \lambda) \le \mathcal{L}(x', \lambda)
-      \text{ for all } x' \in X,\ \lambda' \in \Lambda
-      \iff (x, \lambda) = \bigl(x^\star(\lambda^\star), \lambda^\star\bigr).
-    \]
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Corollary~7.13. -/)
-  (proof := /-- By \cref{thm:isSaddlePointOn-univ-iff-gradient-eq-zero}, $(x, \lambda)$ is a
-    saddle point if and only if $\nabla_x \mathcal{L}(x, \lambda) = 0$ and
-    $\nabla_\lambda \mathcal{L}(x, \lambda) = 0$, which by \cref{ctds:cor:pd-re:unique} holds
-    exactly at $(x^\star(\lambda^\star), \lambda^\star)$. -/)]
-theorem isSaddlePointOn_iff
-    (hL : Differentiable ℝ (Function.uncurry L))
-    (hconv : ∀ lam, ConvexOn ℝ univ fun x => L x lam)
-    (hconc : ∀ x, ConcaveOn ℝ univ (L x))
-    (hosL : ∀ lam, osL (fun x => -∇ (fun y => L y lam) x) ≤ ((-c_g : ℝ) : EReal))
-    (hc_g : 0 < c_g)
-    (hxstar : ∀ lam, ∇ (fun x => L x lam) (xstar lam) = 0)
-    (hf_r : osL (fun lam => ∇ (L (xstar lam)) lam) ≤ ((-c_fred : ℝ) : EReal))
-    (hc_fred : 0 < c_fred)
-    (hlamstar : ∇ (L (xstar lamstar)) lamstar = 0)
-    (x : X) (lam : Λ) :
-    IsSaddlePointOn univ univ L x lam ↔ (x, lam) = (xstar lamstar, lamstar) := by
-  -- saddle points are the stationary points, and the stationary point is unique
-  rw [isSaddlePointOn_univ_iff_gradient_eq_zero (hconv lam) (hconc x)
-    ((hL _).comp x (differentiableAt_id.prodMk (differentiableAt_const lam)))
-    ((hL _).comp lam ((differentiableAt_const x).prodMk differentiableAt_id))]
-  exact gradient_eq_zero_iff hosL hc_g hxstar hf_r hc_fred hlamstar x lam
-
-end PrimalDual
 
 end TwoTimescale

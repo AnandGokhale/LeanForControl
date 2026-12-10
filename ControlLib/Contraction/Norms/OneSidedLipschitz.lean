@@ -59,6 +59,8 @@ extends the log norm from linear to nonlinear maps,
   (`RegularPairing.oneSidedLipschitzVec_eq_iSup_ordered_of_isMetzler`), the weighted ℓ¹ and ℓ∞
   Demidovich conditions as three-way equivalences, and the explicit weighted ℓ¹ and ℓ∞ formulas;
   the ℓ¹ and ℓ∞ conditions through the sign and max pairings.
+* `VectorNorm.oneSidedLipschitz_induced_refl` — the norm of `E` read as a norm on `E`,
+  `induced (LinearEquiv.refl ℝ E)`, gives `osL F on C`.
 
 Reference: A. V. Proskurnikov and F. Bullo, *Regular Pairings for Nonquadratic Lyapunov Functions
 and Contraction Analysis*, SIAM J. Control Optim. 64(1):496–521 (2026), doi:10.1137/24M1689685.
@@ -1167,6 +1169,42 @@ theorem oneSidedLipschitz_le_iff_inner (b : ℝ) :
   simp only [oneSidedLipschitz_le_iff, RegularPairing.normPairing_eq_inner]
 
 open scoped Gradient in
+-- Port: `../predictiveCoding/Research/Foundations/Convex/Strong.lean`,
+-- `strongConvexOn_iff_inner_gradient_sub_ge` (line 453), read through
+-- `oneSidedLipschitz_le_iff_inner`.
+/-- **Strong convexity is strong infinitesimal contractivity of the negative gradient**: for `f`
+differentiable at every point of the convex set `C`, `f` is `ν`-strongly convex on `C` if and only
+if `osL(-∇f) ≤ -ν` on `C`.  Any real `ν`; `ν = 0` says that `f` is convex if and only if `-∇f` is
+infinitesimally nonexpansive on `C`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.1 (C1), (C4). -/
+@[blueprint "ctds:lemma:convexity+Demidovich:C1-iff-C4:osL"
+  (title := "Strong convexity and strong contractivity of the negative gradient")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a real Hilbert space, $C \subseteq E$ convex,
+    $f : E \to \mathbb{R}$ differentiable at every point of $C$, and $\nu \in \mathbb{R}$.  Then
+    $f$ is strongly convex on $C$ with parameter $\nu$ if and only if
+    $\operatorname{osL}(-\nabla f) \le -\nu$ on $C$ (\cref{def:oneSidedLipschitz}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~8.1, (C1) and (C4). -/)
+  (proof := /-- By \cref{thm:oneSidedLipschitz-le-iff-inner},
+    $\operatorname{osL}(-\nabla f) \le -\nu$ on $C$ is
+    $\langle -\nabla f(x) + \nabla f(y), x - y \rangle \le -\nu \|x - y\|^2$ for $x, y \in C$,
+    which is the strong monotonicity of the gradient; apply
+    \cref{ctds:lemma:convexity+Demidovich:C1-iff-C4}. -/)]
+theorem strongConvexOn_iff_oneSidedLipschitz_neg_gradient_le [CompleteSpace E] {f : E → ℝ}
+    {ν : ℝ}
+    (hC : Convex ℝ C)
+    (hd : ∀ x ∈ C, DifferentiableAt ℝ f x) :
+    StrongConvexOn C ν f ↔ osL (fun x => -∇ f x) on C ≤ ((-ν : ℝ) : EReal) := by
+  rw [strongConvexOn_iff_mul_norm_sub_sq_le_inner_gradient_sub hC hd,
+    oneSidedLipschitz_le_iff_inner]
+  refine forall₄_congr fun x _ y _ => ?_
+  rw [neg_sub_neg, ← neg_sub (∇ f x), inner_neg_left]
+  constructor <;> intro h <;> linarith
+
+open scoped Gradient in
 /-- **The negative gradient of a strongly convex function is strongly contracting**: if `f` is
 `ν`-strongly convex on `C` and differentiable at every point of `C`, then
 `osL(-∇f) ≤ -ν` on `C`. -/
@@ -1175,17 +1213,13 @@ open scoped Gradient in
   (statement := /-- Let $E$ be a real Hilbert space and $f$ strongly convex with parameter
     $\nu$ on a convex set $C \subseteq E$ and differentiable at every point of $C$.  Then
     $\operatorname{osL}(-\nabla f) \le -\nu$ on $C$ (\cref{def:oneSidedLipschitz}). -/)
-  (proof := /-- By \cref{thm:oneSidedLipschitz-le-iff-inner} the claim is
-    $\langle -\nabla f(x) + \nabla f(y), x - y \rangle \le -\nu \|x - y\|^2$ for
-    $x, y \in C$, which is the strong monotonicity of the gradient
-    (\cref{thm:strongConvexOn-mul-norm-sub-sq-le-inner-gradient-sub}). -/)]
+  (proof := /-- The forward direction of
+    \cref{ctds:lemma:convexity+Demidovich:C1-iff-C4:osL}. -/)]
 theorem StrongConvexOn.oneSidedLipschitz_neg_gradient_le [CompleteSpace E] {f : E → ℝ} {ν : ℝ}
     (hf : StrongConvexOn C ν f)
     (hd : ∀ x ∈ C, DifferentiableAt ℝ f x) :
-    osL (fun x => -∇ f x) on C ≤ ((-ν : ℝ) : EReal) := by
-  refine (oneSidedLipschitz_le_iff_inner (-ν)).2 fun x hx y hy => ?_
-  rw [neg_sub_neg, ← neg_sub, inner_neg_left]
-  linarith [hf.mul_norm_sub_sq_le_inner_gradient_sub (hd x hx) (hd y hy) hx hy]
+    osL (fun x => -∇ f x) on C ≤ ((-ν : ℝ) : EReal) :=
+  (strongConvexOn_iff_oneSidedLipschitz_neg_gradient_le hf.1 hd).1 hf
 
 end Inner
 
@@ -1620,6 +1654,102 @@ theorem discrete_demidovich_iff_lipschitzConstant_le {P : Matrix n n ℝ} (hP : 
   rw [← opNorm_weightedEuclidean_le_iff_lmi hP, NNReal.abs_eq]
 
 end Demidovich
+
+/-! ### Demidovich in an operator-weighted Euclidean norm -/
+
+section WeightedInner
+
+namespace VectorNorm
+
+open ContinuousLinearMap
+open scoped RealInnerProductSpace
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] {C : Set X} {F : X → X}
+  {P : X →L[ℝ] X}
+
+/-- **`osL` in an operator-weighted Euclidean norm as an increment condition**: for a strictly
+positive `P`, the one-sided Lipschitz constant of `F` on `C` in `‖·‖_P` is at most `b` iff
+`⟪P (F x - F y), x - y⟫ ≤ b ⟪P (x - y), x - y⟫` for all `x, y ∈ C`. -/
+@[blueprint "thm:oneSidedLipschitz-weightedInner-le-iff"
+  (title := "One-sided Lipschitz bounds in an operator-weighted Euclidean norm")
+  (statement := /-- Let $P$ be a strictly positive operator on a real inner product space $X$.
+    The one-sided Lipschitz constant (\cref{def:vectorNorm-oneSidedLipschitz}) of $F : X \to X$ on
+    $C$ in $\|\cdot\|_{P}$ (\cref{def:vectorNorm-weightedInner}) satisfies
+    $\operatorname{osL}_{P}(F) \le b$ if and only if
+    $\langle P (F(x) - F(y)), x - y \rangle \le b \, \langle P (x - y), x - y \rangle$ for all
+    $x, y \in C$. -/)
+  (proof := /-- \cref{thm:oneSidedLipschitz-le-iff-inner} in the inner product
+    $\langle P z, w \rangle$ of $X$ carrying $\|\cdot\|_{P}$
+    (\cref{def:withVectorNorm-innerProductSpaceWeightedInner}). -/)]
+theorem oneSidedLipschitz_weightedInner_le_iff (hP : IsStrictlyPositive P) (b : ℝ) :
+    (weightedInner hP).oneSidedLipschitz C F ≤ b ↔
+      ∀ x ∈ C, ∀ y ∈ C, ⟪P (F x - F y), x - y⟫ ≤ b * ⟪P (x - y), x - y⟫ := by
+  -- the inner-product form in `⟪P z, w⟫`, whose norm squared is `⟪P z, z⟫`
+  rw [VectorNorm.oneSidedLipschitz, oneSidedLipschitz_le_iff_inner b]
+  simp only [forall_mem_image]
+  refine forall₂_congr fun x _ => forall₂_congr fun y _ => ?_
+  rw [← real_inner_self_eq_norm_sq, WithVectorNorm.inner_weightedInner,
+    WithVectorNorm.inner_weightedInner]
+  exact Iff.rfl
+
+/-- **Demidovich in an operator-weighted Euclidean norm**: on an open convex subset of a
+finite-dimensional real inner product space, for `F` differentiable on `C` with derivative `DF`
+and `P` strictly positive, `DF(x)† P + P DF(x) ⪯ 2 b P` for all `x ∈ C` iff
+`osL F ≤ b` on `C` in `‖·‖_P`. -/
+@[blueprint "thm:oneSidedLipschitz-weightedInner-le-iff-lmi"
+  (title := "Demidovich in an operator-weighted Euclidean norm")
+  (statement := /-- Let $X$ be a finite-dimensional real inner product space, $P$ a strictly
+    positive operator on $X$, $C \subseteq X$ open and convex, and $F$ differentiable on
+    $C$ with derivative $DF$.  Then
+    \[ DF(x)^{\dagger} P + P \, DF(x) \preceq 2 b P \quad \text{for all } x \in C \]
+    if and only if $\operatorname{osL}_{P}(F) \le b$ on $C$
+    (\cref{def:vectorNorm-oneSidedLipschitz}, \cref{def:vectorNorm-weightedInner}). -/)
+  (proof := /-- If $X = \{0\}$, both sides hold: every operator is $0$, and so is every
+    increment (\cref{thm:oneSidedLipschitz-weightedInner-le-iff}).  Otherwise read $F$ on $X$
+    carrying $\|\cdot\|_{P}$ through the identity
+    $e$ (\cref{def:withVectorNorm-continuousLinearEquiv}); the field $e \circ F \circ e^{-1}$ has
+    derivative $e \, DF(e^{-1} z) \, e^{-1}$, and its one-sided Lipschitz constant on $e(C)$, which
+    is open and convex, is $\operatorname{osL}_{P}(F)$ on $C$.  By the Jacobian test
+    (\cref{thm:oneSidedLipschitz-eq-iSup-logNorm}), $\operatorname{osL}_{P}(F) \le b$ if and only
+    if $\mu_{P}(DF(x)) \le b$ for all $x \in C$, which is the LMI at $x$
+    (\cref{thm:logNorm-weightedInner-le-iff-lmi}). -/)]
+theorem oneSidedLipschitz_weightedInner_le_iff_lmi [FiniteDimensional ℝ X]
+    {DF : X → X →L[ℝ] X}
+    (hP : IsStrictlyPositive P)
+    (b : ℝ)
+    (hCo : IsOpen C)
+    (hCc : Convex ℝ C)
+    (hF : ∀ x ∈ C, HasFDerivAt F (DF x) x) :
+    (∀ x ∈ C, adjoint (DF x) ∘L P + P ∘L DF x ≤ (2 * b) • P) ↔
+      (weightedInner hP).oneSidedLipschitz C F ≤ b := by
+  -- on `X = {0}` both sides hold: every operator is `0`, and so is every increment
+  cases subsingleton_or_nontrivial X
+  · refine iff_of_true (fun x _ => (Subsingleton.elim _ _).le)
+      ((oneSidedLipschitz_weightedInner_le_iff hP b).2 fun x _ y _ => ?_)
+    simp [Subsingleton.elim (F x - F y) 0, Subsingleton.elim (x - y) 0]
+  -- read `F` on `X` carrying `‖·‖_P` through the identity `e`, and apply the Jacobian test
+  let e := WithVectorNorm.continuousLinearEquiv (weightedInner hP)
+  have key := _root_.oneSidedLipschitz_eq_iSup_logNorm (C := e '' C)
+    (F := fun z => e (F (e.symm z)))
+    (DF := fun z => (e : X →L[ℝ] _) ∘L DF (e.symm z) ∘L (e.symm : _ →L[ℝ] X))
+    (e.isOpenMap C hCo) (hCc.linear_image e.toLinearEquiv.toLinearMap)
+    (by
+      rintro _ ⟨x, hx, rfl⟩
+      rw [e.symm_apply_apply]
+      refine e.hasFDerivAt.comp _ (HasFDerivAt.comp _ ?_ e.symm.hasFDerivAt)
+      rw [e.symm_apply_apply]
+      exact hF x hx)
+  rw [iSup_image] at key
+  simp only [e.symm_apply_apply] at key
+  change _ ↔ _root_.oneSidedLipschitz (e '' C) (fun z => e (F (e.symm z))) ≤ b
+  rw [key, iSup₂_le_iff]
+  simp only [EReal.coe_le_coe_iff]
+  -- at each `x`, `μ_P(DF x) ≤ b` is the LMI
+  exact forall₂_congr fun x _ => (logNorm_weightedInner_le_iff_lmi hP (DF x) b).symm
+
+end VectorNorm
+
+end WeightedInner
 
 /-! ### Monotone maps -/
 
@@ -2366,3 +2496,33 @@ theorem demidovich_linfty_tfae [Nonempty n]
   tfae_finish
 
 end Monotone
+
+/-! ## The norm of the space as a norm -/
+
+namespace VectorNorm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The one-sided Lipschitz constant in the norm of the space**: for the norm of `E` read as a
+norm on `E`, `induced (LinearEquiv.refl ℝ E)`, the one-sided Lipschitz constant in it is
+`osL F on C`. -/
+@[blueprint "lem:vectorNorm-oneSidedLipschitz-induced-refl"
+  (title := "One-sided Lipschitz constant in the norm of the space")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a real normed space and $N$ its norm read as a norm on $E$, the
+    induced norm (\cref{def:vectorNorm-induced}) of the identity of $E$.  For every
+    $C \subseteq E$ and $F : E \to E$, the one-sided Lipschitz constant of $F$ on $C$ in $N$
+    (\cref{def:vectorNorm-oneSidedLipschitz}) is the one-sided Lipschitz constant of $F$ on $C$
+    (\cref{def:oneSidedLipschitz}). -/)
+  (proof := /-- The identity is a linear isometry from $E$ carrying $N$ onto $E$
+    (\cref{def:withVectorNorm-inducedLinearIsometryEquiv}), and a linear isometry preserves the
+    one-sided Lipschitz constant (\cref{lem:oneSidedLipschitz-conj}). -/)]
+theorem oneSidedLipschitz_induced_refl (C : Set E) (F : E → E) :
+    (induced (LinearEquiv.refl ℝ E)).oneSidedLipschitz C F = osL F on C := by
+  -- the identity is an isometry from `E` carrying the induced norm onto `E`
+  rw [oneSidedLipschitz,
+    ← oneSidedLipschitz_conj (WithVectorNorm.inducedLinearIsometryEquiv (LinearEquiv.refl ℝ E)),
+    Set.image_image]
+  exact congrArg₂ _ (Set.image_id' C) rfl
+
+end VectorNorm
