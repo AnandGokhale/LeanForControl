@@ -100,11 +100,11 @@
   .dep-modal-breadcrumb { font: 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0969da; margin-bottom: 4px; }
   .node.search-match ellipse, .node.search-match polygon { stroke: #d97706 !important; stroke-width: 4px !important; }
   #node-actions {
-    position: absolute; z-index: 25; display: none; gap: 4px; padding: 4px; background: #fff;
+    position: absolute; z-index: 25; display: none; flex-direction: column; gap: 3px; padding: 4px; background: #fff;
     border: 1px solid #d0d7de; border-radius: 6px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
     font: 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  #node-actions button { padding: 3px 8px; border: 1px solid #d0d7de; border-radius: 4px; background: #f6f8fa; color: #24292f; cursor: pointer; font: inherit; }
+  #node-actions button { text-align: left; padding: 3px 8px; border: 1px solid #d0d7de; border-radius: 4px; background: #f6f8fa; color: #24292f; cursor: pointer; font: inherit; }
   #node-actions button:hover { background: #eaeef2; }
   #node-actions button.on { background: #ddf4ff; border-color: #54aeff; }
   /* Hover highlight: colors come from CONFIG.highlight via --dep-prereq / --dep-dependent */
@@ -153,9 +153,11 @@
   </div>
   <div id="dep-loading">Laying out graph&hellip;</div>
   <div id="node-actions">
-    <button type="button" data-act="pin" title="Keep this highlight after the mouse leaves (Escape to clear)">Pin</button>
-    <button type="button" data-act="up" title="Show only this node and everything it depends on">Prerequisites</button>
-    <button type="button" data-act="down" title="Show only this node and everything that depends on it">Dependents</button>
+    <button type="button" data-act="statement" title="Show the statement">Open statement</button>
+    <button type="button" data-act="pin" title="Keep this highlight after the mouse leaves (Escape to clear)">Pin highlight</button>
+    <button type="button" data-act="up" title="Show only this node and everything it depends on">Show prerequisites</button>
+    <button type="button" data-act="down" title="Show only this node and everything that depends on it">Show dependents</button>
+    <button type="button" data-act="both" title="Show only this node, its prerequisites and its dependents">Show both</button>
   </div>
   <div id="graph"></div>
   <div id="statements">
@@ -408,7 +410,7 @@
   const chapterSelect = $id("chapter-select"), sectionSelect = $id("section-select"), statusSelect = $id("status-select");
   const clusterToggle = $id("cluster-toggle"), externalToggle = $id("external-toggle"), titlesToggle = $id("titles-toggle"), searchInput = $id("search-input");
   const hasChapters = CLEAN_CHAPTERS.length > 1 && ALL_IDS.length > 0;
-  let focusView = null; // { id, dir: "up" | "down" } while showing one node's prerequisites/dependents
+  let focusView = null; // { id, dir: "up" | "down" | "both" } while showing one node's prerequisites/dependents
   let pinnedId = null;  // node whose highlight stays after the mouse leaves
 
   function wrapLabel(text) {
@@ -489,7 +491,10 @@
     const stMode = statusSelect.value;
 
     let primary = new Set();
-    if (focusView) primary = reach(focusView.id, focusView.dir === "up" ? UP : DOWN);
+    if (focusView) {
+      if (focusView.dir !== "down") reach(focusView.id, UP).forEach(id => primary.add(id));
+      if (focusView.dir !== "up") reach(focusView.id, DOWN).forEach(id => primary.add(id));
+    }
     else for (const id of ALL_IDS) {
       if (stMode !== "ALL" && (stMode === "READY" ? nodeStatus(id) !== "ready" : nodeStatus(id) === "formalized")) continue;
       if (isFull) { primary.add(id); continue; }
@@ -565,7 +570,8 @@
       lines.push('  "' + escDot(e.src) + '" -> "' + escDot(e.dst) + '"' + (attrs.length ? " [" + attrs.join(", ") + "]" : "") + ";");
     }
     lines.push("}");
-    statsEl.textContent = (focusView ? (focusView.dir === "up" ? "Prerequisites of " : "Dependents of ") + nodeName(focusView.id) + ": " : "")
+    const focusLabel = { up: "Prerequisites of ", down: "Dependents of ", both: "Prerequisites and dependents of " };
+    statsEl.textContent = (focusView ? focusLabel[focusView.dir] + nodeName(focusView.id) + ": " : "")
       + primary.size + " nodes" + (external.size ? " (+" + external.size + " external)" : "") + " \u00b7 " + activeEdges.length + " edges";
     return lines.join("\n");
   }
@@ -641,7 +647,7 @@
       const id = d3.select(this).select("title").text().trim();
       if (hasChapters && chapterSelect.value === "OVERVIEW" && CLEAN_CHAPTERS.some(c => c.id === id)) {
         chapterSelect.value = id; populateSections(); renderGraph();
-      } else { openModal(id); }
+      } else { if (hl) hl.show(id); showActions(this, id, true); }
     });
     if (svg) wireHighlight(svg);
     applySearch(false);
@@ -683,25 +689,36 @@
       const id = nid(this);
       if (id.startsWith("__")) return;
       show(id); showActions(this, id);
-    }).on("mouseleave.hl", scheduleHide);
+    }).on("mouseleave.hl", () => { if (menuSticky && actionId) show(actionId); else scheduleHide(); });
     restore();
   }
 
-  // Small floating bar next to the hovered node: Pin / Prerequisites / Dependents.
-  function showActions(nodeEl, id) {
+  // Menu next to a node: shown while hovering it, or kept open ("sticky") after clicking it until a click
+  // elsewhere or Escape. Chapter boxes on the overview only offer Pin.
+  let menuSticky = false;
+  const setPinLabel = id => {
+    const b = actionsEl.querySelector('[data-act="pin"]');
+    b.textContent = pinnedId === id ? "Unpin highlight" : "Pin highlight";
+    b.classList.toggle("on", pinnedId === id);
+  };
+  function showActions(nodeEl, id, sticky) {
+    if (menuSticky && !sticky && actionId !== id) return; // a clicked menu stays put while hovering others
     clearTimeout(hideTimer);
-    actionId = id;
-    const r = nodeEl.getBoundingClientRect(), c = graphEl.getBoundingClientRect(), isNode = !!DOT_NODES[id];
-    actionsEl.querySelector('[data-act="pin"]').textContent = pinnedId === id ? "Unpin" : "Pin";
-    actionsEl.querySelector('[data-act="pin"]').classList.toggle("on", pinnedId === id);
-    actionsEl.querySelectorAll('[data-act="up"], [data-act="down"]').forEach(b => { b.style.display = isNode ? "" : "none"; });
+    actionId = id; menuSticky = !!sticky;
+    const isNode = !!DOT_NODES[id];
+    setPinLabel(id);
+    actionsEl.querySelectorAll("[data-act]").forEach(b => { b.style.display = (isNode || b.getAttribute("data-act") === "pin") ? "" : "none"; });
     actionsEl.style.display = "flex";
-    const left = Math.min(r.right - c.left + 6, c.width - actionsEl.offsetWidth - 4);
-    actionsEl.style.left = Math.max(4, left) + "px";
-    actionsEl.style.top = Math.max(4, r.top - c.top - actionsEl.offsetHeight - 4) + "px";
+    // Right of the node, top-aligned; flip to the left side or clamp when it would leave the graph area.
+    const r = nodeEl.getBoundingClientRect(), c = graphEl.getBoundingClientRect(), w = actionsEl.offsetWidth, h = actionsEl.offsetHeight;
+    let left = r.right - c.left + 6;
+    if (left + w > c.width - 4) left = r.left - c.left - w - 6;
+    actionsEl.style.left = Math.max(4, Math.min(left, c.width - w - 4)) + "px";
+    actionsEl.style.top = Math.max(4, Math.min(r.top - c.top, c.height - h - 4)) + "px";
   }
-  function hideActions() { clearTimeout(hideTimer); actionsEl.style.display = "none"; actionId = null; }
-  function scheduleHide() { // leave time to move the mouse from the node onto the bar
+  function hideActions() { clearTimeout(hideTimer); actionsEl.style.display = "none"; actionId = null; menuSticky = false; }
+  function scheduleHide() { // leave time to move the mouse from the node onto the menu
+    if (menuSticky) return;
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => { hideActions(); if (hl) hl.restore(); }, 300);
   }
@@ -710,14 +727,15 @@
   actionsEl.addEventListener("click", e => {
     const act = e.target.getAttribute("data-act"), id = actionId;
     if (!act || !id) return;
-    if (act === "pin") {
-      pinnedId = pinnedId === id ? null : id;
-      e.target.textContent = pinnedId === id ? "Unpin" : "Pin";
-      e.target.classList.toggle("on", pinnedId === id);
-      return;
-    }
+    if (act === "pin") { pinnedId = pinnedId === id ? null : id; setPinLabel(id); return; }
+    hideActions();
+    if (act === "statement") { if (hl) hl.restore(); openModal(id); return; }
     focusView = { id, dir: act }; pinnedId = id;
-    hideActions(); renderGraph();
+    renderGraph();
+  });
+  // A click on the graph background closes a clicked-open menu (d3-zoom swallows clicks that end a drag).
+  graphEl.addEventListener("click", e => {
+    if (menuSticky && !e.target.closest("g.node")) { hideActions(); if (hl) hl.restore(); }
   });
 
   function exitFocus() { focusView = null; renderGraph(); }
@@ -808,10 +826,12 @@
   $id("legend_title").addEventListener("click", () => { $id("legend_arrow").textContent = $id("Legend").classList.toggle("open") ? "\u25b4" : "\u25be"; });
   document.querySelectorAll(".dep-closebtn").forEach(btn => btn.addEventListener("click", closeModals));
   document.querySelectorAll("#statements > .dep-modal-container").forEach(c => c.addEventListener("click", e => { if (e.target === c) closeModals(); }));
-  document.addEventListener("keydown", e => { // Escape: close the open statement, otherwise clear the pin
+  document.addEventListener("keydown", e => { // Escape: close the statement, else the menu, else clear the pin
     if (e.key !== "Escape") return;
     if ($id("statements").style.display === "block") closeModals();
-    else { pinnedId = null; hideActions(); if (hl) hl.restore(); }
+    else if (menuSticky) hideActions();
+    else pinnedId = null;
+    if (hl) hl.restore();
   });
   // Stop the browser from zooming/scrolling the page over the graph (also at d3's zoom limits and for Safari pinch).
   graphEl.addEventListener("wheel", e => e.preventDefault(), { passive: false });
