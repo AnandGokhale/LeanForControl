@@ -39,12 +39,12 @@ public import ControlLib.Comparison.DecaySystem
 public import ControlLib.Comparison.Massera
 public import ControlLib.Comparison.PositiveDefiniteBounds
 public import ControlLib.Comparison.SaturatedDecay
-public import ControlLib.Contraction.Lure.AbsoluteContractivity
 public import ControlLib.Contraction.Lure.Defs
-public import ControlLib.Contraction.Lure.Design
+public import ControlLib.Contraction.Lure.FeedbackDesign
+public import ControlLib.Contraction.Lure.LosslessCertificate
+public import ControlLib.Contraction.Lure.MultiplierCertificate
 public import ControlLib.Contraction.Lure.Multipliers
-public import ControlLib.Contraction.Lure.Necessity
-public import ControlLib.Contraction.Lure.SpecialCases
+public import ControlLib.Contraction.Lure.PassivityAndBoundedReal
 public import ControlLib.Contraction.Lure.Vertices
 public import ControlLib.Contraction.Lure.WeightedGradient
 public import ControlLib.Contraction.Nonexpansive.AffineAveraging

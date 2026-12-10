@@ -7,10 +7,10 @@ module
 
 public import Architect
 public import ControlLib.Contraction.Lure.Defs
-import ControlLib.Contraction.Lure.AbsoluteContractivity
+import ControlLib.Contraction.Lure.MultiplierCertificate
 
 /-!
-# Special cases of the absolute contractivity LMI
+# Passivity, bounded-real and cocoercive certificates
 
 The bounded-real, positive-real, cocoercive, incrementally passive and weighted cocoercive
 cases of the continuous-time multiplier certificate of an explicit Lur'e system (`D = 0`): the

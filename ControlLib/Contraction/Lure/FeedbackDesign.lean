@@ -8,7 +8,7 @@ module
 public import Architect
 public import ControlLib.Contraction.Lure.Defs
 public import ControlLib.Contraction.Norms.OneSidedLipschitz
-import ControlLib.Contraction.Lure.Necessity
+import ControlLib.Contraction.Lure.LosslessCertificate
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
