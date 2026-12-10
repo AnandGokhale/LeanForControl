@@ -1,0 +1,649 @@
+{% macro icon(icon, id='', class='') %}
+<svg {% if id %}id="{{id}}" {% endif %}class="icon icon-{{ icon }} {{ class }}"><use xlink:href="symbol-defs.svg#icon-{{ icon }}"></use></svg>
+{% endmacro %}
+{% macro modal(id) %}
+    <div class="dep-modal-container" id="{{ id }}">
+      <div class="dep-modal-content">
+          <button class="dep-closebtn" aria-label="Close">{{ icon('cross') }}</button>
+        {{ caller() }}
+      </div>
+    </div>
+{% endmacro %}
+<!DOCTYPE html>
+<html>
+<head>
+  <title>{{ context.terms.get('Dependency graph', 'Dependency graph') }}</title>
+  <meta name="generator" content="plasTeX" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles/theme-{{ config['html5']['theme-css'] }}.css" />
+  <link rel="stylesheet" href="styles/dep_graph.css" />
+  {% if config.html5['use-mathjax'] %}
+  <script type="text/x-mathjax-config">
+  {% if config.html5['mathjax-dollars'] %}
+    MathJax.Hub.Config({tex2jax: {inlineMath: [['$','$'], ['\\(','\\)']]}});
+  {% else %}
+    MathJax.Hub.Config({tex2jax: {inlineMath: [ ['\\(','\\)']]}});
+  {% endif %}
+  </script>
+{% if config['mathjax-macros']['macros'] %}
+<script>
+  MathJax = { tex: { macros: { {% for key, val in config['mathjax-macros']['macros'].items() %}{{ key }}: {{ val }},{% endfor %} } } };
+</script>
+{% endif %}
+  <script type="text/javascript" src="{{ config.html5['mathjax-url'] }}"></script>
+{% endif %}
+{% for css in config.html5.get('extra-css', []) %}
+<link rel="stylesheet" href="styles/{{ css }}" />
+{% endfor %}
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  header {
+    height: auto; display: flex; align-items: center; justify-content: flex-start;
+    gap: 16px; padding: 8px 16px; background: #f5f6f8; border-bottom: 1px solid #d8dee4; flex-shrink: 0;
+  }
+  header a.toc, header a.toc:visited { margin-right: 0; text-decoration: none; color: #0969da; font-weight: 500; font-size: 0.92rem; }
+  header h1#doc_title { position: static; margin: 0; font-size: 1.1rem; font-weight: 600; color: #1f2328; }
+
+  #dep-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 16px;
+    background: #fff; border-bottom: 1px solid #d8dee4; flex-shrink: 0;
+    font: 0.85rem/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #dep-toolbar label { display: inline-flex; align-items: center; gap: 5px; color: #24292f; cursor: pointer; margin: 0; }
+  #dep-toolbar label.dep-status-wrap { display: none; }
+  #dep-toolbar label.dep-status-wrap.visible { display: inline-flex; }
+  #dep-toolbar select, #dep-toolbar input[type="search"], #dep-toolbar button {
+    padding: 4px 8px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 0.84rem; color: #24292f; background: #fff;
+  }
+  #dep-toolbar select { max-width: 260px; }
+  #dep-toolbar input[type="search"] { width: 195px; }
+  #dep-toolbar button { padding: 4px 10px; background: #f6f8fa; cursor: pointer; }
+  #dep-toolbar button:hover { background: #eaeef2; }
+  #dep-stats { margin-left: auto; color: #57606a; font-size: 0.8rem; }
+
+  div.wrapper { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; }
+  div.content { position: relative; flex: 1; min-height: 0; width: 100%; margin: 0; padding: 0; max-width: none; }
+  div#graph { width: 100%; height: 100%; resize: none; overflow: hidden; background: #fff; }
+
+  #Legend {
+    position: absolute; top: 10px; left: 12px; z-index: 20; max-width: 380px; max-height: calc(100% - 24px);
+    overflow-y: auto; padding: 7px 12px; background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+    font: 0.82rem/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #Legend span.title {
+    font-size: 0.86rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-right: 0; cursor: pointer; user-select: none; color: #1f2328;
+  }
+  #Legend .legend-body { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eaeef2; }
+  #Legend.open .legend-body { display: block; }
+  #Legend .legend-group { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #656d76; margin: 8px 0 4px; }
+  #Legend .legend-group:first-child { margin-top: 0; }
+  #Legend .legend-row { display: flex; align-items: center; gap: 10px; margin: 5px 0; color: #24292f; }
+  #Legend .legend-swatch { flex-shrink: 0; width: 46px; height: 22px; display: block; }
+
+  #dep-loading {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 30; display: none;
+    padding: 10px 18px; background: rgba(255, 255, 255, 0.95); border: 1px solid #d0d7de; border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); font: 0.9rem sans-serif; color: #24292f;
+  }
+
+  div#statements { background-color: transparent; }
+  div.dep-modal-container {
+    z-index: 1000; position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0;
+    padding: 4rem 5vw; box-sizing: border-box; background: rgba(0, 0, 0, 0.35); overflow-y: auto;
+  }
+  div.dep-modal-content { position: relative; max-width: 720px; max-height: 82vh; margin: 0 auto; padding: 1rem 1.4rem 0.9rem; border-radius: 8px; }
+  .dep-modal-breadcrumb { font: 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0969da; margin-bottom: 4px; }
+  .node.search-match ellipse, .node.search-match polygon { stroke: #d97706 !important; stroke-width: 4px !important; }
+</style>
+</head>
+
+<body>
+<header>
+  <a class="toc" href="index.html">Home</a>
+  <h1 id="doc_title">{{ title }}</h1>
+</header>
+
+<div id="dep-toolbar">
+  <label id="chapter-wrap">Chapter: <select id="chapter-select"></select></label>
+  <label id="section-wrap">Section: <select id="section-select"></select></label>
+  <label id="status-wrap" class="dep-status-wrap">Status:
+    <select id="status-select">
+      <option value="ALL">All nodes</option>
+      <option value="UNPROVED">Not yet formalized</option>
+      <option value="READY">Ready to formalize</option>
+    </select>
+  </label>
+  <label id="cluster-wrap" title="Wrap nodes into Graphviz subject clusters by section"><input type="checkbox" id="cluster-toggle" checked /> Group by subject</label>
+  <label id="external-wrap" title="Include direct dependencies from other chapters or sections"><input type="checkbox" id="external-toggle" checked /> External prerequisites</label>
+  <label title="Show human-readable theorem titles instead of label IDs"><input type="checkbox" id="titles-toggle" checked /> Human titles</label>
+  <input type="search" id="search-input" placeholder="Find node (press Enter)&hellip;" />
+  <button id="zoom-in-btn" type="button" title="Zoom in">+</button>
+  <button id="zoom-out-btn" type="button" title="Zoom out">&minus;</button>
+  <button id="reset-zoom-btn" type="button" title="Fit graph to view">Reset view</button>
+  <span id="dep-stats"></span>
+</div>
+
+<div class="wrapper">
+<div class="content">
+  <div id="Legend">
+    <span id="legend_title" class="title"><span>Legend</span><span id="legend_arrow">&#9662;</span></span>
+    <div id="legend-body" class="legend-body"></div>
+  </div>
+  <div id="dep-loading">Laying out graph&hellip;</div>
+  <div id="graph"></div>
+  <div id="statements">
+{%- for thm in graph.nodes | sort(attribute='id') %}
+    {% call modal(thm.id + "_modal") %}
+  <div class="thm" id="{{ thm.id }}" style="display: none">
+    <div class="dep-modal-breadcrumb" data-node-id="{{ thm.id }}"></div>
+    <div class="thm_thmheading">
+      <span class="{{ thm.thmName }}_thmcaption">{{ thm.caption }}</span>
+      {% if thm.ref -%}<span class="{{thm.thmName}}_thmlabel">{{thm.ref}}</span>{%- endif -%}
+      {% if thm.title -%}<span class="{{thm.thmName}}_thmtitle">{{ thm.title }}</span>{%- endif -%}
+    </div>
+    <div class="thm_thmcontent">{{ thm }}</div>
+    <a class="latex_link" href="{{ thm.url }}">LaTeX</a>
+    {% for extra in extra_modal_links %}{% include extra %}{% endfor %}
+  </div>
+    {% endcall %}
+{%- endfor -%}
+  </div>
+</div>
+</div>
+
+<script src="js/jquery.min.js" type="text/javascript"></script>
+<script src="js/d3.min.js"></script>
+<script src="js/hpcc.min.js"></script>
+<script src="js/d3-graphviz.js"></script>
+
+<script type="text/javascript">
+(function () {
+  // === 1. Configuration (edit here to customize appearance or behavior) ===
+  const CONFIG = {
+    defaultView: "OVERVIEW",      // "OVERVIEW" (chapter map) or "ALL" (full graph)
+    labelWrapChars: 26,           // max characters per wrapped title line
+    labelMaxLines: 3,             // max wrapped lines per node title
+    fastLayoutThreshold: 300,     // enable fast Graphviz flags above this node count
+    maxZoomMultiplier: 4,         // allow zooming up to Nx natural font size
+    minZoom: 0.2,
+    clusterStyle: { color: "#b6d7c4", fillcolor: "#f4faf6", fontcolor: "#1f2328" },
+    externalStyle: { color: "#8c959f", fillcolor: "#f6f8fa", fontcolor: "#57606a", boxColor: "#d0d7de", boxFill: "#f8f9fa" },
+    overviewStyle: { color: "#1a7f37", fillcolor: "#eaf7ee" },
+    formalizedFills: { "#1cac78": true, "#9cec8b": true, "#b0eca3": true }
+  };
+
+  // === 2. Data injected by plasTeX / plastexdepgraph at build time ===
+  const RAW_DOT = {{ dot | tojson }};
+  const CHAPTERS = [
+  {%- for ch in document.getElementsByTagName('chapter') %}
+    {%- set ch_idx = loop.index -%}
+    {
+      id: {{ ("ch_" ~ ch_idx) | tojson }},
+      num: {{ (ch.ref.textContent if ch.ref else ch_idx) | string | tojson }},
+      title: {{ (ch.title.source if (ch.title and ch.title.source) else (ch.title.textContent if (ch.title and ch.title.textContent) else (ch.title or ""))) | string | tojson }},
+      sections: [
+      {%- for sec in ch.getElementsByTagName('section') %}
+        {
+          id: {{ ("ch_" ~ ch_idx ~ "_s_" ~ loop.index) | tojson }},
+          num: {{ (sec.ref.textContent if sec.ref else (ch_idx ~ "." ~ loop.index)) | string | tojson }},
+          title: {{ (sec.title.source if (sec.title and sec.title.source) else (sec.title.textContent if (sec.title and sec.title.textContent) else (sec.title or ""))) | string | tojson }},
+          nodes: [{%- for t in document.userdata['dep_graph']['thm_types'] -%}{%- for thm in sec.getElementsByTagName(t) -%}{%- if thm.id %}{{ thm.id | string | tojson }},{% endif -%}{%- endfor -%}{%- endfor -%}]
+        },
+      {%- endfor %}
+      ],
+      directNodes: [{%- for t in document.userdata['dep_graph']['thm_types'] -%}{%- for thm in ch.getElementsByTagName(t) -%}{%- if thm.id %}{{ thm.id | string | tojson }},{% endif -%}{%- endfor -%}{%- endfor -%}]
+    },
+  {%- endfor %}
+  ];
+  const NODE_TITLES = {
+  {%- for thm in graph.nodes | sort(attribute='id') %}
+    {%- if thm.title %}
+    {{ thm.id | string | tojson }}: {{ (thm.title.source if thm.title.source else (thm.title.textContent if thm.title.textContent else thm.title)) | string | tojson }},
+    {%- endif %}
+  {%- endfor %}
+  };
+
+  // === 3. Text formatting & compact DOT parser ===
+  const TEX_MAP = {
+    infty: "\u221e", omega: "\u03c9", alpha: "\u03b1", beta: "\u03b2", gamma: "\u03b3",
+    delta: "\u03b4", epsilon: "\u03b5", varepsilon: "\u03b5", phi: "\u03c6", varphi: "\u03c6",
+    lambda: "\u03bb", Lambda: "\u039b", mu: "\u03bc", ell: "\u2113", circ: "\u2218",
+    le: "\u2264", ge: "\u2265", ne: "\u2260", max: "max"
+  };
+  const BB_MAP = { R: "\u211d", C: "\u2102", N: "\u2115", Z: "\u2124", "1": "1" };
+  const SUB_MAP = { "1": "\u2081", "2": "\u2082", p: "\u209a", n: "\u2099", "\u221e": "\u221e" };
+
+  function cleanTex(raw) {
+    if (!raw) return "";
+    return String(raw)
+      .replace(/\\\\/g, "\\")
+      .replace(/\\texorpdfstring\{([^}]*)\}\{[^}]*\}/g, "$1")
+      .replace(/--/g, "\u2013")
+      .replace(/\\`\{?e\}?/g, "\u00e8").replace(/\\'\{?e\}?/g, "\u00e9")
+      .replace(/\\`\{?a\}?/g, "\u00e0").replace(/\\"\{?o\}?/g, "\u00f6").replace(/\\"\{?u\}?/g, "\u00fc")
+      .replace(/\\mathbb\{([RCNZ1])\}/g, (_, k) => BB_MAP[k] || k)
+      .replace(/\\dot(?:\{([^}]*)\}|\s+([A-Za-z]))/g, (_, a, b) => (a || b) + "\u0307")
+      .replace(/\\sqrt\{([^}]*)\}/g, "\u221a($1)")
+      .replace(/\\(?:mathcal|mathsf|emph|texttt|text|mathrm)(?:\{([^}]*)\}|\s+([A-Za-z]))/g, (_, a, b) => a || b)
+      .replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (m, k) => (k in TEX_MAP ? TEX_MAP[k] : m))
+      .replace(/\^n\b/g, "\u207f").replace(/\^T\b/g, "\u1d40")
+      .replace(/_\{?([12pn\u221e])\}?/g, (_, k) => SUB_MAP[k] || ("_" + k))
+      .replace(/[\${}]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  const escDot = s => String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const unquote = s => {
+    const t = s.trim();
+    return (t.length >= 2 && t[0] === '"' && t[t.length - 1] === '"')
+      ? t.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\") : t;
+  };
+
+  function parseDot(dotText) {
+    const nodes = Object.create(null);
+    const edges = [];
+    const a = dotText.indexOf("{"), b = dotText.lastIndexOf("}");
+    if (a < 0 || b <= a) return { nodes, edges };
+    const body = dotText.slice(a + 1, b);
+    const reserved = { graph: 1, node: 1, edge: 1, subgraph: 1 };
+    const attrRe = /([A-Za-z_]\w*)\s*=\s*("(?:\\.|[^"\\])*"|[^,\s\]\;]+)/g;
+    const stmtRe = /("(?:\\.|[^"\\])*"|[^\s\[;]+)\s*(?:->\s*("(?:\\.|[^"\\])*"|[^\s\[;]+)\s*)?(\[(?:[^\]"]|"(?:\\.|[^"\\])*")*\])?\s*;?/g;
+    let m;
+    while ((m = stmtRe.exec(body)) !== null) {
+      const lhs = unquote(m[1]);
+      if (!lhs || reserved[lhs.toLowerCase()]) continue;
+      const attrs = Object.create(null);
+      if (m[3]) {
+        attrRe.lastIndex = 0;
+        let am;
+        while ((am = attrRe.exec(m[3])) !== null) attrs[am[1]] = unquote(am[2]);
+      }
+      if (m[2]) {
+        edges.push({ src: lhs, dst: unquote(m[2]), style: attrs.style || "" });
+      } else {
+        nodes[lhs] = Object.assign(nodes[lhs] || Object.create(null), attrs, { id: lhs });
+      }
+    }
+    return { nodes, edges };
+  }
+
+  // === 4. Build chapter/section index & status counts ===
+  const { nodes: DOT_NODES, edges: DOT_EDGES } = parseDot(RAW_DOT);
+  const ALL_IDS = Object.keys(DOT_NODES);
+  const NODE_LOC = Object.create(null);
+  const CLEAN_CHAPTERS = [];
+
+  for (const ch of CHAPTERS) {
+    const title = cleanTex(ch.title) || ("Chapter " + ch.num);
+    const chObj = { id: ch.id, num: ch.num, fullTitle: ch.num + ". " + title, sections: [], nodeCount: 0, unprovedCount: 0 };
+    const seen = new Set();
+    const register = (nid, secObj) => {
+      if (!DOT_NODES[nid] || seen.has(nid)) return;
+      seen.add(nid);
+      NODE_LOC[nid] = { chapterId: chObj.id, chapterNum: chObj.num, chapterTitle: chObj.fullTitle, sectionId: secObj.id, sectionTitle: secObj.fullTitle };
+      secObj.nodeCount++;
+      chObj.nodeCount++;
+    };
+    for (const sec of ch.sections) {
+      const secTitle = cleanTex(sec.title) || ("Section " + sec.num);
+      const secObj = { id: sec.id, fullTitle: sec.num + " " + secTitle, nodeCount: 0 };
+      sec.nodes.forEach(nid => register(nid, secObj));
+      if (secObj.nodeCount > 0) chObj.sections.push(secObj);
+    }
+    const introSec = { id: ch.id + "_s_0", fullTitle: chObj.num + " Chapter introduction", nodeCount: 0 };
+    ch.directNodes.forEach(nid => register(nid, introSec));
+    if (introSec.nodeCount > 0) chObj.sections.unshift(introSec);
+    if (chObj.nodeCount > 0) CLEAN_CHAPTERS.push(chObj);
+  }
+
+  function nodeStatus(id) {
+    const d = DOT_NODES[id];
+    if (!d) return "formalized";
+    const fill = (d.fillcolor || "").toLowerCase(), border = (d.color || "").toLowerCase();
+    if (CONFIG.formalizedFills[fill]) return "formalized";
+    return (fill === "#a3d6ff" || border === "blue") ? "ready" : "unproved";
+  }
+
+  let totalUnproved = 0;
+  for (const id of ALL_IDS) {
+    if (nodeStatus(id) !== "formalized") {
+      totalUnproved++;
+      const ch = NODE_LOC[id] && CLEAN_CHAPTERS.find(c => c.id === NODE_LOC[id].chapterId);
+      if (ch) ch.unprovedCount++;
+    }
+  }
+
+  // === 5. Data-driven visual SVG legend (preserves all leanblueprint statuses) ===
+  const LEGEND_SECTIONS = [
+    { group: "Shapes", items: [
+      { kind: "box", fill: "#fff", stroke: "#333", text: "<strong>Boxes:</strong> definitions" },
+      { kind: "ellipse", fill: "#fff", stroke: "#333", text: "<strong>Ellipses:</strong> theorems and lemmas" }
+    ]},
+    { group: "Formalization status", items: [
+      { kind: "ellipse", fill: "#fff", stroke: "blue", sw: 2, text: "<strong>Blue border:</strong> the <em>statement</em> is ready to be formalized; all prerequisites are done" },
+      { kind: "ellipse", fill: "#fff", stroke: "#FFAA33", sw: 2, text: "<strong>Orange border:</strong> the <em>statement</em> is not ready to be formalized; the blueprint needs more work" },
+      { kind: "ellipse", fill: "#A3D6FF", stroke: "blue", sw: 1.8, text: "<strong>Blue background:</strong> the <em>proof</em> is ready to be formalized; all prerequisites are done" },
+      { kind: "ellipse", fill: "#fff", stroke: "green", sw: 2, text: "<strong>Green border:</strong> the <em>statement</em> is formalized" },
+      { kind: "ellipse", fill: "#9CEC8B", stroke: "green", sw: 1.8, text: "<strong>Green background:</strong> the <em>proof</em> is formalized" },
+      { kind: "ellipse", fill: "#1CAC78", stroke: "green", sw: 1.8, text: "<strong>Dark green background:</strong> the <em>proof</em> and all its ancestors are formalized" },
+      { kind: "ellipse", fill: "#fff", stroke: "darkgreen", sw: 2.4, text: "<strong>Dark green border:</strong> this is in Mathlib" }
+    ]},
+    { group: "Grouping &amp; dependencies", items: [
+      { kind: "ellipse", fill: CONFIG.externalStyle.fillcolor, stroke: CONFIG.externalStyle.color, dash: "4 2.5", text: "External prerequisite (other chapter/section)" },
+      { kind: "cluster", fill: CONFIG.clusterStyle.fillcolor, stroke: CONFIG.clusterStyle.color, text: "Subject cluster (section or chapter)" },
+      { kind: "arrow", text: "Used in proof" },
+      { kind: "arrow", dash: "4 3", text: "Used in statement" }
+    ]}
+  ];
+
+  function renderLegend() {
+    const swatch = it => {
+      const sw = it.sw || 1.6, dash = it.dash ? ' stroke-dasharray="' + it.dash + '"' : "";
+      if (it.kind === "box") return '<rect x="3" y="3" width="40" height="16" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"/>';
+      if (it.kind === "cluster") return '<rect x="2" y="2" width="42" height="18" rx="4" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"/>';
+      if (it.kind === "arrow") return '<line x1="4" y1="11" x2="35" y2="11" stroke="#57606a" stroke-width="1.6"' + dash + '/><polyline points="31,7 39,11 31,15" fill="none" stroke="#57606a" stroke-width="1.6"/>';
+      return '<ellipse cx="23" cy="11" rx="20" ry="8.5" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"' + dash + '/>';
+    };
+    document.getElementById("legend-body").innerHTML = LEGEND_SECTIONS.map(sec =>
+      '<div class="legend-group">' + sec.group + "</div>" +
+      sec.items.map(it => '<div class="legend-row"><svg class="legend-swatch" viewBox="0 0 46 22">' + swatch(it) + "</svg><span>" + it.text + "</span></div>").join("")
+    ).join("");
+  }
+
+  // === 6. DOT subgraph builder ===
+  const $id = id => document.getElementById(id);
+  const graphEl = $id("graph"), loadingEl = $id("dep-loading"), statsEl = $id("dep-stats");
+  const chapterSelect = $id("chapter-select"), sectionSelect = $id("section-select"), statusSelect = $id("status-select");
+  const clusterToggle = $id("cluster-toggle"), externalToggle = $id("external-toggle"), titlesToggle = $id("titles-toggle"), searchInput = $id("search-input");
+  const hasChapters = CLEAN_CHAPTERS.length > 1 && ALL_IDS.length > 0;
+
+  function wrapLabel(text) {
+    const words = text.split(/\s+/), lines = [];
+    let cur = "";
+    for (const w of words) {
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= CONFIG.labelWrapChars) cur += " " + w;
+      else { lines.push(cur); cur = w; if (lines.length === CONFIG.labelMaxLines - 1) break; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.join(" ").length < words.join(" ").length) {
+      const last = lines[lines.length - 1];
+      lines[lines.length - 1] = last.slice(0, CONFIG.labelWrapChars - 1) + "\u2026";
+    }
+    return lines.join("\n");
+  }
+
+  function smartId(id) {
+    const p = id.split(":");
+    if (p.length >= 3 && p[0] === "ctds") return p.slice(2).join(":");
+    return p.length >= 2 ? p.slice(1).join(":") : id;
+  }
+
+  function nodeDotLine(id, isExt) {
+    const d = DOT_NODES[id] || {}, shape = d.shape || "ellipse";
+    const lbl = (titlesToggle.checked && NODE_TITLES[id])
+      ? wrapLabel(cleanTex(NODE_TITLES[id]))
+      : (smartId(id).length > 34 ? smartId(id).slice(0, 32) + "\u2026" : smartId(id));
+    const dotLbl = escDot(lbl).replace(/\n/g, "\\n");
+    if (isExt) {
+      const ex = CONFIG.externalStyle, chNum = NODE_LOC[id] ? "\\n(Ch. " + escDot(NODE_LOC[id].chapterNum) + ")" : "";
+      return '    "' + escDot(id) + '" [label="' + dotLbl + chNum + '", shape=' + shape + ', style="filled,dashed", color="' + ex.color + '", fillcolor="' + ex.fillcolor + '", fontcolor="' + ex.fontcolor + '"];';
+    }
+    const attrs = ['label="' + dotLbl + '"', "shape=" + shape];
+    ["style", "color", "fillcolor"].forEach(k => { if (d[k]) attrs.push(k + '="' + escDot(d[k]) + '"'); });
+    return '    "' + escDot(id) + '" [' + attrs.join(", ") + "];";
+  }
+
+  function buildOverviewDot() {
+    const chEdges = new Map();
+    for (const e of DOT_EDGES) {
+      const ls = NODE_LOC[e.src], lt = NODE_LOC[e.dst];
+      if (!ls || !lt || ls.chapterId === lt.chapterId) continue;
+      const k = ls.chapterId + "->" + lt.chapterId;
+      chEdges.set(k, (chEdges.get(k) || 0) + 1);
+    }
+    const ov = CONFIG.overviewStyle;
+    const lines = [
+      'digraph "" { bgcolor="transparent"; rankdir=TB; ranksep=0.7; nodesep=0.5;',
+      '  node [shape=box, style="rounded,filled", penwidth=1.8, fontname="Helvetica-Bold", fontsize=12, color="' + ov.color + '", fillcolor="' + ov.fillcolor + '", margin="0.22,0.14"];',
+      '  edge [arrowhead=vee, color="#57606a", fontname="Helvetica", fontsize=10, fontcolor="#57606a"];'
+    ];
+    for (const ch of CLEAN_CHAPTERS) {
+      const progress = ch.unprovedCount > 0 ? " \u00b7 " + (ch.nodeCount - ch.unprovedCount) + "/" + ch.nodeCount + " proved" : "";
+      lines.push('  "' + escDot(ch.id) + '" [label="' + escDot(ch.fullTitle) + "\\n(" + ch.nodeCount + " nodes" + progress + ' \u2014 click to open)"];');
+    }
+    for (const [k, w] of chEdges.entries()) {
+      const [s, t] = k.split("->");
+      lines.push('  "' + escDot(s) + '" -> "' + escDot(t) + '" [label=" ' + w + '", penwidth=' + Math.min(4.5, 0.8 + Math.log2(w + 1) * 0.55).toFixed(2) + "];");
+    }
+    lines.push("}");
+    statsEl.textContent = CLEAN_CHAPTERS.length + " chapters \u00b7 " + chEdges.size + " inter-chapter links (click a chapter to open)";
+    return lines.join("\n");
+  }
+
+  function buildDot() {
+    if (ALL_IDS.length === 0) { statsEl.textContent = ""; return RAW_DOT; }
+    const chId = hasChapters ? chapterSelect.value : "ALL";
+    const secId = hasChapters ? sectionSelect.value : "ALL";
+    if (hasChapters && chId === "OVERVIEW") return buildOverviewDot();
+
+    const isFull = !hasChapters || chId === "ALL";
+    const useClusters = hasChapters && clusterToggle.checked && !isFull;
+    const includeExt = hasChapters && externalToggle.checked && !isFull;
+    const stMode = statusSelect.value;
+
+    const primary = new Set();
+    for (const id of ALL_IDS) {
+      if (stMode !== "ALL" && (stMode === "READY" ? nodeStatus(id) !== "ready" : nodeStatus(id) === "formalized")) continue;
+      if (isFull) { primary.add(id); continue; }
+      const loc = NODE_LOC[id];
+      if (loc && (secId === "ALL" ? loc.chapterId === chId : loc.sectionId === secId)) primary.add(id);
+    }
+
+    const external = new Set(), activeEdges = [];
+    for (const e of DOT_EDGES) {
+      const sIn = primary.has(e.src), tIn = primary.has(e.dst);
+      if (sIn && tIn) activeEdges.push({ ...e, isExt: false });
+      else if (includeExt && !sIn && tIn && DOT_NODES[e.src]) { external.add(e.src); activeEdges.push({ ...e, isExt: true }); }
+    }
+
+    const fast = (primary.size + external.size > CONFIG.fastLayoutThreshold) ? " splines=polyline; nslimit=2; mclimit=0.2;" : "";
+    const lines = [
+      'digraph "" { bgcolor="transparent"; compound=true; ranksep=0.55; nodesep=0.35;' + fast,
+      '  node [penwidth=1.8, fontname="Helvetica", fontsize=11]; edge [arrowhead=vee, color="#57606a"];'
+    ];
+
+    if (useClusters) {
+      const groups = new Map();
+      for (const id of primary) {
+        const loc = NODE_LOC[id], k = loc ? loc.sectionId : "other";
+        if (!groups.has(k)) groups.set(k, { title: loc ? loc.sectionTitle : "Other", ids: [] });
+        groups.get(k).ids.push(id);
+      }
+      const cs = CONFIG.clusterStyle;
+      let idx = 0;
+      for (const grp of groups.values()) {
+        lines.push("  subgraph cluster_" + (++idx) + ' { label="' + escDot(grp.title) + '"; style="rounded,filled"; color="' + cs.color + '"; fillcolor="' + cs.fillcolor + '"; fontname="Helvetica-Bold"; fontsize=13; fontcolor="' + cs.fontcolor + '";');
+        grp.ids.forEach(id => lines.push(nodeDotLine(id, false)));
+        lines.push("  }");
+      }
+      if (external.size > 0) {
+        const ex = CONFIG.externalStyle;
+        lines.push('  subgraph cluster_external { label="External prerequisites"; style="rounded,dashed,filled"; color="' + ex.boxColor + '"; fillcolor="' + ex.boxFill + '"; fontname="Helvetica-Bold"; fontsize=12; fontcolor="' + ex.fontcolor + '";');
+        external.forEach(id => lines.push(nodeDotLine(id, true)));
+        lines.push("  }");
+      }
+    } else {
+      primary.forEach(id => lines.push(nodeDotLine(id, false)));
+      external.forEach(id => lines.push(nodeDotLine(id, true)));
+    }
+
+    for (const e of activeEdges) {
+      const attrs = [];
+      if (e.style === "dashed") attrs.push("style=dashed");
+      if (e.isExt) attrs.push('color="#adb5bd"');
+      lines.push('  "' + escDot(e.src) + '" -> "' + escDot(e.dst) + '"' + (attrs.length ? " [" + attrs.join(", ") + "]" : "") + ";");
+    }
+    lines.push("}");
+    statsEl.textContent = primary.size + " nodes" + (external.size ? " (+" + external.size + " external)" : "") + " \u00b7 " + activeEdges.length + " edges";
+    return lines.join("\n");
+  }
+
+  // === 7. Rendering, SVG view cache, dynamic zoom cap, search, and modals ===
+  const svgCache = new Map();
+  let activeZoom = null; // { svg, zb, initialTransform }
+
+  function updateZoomExtent() {
+    if (!activeZoom) return;
+    const { svg, zb } = activeZoom;
+    const vb = svg.viewBox && svg.viewBox.baseVal, r = svg.getBoundingClientRect();
+    if (!vb || !vb.width || !vb.height || !r.width || !r.height) return;
+    const initScale = Math.min(r.width / vb.width, r.height / vb.height);
+    zb.scaleExtent([CONFIG.minZoom, Math.max(20, Math.ceil(CONFIG.maxZoomMultiplier / initScale))]);
+  }
+
+  function closeModals() {
+    document.querySelectorAll("#statements > .dep-modal-container").forEach(el => { el.style.display = "none"; });
+    $id("statements").style.display = "none";
+  }
+
+  function openModal(nodeId) {
+    closeModals();
+    const modalEl = $id(nodeId + "_modal");
+    if (!modalEl) return;
+    $id("statements").style.display = "block";
+    modalEl.style.display = "block";
+    modalEl.querySelectorAll(".thm").forEach(el => { el.style.display = "block"; });
+  }
+
+  function applySearch(zoomToFirst) {
+    const q = searchInput.value.trim().toLowerCase(), nodes = d3.selectAll("#graph .node");
+    nodes.classed("search-match", false);
+    if (!q) return;
+    let first = null;
+    nodes.each(function () {
+      const id = d3.select(this).select("title").text().trim();
+      if ((id + " " + cleanTex(NODE_TITLES[id])).toLowerCase().includes(q)) {
+        d3.select(this).classed("search-match", true);
+        if (!first) first = this;
+      }
+    });
+    if (zoomToFirst && first && activeZoom) {
+      const { svg, zb } = activeZoom;
+      const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), box = first.getBBox();
+      const k = Math.min(Math.max(1 / Math.min(r.width / vb.width, r.height / vb.height), 2), 120);
+      d3.select(svg).transition().duration(350).call(
+        zb.transform,
+        d3.zoomIdentity.translate(vb.width / 2 - (box.x + box.width / 2) * k, vb.height / 2 - (box.y + box.height / 2) * k).scale(k)
+      );
+    }
+  }
+
+  function finishView(svg, zb, initialTransform) {
+    activeZoom = svg && zb ? { svg, zb, initialTransform } : null;
+    loadingEl.style.display = "none";
+    updateZoomExtent();
+    d3.selectAll("#graph .node").attr("pointer-events", "fill").style("cursor", "pointer").on("click", function () {
+      const id = d3.select(this).select("title").text().trim();
+      if (hasChapters && chapterSelect.value === "OVERVIEW" && CLEAN_CHAPTERS.some(c => c.id === id)) {
+        chapterSelect.value = id; populateSections(); renderGraph();
+      } else { openModal(id); }
+    });
+    applySearch(false);
+  }
+
+  function currentViewKey() {
+    return [chapterSelect.value, sectionSelect.value, statusSelect.value, clusterToggle.checked, externalToggle.checked, titlesToggle.checked].join("|");
+  }
+
+  function renderGraph() {
+    const key = currentViewKey();
+    const w = graphEl.clientWidth || 1000, h = graphEl.clientHeight || 650;
+    const cached = svgCache.get(key);
+    if (cached) {
+      if (graphEl.__graphviz__) delete graphEl.__graphviz__;
+      graphEl.innerHTML = cached.html;
+      statsEl.textContent = cached.stats;
+      const svg = graphEl.querySelector("svg");
+      if (svg) {
+        svg.setAttribute("width", w);
+        svg.setAttribute("height", h);
+        const zb = d3.zoom().scaleExtent([CONFIG.minZoom, 500]).on("zoom", () => {
+          const g = svg.querySelector("g");
+          if (g) d3.select(g).attr("transform", d3.event.transform);
+        });
+        d3.select(svg).call(zb).call(zb.transform, cached.initialTransform);
+        finishView(svg, zb, cached.initialTransform);
+        return;
+      }
+    }
+
+    loadingEl.style.display = "block";
+    const dot = buildDot();
+    setTimeout(() => {
+      // Clear container before each render so d3-graphviz never diffs/drops nodes across views
+      if (graphEl.__graphviz__) delete graphEl.__graphviz__;
+      graphEl.innerHTML = "";
+      const gv = d3.select("#graph").graphviz({ useWorker: false, fade: false, tweenShapes: false, tweenPaths: false })
+        .width(w).height(h).fit(true).zoomScaleExtent([CONFIG.minZoom, 500])
+        .on("end.depgraph", () => {
+          const svg = graphEl.querySelector("svg"), zb = gv.zoomBehavior();
+          const initialTransform = svg ? d3.zoomTransform(svg) : d3.zoomIdentity;
+          if (svg) svgCache.set(key, { html: graphEl.innerHTML, stats: statsEl.textContent, initialTransform });
+          finishView(svg, zb, initialTransform);
+        })
+        .renderDot(dot);
+    }, 20);
+  }
+
+  function populateSections() {
+    sectionSelect.innerHTML = "";
+    const chId = chapterSelect.value, isSpecial = !hasChapters || chId === "ALL" || chId === "OVERVIEW";
+    sectionSelect.add(new Option(isSpecial ? "All sections" : "All sections in chapter", "ALL"));
+    sectionSelect.disabled = isSpecial;
+    if (isSpecial) return;
+    const ch = CLEAN_CHAPTERS.find(c => c.id === chId);
+    if (ch) ch.sections.forEach(s => sectionSelect.add(new Option(s.fullTitle + " (" + s.nodeCount + ")", s.id)));
+  }
+
+  // === 8. Initialize UI ===
+  renderLegend();
+  document.querySelectorAll(".dep-modal-breadcrumb").forEach(el => {
+    const loc = NODE_LOC[el.getAttribute("data-node-id")];
+    if (loc) el.textContent = loc.chapterTitle + "  \u203a  " + loc.sectionTitle;
+  });
+  if (totalUnproved > 0) $id("status-wrap").classList.add("visible");
+  if (!hasChapters) {
+    ["chapter-wrap", "section-wrap", "cluster-wrap", "external-wrap"].forEach(id => { $id(id).style.display = "none"; });
+  } else {
+    chapterSelect.add(new Option("All chapters \u2014 Overview (" + CLEAN_CHAPTERS.length + " chapters)", "OVERVIEW"));
+    chapterSelect.add(new Option("All chapters \u2014 Full graph (" + ALL_IDS.length + " nodes)", "ALL"));
+    CLEAN_CHAPTERS.forEach(ch => chapterSelect.add(new Option(ch.fullTitle + " (" + ch.nodeCount + ")", ch.id)));
+    chapterSelect.value = CONFIG.defaultView;
+  }
+
+  chapterSelect.addEventListener("change", () => { populateSections(); renderGraph(); });
+  [sectionSelect, statusSelect, clusterToggle, externalToggle, titlesToggle].forEach(el => el.addEventListener("change", renderGraph));
+  searchInput.addEventListener("input", () => applySearch(false));
+  searchInput.addEventListener("keydown", e => { if (e.key === "Enter") applySearch(true); });
+  $id("reset-zoom-btn").addEventListener("click", () => { if (activeZoom) d3.select(activeZoom.svg).transition().duration(250).call(activeZoom.zb.transform, activeZoom.initialTransform); });
+  $id("zoom-in-btn").addEventListener("click", () => { if (activeZoom) d3.select(activeZoom.svg).transition().duration(180).call(activeZoom.zb.scaleBy, 1.8); });
+  $id("zoom-out-btn").addEventListener("click", () => { if (activeZoom) d3.select(activeZoom.svg).transition().duration(180).call(activeZoom.zb.scaleBy, 1 / 1.8); });
+  $id("legend_title").addEventListener("click", () => { $id("legend_arrow").textContent = $id("Legend").classList.toggle("open") ? "\u25b4" : "\u25be"; });
+  document.querySelectorAll(".dep-closebtn").forEach(btn => btn.addEventListener("click", closeModals));
+  document.querySelectorAll("#statements > .dep-modal-container").forEach(c => c.addEventListener("click", e => { if (e.target === c) closeModals(); }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModals(); });
+
+  populateSections();
+  renderGraph();
+})();
+</script>
+{% for js in config.html5.get('extra-js', []) %}
+<script type="text/javascript" src="js/{{ js }}"></script>
+{% endfor %}
+</body>
+</html>
