@@ -455,7 +455,7 @@ private lemma logNorm_restrictToReal_le {N' N : VectorNorm ℂ (n → ℂ)} (hN 
         ≤ (‖1 + h • N'.restrictToReal.toContinuousLinearMap A‖ - ‖1‖) / h :=
           derivWithin_norm_add_smul_le _ _ h0
       _ = (N'.restrictToReal.opNorm (1 + h • A) - 1) / h := by
-          rw [norm_one, opNorm, map_add, map_one, map_smul]
+          rw [norm_one, opNorm_def, map_add, map_one, map_smul]
       _ ≤ (N'.opNorm (1 + (h : ℂ) • A.complexify) - 1) / h := by
           gcongr
           have h' := opNorm_restrictToReal_le N' (1 + h • A)
@@ -714,14 +714,6 @@ private theorem exists_norm_apply_le_mul_opNorm {𝕜 : Type*} [RCLike 𝕜]
       · exact Finset.single_le_sum (f := fun k => N (Pi.single k 1))
           (fun k _ => apply_nonneg N _) (Finset.mem_univ j)
     _ = (c * ∑ k, N (Pi.single k 1)) * N.opNorm M := by ring
-
-/-- An eigenvalue `μ` of `A` gives the eigenvalue `cμ + d` of `cA + dI`. -/
-private theorem mem_spectrum_smul_add_smul_one {A : Matrix n n ℝ} {μ : ℂ}
-    (hμ : μ ∈ spectrum ℂ A.complexify) (c d : ℝ) :
-    (c : ℂ) * μ + d ∈ spectrum ℂ (c • A + d • 1).complexify := by
-  obtain ⟨v, hv, hAv⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1 hμ
-  refine (mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, ?_⟩
-  simp [add_mulVec, smul_mulVec, hAv, add_smul, mul_smul]
 
 /-- A block diagonal matrix acts block by block. -/
 private theorem blockDiagonal'_mulVec_apply {o : Type*} [Fintype o] [DecidableEq o]
@@ -1138,12 +1130,12 @@ theorem exists_isOptimal_iff (A : Matrix n n ℝ) :
       have h1 : N.opNorm (ρ⁻¹ • A) = 1 := by
         rw [opNorm_smul, hNA, Real.norm_eq_abs, abs_inv, abs_of_pos hρ, inv_mul_cancel₀ hρ.ne']
       exact (N.opNorm_pow_le _ k).trans (by rw [h1, one_pow])
+    have hρ' : ((ρ⁻¹ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (inv_pos.2 hρ).ne'
     -- so by the growth of powers, the eigenvalue `μ / ρ(A)` of modulus `1` is semisimple
     have h := (exists_bound_pow_iff _).1
       ⟨C, fun k i j => (hC _ i j).trans (mul_le_of_le_one_right hC₀ (hpow k))⟩ |>.2 _
-      (by simpa using mem_spectrum_smul_add_smul_one hμ ρ⁻¹ 0)
+      (by rw [complexify_smul]; exact (spectrum.smul_mem_smul_iff (r := Units.mk0 _ hρ')).2 hμ)
       (by simp [hμρ, ρ, abs_of_pos hρ, inv_mul_cancel₀ hρ.ne'])
-    have hρ' : ((ρ⁻¹ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (inv_pos.2 hρ).ne'
     simpa using (isSemisimpleEigenvalue_smul_add_smul_one_iff A.complexify hρ' 0 μ).1
       (by simpa using h)
   -- sufficiency: a weighted Euclidean norm from a real Jordan form
@@ -1284,8 +1276,9 @@ theorem exists_isLogOptimal_iff (A : Matrix n n ℝ) :
     -- so by the growth of the exponential, the eigenvalue `μ - α(A)` of real part `0` is
     -- semisimple
     have h := (exists_bound_exp_smul_iff _).1
-      ⟨C, fun t ht i j => (hC _ i j).trans (mul_le_of_le_one_right hC₀ (hexp t ht))⟩ |>.2 _
-      (by simpa using mem_spectrum_smul_add_smul_one hμ 1 (-α)) (by simp [hμα])
+      ⟨C, fun t ht i j => (hC _ i j).trans (mul_le_of_le_one_right hC₀ (hexp t ht))⟩ |>.2
+      (μ + ((-α : ℝ) : ℂ)) (spectrum_complexify_add_smul_one A (-α) ▸ Set.mem_image_of_mem _ hμ)
+      (by simp [hμα])
     simpa using (isSemisimpleEigenvalue_smul_add_smul_one_iff A.complexify one_ne_zero
       ((-α : ℝ) : ℂ) μ).1 (by simpa using h)
   -- sufficiency: a weighted Euclidean norm

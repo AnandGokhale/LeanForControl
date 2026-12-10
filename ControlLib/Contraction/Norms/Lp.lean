@@ -218,7 +218,7 @@ theorem opNorm_linfty (A : Matrix n n ℝ) :
     (lpNorm ℝ ∞).opNorm A = Finset.univ.sup' Finset.univ_nonempty fun i => ∑ j, |A i j| := by
   -- the identity is an isometry from `ℝⁿ` carrying the ℓ∞ norm onto `ℝⁿ` with the sup norm
   let e := (WithVectorNorm.continuousLinearEquiv (lpNorm ℝ ⊤ : VectorNorm ℝ (n → ℝ))).symm
-  rw [VectorNorm.opNorm, ← opNorm_conj e fun x => (PiLp.norm_toLp x.vec).symm]
+  rw [VectorNorm.opNorm_def, ← opNorm_conj e fun x => (PiLp.norm_toLp x.vec).symm]
   change ‖A.toCLM‖ = _
   rw [← linfty_opNorm_toMatrix, LinearMap.toMatrix'_toCLM, linfty_opNorm_eq_sup']
 
@@ -261,7 +261,7 @@ theorem l1_opNorm_eq_linfty_transpose (M : Matrix n n ℝ) :
     ext x
     simp [e, toLpLin_apply]
     rfl
-  rw [VectorNorm.opNorm, he, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+  rw [VectorNorm.opNorm_def, he, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
     ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, linfty_opNorm_eq_sup']
   simp only [transpose_apply]
   set C := Finset.univ.sup' Finset.univ_nonempty fun j => ∑ i, |M i j|

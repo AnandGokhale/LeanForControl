@@ -32,7 +32,8 @@ read with `t₀ = 0` is a theorem about time-invariant systems.
   `UniformlyAsymptoticallyStable`, `GloballyUniformlyStable`,
   `GloballyUniformlyAsymptoticallyStable`.
 * **Exponential**, uniform as in Khalil's definition: `LocallyExponentiallyStable`,
-  `GloballyExponentiallyStable`.
+  `GloballyExponentiallyStable`; `GloballyExponentiallyStableWithRate` fixes the rate, and
+  `GloballyExponentiallyStable` is the existence of a positive one.
 
 For time-invariant systems uniform and non-uniform notions coincide; for time-varying ones they
 differ (`ẋ = -x / (1 + t)` is globally asymptotically but not uniformly asymptotically stable).
@@ -447,6 +448,61 @@ relative to all of `E`. -/
     (\cref{def:continuousSystem-globallyExponentiallyStableOn}). -/)]
 abbrev GloballyExponentiallyStable (s : ContinuousSystem E Unit Y) (x_eq : E) : Prop :=
   s.GloballyExponentiallyStableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **globally exponentially stable with rate** `c` **relative to** `C`:
+there is `k > 0` such that every trajectory starting in `C` satisfies
+`‖x(t) - x_eq‖ ≤ k ‖x(t₀) - x_eq‖ e^{-c (t - t₀)}`.  The rate is a parameter, not an existential:
+`GloballyExponentiallyStableOn` is this for some `c > 0`
+(`globallyExponentiallyStableOn_iff_exists_globallyExponentiallyStableWithRateOn`). -/
+@[blueprint "def:continuousSystem-globallyExponentiallyStableWithRateOn"
+  (title := "Global exponential stability with a given rate, relative to a set")
+  (statement := /-- Let $c \in \mathbb{R}$.  The equilibrium is \emph{globally exponentially stable
+    with rate $c$ relative to} a set $C \subseteq E$ of initial states when there is $k > 0$ such
+    that every trajectory on a segment $[t_0, t_1]$, $t_0 \ge 0$, with $x(t_0) \in C$ satisfies
+    \[
+      \|x(t) - x_{\mathrm{eq}}\| \le k\,\|x(t_0) - x_{\mathrm{eq}}\|\,e^{-c (t - t_0)}
+      \qquad \forall\, t \in [t_0, t_1].
+    \]
+    Global exponential stability relative to $C$
+    (\cref{def:continuousSystem-globallyExponentiallyStableOn}) is this property for some
+    $c > 0$. -/)]
+def GloballyExponentiallyStableWithRateOn (s : ContinuousSystem E Unit Y) (C : Set E) (x_eq : E)
+    (c : ℝ) : Prop :=
+  ∃ k > 0, ∀ t₀ : ℝ, 0 ≤ t₀ → ∀ (t₁ : ℝ) (x : ℝ → E),
+    s.IsTrajectoryOn (fun _ => ()) x (Icc t₀ t₁) → x t₀ ∈ C →
+      ∀ t ∈ Icc t₀ t₁, ‖x t - x_eq‖ ≤ k * ‖x t₀ - x_eq‖ * Real.exp (-c * (t - t₀))
+
+/-- The equilibrium `x_eq` is **globally exponentially stable with rate** `c`: relative to all of
+`E`. -/
+@[blueprint "def:continuousSystem-globallyExponentiallyStableWithRate"
+  (title := "Global exponential stability with a given rate")
+  (statement := /-- The equilibrium is \emph{globally exponentially stable with rate $c$} when it
+    is globally exponentially stable with rate $c$ relative to all of $E$
+    (\cref{def:continuousSystem-globallyExponentiallyStableWithRateOn}). -/)]
+abbrev GloballyExponentiallyStableWithRate (s : ContinuousSystem E Unit Y) (x_eq : E) (c : ℝ) :
+    Prop :=
+  s.GloballyExponentiallyStableWithRateOn univ x_eq c
+
+/-- **Global exponential stability is stability with some positive rate**: relative to `C`, the
+equilibrium is globally exponentially stable iff it is so with some rate `c > 0`. -/
+@[blueprint "lem:continuousSystem-globallyExponentiallyStableOn-iff-exists-withRateOn"
+  (title := "Global exponential stability is stability with some positive rate")
+  (latexEnv := "lemma")
+  (statement := /-- The equilibrium is globally exponentially stable relative to $C$
+    (\cref{def:continuousSystem-globallyExponentiallyStableOn}) if and only if it is globally
+    exponentially stable with rate $c$ relative to $C$
+    (\cref{def:continuousSystem-globallyExponentiallyStableWithRateOn}) for some $c > 0$. -/)
+  (proof := /-- Both say that there are $k > 0$ and $c > 0$ with the same estimate; only the
+    order of the two existential quantifiers differs. -/)]
+theorem globallyExponentiallyStableOn_iff_exists_globallyExponentiallyStableWithRateOn
+    {s : ContinuousSystem E Unit Y} {C : Set E} {x_eq : E} :
+    s.GloballyExponentiallyStableOn C x_eq ↔
+      ∃ c > 0, s.GloballyExponentiallyStableWithRateOn C x_eq c := by
+  constructor
+  · rintro ⟨k, hk, γ, hγ, h⟩
+    exact ⟨γ, hγ, k, hk, h⟩
+  · rintro ⟨c, hc, k, hk, h⟩
+    exact ⟨k, hk, c, hc, h⟩
 
 /-! ## Boundedness -/
 
@@ -1078,6 +1134,49 @@ lemma LocallyExponentiallyStable.of_semiconj {E' Y' : Type*} [NormedAddCommGroup
         gcongr
         exact h_up _
     _ = a * b * k * ‖x t₀ - x_eq‖ * Real.exp (-γ * (t - t₀)) := by ring
+
+/-- **Exponential stability under time rescaling.**  Let `ε > 0` and let the field of `s'` at time
+`t` be `ε` times the field of `s` at time `ε t`.  If `x_eq` is globally exponentially stable with
+rate `c` relative to `C` for `s`, it is so with rate `ε c` for `s'`: the trajectories of `s'` are
+those of `s` with time rescaled by `ε`. -/
+@[blueprint "lem:continuousSystem-globallyExponentiallyStableWithRateOn-of-time-rescaling"
+  (title := "Exponential stability under time rescaling")
+  (latexEnv := "lemma")
+  (statement := /-- Let $s$, $s'$ be systems with vector fields $F$, $F'$, $\varepsilon > 0$, and
+    $F'(t, x) = \varepsilon\,F(\varepsilon t, x)$ for all $t$ and $x$.  If $x_{\mathrm{eq}}$ is
+    globally exponentially stable with rate $c$ relative to $C$ for $s$
+    (\cref{def:continuousSystem-globallyExponentiallyStableWithRateOn}), it is globally
+    exponentially stable with rate $\varepsilon c$ relative to $C$ for $s'$. -/)
+  (proof := /-- Let $y$ be a trajectory of $s'$ on $[t_0, t_1]$, $t_0 \ge 0$, with
+    $y(t_0) \in C$.  Since $F(\tau, x) = \varepsilon^{-1} F'(\varepsilon^{-1} \tau, x)$,
+    $x(\tau) = y(\varepsilon^{-1} \tau)$ is a trajectory of $s$ on
+    $[\varepsilon t_0, \varepsilon t_1]$
+    (\cref{lem:continuousSystem-isTrajectoryOn-comp-mul-of-vectorField-eq}),
+    and $\varepsilon t_0 \ge 0$.  Its estimate at $\tau = \varepsilon t$ reads
+    $\|y(t) - x_{\mathrm{eq}}\| \le k\,\|y(t_0) - x_{\mathrm{eq}}\|\,
+    e^{-c(\varepsilon t - \varepsilon t_0)}$, and
+    $c(\varepsilon t - \varepsilon t_0) = (\varepsilon c)(t - t_0)$. -/)]
+lemma GloballyExponentiallyStableWithRateOn.of_time_rescaling {Y' : Type*}
+    {s' : ContinuousSystem E Unit Y'} {C : Set E} {c ε : ℝ}
+    (hε : 0 < ε)
+    (hF : ∀ t x, s'.F t x () = ε • s.F (ε * t) x ())
+    (h : s.GloballyExponentiallyStableWithRateOn C x_eq c) :
+    s'.GloballyExponentiallyStableWithRateOn C x_eq (ε * c) := by
+  obtain ⟨k, hk, h_est⟩ := h
+  refine ⟨k, hk, fun t₀ ht₀ t₁ y hy hy₀ t ht => ?_⟩
+  -- `x(τ) = y(τ / ε)` is a trajectory of `s` on `[ε t₀, ε t₁]`
+  have hx : s.IsTrajectoryOn (fun _ => ()) (fun τ => y (ε⁻¹ * τ)) (Icc (ε * t₀) (ε * t₁)) := by
+    refine (hy.comp_mul_of_vectorField_eq (inv_pos.2 hε) fun τ => funext fun z => ?_).mono
+      fun τ hτ => ?_
+    · simp only [Pi.smul_apply, vectorField_apply, hF, smul_smul, inv_mul_cancel₀ hε.ne', one_smul,
+        mul_inv_cancel_left₀ hε.ne']
+    · exact ⟨(le_inv_mul_iff₀ hε).2 hτ.1, (inv_mul_le_iff₀ hε).2 hτ.2⟩
+  have := h_est (ε * t₀) (by positivity) (ε * t₁) _ hx (by simpa [hε.ne'] using hy₀) (ε * t)
+    ⟨by gcongr; exact ht.1, by gcongr; exact ht.2⟩
+  simp only [inv_mul_cancel_left₀ hε.ne'] at this
+  calc ‖y t - x_eq‖
+      ≤ k * ‖y t₀ - x_eq‖ * Real.exp (-c * (ε * t - ε * t₀)) := this
+    _ = k * ‖y t₀ - x_eq‖ * Real.exp (-(ε * c) * (t - t₀)) := by ring_nf
 
 /-! ## Time-invariant systems: initial time zero
 

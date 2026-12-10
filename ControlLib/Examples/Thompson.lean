@@ -15,8 +15,7 @@ public import Mathlib.Topology.MetricSpace.Contracting
 /-!
 # Examples: the Thompson metric on positive definite matrices
 
-A result the rest of the library does not use (no blueprint nodes).  `lambdaMin` is the
-smallest real eigenvalue, next to the library's `lambdaMax`.
+A result the rest of the library does not use (no blueprint nodes).
 
 The **Thompson distance** between real positive definite matrices,
 `thompsonDist X Y = log max {λ_max(X⁻¹Y), λ_max(Y⁻¹X)}`, and the metric space
@@ -42,11 +41,6 @@ open scoped NNReal MatrixOrder
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- `λ_min(S)`: the smallest real eigenvalue of `S`, the infimum of its real spectrum (`0` if it
-has none).  For a symmetrizable `S` the spectrum is real, and this is its smallest eigenvalue. -/
-noncomputable def lambdaMin (S : Matrix n n ℝ) : ℝ :=
-  sInf (spectrum ℝ S)
 
 /-! ## Eigenvalue bounds in the Loewner order -/
 
@@ -114,56 +108,6 @@ theorem forall_mem_spectrum_inv_mul_ge_iff {X Y : Matrix n n ℝ}
     Matrix.mul_neg, ← spectrum.neg_eq]
   exact ⟨fun h μ hμ => by linarith [h (-μ) hμ], fun h μ hμ => by
     linarith [h (-μ) (by simpa using hμ)]⟩
-
-/- Proof sketch: The eigenvalues of $S$ are at most $\lambda_{\max}(S)$
-(`forall_mem_spectrum_inv_mul_le_iff` with $Y = I$, in its continuous functional calculus form). -/
-/-- A symmetric matrix lies below its largest eigenvalue: `S ≤ λ_max(S) I`. -/
-theorem le_lambdaMax_smul_one {S : Matrix n n ℝ}
-    (hS : S.IsHermitian) :
-    S ≤ lambdaMax S • 1 := by
-  rw [← Algebra.algebraMap_eq_smul_one, le_algebraMap_iff_spectrum_le hS.isSelfAdjoint]
-  exact fun μ hμ => S.le_lambdaMax hμ
-
-/- Proof sketch: $S \preceq \lambda_{\max}(S) I \preceq c I$ (`le_lambdaMax_smul_one`). -/
-/-- A symmetric matrix lies below every upper bound of its largest eigenvalue:
-`λ_max(S) ≤ c` gives `S ≤ c I`. -/
-theorem le_smul_one_of_lambdaMax_le {S : Matrix n n ℝ} {c : ℝ}
-    (hS : S.IsHermitian)
-    (h : lambdaMax S ≤ c) :
-    S ≤ c • 1 :=
-  (le_lambdaMax_smul_one hS).trans (smul_le_smul_of_nonneg_right h zero_le_one)
-
-/- Proof sketch: The eigenvalues of $S$ are at least $\lambda_{\min}(S)$. -/
-/-- A symmetric matrix lies above its smallest eigenvalue: `λ_min(S) I ≤ S`. -/
-theorem lambdaMin_smul_one_le {S : Matrix n n ℝ}
-    (hS : S.IsHermitian) :
-    lambdaMin S • 1 ≤ S := by
-  rw [← Algebra.algebraMap_eq_smul_one, algebraMap_le_iff_le_spectrum hS.isSelfAdjoint]
-  exact fun μ hμ => csInf_le S.finite_real_spectrum.bddBelow hμ
-
-/- Proof sketch: The spectrum of a positive semidefinite matrix is nonnegative. -/
-/-- The largest eigenvalue of a positive semidefinite matrix is nonnegative. -/
-theorem lambdaMax_nonneg {S : Matrix n n ℝ}
-    (hS : S.PosSemidef) :
-    0 ≤ lambdaMax S :=
-  Real.sSup_nonneg fun _ hμ => (posSemidef_iff_isHermitian_and_spectrum_nonneg.mp hS).2 hμ
-
-/- Proof sketch: The spectrum of a positive semidefinite matrix is nonnegative. -/
-/-- The smallest eigenvalue of a positive semidefinite matrix is nonnegative. -/
-theorem lambdaMin_nonneg {S : Matrix n n ℝ}
-    (hS : S.PosSemidef) :
-    0 ≤ lambdaMin S :=
-  Real.sInf_nonneg fun _ hμ => (posSemidef_iff_isHermitian_and_spectrum_nonneg.mp hS).2 hμ
-
-/- Proof sketch: The spectrum is finite and nonempty, so its infimum is an eigenvalue, and the
-eigenvalues of a positive definite matrix are positive. -/
-/-- The smallest eigenvalue of a positive definite matrix is positive. -/
-theorem lambdaMin_pos [Nonempty n] {S : Matrix n n ℝ}
-    (hS : S.PosDef) :
-    0 < lambdaMin S :=
-  hS.isStrictlyPositive.spectrum_pos <| Set.Nonempty.csInf_mem
-    ⟨_, hS.isHermitian.eigenvalues_mem_spectrum_real (Classical.arbitrary n)⟩
-    S.finite_real_spectrum
 
 /- Proof sketch: An eigenvector $v$ of $Y^{-1} X$ for $\mu$ satisfies $X v = \mu Y v$, so
 $v^{\top} X v = \mu \, v^{\top} Y v$ with both quadratic forms positive. -/

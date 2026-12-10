@@ -24,7 +24,8 @@ property) applies to it unchanged.  This file has:
 * the relations between weights, as equalities of norms (`weightedEuclidean_eq_weighted_sqrt`,
   `weighted_lpNorm_two_eq_weightedEuclidean`, `weightedEuclidean_one`, …);
 * monotonic norms: monotonic iff absolute (`isMonotone_iff_absolute`), and the diagonally weighted
-  ℓᵖ norms are monotonic (`isMonotone_weighted_lpNorm_diagonal`);
+  ℓᵖ norms and the diagonally weighted Euclidean norms are monotonic
+  (`isMonotone_weighted_lpNorm_diagonal`, `isMonotone_weightedEuclidean_diagonal`);
 * the comparison `‖v‖∞ ≤ ‖v‖₂ ≤ ‖v‖₁ ≤ √n ‖v‖₂ ≤ n ‖v‖∞` of the ℓᵖ norms;
 * the transfer theorems `opNorm_weighted`, `logNorm_weighted`, `oneSidedLipschitz_weighted`:
   `‖A‖_R = ‖R A R⁻¹‖`, `μ_R(A) = μ(R A R⁻¹)` and the same for one-sided Lipschitz constants;
@@ -324,6 +325,55 @@ lemma weightedEuclidean_one :
   ext x
   simp [EuclideanSpace.norm_eq, dotProduct, sq]
 
+/-- The weights `ηᵢ = wᵢ^{1/2} / vᵢ^{1/2}` of positive `v`, `w` form an invertible diagonal. -/
+@[blueprint "lem:isUnit-diagonal-sqrt-div"
+  (title := "Square-root ratio weights are invertible")
+  (latexEnv := "lemma")
+  (statement := /-- For $v, w \in \mathbb{R}^n_{>0}$, the diagonal matrix
+    $[w \oslash v]^{1/2}$ with entries $w_i^{1/2} / v_i^{1/2}$ is invertible. -/)
+  (proof := /-- Its diagonal entries are positive. -/)]
+lemma isUnit_diagonal_sqrt_div {v w : n → ℝ} (hv : ∀ i, 0 < v i) (hw : ∀ i, 0 < w i) :
+    IsUnit (diagonal fun i => w i ^ ((2 : ENNReal)⁻¹).toReal / v i ^ ((2 : ENNReal)⁻¹).toReal) :=
+  isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i => (by
+    have := hv i; have := hw i; positivity : (0 : ℝ) < _).ne'.isUnit)
+
+/-- The weighted Euclidean norm of `[w ⊘ v]` is the ℓ² norm weighted by `[w ⊘ v]^½`. -/
+@[blueprint "lem:weightedEuclidean-diagonal-eq-weighted-lpNorm-two"
+  (title := "Diagonal weighted Euclidean norm as a weighted $\\ell_2$ norm")
+  (latexEnv := "lemma")
+  (statement := /-- For $v, w \in \mathbb{R}^n_{>0}$, the weighted Euclidean norm
+    (\cref{def:vectorNorm-weightedEuclidean}) of $P = [w \oslash v]$ is the $\ell_2$ norm
+    weighted (\cref{def:vectorNorm-weighted}) by $[w \oslash v]^{1/2}$
+    (\cref{lem:isUnit-diagonal-sqrt-div}):
+    $\sqrt{x^\top [w \oslash v] x} = \|[w \oslash v]^{1/2} x\|_2$. -/)
+  (proof := /-- Both sides are the square root of $\sum_i (w_i / v_i) x_i^2$. -/)]
+lemma weightedEuclidean_diagonal_eq_weighted_lpNorm_two {v w : n → ℝ}
+    (hv : ∀ i, 0 < v i) (hw : ∀ i, 0 < w i) (hP : (diagonal fun i => w i / v i).PosDef)
+    (hη : IsUnit (diagonal fun i => w i ^ ((2 : ENNReal)⁻¹).toReal /
+      v i ^ ((2 : ENNReal)⁻¹).toReal)) :
+    weightedEuclidean hP = (lpNorm ℝ 2).weighted hη := by
+  ext x
+  rw [VectorNorm.weightedEuclidean_diagonal_apply, VectorNorm.weighted_apply,
+    VectorNorm.lpNorm_apply, EuclideanSpace.norm_eq]
+  refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
+  have hsq {a : ℝ} (ha : 0 ≤ a) : (a ^ ((2 : ENNReal)⁻¹).toReal) ^ 2 = a := by
+    simpa using Real.rpow_inv_natCast_pow ha (two_ne_zero (α := ℕ))
+  simp only [mulVec_diagonal, Real.norm_eq_abs, sq_abs, mul_pow, div_pow, hsq (hw i).le,
+    hsq (hv i).le]
+
+/-- **The diagonally weighted ℓ¹ norm with unit weights is the ℓ¹ norm.** -/
+@[blueprint "lem:vectorNorm-weightedL1-one"
+  (title := "Weighted $\\ell_1$ norm with unit weights")
+  (latexEnv := "lemma")
+  (statement := /-- The diagonally weighted $\ell_1$ norm (\cref{def:vectorNorm-weightedL1}) with
+    $\eta = \mathbb{1}_n$ is the $\ell_1$ norm (\cref{def:vectorNorm-lpNorm}):
+    $\sum_i |x_i| = \|x\|_1$. -/)
+  (proof := /-- $\sum_i 1 \cdot |x_i| = \sum_i |x_i|$. -/)]
+lemma weightedL1_one :
+    weightedL1 (fun _ => one_pos : ∀ _ : n, (0 : ℝ) < 1) = lpNorm ℝ 1 := by
+  ext x
+  simp [PiLp.norm_eq_of_L1]
+
 /-- The diagonally weighted ℓ¹ norm is the ℓ¹ norm weighted by `diagonal η`. -/
 lemma weightedL1_eq_weighted {η : n → ℝ} (hη : ∀ i, 0 < η i) :
     weightedL1 hη =
@@ -446,6 +496,22 @@ theorem isMonotone_weighted_lpNorm_diagonal (p : ENNReal) [Fact (1 ≤ p)] {η :
   · simp only [PiLp.norm_eq_ciSup, h]
   · have hp₀ : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
     simp only [PiLp.norm_eq_sum hp₀, h]
+
+/-- A diagonally weighted Euclidean norm is monotonic. -/
+@[blueprint "lem:isMonotone-weightedEuclidean-diagonal"
+  (title := "Diagonally weighted Euclidean norms are monotonic")
+  (latexEnv := "lemma")
+  (statement := /-- For $\eta \in \mathbb{R}^n_{>0}$, the weighted Euclidean norm
+    (\cref{def:vectorNorm-weightedEuclidean}) of $[\eta]$,
+    $x \mapsto \bigl(\sum_i \eta_i x_i^2\bigr)^{1/2}$, is monotonic
+    (\cref{ctds:fact:weighted-norm:monotonic}). -/)
+  (proof := /-- If $|v_i| \le |w_i|$ for each $i$, then
+    $\sum_i \eta_i v_i^2 \le \sum_i \eta_i w_i^2$ since $\eta_i > 0$; take square roots. -/)]
+theorem isMonotone_weightedEuclidean_diagonal {η : n → ℝ} (hη : (diagonal η).PosDef) :
+    (weightedEuclidean hη).IsMonotone := fun v w hvw => by
+  simp only [VectorNorm.weightedEuclidean_diagonal_apply]
+  exact Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
+    (sq_le_sq.2 (hvw i)) (posDef_diagonal_iff.1 hη i).le)
 
 end Monotone
 
@@ -574,7 +640,7 @@ theorem opNorm_comap (N : VectorNorm 𝕜 (n → 𝕜)) (f : (n → 𝕜) ≃ₗ
     ext x
     simp [e, LinearEquiv.conj_apply]
     rfl
-  rw [opNorm, opNorm, h, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+  rw [opNorm_def, opNorm_def, h, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
     ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
 
 /-- **The induced norm in a matrix-weighted norm**: `‖A‖` in `x ↦ N (R x)` is `‖R A R⁻¹‖` in

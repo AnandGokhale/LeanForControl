@@ -57,7 +57,9 @@ The Main Equivalence Theorem:
 * `ContinuousSystem.IsTrajectoryOn.diniDerivRight_norm_sub_le` — `osL ≤ b` on `C` gives
   `D⁺‖x(t) - y(t)‖ ≤ b ‖x(t) - y(t)‖` along trajectories in `C`, for any `C`;
   `ContinuousSystem.oneSidedLipschitz_le_iff_diniDerivRight_norm_sub_le` — on an open `C` the two
-  are equivalent.
+  are equivalent;
+* `RegularPairing.oneSidedLipschitz_eq_ofNorm_oneSidedLipschitz` — for a field continuous on an
+  open set of a finite-dimensional space, `osL` is the same for every regular pairing.
 
 ## Contraction in a norm of `ℝⁿ`
 
@@ -910,5 +912,83 @@ theorem oneSidedLipschitz_le_iff_diniDerivRight_norm_sub_le [FiniteDimensional �
   have hle := heq.symm.trans_le (mul_le_mul_of_nonneg_left hD (EReal.coe_nonneg.2 (norm_nonneg _)))
   rw [← EReal.coe_mul, EReal.coe_le_coe_iff] at hle
   exact hle.trans_eq (by ring)
+
+omit [CompleteSpace E] in
+/-- **The one-sided Lipschitz constant of a continuous field does not depend on the pairing**: on
+a finite-dimensional `E`, for `F` continuous on an open `C`, every regular pairing compatible with
+the norm gives the one-sided Lipschitz constant of the norm's own pairing, `osL F on C`.  So a
+bound `p.oneSidedLipschitz C F ≤ b` proved with any regular pairing `p` is a bound on
+`osL F on C`. -/
+@[blueprint "thm:regularPairing-oneSidedLipschitz-eq-ofNorm-oneSidedLipschitz"
+  (title := "The one-sided Lipschitz constant of a continuous field does not depend on the pairing")
+  (statement := /-- Let $E$ be finite-dimensional, $C \subseteq E$ open, $F : E \to E$ continuous
+    on $C$, and $\pair{\cdot}{\cdot}_p$ a regular pairing (\cref{def:regularPairing}).  The
+    one-sided Lipschitz constant of $F$ on $C$ for this pairing (\cref{ctds:eq:osLip}) equals the
+    one-sided Lipschitz constant of $F$ on $C$ (\cref{def:oneSidedLipschitz}), taken for the
+    pairing of the norm.  In particular, $\operatorname{osL}_p(F) \le b$ on $C$ implies
+    $\operatorname{osL}(F) \le b$ on $C$. -/)
+  (proof := /-- Every regular pairing lies below the pairing of the norm
+    (\cref{thm:regularPairing-le-ofNorm}), so $\operatorname{osL}_p(F) \le \operatorname{osL}(F)$
+    (\cref{thm:regularPairing-pairing-le-of-oneSidedLipschitz-le}).  For the reverse inequality
+    it suffices to show $\operatorname{osL}(F) \le b$ for every real $b$ with
+    $\operatorname{osL}_p(F) \le b$; the two sides then have the same real upper bounds.
+    Consider $\dot x = F(x)$, whose field is continuous on $[0, \infty) \times C$.  Let $x, y$ be
+    trajectories on $[t_0, t_1]$ with values in $C$, $t \in [t_0, t_1)$, and $\delta = x - y$.
+    On $[t, t_1]$, $\delta$ is absolutely continuous
+    (\cref{lem:continuousSystem-isTrajectoryOn-absolutelyContinuousOnInterval}) with derivative
+    $F(x(r)) - F(y(r))$ at almost every $r$
+    (\cref{lem:continuousSystem-isTrajectoryOn-ae-hasDerivAt}), and
+    $\pair{F(x(r)) - F(y(r))}{\delta(r)}_p \le b \|\delta(r)\|^2$ because $x(r), y(r) \in C$
+    (\cref{thm:regularPairing-oneSidedLipschitz-le-iff}).
+    \cref{thm:norm-le-exp-integral-of-pairing-le}, for the pairing $p$, gives
+    $\|\delta(r)\| \le e^{b (r - t)} \|\delta(t)\|$ on $[t, t_1]$.  The two sides agree at
+    $r = t$, so $D^{+}\|\delta\|(t) \le b \|\delta(t)\|$ (\cref{lem:diniDerivRight-mono}).  This
+    is (iv) of \cref{ctds:thm:main-equivalence:iii-iff-iv}, which gives
+    $\operatorname{osL}(F) \le b$ on $C$. -/)]
+theorem _root_.RegularPairing.oneSidedLipschitz_eq_ofNorm_oneSidedLipschitz
+    [FiniteDimensional ℝ E] (p : RegularPairing E) {C : Set E} {F : E → E}
+    (hC : IsOpen C)
+    (hF : ContinuousOn F C) :
+    p.oneSidedLipschitz C F = osL F on C := by
+  have := FiniteDimensional.completeSpace ℝ E
+  -- two values in `EReal` with the same real upper bounds are equal
+  have hreal (X Y : EReal) (h : ∀ b : ℝ, Y ≤ b → X ≤ b) : X ≤ Y :=
+    le_of_forall_gt_imp_ge_of_dense fun c hc => by
+      obtain ⟨b, hYb, hbc⟩ := EReal.lt_iff_exists_real_btwn.1 hc
+      exact (h b hYb.le).trans hbc.le
+  -- `p` lies below the pairing of the norm
+  refine le_antisymm (hreal _ _ fun b hb => (p.oneSidedLipschitz_le_iff b).2 fun x hx y hy =>
+    p.pairing_le_of_oneSidedLipschitz_le hb hx hy) (hreal _ _ fun b hb => ?_)
+  -- the trajectories of `ẋ = F(x)` with values in `C` satisfy `D⁺‖x - y‖ ≤ b ‖x - y‖`
+  set s : ContinuousSystem E Unit Unit := timeInvariant (fun z _ => F z) fun _ _ => ()
+  have hs : ContinuousOn (Function.uncurry (s.vectorField fun _ => ())) (Ici 0 ×ˢ C) :=
+    hF.comp continuousOn_snd fun _ hz => hz.2
+  refine (oneSidedLipschitz_le_iff_diniDerivRight_norm_sub_le hC hs).2 ?_ 0 le_rfl
+  intro t₀ _ t₁ x y hx hy hxC hyC t ht
+  have hsub : Icc t t₁ ⊆ Icc t₀ t₁ := Icc_subset_Icc_left ht.1
+  -- on `[t, t₁]`, the pairing bound for `p` gives `‖x(r) - y(r)‖ ≤ e^{b (r - t)} ‖x(t) - y(t)‖`
+  have hbound := p.norm_le_exp_integral_of_pairing_le (x := fun r => x r - y r)
+    (w := fun r => F (x r) - F (y r)) (b := fun _ => b) intervalIntegrable_const
+    ((hx.absolutelyContinuousOnInterval ((uIcc_of_le ht.2.le).trans_subset hsub)).sub
+      (hy.absolutelyContinuousOnInterval ((uIcc_of_le ht.2.le).trans_subset hsub)))
+    (by
+      filter_upwards [hx.ae_hasDerivAt, hy.ae_hasDerivAt] with r hxr hyr hr
+      have hr' : r ∈ interior (Icc t₀ t₁) := by
+        rw [interior_Icc]
+        exact ⟨ht.1.trans_lt hr.1, hr.2⟩
+      exact (hxr hr').sub (hyr hr'))
+    (.of_forall fun r hr => (p.oneSidedLipschitz_le_iff b).1 hb _
+      (hxC (hsub (Ioo_subset_Icc_self hr))) _ (hyC (hsub (Ioo_subset_Icc_self hr))))
+  -- so `D⁺‖x - y‖(t)` is at most the derivative `b ‖x(t) - y(t)‖` of the bound at `t`
+  have hderiv : HasDerivAt (fun r => Real.exp (b * (r - t)) * ‖x t - y t‖)
+      (b * ‖x t - y t‖) t := by
+    simpa using ((((hasDerivAt_id t).sub_const t).const_mul b).exp.mul_const ‖x t - y t‖)
+  calc D⁺ (fun r => ‖x r - y r‖) t
+      ≤ D⁺ (fun r => Real.exp (b * (r - t)) * ‖x t - y t‖) t := by
+        refine diniDerivRight_mono (by simp) ?_
+        filter_upwards [Ioo_mem_nhdsGT ht.2] with r hr
+        simpa [mul_comm] using hbound r (Ioo_subset_Icc_self hr)
+    _ = ((b * ‖x t - y t‖ : ℝ) : EReal) :=
+        diniDerivRight_of_hasDerivWithinAt hderiv.hasDerivWithinAt
 
 end ContinuousSystem

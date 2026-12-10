@@ -19,10 +19,14 @@ is `ℓ`-Lipschitz is `1/ℓ`-cocoercive,
 The proof combines the descent lemma `Convex.norm_image_sub_sub_le_of_lipschitzOnWith` with the
 first-order inequality `ConvexOn.add_inner_gradient_le` into the sharpened first-order
 inequality `ConvexOn.add_inner_add_norm_sq_div_le`, and adds it at `(x, y)` and `(y, x)`.
+
+The first-order conditions for differentiable convex and strongly convex functions are in
+`Subdifferential.lean`.
 -/
 
 @[expose] public section
 
+open Set
 open scoped RealInnerProductSpace Gradient
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]

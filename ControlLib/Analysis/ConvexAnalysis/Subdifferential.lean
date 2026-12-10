@@ -12,6 +12,10 @@ public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Data.EReal.Basic
+public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Order.SaddlePoint
+public import Architect
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
 /-!
 # `Analysis.ConvexAnalysis.Subdifferential` — closed convex proper functions and subgradients
@@ -32,6 +36,22 @@ defined here through the epigraph; on the effective domain of a proper function 
 * `subdifferential R z` — the subgradients of `R` at `z`.
 * `ConvexOn.add_inner_gradient_le` — the first-order inequality: the gradient of a differentiable
   convex function is a subgradient.
+
+First-order conditions:
+
+* `StrongConvexOn.add_inner_gradient_add_le` — the strong first-order inequality
+  `f(x) + ⟪∇f(x), y - x⟫ + ν/2 ‖y - x‖² ≤ f(y)`, the analogue of `ConvexOn.add_inner_gradient_le`;
+* `StrongConvexOn.mul_norm_sub_sq_le_inner_gradient_sub` — the gradient of a `ν`-strongly convex
+  function is strongly monotone, `ν ‖x - y‖² ≤ ⟪∇f(x) - ∇f(y), x - y⟫`;
+* `StrongConvexOn.existsUnique_isMinOn` — in finite dimension, a differentiable `ν`-strongly
+  convex function with `ν > 0` has exactly one minimizer;
+* `ConvexOn.isMinOn_iff_gradient_eq_zero` — at an interior point, a differentiable convex
+  function is minimal if and only if its gradient vanishes;
+* `isSaddlePointOn_univ_iff_gradient_eq_zero` — a differentiable convex–concave function has a
+  saddle point exactly where both partial gradients vanish.
+
+Subgradients:
+
 * `inner_sub_sub_nonneg_of_mem_subdifferential` — the subdifferential is monotone.
 * `neg_gradient_mem_subdifferential_of_isMinOn`, `isMinOn_add_iff_neg_gradient_mem_subdifferential`
   — the composite Fermat rule: necessity, and the characterisation for convex `E`.
@@ -187,6 +207,184 @@ theorem ConvexOn.add_inner_gradient_le [CompleteSpace X] {E : X → ℝ} {s : Se
           exact hE.2 hx hy (sub_nonneg.2 hθ.2.le) hθ.1.le (sub_add_cancel 1 θ)
       _ = θ * (E y - E x) := by ring
   linarith
+
+/-! ### First-order conditions -/
+
+section FirstOrder
+
+variable [CompleteSpace X]
+
+/-- **Strong first-order inequality**: if `f` is `ν`-strongly convex on `C` and differentiable at
+`x ∈ C`, then `f x + ⟪∇f x, y - x⟫ + ν/2 ‖y - x‖² ≤ f y` for all `y ∈ C`. -/
+@[blueprint "lem:strongConvexOn-add-inner-gradient-add-le"
+  (title := "First-order inequality of a strongly convex function")
+  (statement := /-- Let $C$ be a convex subset of a real Hilbert space and $f$ strongly convex on
+    $C$ with parameter $\nu$.  If $f$ is differentiable at $x \in C$, then
+    \[ f(x) + \langle \nabla f(x), y - x \rangle + \tfrac{\nu}{2} \|y - x\|^2 \le f(y)
+      \qquad \text{for all } y \in C. \] -/)
+  (proof := /-- For $\theta \in (0, 1)$, strong convexity along the segment from $x$ to $y$,
+    divided by $\theta$, gives
+    $\theta^{-1}\bigl(f(x + \theta (y - x)) - f(x)\bigr) \le f(y) - f(x)
+    - \tfrac{\nu}{2} (1 - \theta) \|y - x\|^2$.  As $\theta \to 0^{+}$ the left side tends to
+    $\langle \nabla f(x), y - x \rangle$ and the right side to
+    $f(y) - f(x) - \tfrac{\nu}{2} \|y - x\|^2$. -/)]
+theorem StrongConvexOn.add_inner_gradient_add_le {f : X → ℝ} {C : Set X} {ν : ℝ} {x y : X}
+    (hf : StrongConvexOn C ν f)
+    (hx : x ∈ C)
+    (hd : DifferentiableAt ℝ f x)
+    (hy : y ∈ C) :
+    f x + ⟪∇ f x, y - x⟫ + ν / 2 * ‖y - x‖ ^ 2 ≤ f y := by
+  -- The slope of `f` from `x` towards `y` at step `θ` is at most
+  -- `f y - f x - ν/2 (1 - θ) ‖y - x‖²`, and tends to `⟪∇f x, y - x⟫` as `θ → 0⁺`.
+  have h_bound : Filter.Tendsto (fun θ : ℝ => f y - f x - ν / 2 * (1 - θ) * ‖y - x‖ ^ 2)
+      (nhdsWithin 0 (Ioi 0)) (nhds (f y - f x - ν / 2 * ‖y - x‖ ^ 2)) := by
+    simpa using ((by fun_prop : Continuous fun θ : ℝ =>
+      f y - f x - ν / 2 * (1 - θ) * ‖y - x‖ ^ 2).tendsto 0).mono_left nhdsWithin_le_nhds
+  have h_slope : ⟪∇ f x, y - x⟫ ≤ f y - f x - ν / 2 * ‖y - x‖ ^ 2 := by
+    rw [inner_gradient_left]
+    refine le_of_tendsto_of_tendsto
+      (hd.hasFDerivAt.hasLineDerivAt (y - x)).tendsto_slope_zero_right h_bound ?_
+    filter_upwards [Ioo_mem_nhdsGT one_pos] with θ hθ
+    rw [smul_eq_mul, inv_mul_le_iff₀ hθ.1]
+    calc f (x + θ • (y - x)) - f x = f ((1 - θ) • x + θ • y) - f x := by
+          congr 2; module
+      _ ≤ (1 - θ) * f x + θ * f y - (1 - θ) * θ * (ν / 2 * ‖x - y‖ ^ 2) - f x := by
+          gcongr
+          exact hf.2 hx hy (sub_nonneg.2 hθ.2.le) hθ.1.le (sub_add_cancel 1 θ)
+      _ = θ * (f y - f x - ν / 2 * (1 - θ) * ‖y - x‖ ^ 2) := by
+          rw [norm_sub_rev]; ring
+  linarith
+
+/-- **Strong monotonicity of the gradient**: if `f` is `ν`-strongly convex on `C` and
+differentiable at every point of `C`, then `ν ‖x - y‖² ≤ ⟪∇f(x) - ∇f(y), x - y⟫` for all
+`x, y ∈ C`. -/
+@[blueprint "thm:strongConvexOn-mul-norm-sub-sq-le-inner-gradient-sub"
+  (title := "Strong monotonicity of a strongly convex gradient")
+  (statement := /-- Let $C$ be a convex subset of a real Hilbert space and $f : C \to \mathbb{R}$
+    strongly convex with parameter $\nu$,
+    $f((1 - \theta) x + \theta y) \le (1 - \theta) f(x) + \theta f(y)
+    - \tfrac{\nu}{2} \theta (1 - \theta) \|x - y\|^2$ for $x, y \in C$ and
+    $\theta \in [0, 1]$.  If $f$ is differentiable at $x, y \in C$, then
+    \[ \nu \|x - y\|^2 \le \langle \nabla f(x) - \nabla f(y), x - y \rangle. \] -/)
+  (proof := /-- By \cref{lem:strongConvexOn-add-inner-gradient-add-le},
+    $f(y) + \langle \nabla f(y), x - y \rangle + \tfrac{\nu}{2} \|x - y\|^2 \le f(x)$.
+    Add this inequality to the same one with $x$ and $y$ exchanged. -/)]
+theorem StrongConvexOn.mul_norm_sub_sq_le_inner_gradient_sub {f : X → ℝ} {C : Set X} {ν : ℝ}
+    (hf : StrongConvexOn C ν f)
+    {x y : X}
+    (hdx : DifferentiableAt ℝ f x)
+    (hdy : DifferentiableAt ℝ f y)
+    (hx : x ∈ C)
+    (hy : y ∈ C) :
+    ν * ‖x - y‖ ^ 2 ≤ ⟪∇ f x - ∇ f y, x - y⟫ := by
+  -- Add the strong first-order inequalities at `x` and at `y`.
+  have hxy := hf.add_inner_gradient_add_le hx hdx hy
+  have hyx := hf.add_inner_gradient_add_le hy hdy hx
+  rw [norm_sub_rev y x, ← neg_sub x y, inner_neg_right] at hxy
+  rw [inner_sub_left]
+  linarith
+
+omit [CompleteSpace X] in
+/-- **A strongly convex function has exactly one minimizer**: on a finite-dimensional real inner
+product space, a differentiable `ν`-strongly convex function with `ν > 0` attains its minimum at
+exactly one point. -/
+@[blueprint "lem:strongConvexOn-existsUnique-isMinOn"
+  (title := "A strongly convex function has a unique minimizer")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a finite-dimensional real inner product space and $f : X \to
+    \mathbb{R}$ differentiable and strongly convex with parameter $\nu > 0$.  Then $f$ has exactly
+    one minimizer on $X$. -/)
+  (proof := /-- The strong first-order inequality
+    (\cref{lem:strongConvexOn-add-inner-gradient-add-le}) at $0$ and the Cauchy--Schwarz
+    inequality give $f(y) \ge f(0) - \|\nabla f(0)\| \|y\| + \tfrac{\nu}{2} \|y\|^2$, which tends to
+    $\infty$ as $\|y\| \to \infty$.  So $f$ is continuous and tends to $\infty$ away from compact
+    sets, and attains its minimum.  A strongly convex function with $\nu > 0$ is strictly convex,
+    and a strictly convex function has at most one minimizer. -/)]
+theorem StrongConvexOn.existsUnique_isMinOn [FiniteDimensional ℝ X] {f : X → ℝ} {ν : ℝ}
+    (hf : StrongConvexOn univ ν f)
+    (hν : 0 < ν)
+    (hd : Differentiable ℝ f) :
+    ∃! x, IsMinOn f univ x := by
+  -- `f(y) ≥ f(0) - ‖∇f(0)‖ ‖y‖ + ν/2 ‖y‖²`, a quadratic lower bound in `‖y‖`
+  have hlow (y : X) : f 0 + ‖y‖ * (ν / 2 * ‖y‖ - ‖∇ f 0‖) ≤ f y := by
+    have h := hf.add_inner_gradient_add_le (mem_univ 0) (hd 0) (mem_univ y)
+    rw [sub_zero] at h
+    nlinarith [neg_le_of_abs_le (abs_real_inner_le_norm (∇ f 0) y)]
+  have hlim : Filter.Tendsto f (Filter.cocompact X) Filter.atTop := by
+    refine Filter.tendsto_atTop_mono hlow (Filter.tendsto_atTop_add_const_left _ _ ?_)
+    refine tendsto_norm_cocompact_atTop.atTop_mul_atTop₀ ?_
+    exact Filter.tendsto_atTop_add_const_right _ _
+      (tendsto_norm_cocompact_atTop.const_mul_atTop (by positivity))
+  obtain ⟨x, hx⟩ := hd.continuous.exists_forall_le hlim
+  exact ⟨x, fun y _ => hx y, fun y hy => (hf.strictConvexOn hν).eq_of_isMinOn hy
+    (fun z _ => hx z) (mem_univ y) (mem_univ x)⟩
+
+/-- **First-order optimality for convex functions**: if `f` is convex on `C` and differentiable
+at an interior point `x` of `C`, then `x` minimizes `f` on `C` if and only if `∇f(x) = 0`. -/
+@[blueprint "thm:convexOn-isMinOn-iff-gradient-eq-zero"
+  (title := "First-order optimality for convex functions")
+  (statement := /-- Let $f$ be convex on a convex subset $C$ of a real Hilbert space and
+    differentiable at an interior point $x$ of $C$.  Then $x$ minimizes $f$ on $C$ if and only if
+    $\nabla f(x) = 0$. -/)
+  (proof := /-- If $x$ minimizes $f$ on $C$, it is a local minimizer of $f$, since $C$ is a
+    neighborhood of $x$, and the derivative of $f$ vanishes at a local minimizer.  Conversely, if
+    $\nabla f(x) = 0$, the first-order inequality of a convex function gives
+    $f(x) = f(x) + \langle \nabla f(x), y - x \rangle \le f(y)$ for every $y \in C$. -/)]
+theorem ConvexOn.isMinOn_iff_gradient_eq_zero {f : X → ℝ} {C : Set X} {x : X}
+    (hf : ConvexOn ℝ C f)
+    (hx : x ∈ interior C)
+    (hd : DifferentiableAt ℝ f x) :
+    IsMinOn f C x ↔ ∇ f x = 0 := by
+  refine ⟨fun hmin => ?_, fun h y hy => ?_⟩
+  · -- A minimizer on a neighborhood of `x` is a local minimizer.
+    simp [gradient, IsLocalMin.fderiv_eq_zero (hmin.isLocalMin (mem_interior_iff_mem_nhds.1 hx))]
+  · simpa [h] using hf.add_inner_gradient_le (interior_subset hx) hd hy
+
+/-- **Saddle points of convex–concave functions are the stationary points**: if `x ↦ L(x, λ⋆)`
+is convex and differentiable at `x⋆` and `λ ↦ L(x⋆, λ)` is concave and differentiable at `λ⋆`,
+then `(x⋆, λ⋆)` is a saddle point of `L`, `L(x⋆, λ) ≤ L(x⋆, λ⋆) ≤ L(x, λ⋆)` for all `x, λ`, if and
+only if both partial gradients vanish there. -/
+@[blueprint "thm:isSaddlePointOn-univ-iff-gradient-eq-zero"
+  (title := "Saddle points of convex--concave functions")
+  (statement := /-- Let $X$, $Y$ be real Hilbert spaces and $L : X \times Y \to \mathbb{R}$, and
+    let $(x^\star, \lambda^\star) \in X \times Y$.  Assume $x \mapsto L(x, \lambda^\star)$ is
+    convex and differentiable at $x^\star$, and $\lambda \mapsto L(x^\star, \lambda)$ is concave
+    and differentiable at $\lambda^\star$.  Then $(x^\star, \lambda^\star)$ is a saddle point
+    of $L$,
+    \[ L(x^\star, \lambda) \le L(x^\star, \lambda^\star) \le L(x, \lambda^\star)
+      \qquad \text{for all } x \in X,\ \lambda \in Y, \]
+    if and only if $\nabla_x L(x^\star, \lambda^\star) = 0$ and
+    $\nabla_\lambda L(x^\star, \lambda^\star) = 0$. -/)
+  (proof := /-- $(x^\star, \lambda^\star)$ is a saddle point if and only if $x^\star$ minimizes
+    $L(\cdot, \lambda^\star)$ and $\lambda^\star$ maximizes $L(x^\star, \cdot)$: take
+    $x = x^\star$, respectively $\lambda = \lambda^\star$, in the saddle inequality, and chain
+    the two inequalities for the converse.  By
+    \cref{thm:convexOn-isMinOn-iff-gradient-eq-zero} with $C = X$, the first holds if and only
+    if $\nabla_x L(x^\star, \lambda^\star) = 0$; applied to the convex function
+    $-L(x^\star, \cdot)$, the second holds if and only if
+    $\nabla_\lambda L(x^\star, \lambda^\star) = 0$. -/)]
+theorem isSaddlePointOn_univ_iff_gradient_eq_zero {Y : Type*} [NormedAddCommGroup Y]
+    [InnerProductSpace ℝ Y] [CompleteSpace Y] {L : X → Y → ℝ} {xstar : X} {lamstar : Y}
+    (hconv : ConvexOn ℝ univ fun x => L x lamstar)
+    (hconc : ConcaveOn ℝ univ (L xstar))
+    (hdx : DifferentiableAt ℝ (fun x => L x lamstar) xstar)
+    (hdlam : DifferentiableAt ℝ (L xstar) lamstar) :
+    IsSaddlePointOn univ univ L xstar lamstar ↔
+      ∇ (fun x => L x lamstar) xstar = 0 ∧ ∇ (L xstar) lamstar = 0 := by
+  -- `lamstar` maximizes `L xstar` iff it minimizes the convex function `-L xstar`.
+  have hmax : IsMaxOn (L xstar) univ lamstar ↔ ∇ (L xstar) lamstar = 0 := by
+    have h := hconc.neg.isMinOn_iff_gradient_eq_zero (by simp) hdlam.neg
+    rw [show ∇ (-L xstar) lamstar = -∇ (L xstar) lamstar by simp [gradient, Pi.neg_def],
+      neg_eq_zero] at h
+    exact ⟨fun hm => h.1 hm.neg, fun h0 => by simpa using (h.2 h0).neg⟩
+  rw [← hconv.isMinOn_iff_gradient_eq_zero (by simp) hdx, ← hmax]
+  refine ⟨fun h => ⟨fun x _ => h x trivial lamstar trivial,
+    fun y _ => h xstar trivial y trivial⟩, fun ⟨hmin, hmax⟩ x _ y _ => ?_⟩
+  exact (hmax (mem_univ y)).trans (hmin (mem_univ x))
+
+end FirstOrder
+
+/-! ### Monotonicity and the Fermat rule -/
 
 /-- **Monotonicity of the subdifferential.**  For a proper `R` and subgradients `sp ∈ ∂R(p)` and
 `sq ∈ ∂R(q)`, `⟪sp - sq, p - q⟫ ≥ 0`. -/

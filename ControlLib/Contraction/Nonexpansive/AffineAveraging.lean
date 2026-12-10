@@ -80,15 +80,6 @@ private lemma oneSidedLipschitz_mulVec_add_le (N : VectorNorm ℝ (n → ℝ)) (
     VectorNorm.logNorm, ← oneSidedLipschitz_affine]
   rfl
 
-/-- The minimal Lipschitz constant of an affine map `x ↦ A x + d` of `ℝⁿ`, in a norm `N`, is the
-induced norm of `A` in `N`. -/
-private lemma lipschitzConstant_mulVec_add (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ)
-    (d : n → ℝ) :
-    N.lipschitzConstant univ (fun x => A *ᵥ x + d) = ENNReal.ofReal (N.opNorm A) := by
-  rw [VectorNorm.lipschitzConstant, image_univ_of_surjective (WithVectorNorm.equiv N).surjective,
-    VectorNorm.opNorm, ← lipschitzConstant_affine]
-  rfl
-
 /-- **The continuous-time affine averaging system is infinitesimally nonexpansive in `ℓ∞`**: for
 a row-stochastic `W` and `L = I - W`, the field `x ↦ -L x + d` has `osL∞ ≤ 0`.
 

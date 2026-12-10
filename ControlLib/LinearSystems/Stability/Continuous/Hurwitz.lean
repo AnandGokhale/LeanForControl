@@ -24,7 +24,9 @@ What the Hurwitz condition is equivalent to, and the rate-indexed refinement of 
 (`Stability/DefsStability.lean`). This file proves it equivalent to two analytic conditions on
 the matrix exponential — that `e^{At}` vanishes, and that `‖e^{At}‖` admits an exponentially
 decaying envelope — and collects the API of `IsHurwitzWithRate`, which records a strict
-spectral margin and is related to `IsHurwitz` by a spectral shift.
+spectral margin and is related to `IsHurwitz` by a spectral shift; with a rate `c`, the envelope
+is `‖e^{At}‖ ≤ k e^{-ct}` (`IsHurwitzWithRate.exists_norm_toEuclideanCLM_exp_le`).  It ends with
+the `2 × 2` Hurwitz test by trace and determinant (`isHurwitz_fin_two_iff`) and its Metzler form.
 
 Nothing here mentions a system: these are facts about a matrix. Hespanha's Theorem 8.1 turns
 them into statements about `ẋ = A x` in `LyapunovLTI.lean`.
@@ -406,6 +408,58 @@ theorem IsHurwitz.exists_norm_toEuclideanCLM_exp_le {A : Matrix X X ℝ} (hA : I
         · exact hbd t ht
     _ = (C + 1) * k * Real.exp (-γ * t) := by ring
 
+section Rate
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Exponential decay at every rate below the spectral margin**: if `α(A) < -c`, then
+`‖e^{tA}‖ ≤ k e^{-c t}` for all `t ≥ 0` and some `k > 0`, in the Euclidean operator norm. -/
+@[blueprint "thm:isHurwitzWithRate-exists-norm-toEuclideanCLM-exp-le"
+  (title := "Exponential decay at a guaranteed rate")
+  (statement := /-- Let $A \in \mathbb{R}^{n \times n}$ be Hurwitz with decay rate
+    $c \in \mathbb{R}$ (\cref{def:stability-isHurwitzWithRate}), equivalently $\alpha(A) < -c$ when
+    $n \ge 1$ (\cref{thm:isHurwitzWithRate-iff-spectralAbscissa-lt}).  There is $k > 0$ with
+    \[
+      \|e^{At}\| \le k\,e^{-c t} \qquad \forall\, t \ge 0,
+    \]
+    in the operator norm of the Euclidean norm. -/)
+  (proof := /-- $A + c I$ is Hurwitz (\cref{thm:isHurwitzWithRate-iff-spectral-shift}).  By
+    \cref{thm:isHurwitz-exists-norm-toEuclideanCLM-exp-le} there are $k, \gamma > 0$ with
+    $\|e^{(A + cI)t}\| \le k\,e^{-\gamma t} \le k$ for $t \ge 0$.  Since $A$ and $cI$ commute,
+    $e^{At} = e^{-ct}\,e^{(A + cI)t}$, so $\|e^{At}\| \le k\,e^{-ct}$. -/)]
+theorem _root_.LinearSystems.IsHurwitzWithRate.exists_norm_toEuclideanCLM_exp_le
+    {A : Matrix n n ℝ} {c : ℝ}
+    (hA : LinearSystems.IsHurwitzWithRate c A) :
+    ∃ k > (0 : ℝ), ∀ t : ℝ, 0 ≤ t →
+      ‖toEuclideanCLM (n := n) (𝕜 := ℝ) (NormedSpace.exp (t • A))‖ ≤ k * Real.exp (-c * t) := by
+  obtain ⟨k, hk, γ, hγ, hbd⟩ :=
+    ((LinearSystems.isHurwitzWithRate_iff_add_smul_one c A).1 hA).exists_norm_toEuclideanCLM_exp_le
+  refine ⟨k, hk, fun t ht => ?_⟩
+  -- `t A` and `-c t I` commute, so `e^{tA} = e^{-ct} e^{t(A + cI)}`
+  have hexp : NormedSpace.exp (t • A) =
+      Real.exp (-c * t) • NormedSpace.exp (t • (A + c • (1 : Matrix n n ℝ))) := by
+    have hsplit : t • A =
+        t • (A + c • (1 : Matrix n n ℝ)) + algebraMap ℝ (Matrix n n ℝ) (-c * t) := by
+      rw [Algebra.algebraMap_eq_smul_one, smul_add, smul_smul]
+      module
+    rw [hsplit, Matrix.exp_add_of_commute _ _ (Algebra.commute_algebraMap_right _ _),
+      algebraMap_eq_diagonal, exp_diagonal]
+    ext i j
+    rw [mul_diagonal, Pi.coe_exp, ← Real.exp_eq_exp_ℝ, Matrix.smul_apply, smul_eq_mul,
+      mul_comm]
+    rfl
+  calc ‖toEuclideanCLM (n := n) (𝕜 := ℝ) (NormedSpace.exp (t • A))‖
+      = Real.exp (-c * t) *
+          ‖toEuclideanCLM (n := n) (𝕜 := ℝ) (NormedSpace.exp (t • (A + c • 1)))‖ := by
+        rw [hexp, map_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    _ ≤ Real.exp (-c * t) * (k * Real.exp (-γ * t)) := by gcongr; exact hbd t ht
+    _ ≤ Real.exp (-c * t) * (k * 1) := by
+        gcongr
+        exact Real.exp_le_one_iff.2 (by nlinarith)
+    _ = k * Real.exp (-c * t) := by ring
+
+end Rate
+
 /-- Pointwise decay of `e^{At}` on real states upgrades to decay of the matrix itself.
 
 Feeding the hypothesis the standard basis vectors returns the columns of `e^{At}`
@@ -572,5 +626,113 @@ theorem isHurwitz_iff_exists_tendsto_exp :
     simp
 
 end Matrices
+
+/-! ## The `2 × 2` Hurwitz test
+
+A real `2 × 2` matrix is Hurwitz exactly when its trace is negative and its determinant positive;
+for a Metzler matrix this reads off the entries. -/
+
+section TwoByTwo
+
+/-- **The `2 × 2` Hurwitz test**: a real `2 × 2` matrix is Hurwitz if and only if its
+determinant is positive and its trace negative.  For `A = !![a, b; c, d]` these are `a d > b c`
+and `a + d < 0` (`Matrix.det_fin_two_of`, `Matrix.trace_fin_two_of`).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.1 (i). -/
+@[blueprint "ctds:ex:2x2-Hurwitz:i"
+  (title := "Hurwitz test for $2 \\times 2$ matrices")
+  (statement := /-- A matrix $A \in \mathbb{R}^{2 \times 2}$ is Hurwitz
+    (\cref{def:stability-isHurwitz}) if and only if
+    \[
+      \det(A) > 0 \quad\text{and}\quad \operatorname{tr}(A) < 0;
+    \]
+    for $A = \begin{bmatrix} a & b \\ c & d \end{bmatrix}$ these read $ad > bc$ and $a + d < 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.1~(i). -/)
+  (proof := /-- The eigenvalues $\lambda_1, \lambda_2$ of $A$, the roots of its characteristic
+    polynomial $s^2 - \operatorname{tr}(A) s + \det(A)$ counted with multiplicity
+    (these roots are exactly the eigenvalues, \cref{lem:exists-eigenpair-fin-two-iff}), satisfy
+    $\lambda_1 + \lambda_2 = \operatorname{tr}(A)$ and $\lambda_1 \lambda_2 = \det(A)$.  If they
+    are real, both are negative if and only if their sum is negative and their product positive.
+    Otherwise they are a conjugate pair $\sigma \pm i\omega$ with $\omega \ne 0$, so that
+    $\det(A) = \sigma^2 + \omega^2 > 0$ and $\operatorname{tr}(A) = 2\sigma$: both real parts are
+    negative if and only if $\operatorname{tr}(A) < 0$. -/)]
+theorem isHurwitz_fin_two_iff (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    IsHurwitz A ↔ 0 < A.det ∧ A.trace < 0 := by
+  -- `A` is Hurwitz when every root of `s² - t s + D` has negative real part
+  have hroot : IsHurwitz A ↔ ∀ μ : ℂ, μ ^ 2 - A.trace * μ + A.det = 0 → μ.re < 0 :=
+    ⟨fun h μ hμ => by
+      obtain ⟨v, hv, hAv⟩ := (exists_eigenpair_fin_two_iff A μ).2 hμ
+      exact h μ v hv hAv,
+    fun h μ v hv hAv => h μ ((exists_eigenpair_fin_two_iff A μ).1 ⟨v, hv, hAv⟩)⟩
+  rw [hroot]
+  set t := A.trace
+  set D := A.det
+  constructor
+  · intro h
+    rcases le_or_gt 0 (t ^ 2 - 4 * D) with hΔ | hΔ
+    · -- real roots: the larger one, `(t + √(t² - 4D)) / 2`, is negative
+      have hs := Real.sq_sqrt hΔ
+      have hs0 := Real.sqrt_nonneg (t ^ 2 - 4 * D)
+      have hμ := h ((t + √(t ^ 2 - 4 * D)) / 2 : ℝ) (by
+        exact_mod_cast (by linear_combination hs / 4 :
+          ((t + √(t ^ 2 - 4 * D)) / 2) ^ 2 - t * ((t + √(t ^ 2 - 4 * D)) / 2) + D = 0))
+      rw [Complex.ofReal_re] at hμ
+      constructor <;> nlinarith
+    · -- a conjugate pair `t / 2 ± i √(4D - t²) / 2`
+      have hw := Real.sq_sqrt (by linarith : 0 ≤ 4 * D - t ^ 2)
+      set w := √(4 * D - t ^ 2)
+      have hμ := h ⟨t / 2, w / 2⟩ <| Complex.ext
+        (by simp only [sq, Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
+              Complex.ofReal_im, zero_mul, sub_zero, Complex.zero_re]
+            linear_combination -hw / 4)
+        (by simp only [sq, Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.ofReal_re,
+              Complex.ofReal_im, zero_mul, add_zero, Complex.zero_im]
+            ring)
+      exact ⟨by nlinarith, by simp at hμ; linarith⟩
+  · rintro ⟨hD, ht⟩ μ hμ
+    have hre : μ.re * μ.re - μ.im * μ.im - t * μ.re + D = 0 := by
+      simpa [sq] using congrArg Complex.re hμ
+    have him : μ.re * μ.im + μ.im * μ.re - t * μ.im = 0 := by
+      simpa [sq] using congrArg Complex.im hμ
+    by_contra hx
+    push Not at hx
+    -- the imaginary part vanishes, as `2 Re μ - t > 0`, leaving a real root `x ≥ 0`
+    have hy : μ.im = 0 := by
+      have : μ.im * (2 * μ.re - t) = 0 := by linear_combination him
+      exact (mul_eq_zero.1 this).resolve_right (by linarith)
+    rw [hy] at hre
+    nlinarith
+
+/-- **The `2 × 2` Hurwitz test for Metzler matrices**: a Metzler matrix `!![a, b; c, d]` (that
+is, `b, c ≥ 0`) is Hurwitz if and only if `a < 0`, `d < 0` and `a d > b c`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.1 (ii). -/
+@[blueprint "ctds:ex:2x2-Hurwitz:ii"
+  (title := "Hurwitz test for $2 \\times 2$ Metzler matrices")
+  (statement := /-- Let $A = \begin{bmatrix} a & b \\ c & d \end{bmatrix} \in
+    \mathbb{R}^{2 \times 2}$ be Metzler (\cref{def:isMetzler}), that is, $b \ge 0$ and $c \ge 0$.
+    Then $A$ is Hurwitz (\cref{def:stability-isHurwitz}) if and only if $a < 0$, $d < 0$ and
+    $ad > bc$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.1~(ii). -/)
+  (proof := /-- By \cref{ctds:ex:2x2-Hurwitz:i}, $A$ is Hurwitz if and only if $ad > bc$ and
+    $a + d < 0$.  If $a < 0$ and $d < 0$ then $a + d < 0$.  Conversely, let $ad > bc$ and
+    $a + d < 0$.  Were $a \ge 0$, then $d < -a \le 0$ and $ad \le 0 \le bc$, as $b, c \ge 0$, a
+    contradiction; so $a < 0$, and $d < 0$ in the same way. -/)]
+theorem isHurwitz_fin_two_iff_of_isMetzler {a b c d : ℝ}
+    (hA : IsMetzler !![a, b; c, d]) :
+    IsHurwitz !![a, b; c, d] ↔ a < 0 ∧ d < 0 ∧ b * c < a * d := by
+  have hb : 0 ≤ b := by simpa using hA 0 1 (by decide)
+  have hc : 0 ≤ c := by simpa using hA 1 0 (by decide)
+  rw [isHurwitz_fin_two_iff, det_fin_two_of, trace_fin_two_of, sub_pos]
+  refine ⟨fun ⟨hdet, htr⟩ => ?_, fun ⟨ha, hd, hdet⟩ => ⟨hdet, by linarith⟩⟩
+  have hbc := mul_nonneg hb hc
+  -- `a ≥ 0` would force `d < 0` and `a d ≤ 0 ≤ b c`; likewise for `d`
+  refine ⟨?_, ?_, hdet⟩ <;> by_contra! h <;> nlinarith
+
+end TwoByTwo
 
 end LinearSystems

@@ -44,6 +44,7 @@ condition appears.
   non-strict ones, which define the same notions.
 * The exponential estimate is geometric, `‖x(k) - x_eq‖ ≤ C ‖x(k₀) - x_eq‖ ρ^{k-k₀}` with
   `0 ≤ ρ < 1`; `ρ = e^{-γ}` recovers the continuous-time form.
+  `GloballyExponentiallyStableWithFactor` fixes the factor `ρ`.
 * The equilibrium is a general `x_eq`; the references place it at the origin.
 * The output space `Y` plays no role.
 -/
@@ -354,6 +355,62 @@ relative to all of `E`. -/
     (\cref{def:discreteSystem-globallyExponentiallyStableOn}). -/)]
 abbrev GloballyExponentiallyStable (s : DiscreteSystem E Unit Y) (x_eq : E) : Prop :=
   s.GloballyExponentiallyStableOn univ x_eq
+
+/-- The equilibrium `x_eq` is **globally exponentially stable with factor** `ρ` **relative to** `C`:
+there is `C₀ > 0` such that every trajectory starting in `C` satisfies
+`‖x(k) - x_eq‖ ≤ C₀ ‖x(k₀) - x_eq‖ ρ^{k-k₀}`.  The factor is a parameter, not an existential:
+`GloballyExponentiallyStableOn` is this for some `0 ≤ ρ < 1`
+(`globallyExponentiallyStableOn_iff_exists_globallyExponentiallyStableWithFactorOn`). -/
+@[blueprint "def:discreteSystem-globallyExponentiallyStableWithFactorOn"
+  (title := "Discrete-time global exponential stability with a given factor, relative to a set")
+  (statement := /-- Let $\rho \in \mathbb{R}$.  The equilibrium is \emph{globally exponentially
+    stable with factor $\rho$ relative to} a set $C \subseteq E$ of initial states when there is
+    $C_0 > 0$ such that every trajectory on $[k_0, \infty)$ with $x(k_0) \in C$ satisfies
+    \[
+      \|x(k) - x_{\mathrm{eq}}\| \le C_0\,\|x(k_0) - x_{\mathrm{eq}}\|\,\rho^{k - k_0}
+      \qquad \forall\, k \ge k_0.
+    \]
+    Global exponential stability relative to $C$
+    (\cref{def:discreteSystem-globallyExponentiallyStableOn}) is this property for some
+    $0 \le \rho < 1$. -/)]
+def GloballyExponentiallyStableWithFactorOn (s : DiscreteSystem E Unit Y) (C : Set E) (x_eq : E)
+    (ρ : ℝ) : Prop :=
+  ∃ C₀ > 0, ∀ k₀ : ℕ, ∀ x : ℕ → E,
+    s.IsTrajectoryOn (fun _ => ()) x (Ici k₀) → x k₀ ∈ C →
+      ∀ k ≥ k₀, ‖x k - x_eq‖ ≤ C₀ * ‖x k₀ - x_eq‖ * ρ ^ (k - k₀)
+
+/-- The equilibrium `x_eq` is **globally exponentially stable with factor** `ρ`: relative to all of
+`E`. -/
+@[blueprint "def:discreteSystem-globallyExponentiallyStableWithFactor"
+  (title := "Global exponential stability of a discrete-time system with a given factor")
+  (statement := /-- The equilibrium is \emph{globally exponentially stable with factor $\rho$}
+    when it is globally exponentially stable with factor $\rho$ relative to all of $E$
+    (\cref{def:discreteSystem-globallyExponentiallyStableWithFactorOn}). -/)]
+abbrev GloballyExponentiallyStableWithFactor (s : DiscreteSystem E Unit Y) (x_eq : E) (ρ : ℝ) :
+    Prop :=
+  s.GloballyExponentiallyStableWithFactorOn univ x_eq ρ
+
+/-- **Global exponential stability is stability with some factor below one**: relative to `C`, the
+equilibrium is globally exponentially stable iff it is so with some factor `0 ≤ ρ < 1`. -/
+@[blueprint "lem:discreteSystem-globallyExponentiallyStableOn-iff-exists-withFactorOn"
+  (title := "Global exponential stability is stability with some factor below one")
+  (latexEnv := "lemma")
+  (statement := /-- The equilibrium of a discrete-time system is globally exponentially stable
+    relative to $C$ (\cref{def:discreteSystem-globallyExponentiallyStableOn}) if and only if it is
+    globally exponentially stable with factor $\rho$ relative to $C$
+    (\cref{def:discreteSystem-globallyExponentiallyStableWithFactorOn}) for some
+    $0 \le \rho < 1$. -/)
+  (proof := /-- Both say that there are $C_0 > 0$ and $0 \le \rho < 1$ with the same estimate;
+    only the order of the existential quantifiers differs. -/)]
+theorem globallyExponentiallyStableOn_iff_exists_globallyExponentiallyStableWithFactorOn
+    {s : DiscreteSystem E Unit Y} {C : Set E} {x_eq : E} :
+    s.GloballyExponentiallyStableOn C x_eq ↔
+      ∃ ρ ∈ Ico (0 : ℝ) 1, s.GloballyExponentiallyStableWithFactorOn C x_eq ρ := by
+  constructor
+  · rintro ⟨C₀, hC₀, ρ, hρ₀, hρ₁, h⟩
+    exact ⟨ρ, ⟨hρ₀, hρ₁⟩, C₀, hC₀, h⟩
+  · rintro ⟨ρ, ⟨hρ₀, hρ₁⟩, C₀, hC₀, h⟩
+    exact ⟨C₀, hC₀, ρ, hρ₀, hρ₁, h⟩
 
 /-! ## Boundedness -/
 
