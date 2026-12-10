@@ -2914,15 +2914,11 @@ With a decay rate $c$, the envelope decays at the rate $c$ itself.
 \subsection{The $2 \times 2$ Hurwitz test}
 
 A real $2 \times 2$ matrix is Hurwitz exactly when its trace is negative and its determinant
-positive; for a Metzler matrix the test reads off the entries.  For the gain matrix of a
-two-time-scale interconnection, the rate $-\alpha(M_\varepsilon)$ tends to the rate of the
-reduced system as the fast subsystem becomes arbitrarily fast.
+positive; for a Metzler matrix the test reads off the entries.
 
 \inputleannode{ctds:ex:2x2-Hurwitz:i}
 
 \inputleannode{ctds:ex:2x2-Hurwitz:ii}
-
-\inputleannode{ctds:ex:fast-limit}
 
 \subsection{Hespanha's Theorem 8.1}
 
@@ -4440,12 +4436,15 @@ matrix.  In discrete time, with $n$ fast iterations per relaxed slow step, they 
 gain matrix, whose Schur property is an explicit inequality in $n$ and the relaxation
 parameter~$\delta$.  Along every solution the slow and fast errors obey the comparison system of the
 gain matrix, so the equilibrium is globally exponentially stable at every rate the spectral
-abscissa (in discrete time, the spectral radius) of the gain matrix allows.
+abscissa (in discrete time, the spectral radius) of the gain matrix allows.  As the fast
+subsystem becomes arbitrarily fast, the rate $-\alpha(M_\varepsilon)$ tends to the rate of the
+reduced system.
 
 \inputleannode{ctds:eq:ct-gain-matrix}
 \inputleannode{ctds:eq:ct-gain-matrix:metzler}
 \inputleannode{ctds:sec:two-timescale:equilibrium}
 \inputleannode{ctds:thm:ct-two-timescale:ii}
+\inputleannode{ctds:ex:fast-limit}
 \inputleannode{ctds:eq:ct-ex-bound}
 \inputleannode{ctds:eq:ct-ez-bound}
 \inputleannode{ctds:eq:ct-matrix-bound}
