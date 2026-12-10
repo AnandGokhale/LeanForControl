@@ -336,11 +336,11 @@
     };
     for (const sec of ch.sections) {
       const secTitle = cleanTex(sec.title) || ("Section " + sec.num);
-      const secObj = { id: sec.id, fullTitle: sec.num + " " + secTitle, nodeCount: 0 };
+      const secObj = { id: sec.id, fullTitle: sec.num + " " + secTitle, nodeCount: 0, unprovedCount: 0 };
       sec.nodes.forEach(nid => register(nid, secObj));
       if (secObj.nodeCount > 0) chObj.sections.push(secObj);
     }
-    const introSec = { id: ch.id + "_s_0", fullTitle: chObj.num + " Chapter introduction", nodeCount: 0 };
+    const introSec = { id: ch.id + "_s_0", fullTitle: chObj.num + " Chapter introduction", nodeCount: 0, unprovedCount: 0 };
     ch.directNodes.forEach(nid => register(nid, introSec));
     if (introSec.nodeCount > 0) chObj.sections.unshift(introSec);
     if (chObj.nodeCount > 0) CLEAN_CHAPTERS.push(chObj);
@@ -376,6 +376,8 @@
       totalUnproved++;
       const ch = NODE_LOC[id] && CLEAN_CHAPTERS.find(c => c.id === NODE_LOC[id].chapterId);
       if (ch) ch.unprovedCount++;
+      const sec = ch && ch.sections.find(x => x.id === NODE_LOC[id].sectionId);
+      if (sec) sec.unprovedCount++;
     }
   }
 
@@ -470,30 +472,50 @@
     return '    "' + escDot(id) + '" [' + attrs.join(", ") + "];";
   }
 
-  function buildOverviewDot() {
-    const chEdges = new Map();
+  // Map of boxes: the chapters (whole blueprint), or the sections of one chapter (a chapter's first view).
+  // Each box opens on click; arrows count the dependencies between boxes. In a chapter, the other chapters
+  // it uses sit above it as grey boxes (when external prerequisites are on).
+  function buildOverviewDot(ch) {
+    const units = ch ? ch.sections : CLEAN_CHAPTERS, unitOf = loc => ch ? loc.sectionId : loc.chapterId;
+    const inMap = new Set(units.map(u => u.id)), links = new Map(), extUsed = new Map();
+    const count = k => links.set(k, (links.get(k) || 0) + 1);
     for (const e of DOT_EDGES) {
       const ls = NODE_LOC[e.src], lt = NODE_LOC[e.dst];
-      if (!ls || !lt || ls.chapterId === lt.chapterId) continue;
-      const k = ls.chapterId + "->" + lt.chapterId;
-      chEdges.set(k, (chEdges.get(k) || 0) + 1);
+      if (!ls || !lt || !inMap.has(unitOf(lt))) continue;
+      if (inMap.has(unitOf(ls))) { if (unitOf(ls) !== unitOf(lt)) count(unitOf(ls) + "->" + unitOf(lt)); }
+      else if (ch && externalToggle.checked) {
+        count(ls.chapterId + "->" + unitOf(lt));
+        if (!extUsed.has(ls.chapterId)) extUsed.set(ls.chapterId, new Set());
+        extUsed.get(ls.chapterId).add(e.src);
+      }
     }
-    const ov = CONFIG.overviewStyle;
+    const ov = CONFIG.overviewStyle, ex = CONFIG.externalStyle;
     const lines = [
       'digraph "" { bgcolor="transparent"; rankdir=TB; ranksep=0.7; nodesep=0.5;',
       '  node [shape=box, style="rounded,filled", penwidth=1.8, fontname="Helvetica-Bold", fontsize=12, color="' + ov.color + '", fillcolor="' + ov.fillcolor + '", margin="0.22,0.14"];',
       '  edge [arrowhead=vee, color="#57606a", fontname="Helvetica", fontsize=10, fontcolor="#57606a"];'
     ];
-    for (const ch of CLEAN_CHAPTERS) {
-      const progress = ch.unprovedCount > 0 ? " \u00b7 " + (ch.nodeCount - ch.unprovedCount) + "/" + ch.nodeCount + " proved" : "";
-      lines.push('  "' + escDot(ch.id) + '" [label="' + escDot(ch.fullTitle) + "\\n(" + ch.nodeCount + " nodes" + progress + ' \u2014 click to open)"];');
+    for (const u of units) {
+      const progress = u.unprovedCount > 0 ? " \u00b7 " + (u.nodeCount - u.unprovedCount) + "/" + u.nodeCount + " proved" : "";
+      lines.push('  "' + escDot(u.id) + '" [label="' + escDot(u.fullTitle) + "\\n(" + u.nodeCount + " nodes" + progress + ' \u2014 click to open)"];');
     }
-    for (const [k, w] of chEdges.entries()) {
-      const [s, t] = k.split("->");
-      lines.push('  "' + escDot(s) + '" -> "' + escDot(t) + '" [label=" ' + w + '", penwidth=' + Math.min(4.5, 0.8 + Math.log2(w + 1) * 0.55).toFixed(2) + "];");
+    if (extUsed.size) {
+      const ids = [...extUsed.keys()].sort((a, b) => GROUP_ORDER.get(a) - GROUP_ORDER.get(b));
+      ids.forEach(id => {
+        const c = CLEAN_CHAPTERS.find(x => x.id === id), n = extUsed.get(id).size;
+        lines.push('  "' + escDot(id) + '" [label="From ' + escDot(c ? c.fullTitle : id) + "\\n(" + n + " result" + (n > 1 ? "s" : "") + ' used)", style="rounded,filled,dashed", fontname="Helvetica", color="' + ex.color + '", fillcolor="' + ex.fillcolor + '", fontcolor="' + ex.fontcolor + '"];');
+      });
+      lines.push("  { rank=min; " + ids.map(id => '"' + escDot(id) + '"').join("; ") + "; }");
+    }
+    for (const [k, w] of links.entries()) {
+      const [src, dst] = k.split("->");
+      lines.push('  "' + escDot(src) + '" -> "' + escDot(dst) + '" [label=" ' + w + '", penwidth=' + Math.min(4.5, 0.8 + Math.log2(w + 1) * 0.55).toFixed(2) + (inMap.has(src) ? "" : ', color="#adb5bd"') + "];");
     }
     lines.push("}");
-    statsEl.textContent = CLEAN_CHAPTERS.length + " chapters \u00b7 " + chEdges.size + " inter-chapter links (click a chapter to open)";
+    const inner = [...links.keys()].filter(k => inMap.has(k.split("->")[0])).length;
+    statsEl.textContent = ch
+      ? ch.sections.length + " sections \u00b7 " + inner + " links between sections (click a section to open)"
+      : CLEAN_CHAPTERS.length + " chapters \u00b7 " + inner + " inter-chapter links (click a chapter to open)";
     return lines.join("\n");
   }
 
@@ -501,7 +523,8 @@
     if (ALL_IDS.length === 0) { statsEl.textContent = ""; return RAW_DOT; }
     const chId = hasChapters ? chapterSelect.value : "ALL";
     const secId = hasChapters ? sectionSelect.value : "ALL";
-    if (!focusView && hasChapters && chId === "OVERVIEW") return buildOverviewDot();
+    if (!focusView && hasChapters && chId === "OVERVIEW") return buildOverviewDot(null);
+    if (!focusView && hasChapters && secId === "OVERVIEW") return buildOverviewDot(CLEAN_CHAPTERS.find(c => c.id === chId));
 
     // Focus view: the node plus everything it depends on (up) or everything depending on it (down),
     // across all chapters, grouped by section; chapter/section/status filters do not apply.
@@ -705,8 +728,11 @@
     updateZoomExtent();
     d3.selectAll("#graph .node").attr("pointer-events", "fill").style("cursor", "pointer").on("click", function () {
       const id = d3.select(this).select("title").text().trim();
-      if (hasChapters && chapterSelect.value === "OVERVIEW" && CLEAN_CHAPTERS.some(c => c.id === id)) {
+      const isMap = hasChapters && !focusView && (chapterSelect.value === "OVERVIEW" || sectionSelect.value === "OVERVIEW");
+      if (isMap && CLEAN_CHAPTERS.some(c => c.id === id)) { // chapter box: open that chapter's section map
         chapterSelect.value = id; populateSections(); renderGraph();
+      } else if (isMap && GROUP_ORDER.has(id)) { // section box: open that section
+        sectionSelect.value = id; renderGraph();
       } else if (id.startsWith("@sec:")) { // summary box of external prerequisites: open that section
         const ch = CLEAN_CHAPTERS.find(c => c.sections.some(s => s.id === id.slice(5)));
         if (ch) { focusView = null; chapterSelect.value = ch.id; populateSections(); sectionSelect.value = id.slice(5); renderGraph(); }
@@ -860,6 +886,9 @@
     sectionSelect.disabled = isSpecial;
     if (isSpecial) return;
     const ch = CLEAN_CHAPTERS.find(c => c.id === chId);
+    // A chapter opens on its section map (one box per section) when it has several sections
+    if (ch && ch.sections.length > 1) sectionSelect.add(new Option("Overview of sections (" + ch.sections.length + ")", "OVERVIEW"), 0);
+    sectionSelect.selectedIndex = 0;
     if (ch) ch.sections.forEach(s => sectionSelect.add(new Option(s.fullTitle + " (" + s.nodeCount + ")", s.id)));
   }
 
