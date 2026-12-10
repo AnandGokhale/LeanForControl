@@ -211,6 +211,8 @@
     maxZoomMultiplier: 4,         // allow zooming up to Nx natural font size
     minZoom: 0.2,
     leafStaggerLevels: 3,         // spread leaf nodes over N ranks (like Graphviz unflatten -l) to use vertical space
+    shapeMaxNodes: 600,           // above N nodes skip leaf staggering and externals-on-top: both make layout
+                                  // much slower (Contraction theory, 930 nodes: 16 s with them, 0.3 s without)
     externalsPerRow: 8,           // wrap external prerequisites into rows of N above the graph
     clusterStyle: { color: "#b6d7c4", fillcolor: "#f4faf6", fontcolor: "#1f2328" },
     externalStyle: { color: "#8c959f", fillcolor: "#f6f8fa", fontcolor: "#57606a" },
@@ -561,8 +563,8 @@
     // external prerequisites sit in rows of CONFIG.externalsPerRow above a "gate" that every primary root
     // hangs below, and leaves are staggered over CONFIG.leafStaggerLevels ranks instead of one wide row.
     const inv = (s, t, minlen) => '  "' + s + '" -> "' + escDot(t) + '" [style=invis, weight=0' + (minlen > 1 ? ", minlen=" + minlen : "") + "];";
-    const hasOut = new Set(activeEdges.map(e => e.src));
-    if (external.size > 0) {
+    const hasOut = new Set(activeEdges.map(e => e.src)), shape = primary.size + external.size <= CONFIG.shapeMaxNodes;
+    if (shape && external.size > 0) {
       lines.push('  "__top" [style=invis, width=0, height=0, label=""]; "__gate" [style=invis, width=0, height=0, label=""];');
       const rows = Math.ceil(external.size / CONFIG.externalsPerRow);
       [...external].forEach((id, i) => {
@@ -573,7 +575,7 @@
       primary.forEach(id => { if (!primaryIn.has(id)) lines.push(inv("__gate", id, 1)); });
     }
     const leafLevel = new Map();
-    for (const e of activeEdges) {
+    if (shape) for (const e of activeEdges) {
       if (hasOut.has(e.dst) || leafLevel.has(e.dst)) continue;
       leafLevel.set(e.dst, leafLevel.size % CONFIG.leafStaggerLevels);
     }
