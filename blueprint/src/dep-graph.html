@@ -66,7 +66,7 @@
 
   div.wrapper { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; }
   div.content { position: relative; flex: 1; min-height: 0; width: 100%; margin: 0; padding: 0; max-width: none; }
-  div#graph { width: 100%; height: 100%; resize: none; overflow: hidden; background: #fff; }
+  div#graph { width: 100%; height: 100%; resize: none; overflow: hidden; background: #fff; touch-action: none; }
 
   #Legend {
     position: absolute; top: 10px; left: 12px; z-index: 20; max-width: 380px; max-height: calc(100% - 24px);
@@ -543,7 +543,17 @@
     }
   }
 
+  // Wheel, trackpad pinch (a wheel event with ctrlKey) and Ctrl+wheel zoom the graph, never the page.
+  function configureZoom(zb) {
+    zb.filter(() => d3.event.type === "wheel" || !d3.event.button)
+      .wheelDelta(() => {
+        const e = d3.event, unit = e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002;
+        return -e.deltaY * unit * (e.ctrlKey ? 5 : 1);
+      });
+  }
+
   function finishView(svg, zb, initialTransform) {
+    if (zb) configureZoom(zb);
     activeZoom = svg && zb ? { svg, zb, initialTransform } : null;
     loadingEl.style.display = "none";
     updateZoomExtent();
@@ -637,6 +647,9 @@
   document.querySelectorAll(".dep-closebtn").forEach(btn => btn.addEventListener("click", closeModals));
   document.querySelectorAll("#statements > .dep-modal-container").forEach(c => c.addEventListener("click", e => { if (e.target === c) closeModals(); }));
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModals(); });
+  // Stop the browser from zooming/scrolling the page over the graph (also at d3's zoom limits and for Safari pinch).
+  graphEl.addEventListener("wheel", e => e.preventDefault(), { passive: false });
+  ["gesturestart", "gesturechange"].forEach(t => graphEl.addEventListener(t, e => e.preventDefault()));
 
   populateSections();
   renderGraph();
