@@ -431,6 +431,14 @@ theorem neg_logNorm_mul_norm_le (A : E →L[ℝ] E) (x : E) : -logNorm A * ‖x�
 lemma neg_logNorm_neg_mul_norm_le (A : E →L[ℝ] E) (x : E) : -μ (-A) * ‖x‖ ≤ ‖A x‖ := by
   simpa using neg_logNorm_mul_norm_le (-A) x
 
+/-- **The lower bound property of the log norm** in the form of the book,
+`‖A x‖ ≥ max {-μ(A), -μ(-A)} ‖x‖ = -min {μ(A), μ(-A)} ‖x‖`. -/
+lemma neg_min_logNorm_mul_norm_le (A : E →L[ℝ] E) (x : E) :
+    -min (μ A) (μ (-A)) * ‖x‖ ≤ ‖A x‖ := by
+  rcases min_choice (μ A) (μ (-A)) with h | h <;> rw [h]
+  · exact neg_logNorm_mul_norm_le A x
+  · exact neg_logNorm_neg_mul_norm_le A x
+
 /-- **An operator with negative log norm is invertible**: on a finite-dimensional space, if
 `μ(A) < 0`, then `A` is invertible.  The operator form of `VectorNorm.isUnit_of_logNorm_neg`. -/
 @[blueprint "lem:isInvertible-of-logNorm-neg"
@@ -471,9 +479,27 @@ theorem opNorm_symm_le_of_logNorm_neg (A : E ≃L[ℝ] E) (hA : μ (A : E →L[�
   rw [ContinuousLinearEquiv.coe_coe, div_mul_eq_mul_div, le_div_iff_of_neg hA]
   linarith
 
+/-- **Uniform monotonicity, inverse bound**: if `A` is invertible and `min {μ(A), μ(-A)} < 0`,
+then `‖A⁻¹‖ ≤ -1 / min {μ(A), μ(-A)}`.  The case `μ(A) < 0` is
+`opNorm_symm_le_of_logNorm_neg`. -/
+theorem opNorm_symm_le_of_min_logNorm_neg (A : E ≃L[ℝ] E)
+    (hA : min (μ (A : E →L[ℝ] E)) (μ (-(A : E →L[ℝ] E))) < 0) :
+    ‖(A.symm : E →L[ℝ] E)‖ ≤ -1 / min (μ (A : E →L[ℝ] E)) (μ (-(A : E →L[ℝ] E))) := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (div_pos_of_neg_of_neg (by norm_num) hA).le
+    fun y => ?_
+  have h := neg_min_logNorm_mul_norm_le (A : E →L[ℝ] E) (A.symm y)
+  rw [ContinuousLinearEquiv.coe_coe, A.apply_symm_apply] at h
+  rw [ContinuousLinearEquiv.coe_coe, div_mul_eq_mul_div, le_div_iff_of_neg hA]
+  linarith
+
 namespace VectorNorm
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The log norm of `-A` in `N` is the log norm of the operator `-A`. -/
+lemma logNorm_neg_eq (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
+    N.logNorm (-A) = μ (-N.toContinuousLinearMap A) := by
+  rw [VectorNorm.logNorm, map_neg]
 
 /-- The log norm in `N` is the right derivative of `h ↦ ‖I + h A‖` at `0`, the induced norm. -/
 lemma hasDerivWithinAt_opNorm_one_add_smul (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
@@ -497,49 +523,76 @@ theorem logNorm_add_smul_one [Nonempty n] (N : VectorNorm ℝ (n → ℝ)) (A : 
   rw [VectorNorm.logNorm, VectorNorm.logNorm, map_add, map_smul, map_one,
     _root_.logNorm_add_smul_one]
 
-/-- **A matrix with negative log norm is invertible**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`, then
-`A` is invertible.
+/-- **Uniform monotonicity, invertibility**: if `min {μ(A), μ(-A)} < 0` in a norm `N` on `ℝⁿ`,
+then `A` is invertible.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN6). -/
 @[blueprint "ctds:eq:lognorm:uniform-monotonicity:isUnit"
-  (title := "A matrix with negative log norm is invertible")
+  (title := "Uniform monotonicity of the log norm: invertibility")
   (latexEnv := "lemma")
   (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ and $A \in \mathbb{R}^{n \times n}$.  If
-    $\mu(A) < 0$ in $N$ (\cref{def:vectorNorm-logNorm}), then $A$ is invertible.
+    $\min\{\mu(A), \mu(-A)\} < 0$ in $N$ (\cref{def:vectorNorm-logNorm}), then $A$ is
+    invertible.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
     (LN6). -/)
-  (proof := /-- By the lower bound property (\cref{lem:neg-logNorm-mul-norm-le}) on
-    $\mathbb{R}^n$ carrying $N$, $N(A x) \ge -\mu(A) N(x) > 0$ for every $x \ne 0$, so $A$ has
-    trivial kernel; a square matrix with trivial kernel is invertible. -/)]
-theorem isUnit_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
-    (hA : N.logNorm A < 0) : IsUnit A := by
+  (proof := /-- By the lower bound property (\cref{lem:neg-logNorm-mul-norm-le}), applied to $A$
+    and to $-A$, on $\mathbb{R}^n$ carrying $N$,
+    $N(A x) \ge -\min\{\mu(A), \mu(-A)\} N(x) > 0$ for every $x \ne 0$, so $A$ has trivial
+    kernel; a square matrix with trivial kernel is invertible. -/)]
+theorem isUnit_of_min_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
+    (hA : min (N.logNorm A) (N.logNorm (-A)) < 0) : IsUnit A := by
+  rw [logNorm_neg_eq] at hA
   refine Matrix.mulVec_injective_iff_isUnit.1 fun x y hxy => ?_
-  -- the lower bound property: `-μ(A) N(x - y) ≤ N(A x - A y) = 0`
-  have h := neg_logNorm_mul_norm_le (N.toContinuousLinearMap A) (WithVectorNorm.of N (x - y))
+  -- the lower bound property: `-min {μ(A), μ(-A)} N(x - y) ≤ N(A x - A y) = 0`
+  have h := neg_min_logNorm_mul_norm_le (N.toContinuousLinearMap A) (WithVectorNorm.of N (x - y))
   rw [toContinuousLinearMap_apply, WithVectorNorm.norm_of, WithVectorNorm.norm_of,
     Matrix.mulVec_sub, hxy, sub_self, map_zero] at h
   exact sub_eq_zero.1 ((map_eq_zero_iff_eq_zero N).1 (le_antisymm
     (nonpos_of_mul_nonpos_right h (neg_pos.2 hA)) (apply_nonneg N _)))
 
-/-- **The uniform monotonicity property of the log norm**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`,
-the inverse of `A`, which exists by `isUnit_of_logNorm_neg`, satisfies `‖A⁻¹‖ ≤ -1 / μ(A)`.
+/-- **A matrix with negative log norm is invertible**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`, then
+`A` is invertible.  The case `μ(A) < 0` of `VectorNorm.isUnit_of_min_logNorm_neg`. -/
+theorem isUnit_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
+    (hA : N.logNorm A < 0) : IsUnit A :=
+  N.isUnit_of_min_logNorm_neg (min_lt_of_left_lt hA)
+
+/-- **The uniform monotonicity property of the log norm**: if `min {μ(A), μ(-A)} < 0` in a norm
+`N` on `ℝⁿ`, the inverse of `A`, which exists by `isUnit_of_min_logNorm_neg`, satisfies
+`‖A⁻¹‖ ≤ -1 / min {μ(A), μ(-A)}`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN6). -/
 @[blueprint "ctds:eq:lognorm:uniform-monotonicity"
   (title := "Uniform monotonicity property of the log norm")
   (latexEnv := "lemma")
   (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ and $A \in \mathbb{R}^{n \times n}$.  If
-    $\mu(A) < 0$ in $N$ (\cref{def:vectorNorm-logNorm}), then the inverse of $A$, which exists
-    by \cref{ctds:eq:lognorm:uniform-monotonicity:isUnit}, has induced norm
+    $\min\{\mu(A), \mu(-A)\} < 0$ in $N$ (\cref{def:vectorNorm-logNorm}), then the inverse of
+    $A$, which exists by \cref{ctds:eq:lognorm:uniform-monotonicity:isUnit}, has induced norm
     (\cref{def:vectorNorm-opNorm})
-    \[ \|A^{-1}\| \le -\frac{1}{\mu(A)}. \]
+    \[ \|A^{-1}\| \le -\frac{1}{\min\{\mu(A), \mu(-A)\}}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
     (LN6). -/)
   (proof := /-- $A$ is invertible (\cref{ctds:eq:lognorm:uniform-monotonicity:isUnit}), so the
     operator $x \mapsto A x$ on $\mathbb{R}^n$ carrying $N$ is invertible with inverse
-    $x \mapsto A^{-1} x$; apply \cref{lem:opNorm-symm-le-of-logNorm-neg} to it. -/)]
+    $x \mapsto A^{-1} x$.  The lower bound property (\cref{lem:neg-logNorm-mul-norm-le}),
+    applied to $A$ and to $-A$ at $x = A^{-1} y$, gives
+    $-\min\{\mu(A), \mu(-A)\} \|A^{-1} y\| \le \|y\|$. -/)]
+theorem opNorm_inv_le_of_min_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
+    (hA : min (N.logNorm A) (N.logNorm (-A)) < 0) :
+    N.opNorm A⁻¹ ≤ -1 / min (N.logNorm A) (N.logNorm (-A)) := by
+  -- `x ↦ A x` is invertible, with inverse `x ↦ A⁻¹ x`
+  have hdet := (Matrix.isUnit_iff_isUnit_det A).1 (isUnit_of_min_logNorm_neg N hA)
+  rw [logNorm_neg_eq] at hA ⊢
+  exact opNorm_symm_le_of_min_logNorm_neg (.equivOfInverse' (N.toContinuousLinearMap A)
+    (N.toContinuousLinearMap A⁻¹)
+    (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.mul_nonsing_inv _ hdet, map_one]; rfl)
+    (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.nonsing_inv_mul _ hdet, map_one]; rfl))
+    hA
+
+/-- **Uniform monotonicity, contracting case**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`, the inverse
+of `A`, which exists by `isUnit_of_logNorm_neg`, satisfies `‖A⁻¹‖ ≤ -1 / μ(A)`.  Compare
+`VectorNorm.opNorm_inv_le_of_min_logNorm_neg`. -/
 theorem opNorm_inv_le_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
     (hA : N.logNorm A < 0) : N.opNorm A⁻¹ ≤ -1 / N.logNorm A := by
   -- `x ↦ A x` is invertible, with inverse `x ↦ A⁻¹ x`
