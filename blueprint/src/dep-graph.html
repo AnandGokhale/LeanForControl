@@ -67,6 +67,8 @@
   div.wrapper { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; }
   div.content { position: relative; flex: 1; min-height: 0; width: 100%; margin: 0; padding: 0; max-width: none; }
   div#graph { width: 100%; height: 100%; resize: none; overflow: hidden; background: #fff; touch-action: none; }
+  /* Always fill the graph area, even after the toolbar wraps or the window is resized */
+  div#graph > svg { display: block; width: 100%; height: 100%; }
 
   #Legend {
     position: absolute; top: 10px; left: 12px; z-index: 20; max-width: 380px; max-height: calc(100% - 24px);
@@ -762,7 +764,9 @@
     return [focusView ? "focus:" + focusView.dir + ":" + focusView.id : "", chapterSelect.value, sectionSelect.value, statusSelect.value, clusterToggle.checked, externalToggle.checked, titlesToggle.checked].join("|");
   }
 
+  let renderSeq = 0; // only the latest renderGraph() call may draw or fill the cache
   function renderGraph() {
+    const seq = ++renderSeq;
     hideActions();
     $id("exit-focus-btn").style.display = focusView ? "" : "none";
     const key = currentViewKey();
@@ -789,12 +793,14 @@
     loadingEl.style.display = "block";
     const dot = buildDot();
     setTimeout(() => {
+      if (seq !== renderSeq) return; // a newer view was requested meanwhile
       // Clear container before each render so d3-graphviz never diffs/drops nodes across views
       if (graphEl.__graphviz__) delete graphEl.__graphviz__;
       graphEl.innerHTML = "";
       const gv = d3.select("#graph").graphviz({ useWorker: false, fade: false, tweenShapes: false, tweenPaths: false })
         .width(w).height(h).fit(true).zoomScaleExtent([CONFIG.minZoom, 500])
         .on("end.depgraph", () => {
+          if (seq !== renderSeq) return;
           const svg = graphEl.querySelector("svg"), zb = gv.zoomBehavior();
           const initialTransform = svg ? d3.zoomTransform(svg) : d3.zoomIdentity;
           if (svg) svgCache.set(key, { html: graphEl.innerHTML, stats: statsEl.textContent, initialTransform });
@@ -824,7 +830,10 @@
   });
   // Cross-references inside statements ("definition 587", linking to a chapter page): show the referenced
   // result's human title instead (number kept as tooltip), and open its statement here when clicked.
-  const refTarget = a => { const h = a.getAttribute("href") || "", i = h.indexOf("#"); return i >= 0 ? decodeURIComponent(h.slice(i + 1)) : ""; };
+  const refTarget = a => {
+    const h = a.getAttribute("href") || "", i = h.indexOf("#");
+    try { return i >= 0 ? decodeURIComponent(h.slice(i + 1)) : ""; } catch (err) { return ""; }
+  };
   document.querySelectorAll("#statements .thm_thmcontent a[href*='#']").forEach(a => {
     const t = refTarget(a);
     if (!DOT_NODES[t]) return;
