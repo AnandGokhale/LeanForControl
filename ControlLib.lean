@@ -3,8 +3,9 @@ module  -- shake: keep-all --deprecated_module: ignore
 public import ControlLib.Analysis.AbsolutelyContinuous
 public import ControlLib.Analysis.Brouwer
 public import ControlLib.Analysis.Continuity
-public import ControlLib.Analysis.ConvexAnalysis.BaillonHaddad
+public import ControlLib.Analysis.ConvexAnalysis.CocoerciveGradient
 public import ControlLib.Analysis.ConvexAnalysis.Prox
+public import ControlLib.Analysis.ConvexAnalysis.StrongConvex
 public import ControlLib.Analysis.ConvexAnalysis.Subdifferential
 public import ControlLib.Analysis.DiniDeriv
 public import ControlLib.Analysis.FixedPoint
@@ -21,6 +22,7 @@ public import ControlLib.Analysis.Norm
 public import ControlLib.Analysis.OmegaLimit
 public import ControlLib.Analysis.OrderTopology
 public import ControlLib.Analysis.PositiveDefinite
+public import ControlLib.Analysis.SLemma
 public import ControlLib.Analysis.SpecialFunctions.Exp
 public import ControlLib.Analysis.SpecialFunctions.LambertW
 public import ControlLib.Analysis.SpecialFunctions.Saturation
@@ -40,6 +42,14 @@ public import ControlLib.Comparison.SaturatedDecay
 public import ControlLib.Contraction.Interconnection.Network
 public import ControlLib.Contraction.Interconnection.SensitivityConditioning
 public import ControlLib.Contraction.Interconnection.TwoTimescale
+public import ControlLib.Contraction.Lure.Defs
+public import ControlLib.Contraction.Lure.FeedbackDesign
+public import ControlLib.Contraction.Lure.LosslessCertificate
+public import ControlLib.Contraction.Lure.MultiplierCertificate
+public import ControlLib.Contraction.Lure.Multipliers
+public import ControlLib.Contraction.Lure.PassivityAndBoundedReal
+public import ControlLib.Contraction.Lure.Vertices
+public import ControlLib.Contraction.Lure.WeightedGradient
 public import ControlLib.Contraction.Nonexpansive.AffineAveraging
 public import ControlLib.Contraction.Nonexpansive.Convergence
 public import ControlLib.Contraction.Nonexpansive.Dichotomy
@@ -74,6 +84,7 @@ public import ControlLib.Examples.FixedPoint
 public import ControlLib.Examples.HilbertMetric
 public import ControlLib.Examples.Interconnection
 public import ControlLib.Examples.Lipschitz
+public import ControlLib.Examples.Lure
 public import ControlLib.Examples.Nonexpansive
 public import ControlLib.Examples.NonlinearSystems
 public import ControlLib.Examples.Norms
@@ -109,6 +120,7 @@ public import ControlLib.LinearSystems.Stability.Discrete.LyapunovEquation
 public import ControlLib.LinearSystems.Stability.Discrete.LyapunovLTI
 public import ControlLib.LinearSystems.Stability.Discrete.LyapunovLTV
 public import ControlLib.LinearSystems.Stability.Discrete.Schur
+public import ControlLib.MatrixAlgebra.BlockForms
 public import ControlLib.MatrixAlgebra.CayleyHamilton
 public import ControlLib.MatrixAlgebra.Complexify
 public import ControlLib.MatrixAlgebra.EuclideanCLM
