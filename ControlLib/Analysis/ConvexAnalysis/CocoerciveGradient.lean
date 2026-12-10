@@ -47,17 +47,21 @@ open scoped RealInnerProductSpace Gradient
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
 
 omit [CompleteSpace X] in
-/-- A Lipschitz map satisfies the one-sided bound `⟪F x - F y, x - y⟫ ≤ ℓ ‖x - y‖²`, by the
-Cauchy–Schwarz inequality. -/
+/-- A map with `‖F x - F y‖ ≤ ℓ ‖x - y‖` for all `x, y` (for instance, an `ℓ`-Lipschitz map,
+through `LipschitzWith.norm_sub_le`) satisfies the one-sided bound
+`⟪F x - F y, x - y⟫ ≤ ℓ ‖x - y‖²`, by the Cauchy–Schwarz inequality. -/
 @[blueprint "lem:lipschitzWith-inner-sub-sub-le"
   (title := "One-sided bound of a Lipschitz map")
   (latexEnv := "lemma")
-  (statement := /-- On a real inner product space $X$, if $F : X \to X$ is $\ell$-Lipschitz, then
-    $\langle F(x) - F(y), x - y \rangle \le \ell \|x - y\|^2$ for all $x, y \in X$. -/)]
-theorem LipschitzWith.inner_sub_sub_le {F : X → X} {ℓ : NNReal} (hF : LipschitzWith ℓ F)
-    (x y : X) : ⟪F x - F y, x - y⟫ ≤ ℓ * ‖x - y‖ ^ 2 :=
+  (statement := /-- On a real inner product space $X$, let $F : X \to X$ and $\ell \in \mathbb{R}$
+    satisfy $\|F(x) - F(y)\| \le \ell \|x - y\|$ for all $x, y \in X$ (for instance, $F$ is
+    $\ell$-Lipschitz).  Then $\langle F(x) - F(y), x - y \rangle \le \ell \|x - y\|^2$ for all
+    $x, y \in X$. -/)]
+theorem LipschitzWith.inner_sub_sub_le {F : X → X} {ℓ : ℝ}
+    (hF : ∀ x y, ‖F x - F y‖ ≤ ℓ * ‖x - y‖) (x y : X) :
+    ⟪F x - F y, x - y⟫ ≤ ℓ * ‖x - y‖ ^ 2 :=
   calc ⟪F x - F y, x - y⟫ ≤ ‖F x - F y‖ * ‖x - y‖ := real_inner_le_norm _ _
-    _ ≤ ℓ * ‖x - y‖ * ‖x - y‖ := by gcongr; exact hF.norm_sub_le x y
+    _ ≤ ℓ * ‖x - y‖ * ‖x - y‖ := by gcongr; exact hF x y
     _ = ℓ * ‖x - y‖ ^ 2 := by ring
 
 /-- **Descent lemma.**  If `E` is differentiable and `⟪∇E x - ∇E y, x - y⟫ ≤ ℓ ‖x - y‖²` for all
@@ -89,12 +93,8 @@ theorem descent_lemma {E : X → ℝ} {ℓ : ℝ} (hd : Differentiable ℝ E)
       (fun s : ℝ ↦ E (x + s • d) - s * ⟪∇ E x, d⟫ - ℓ / 2 * ‖d‖ ^ 2 * (s * s))
       (⟪∇ E (x + t • d), d⟫ - ⟪∇ E x, d⟫ - ℓ * ‖d‖ ^ 2 * t) t := by
     intro t
-    have hline : HasDerivAt (fun s : ℝ ↦ x + s • d) d t := by
-      simpa using ((hasDerivAt_id' t).smul_const d).const_add x
-    have hE' : HasDerivAt (fun s : ℝ ↦ E (x + s • d)) ⟪∇ E (x + t • d), d⟫ t := by
-      simpa [Function.comp_def] using
-        (hd (x + t • d)).hasGradientAt.hasFDerivAt.comp_hasDerivAt t hline
-    exact ((hE'.sub ((hasDerivAt_id' t).mul_const _)).sub
+    -- chain rule along the line: `s ↦ E(x + s d)` has derivative `⟪∇E(x + t d), d⟫`
+    exact (((hasDerivAt_comp_add_smul (hd _)).sub ((hasDerivAt_id' t).mul_const _)).sub
       (((hasDerivAt_id' t).mul (hasDerivAt_id' t)).const_mul _)).congr_deriv (by ring)
   -- `φ` is nonincreasing on `[0, 1]`: by the hypothesis at `x + t d` and `x`, divided by `t`
   have hanti : AntitoneOn
@@ -114,6 +114,36 @@ theorem descent_lemma {E : X → ℝ} {ℓ : ℝ} (hd : Differentiable ℝ E)
     zero_le_one
   simp only [one_smul, zero_smul, add_zero] at h10
   linarith
+
+/-- **Descent lemma on a convex set.**  If `E` is differentiable at every point of the convex set
+`C` and `∇E` is `ℓ`-Lipschitz on `C`, then `E y ≤ E x + ⟪∇E x, y - x⟫ + (ℓ/2) ‖y - x‖²` for all
+`x, y ∈ C`. -/
+@[blueprint "lem:convex-descent-lemma-of-lipschitzOnWith"
+  (title := "Descent lemma on a convex set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $C \subseteq X$ convex, and
+    $E : X \to \mathbb{R}$ differentiable at every point of $C$ with $\nabla E$ $\ell$-Lipschitz
+    on $C$.  Then, for all $x, y \in C$,
+    \[ E(y) \le E(x) + \langle \nabla E(x), y - x \rangle + \frac{\ell}{2} \|y - x\|^2. \] -/)
+  (proof := /-- The derivative $D E(z) = \langle \nabla E(z), \cdot \rangle$ is $\ell$-Lipschitz
+    on $C$, the Riesz map being an isometry.  The quadratic bound on the linearization error
+    along the segment from $x$ to $y$, which lies in $C$
+    (\cref{thm:convex-norm-image-sub-sub-le-of-lipschitzOnWith}), gives
+    $|E(y) - E(x) - \langle \nabla E(x), y - x \rangle| \le \frac{\ell}{2} \|y - x\|^2$. -/)]
+theorem Convex.descent_lemma_of_lipschitzOnWith {E : X → ℝ} {C : Set X} {ℓ : NNReal} {x y : X}
+    (hC : Convex ℝ C)
+    (hd : ∀ z ∈ C, DifferentiableAt ℝ E z)
+    (hL : LipschitzOnWith ℓ (∇ E) C)
+    (hx : x ∈ C)
+    (hy : y ∈ C) :
+    E y ≤ E x + ⟪∇ E x, y - x⟫ + ℓ / 2 * ‖y - x‖ ^ 2 := by
+  -- the quadratic bound on the linearization error, with the derivative `DE = ⟪∇E ·, ·⟫`
+  have h := hC.norm_image_sub_sub_le_of_lipschitzOnWith (f' := fderiv ℝ E)
+    (fun z hz => (hd z hz).hasFDerivAt.hasFDerivWithinAt)
+    (by simpa [Function.comp_def, gradient] using
+      (InnerProductSpace.toDual ℝ X).isometry.lipschitzWith.comp_lipschitzOnWith hL) hx hy
+  rw [← inner_gradient_left, Real.norm_eq_abs] at h
+  linarith [le_abs_self (E y - E x - ⟪∇ E x, y - x⟫)]
 
 /-- **Sharpened first-order inequality.**  If `E` is convex and differentiable and
 `⟪∇E x - ∇E y, x - y⟫ ≤ ℓ ‖x - y‖²` for all `x, y`, with `ℓ > 0`, then
@@ -218,13 +248,61 @@ theorem ConvexOn.cocoercive_gradient_of_inner_le {E : X → ℝ} {ℓ : ℝ} (hE
 theorem ConvexOn.cocoercive_gradient {E : X → ℝ} {ℓ : NNReal} (hE : ConvexOn ℝ Set.univ E)
     (hd : Differentiable ℝ E) (hL : LipschitzWith ℓ (∇ E)) (x y : X) :
     ‖∇ E x - ∇ E y‖ ^ 2 ≤ ℓ * ⟪∇ E x - ∇ E y, x - y⟫ :=
-  hE.cocoercive_gradient_of_inner_le hd hL.inner_sub_sub_le ℓ.coe_nonneg x y
+  hE.cocoercive_gradient_of_inner_le hd (LipschitzWith.inner_sub_sub_le hL.norm_sub_le)
+    ℓ.coe_nonneg x y
+
+/-- **Cocoercivity with Young's inequality**: if `E` is convex and differentiable and
+`⟪∇E x - ∇E y, x - y⟫ ≤ ℓ ‖x - y‖²` for all `x, y`, with `ℓ ≥ 0`, then for all `x, y, u`,
+`-⟪u, ∇E x - ∇E y⟫ - ⟪x - y, ∇E x - ∇E y⟫ ≤ ℓ/4 ‖u‖²`. -/
+@[blueprint "lem:convexOn-neg-inner-sub-inner-gradient-le"
+  (title := "Cocoercivity with Young's inequality")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, let $E : X \to \mathbb{R}$ be convex and
+    differentiable, and let $\ell \ge 0$ satisfy
+    $\langle \nabla E(x) - \nabla E(y), x - y \rangle \le \ell \|x - y\|^2$ for all $x, y \in X$.
+    Then, for all $x, y, u \in X$,
+    \[ -\langle u, \nabla E(x) - \nabla E(y) \rangle - \langle x - y, \nabla E(x) - \nabla E(y)
+      \rangle \le \frac{\ell}{4} \|u\|^2. \] -/)
+  (proof := /-- Write $\Delta g = \nabla E(x) - \nabla E(y)$.  By
+    \cref{ctds:lemma:smoothness:cocoercive}, $\|\Delta g\|^2 \le \ell \langle x - y, \Delta g
+    \rangle$.  If $\ell = 0$, then $\Delta g = 0$ and both sides vanish.  If $\ell > 0$, the
+    Cauchy--Schwarz and Young inequalities give
+    $-\ell \langle u, \Delta g \rangle \le \ell \|u\| \|\Delta g\| \le \frac{\ell^2}{4} \|u\|^2
+    + \|\Delta g\|^2 \le \frac{\ell^2}{4} \|u\|^2 + \ell \langle x - y, \Delta g \rangle$;
+    divide by $\ell$. -/)]
+theorem ConvexOn.neg_inner_sub_inner_gradient_le {E : X → ℝ} {ℓ : ℝ}
+    (hE : ConvexOn ℝ Set.univ E)
+    (hd : Differentiable ℝ E)
+    (hL : ∀ x y, ⟪∇ E x - ∇ E y, x - y⟫ ≤ ℓ * ‖x - y‖ ^ 2)
+    (hℓ : 0 ≤ ℓ)
+    (x y u : X) :
+    -⟪u, ∇ E x - ∇ E y⟫ - ⟪x - y, ∇ E x - ∇ E y⟫ ≤ ℓ / 4 * ‖u‖ ^ 2 := by
+  -- Baillon–Haddad: `‖Δg‖² ≤ ℓ ⟪x - y, Δg⟫`
+  have hco := hE.cocoercive_gradient_of_inner_le hd hL hℓ x y
+  rw [real_inner_comm] at hco
+  set Δg := ∇ E x - ∇ E y
+  rcases hℓ.eq_or_lt with rfl | hℓ
+  · -- `ℓ = 0`: the gradient is constant
+    rw [zero_mul] at hco
+    have : Δg = 0 := by simpa using le_antisymm hco (sq_nonneg _)
+    simp [this]
+  · -- Cauchy–Schwarz and Young: `-ℓ ⟪u, Δg⟫ ≤ ℓ ‖u‖ ‖Δg‖ ≤ ℓ²/4 ‖u‖² + ‖Δg‖²`
+    refine le_of_mul_le_mul_left ?_ hℓ
+    nlinarith [neg_le_of_abs_le (abs_real_inner_le_norm u Δg), sq_nonneg (ℓ / 2 * ‖u‖ - ‖Δg‖)]
 
 /-! ### Smoothness equivalences -/
 
 /-- The norm of a self-adjoint operator is at most any bound `c ≥ 0` on its quadratic form,
 `|⟪T u, u⟫| ≤ c ‖u‖²`. -/
-private theorem norm_le_of_abs_inner_le {T : X →L[ℝ] X} (hT : IsSelfAdjoint T) {c : ℝ}
+@[blueprint "lem:isSelfAdjoint-norm-le-of-abs-inner-le"
+  (title := "Norm of a self-adjoint operator from its quadratic form")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $T : X \to X$ a bounded self-adjoint
+    operator and $c \ge 0$ with $|\langle T u, u \rangle| \le c \|u\|^2$ for all $u \in X$.
+    Then $\|T\| \le c$. -/)
+  (proof := /-- The norm of a self-adjoint operator is the supremum of the Rayleigh quotients
+    $|\langle T u, u \rangle| / \|u\|^2$ over $u \ne 0$, each at most $c$. -/)]
+theorem norm_le_of_abs_inner_le {T : X →L[ℝ] X} (hT : IsSelfAdjoint T) {c : ℝ}
     (hc0 : 0 ≤ c) (hc : ∀ u, |⟪T u, u⟫| ≤ c * ‖u‖ ^ 2) : ‖T‖ ≤ c := by
   rw [T.norm_eq_iSup_rayleighQuotient hT.isSymmetric]
   refine ciSup_le fun u => ?_
@@ -238,13 +316,8 @@ private theorem norm_le_of_abs_inner_le {T : X →L[ℝ] X} (hT : IsSelfAdjoint 
 /-- The gradient of `x ↦ ℓ/2 ‖x‖² - E x` is `ℓ x - ∇E x`. -/
 private theorem hasGradientAt_half_mul_norm_sq_sub {E : X → ℝ} (hd : Differentiable ℝ E) (ℓ : ℝ)
     (x : X) : HasGradientAt (fun x => ℓ / 2 * ‖x‖ ^ 2 - E x) (ℓ • x - ∇ E x) x := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  convert ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (ℓ / 2)).sub
-    (hd x).hasGradientAt.hasFDerivAt using 1
-  ext v
-  simp only [map_sub, map_smul, sub_apply, smul_apply,
-    InnerProductSpace.toDual_apply_apply, innerSL_apply_apply, smul_eq_mul]
-  ring
+  rw [hasGradientAt_iff_hasFDerivAt, map_sub]
+  exact (hasGradientAt_half_mul_norm_sq ℓ x).hasFDerivAt.sub (hd x).hasGradientAt.hasFDerivAt
 
 -- Port: `../predictiveCoding/Research/Foundations/Convex/Smooth.lean`, `isSmoothWith_tfae`
 -- (line 213); restated without PC's `IsSmoothWith` and `CocoerciveWith` (inline conditions).
@@ -278,7 +351,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.2.
   (proof := /-- (L1) $\Rightarrow$ (L4) is the Cauchy--Schwarz inequality
     (\cref{lem:lipschitzWith-inner-sub-sub-le}), (L4) $\Rightarrow$ (L5) is
     \cref{ctds:lemma:smoothness:cocoercive}, and (L5) $\Rightarrow$ (L1) is the Cauchy--Schwarz
-    inequality, after dividing by $\|\nabla E(x) - \nabla E(y)\|$.  (L4) $\Rightarrow$ (L3) is
+    inequality (\cref{lem:mul-norm-le-norm-of-mul-norm-sq-le-inner} with
+    $a = \nabla E(x) - \nabla E(y)$ and $b = \ell (x - y)$).  (L4) $\Rightarrow$ (L3) is
     the descent lemma (\cref{ctds:lemma:smoothness:descent}); conversely, adding (L3) at
     $(x, y)$ and at $(y, x)$ gives (L4).  The function $\frac{\ell}{2}\|\cdot\|^2 - E$ is
     differentiable with gradient $\ell x - \nabla E(x)$.  By
@@ -294,18 +368,15 @@ theorem ConvexOn.lipschitzWith_gradient_tfae {E : X → ℝ} {ℓ : NNReal}
         ∀ x y, ⟪∇ E x - ∇ E y, x - y⟫ ≤ ℓ * ‖x - y‖ ^ 2,
         ∀ x y, ‖∇ E x - ∇ E y‖ ^ 2 ≤ ℓ * ⟪∇ E x - ∇ E y, x - y⟫] := by
   have hg := hasGradientAt_half_mul_norm_sq_sub hd (ℓ : ℝ)
-  tfae_have 1 → 4 := LipschitzWith.inner_sub_sub_le
+  tfae_have 1 → 4 := fun h1 => LipschitzWith.inner_sub_sub_le h1.norm_sub_le
   tfae_have 4 → 5 := fun h4 x y => hE.cocoercive_gradient_of_inner_le hd h4 ℓ.coe_nonneg x y
   tfae_have 5 → 1 := fun h5 => LipschitzWith.of_dist_le_mul fun x y => by
-    -- Cauchy–Schwarz, after dividing by `‖∇E x - ∇E y‖`.
+    -- (L5) is `1 ‖Δ‖² ≤ ⟪Δ, ℓ (x - y)⟫`; Cauchy–Schwarz, after dividing by `‖Δ‖`
     rw [dist_eq_norm, dist_eq_norm]
-    rcases (norm_nonneg (∇ E x - ∇ E y)).eq_or_lt with h0 | hpos
-    · rw [← h0]; positivity
-    refine le_of_mul_le_mul_right ?_ hpos
-    calc ‖∇ E x - ∇ E y‖ * ‖∇ E x - ∇ E y‖ = ‖∇ E x - ∇ E y‖ ^ 2 := by ring
-      _ ≤ ℓ * ⟪∇ E x - ∇ E y, x - y⟫ := h5 x y
-      _ ≤ ℓ * (‖∇ E x - ∇ E y‖ * ‖x - y‖) := by gcongr; exact real_inner_le_norm _ _
-      _ = ℓ * ‖x - y‖ * ‖∇ E x - ∇ E y‖ := by ring
+    calc ‖∇ E x - ∇ E y‖ = 1 * ‖∇ E x - ∇ E y‖ := (one_mul _).symm
+      _ ≤ ‖(ℓ : ℝ) • (x - y)‖ := mul_norm_le_norm_of_mul_norm_sq_le_inner (by
+          rw [one_mul, real_inner_smul_right]; exact h5 x y)
+      _ = ℓ * ‖x - y‖ := by rw [norm_smul, Real.norm_of_nonneg ℓ.coe_nonneg]
   tfae_have 4 → 3 := fun h4 x y => descent_lemma hd h4 y x
   tfae_have 3 → 4 := fun h3 x y => by
     -- Add the descent lemma at `(x, y)` and at `(y, x)`.

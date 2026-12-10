@@ -436,6 +436,10 @@ Lyapunov's indirect method.
 
 \inputleannode{lem:fderiv-eq-fderiv-uncurry-comp-inl}
 
+\inputleannode{lem:differentiableAt-partial-left}
+
+\inputleannode{lem:differentiableAt-partial-right}
+
 \inputleannode{lem:hasFDerivAt-comp-update}
 
 \inputleannode{lem:differentiable-comp-update}
@@ -443,6 +447,12 @@ Lyapunov's indirect method.
 \inputleannode{lem:norm-fderiv-inner-apply-self-le}
 
 \inputleannode{lem:contDiff-gradient}
+
+\inputleannode{lem:contDiffOn-gradient-of-isOpen}
+
+\inputleannode{lem:gradient-neg}
+
+\inputleannode{lem:isLocalMin-gradient-eq-zero}
 
 \inputleannode{lem:fderiv-apply-neg-gradient}
 
@@ -457,6 +467,12 @@ its partial derivatives.
 \inputleannode{lem:gradient-withLp-prod}
 
 \inputleannode{lem:fderiv-withLp-prod-eq-fromBlocks}
+
+\inputleannode{lem:hasFDerivAt-withLp-prodMk}
+
+\inputleannode{lem:differentiableAt-withLp-partial-left}
+
+\inputleannode{lem:differentiableAt-withLp-partial-right}
 
 \inputleannode{lem:contDiff-one-of-hasDerivAt}
 
@@ -608,6 +624,8 @@ characterizes the minimizers of a differentiable function plus a convex one.
 
 \inputleannode{lem:strongConvexOn-add-inner-add-le-of-mem-subdifferential}
 
+\inputleannode{lem:mem-effectiveDomain-of-isMinOn}
+
 \inputleannode{ctds:lemma:composite-Fermat:i}
 
 \inputleannode{ctds:lemma:composite-Fermat:ii}
@@ -646,6 +664,12 @@ Projections onto a point, an orthant and a box are explicit, and the last two de
 Lipschitz-continuously on the bounds.
 
 \inputleannode{ctds:table:prox-catalog:proj-point}
+
+\inputleannode{lem:nonempty-setOf-forall-apply-mem}
+
+\inputleannode{lem:convex-setOf-forall-apply-mem}
+
+\inputleannode{lem:isClosed-setOf-forall-apply-mem}
 
 \inputleannode{ctds:table:prox-catalog:proj-nonneg}
 
@@ -700,6 +724,12 @@ are explicit.
 
 \inputleannode{ctds:ex:prox-formulas:i:envelope}
 
+\inputleannode{lem:isClosedConvexProper-inner}
+
+\inputleannode{lem:isClosedConvexProper-norm-sq-div-two}
+
+\inputleannode{lem:isClosedConvexProper-mul-norm}
+
 \inputleannode{ctds:table:prox-catalog:linear}
 
 \inputleannode{ctds:table:prox-catalog:linear:envelope}
@@ -727,6 +757,14 @@ function is strongly monotone, a strongly convex function on a finite-dimensiona
 one minimizer, a convex function is minimal exactly where its gradient vanishes, and a
 convex--concave function has its saddle points exactly where both partial gradients vanish.
 
+\inputleannode{lem:mul-norm-le-norm-of-mul-norm-sq-le-inner}
+
+\inputleannode{lem:hasGradientAt-half-mul-norm-sq}
+
+\inputleannode{lem:hasDerivAt-comp-add-smul}
+
+\inputleannode{lem:strongConvexOn-convexOn}
+
 \inputleannode{lem:strongConvexOn-add-inner-gradient-add-le}
 
 \inputleannode{thm:strongConvexOn-mul-norm-sub-sq-le-inner-gradient-sub}
@@ -749,6 +787,8 @@ minimizer on every nonempty closed set.
 \inputleannode{ctds:lemma:convexity+Demidovich:C1-iff-C3}
 
 \inputleannode{ctds:lemma:convexity+Demidovich:C1-iff-C4}
+
+\inputleannode{lem:strongConvexOn-mul-norm-sq-le-inner-fderiv-gradient}
 
 \inputleannode{ctds:lemma:convexity+Demidovich:C1-iff-C5}
 
@@ -779,15 +819,21 @@ gradient step.
 
 \inputleannode{ctds:lemma:smoothness:descent}
 
+\inputleannode{lem:convex-descent-lemma-of-lipschitzOnWith}
+
 \inputleannode{lem:convexOn-add-inner-add-norm-sq-div-le}
 
 \inputleannode{ctds:lemma:smoothness:cocoercive}
 
 \inputleannode{lem:convexOn-cocoercive-gradient}
 
+\inputleannode{lem:convexOn-neg-inner-sub-inner-gradient-le}
+
 \inputleannode{ctds:lemma:smoothness}
 
 \inputleannode{ctds:lemma:smoothness:hessian}
+
+\inputleannode{lem:isSelfAdjoint-norm-le-of-abs-inner-le}
 
 \inputleannode{ctds:lemma:smoothness:nonconvex}
 
@@ -851,6 +897,7 @@ $\kappa(A) = \tanh(\operatorname{diam}_{H}(A) / 4) < 1$.
 
 \inputleannode{lem:real-tanh-strictMono}
 \inputleannode{lem:real-hasDerivAt-tanh}
+\inputleannode{lem:real-hasDerivAt-log-cosh}
 
 \inputleannode{ctds:eq:Birkhoff-weight-change}
 
@@ -3673,7 +3720,10 @@ its operator and log norms relate to the unweighted ones.
 \inputleannode{def:vectorNorm-induced}
 \inputleannode{def:vectorNorm-comap}
 \inputleannode{def:withVectorNorm}
+\inputleannode{lem:withVectorNorm-mem-image-of-iff}
 \inputleannode{def:withVectorNorm-continuousLinearEquiv}
+\inputleannode{lem:vectorNorm-norm-le-mul}
+\inputleannode{lem:vectorNorm-le-mul-norm}
 \inputleannode{def:vectorNorm-lpNorm}
 \inputleannode{def:vectorNorm-weighted}
 \inputleannode{def:vectorNorm-toContinuousLinearMap}
@@ -3692,10 +3742,16 @@ its operator and log norms relate to the unweighted ones.
 \inputleannode{def:vectorNorm-weightedEuclidean}
 \inputleannode{def:vectorNorm-weightedL1}
 \inputleannode{def:vectorNorm-weightedLinfty}
+\inputleannode{lem:continuousLinearMap-isPositive-norm-inner-sq-le}
 \inputleannode{lem:continuousLinearMap-isPositive-apply-eq-zero-of-inner-eq-zero}
 \inputleannode{lem:continuousLinearMap-norm-apply-sq-le-mul-inner}
 \inputleannode{def:vectorNorm-weightedInner}
 \inputleannode{lem:continuousLinearMap-zeroLEOneClass}
+\inputleannode{lem:continuousLinearMap-mul-norm-sq-le-inner-of-smul-one-le}
+\inputleannode{lem:continuousLinearMap-smul-one-le-iff-mul-norm-sq-le-inner}
+\inputleannode{lem:continuousLinearMap-le-smul-one-iff-inner-le-mul-norm-sq}
+\inputleannode{lem:continuousLinearMap-norm-sub-smul-apply-sq-le}
+\inputleannode{lem:continuousLinearMap-lmi-iff-inner-le}
 \inputleannode{lem:vectorNorm-weightedInner-one}
 \inputleannode{lem:vectorNorm-sqrt-mul-weightedInner-le-of-smul-le}
 \inputleannode{lem:vectorNorm-weightedInner-le-sqrt-mul-of-le-smul}
@@ -4179,6 +4235,7 @@ $\rho < 1$).  On a convex set the nonexpansive and strong grades are bounds on t
 
 \inputleannode{ctds:fact:strong-contractivity:strict}
 \inputleannode{lem:continuousSystem-isInfinitesimallyContractingOn-of-oneSidedLipschitz-le}
+\inputleannode{lem:continuousSystem-isInfinitesimallyContractingOn-iff-oneSidedLipschitz-le}
 \inputleannode{ctds:def:strong-contractivity:jacobian}
 \inputleannode{thm:continuousSystem-isInfinitesimallyContractingOn-iff-vectorNorm}
 \inputleannode{lem:continuousSystem-isTrajectoryOn-withVectorNorm-iff}
@@ -4222,6 +4279,7 @@ they exist for all forward time.
 \inputleannode{ctds:thm:osL-well-posedness:iii:displacement}
 \inputleannode{ctds:thm:osL-well-posedness:iii:exists}
 \inputleannode{ctds:thm:osL-well-posedness:iii:unique}
+\inputleannode{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}
 
 A Lipschitz bound on the maps of a discrete-time system is a one-step bound on the distance
 between its trajectories; a one-sided Lipschitz bound on a vector field is a bound on the upper
@@ -4822,6 +4880,7 @@ allows.
 \inputleannode{ctds:thm:contractivity-interconnected:two:rates}
 \inputleannode{ctds:thm:contractivity-interconnected}
 \inputleannode{thm:network-contraction-prod}
+\inputleannode{lem:vectorNorm-oneSidedLipschitz-le-of-subsingleton}
 \inputleannode{ctds:thm:contractivity-interconnected:jacobian}
 \inputleannode{ctds:cor:dag-interconnections}
 \inputleannode{ctds:eq:interconnected-dt:gain-matrix}
@@ -4930,14 +4989,19 @@ exponentially stable Nash equilibrium.
 
 \inputleannode{ctds:eq:Nash-equilibrium}
 \inputleannode{ctds:eq:pseudogradient}
+\inputleannode{lem:pseudogradientPlay-continuous-pseudogradient}
 \inputleannode{ctds:thm:pseudogradient-contraction:nash}
 \inputleannode{ctds:thm:pseudogradient-contraction:contracting}
+\inputleannode{lem:pseudogradientPlay-exists-pos-contraction-of-isHurwitz}
 \inputleannode{ctds:thm:pseudogradient-contraction:unique}
 \inputleannode{ctds:thm:pseudogradient-contraction:ges}
 \inputleannode{ctds:eq:best-response}
+\inputleannode{lem:bestResponse-update-self}
 \inputleannode{ctds:eq:best-response:isMinOn}
 \inputleannode{ctds:thm:best-response-contraction:lipschitz}
+\inputleannode{lem:bestResponsePlay-lipschitzWith-bestResponse}
 \inputleannode{ctds:thm:best-response-contraction:contracting}
+\inputleannode{lem:bestResponsePlay-exists-pos-contraction-of-isHurwitz}
 \inputleannode{ctds:thm:best-response-contraction:unique}
 \inputleannode{ctds:thm:best-response-contraction:ges}
 \inputleannode{ctds:eq:discrete-best-response:nash}
@@ -5067,7 +5131,9 @@ certifies contraction of every admissible saddle matrix, hence of the flow.
 \inputleannode{ctds:sec:primal-dual:lognorm-nonneg}
 \inputleannode{def:primalDual-baseWeight}
 \inputleannode{lem:primalDual-isStrictlyPositive-baseWeight}
+\inputleannode{lem:primalDual-inner-baseWeight-apply-self}
 \inputleannode{ctds:thm:primal-dual-local-curvature:nonexpansive}
+\inputleannode{lem:primalDual-adjoint-injective}
 \inputleannode{ctds:thm:primal-dual-local-curvature:unique}
 \inputleannode{ctds:thm:primal-dual-local-curvature:local}
 \inputleannode{ctds:thm:primal-dual-local-curvature:linear-exponential}
@@ -5075,12 +5141,14 @@ certifies contraction of every admissible saddle matrix, hence of the flow.
 \inputleannode{ctds:thm:primal-dual-local-curvature:lognorm-zero}
 \inputleannode{ctds:ex:lognorm-saddle-pinv:weight}
 \inputleannode{lem:primalDual-inner-saddleWeight-apply-self}
+\inputleannode{lem:primalDual-isSelfAdjoint-saddleWeight}
 \inputleannode{lem:primalDual-isUnit-comp-adjoint}
 \inputleannode{lem:primalDual-apply-pinv-apply}
 \inputleannode{lem:primalDual-mul-norm-pinv-apply-sq-le}
 \inputleannode{lem:primalDual-inner-pinv-apply-apply-le}
 \inputleannode{lem:primalDual-smul-baseWeight-le-saddleWeight-of-sq-le}
 \inputleannode{lem:primalDual-saddleWeight-le-smul-baseWeight-of-sq-le}
+\inputleannode{lem:primalDual-isStrictlyPositive-saddleWeight-of-sq-le}
 \inputleannode{ctds:ex:lognorm-saddle-pinv:i:lower}
 \inputleannode{ctds:ex:lognorm-saddle-pinv:i:upper}
 \inputleannode{ctds:ex:lognorm-saddle-pinv:i}
@@ -5113,11 +5181,14 @@ linear--exponential to strongly contracting, with an optimal step.
 
 \inputleannode{ctds:eq:proximal-gradient-dynamics}
 \inputleannode{ctds:eq:proximal-gradient-dynamics:zero}
+\inputleannode{lem:prox-sub-smul-gradient-eq-add-proximalGradientField}
 \inputleannode{ctds:prop:proximal-gradient-basics:i:lipschitz}
+\inputleannode{lem:continuous-proximalGradientField}
 \inputleannode{ctds:prop:proximal-gradient-basics:i:forward-complete}
 \inputleannode{ctds:prop:proximal-gradient-basics:i:unique}
 \inputleannode{ctds:prop:proximal-gradient-basics:i:subdifferential}
 \inputleannode{ctds:prop:proximal-gradient-basics:i}
+\inputleannode{lem:setOf-proximalGradientField-eq-zero}
 \inputleannode{ctds:prop:proximal-gradient-basics:ii:invariant}
 \inputleannode{ctds:eq:proxgrad-cost-dissipation}
 \inputleannode{ctds:prop:proximal-gradient-basics:ii}
@@ -5126,6 +5197,7 @@ linear--exponential to strongly contracting, with an optimal step.
 \inputleannode{ctds:eq:proxgrad-firm-expanded}
 \inputleannode{ctds:eq:proxgrad-firm-residual}
 \inputleannode{ctds:eq:proxgrad-firm-gradient}
+\inputleannode{lem:oneSidedLipschitz-proximalGradientField-nonpos}
 \inputleannode{ctds:prop:proximal-gradient-basics:iii}
 \inputleannode{ctds:prop:proximal-gradient-basics:iii:nonexpansive}
 \inputleannode{ctds:prop:proximal-gradient-basics:iii:fixed-points}

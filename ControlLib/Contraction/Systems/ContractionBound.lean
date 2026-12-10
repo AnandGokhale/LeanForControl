@@ -708,6 +708,35 @@ theorem IsTrajectoryOn.eqOn_Ici_of_oneSidedLipschitz_le {b : ℝ → ℝ}
     (hb.mono fun r hr => ht₀.trans hr.1) (fun r hr => hosL r (ht₀.trans hr.1))
     (hx.mono Icc_subset_Ici_self) (hy.mono Icc_subset_Ici_self) h₀ ⟨ht, le_rfl⟩
 
+/-- **Forward completeness under a one-sided Lipschitz bound**: on a finite-dimensional `E`, if the
+field is continuous on `[0, ∞) × E` and `osL (F(t, ·, u(t))) ≤ b(t)` for `t ≥ 0`, with `b`
+continuous, the system is forward complete from every state at every initial time `t₀ ≥ 0`. -/
+@[blueprint "lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le"
+  (title := "Forward completeness from every state under a one-sided Lipschitz bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be finite-dimensional, $(t, x) \mapsto F(t, x, u(t))$ continuous on
+    $[0, \infty) \times E$ and $b : [0, \infty) \to \mathbb{R}$ continuous with
+    $\operatorname{osL}(F(t, \cdot, u(t))) \le b(t)$ (\cref{def:oneSidedLipschitz}) for every
+    $t \ge 0$.  For every $t_0 \ge 0$ the system is forward complete from $E$ at time $t_0$
+    under $u$ (\cref{def:continuousSystem-isForwardCompleteOn}). -/)
+  (proof := /-- Let $x$ be a trajectory on $[t_0, t_1]$.  There is a trajectory $y$ on
+    $[t_0, \infty)$ with $y(t_0) = x(t_0)$ (\cref{ctds:thm:osL-well-posedness:iii:exists}), and
+    it agrees with $x$ on $[t_0, t_1]$ (\cref{ctds:thm:osL-well-posedness:ii:unique}). -/)]
+theorem isForwardCompleteOn_univ_of_oneSidedLipschitz_le [FiniteDimensional ℝ E]
+    (hF : ContinuousOn (Function.uncurry (s.vectorField u)) (Ici 0 ×ˢ univ))
+    {b : ℝ → ℝ}
+    (hb : ContinuousOn b (Ici 0))
+    (hosL : ∀ t ≥ 0, osL (s.vectorField u t) ≤ b t)
+    {t₀ : ℝ}
+    (ht₀ : 0 ≤ t₀) :
+    s.IsForwardCompleteOn u t₀ univ := by
+  intro t₁ x _ hx _
+  -- the solution on `[t₀, ∞)` from `x(t₀)`, which agrees with `x` on `[t₀, t₁]`
+  obtain ⟨y, hy, hy₀⟩ := exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le hF hb hosL ht₀ (x t₀)
+  exact ⟨y, hy, IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le (p := RegularPairing.ofNorm E)
+    (hb.mono fun r hr => ht₀.trans hr.1) (fun r hr => hosL r (ht₀.trans hr.1))
+    (hy.mono Icc_subset_Ici_self) hx hy₀⟩
+
 end ContinuousSystem
 
 /-! ### The Main Equivalence Theorem

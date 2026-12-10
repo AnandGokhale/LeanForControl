@@ -703,11 +703,9 @@ private theorem exists_norm_apply_le_mul_opNorm {𝕜 : Type*} [RCLike 𝕜]
   -- `M i j` is the `i`-th entry of `M e_j`, whose sup norm is at most `c N(M e_j)`
   calc ‖M i j‖ = ‖(M *ᵥ Pi.single j 1) i‖ := by simp
     _ ≤ ‖M *ᵥ Pi.single j 1‖ := norm_le_pi_norm _ i
-    _ ≤ c * ‖N.toContinuousLinearMap M (WithVectorNorm.of N (Pi.single j 1))‖ :=
-      ((WithVectorNorm.continuousLinearEquiv N).symm : WithVectorNorm N →L[𝕜] n → 𝕜).le_opNorm
-        (WithVectorNorm.of N (M *ᵥ Pi.single j 1))
+    _ ≤ c * N (M *ᵥ Pi.single j 1) := N.norm_le_mul _
     _ ≤ c * (N.opNorm M * N (Pi.single j 1)) :=
-      mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
+      mul_le_mul_of_nonneg_left (N.le_opNorm M _) (norm_nonneg _)
     _ ≤ c * (N.opNorm M * ∑ k, N (Pi.single k 1)) := by
       gcongr
       · exact norm_nonneg _

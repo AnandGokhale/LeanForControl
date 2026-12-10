@@ -261,14 +261,6 @@ open LinearSystems
 variable {Z ι ι' : Type*} [AddCommGroup Z] [Module ℝ Z] [Fintype ι] [DecidableEq ι] [Fintype ι']
   [DecidableEq ι']
 
-/-- Complexification is multiplicative, also for rectangular matrices:
-`M_ℂ (M'_ℂ w) = (M M')_ℂ w`. -/
-private lemma complexify_mulVec_mulVec {κ₁ κ₂ κ₃ : Type*} [Fintype κ₂] [Fintype κ₃]
-    (M : Matrix κ₁ κ₂ ℝ) (M' : Matrix κ₂ κ₃ ℝ) (w : κ₃ → ℂ) :
-    M.complexify.mulVec (M'.complexify.mulVec w) = (M * M').complexify.mulVec w := by
-  rw [Matrix.mulVec_mulVec, Matrix.complexify_eq_map, Matrix.complexify_eq_map,
-    Matrix.complexify_eq_map, Matrix.map_mul]
-
 /-- One direction of `LinearMap.isHurwitz_toMatrix_iff`: an eigenvector `v` of the matrix in `b'`
 gives the eigenvector `Q v` of the matrix in `b`, `Q` the change of basis. -/
 private lemma isHurwitz_toMatrix_of_isHurwitz (b : Module.Basis ι ℝ Z)
@@ -283,9 +275,10 @@ private lemma isHurwitz_toMatrix_of_isHurwitz (b : Module.Basis ι ℝ Z)
       hPQ, Matrix.mul_one]
   refine h ω (Q.complexify.mulVec v) (fun h0 => hv ?_) ?_
   · -- `v = P Q v = 0`
-    rw [← Matrix.one_mulVec v, ← Matrix.complexify_one, ← hPQ, ← complexify_mulVec_mulVec, h0,
-      Matrix.mulVec_zero]
-  · rw [complexify_mulVec_mulVec, hAQ, ← complexify_mulVec_mulVec, hωv, Matrix.mulVec_smul]
+    rw [← Matrix.one_mulVec v, ← Matrix.complexify_one, ← hPQ, Matrix.complexify_mul,
+      ← Matrix.mulVec_mulVec, h0, Matrix.mulVec_zero]
+  · rw [Matrix.mulVec_mulVec, ← Matrix.complexify_mul, hAQ, Matrix.complexify_mul,
+      ← Matrix.mulVec_mulVec, hωv, Matrix.mulVec_smul]
 
 /-- **Being Hurwitz does not depend on the basis**: the matrices of a linear map `f` in two bases
 are similar, so one is Hurwitz exactly when the other is. -/

@@ -17,7 +17,6 @@ import ControlLib.Contraction.Nonexpansive.Monotonicity
 import ControlLib.Contraction.Properties.Equilibrium
 import ControlLib.Contraction.Systems.ContractionBound
 import ControlLib.ODEs.ComparisonLemma
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
 /-!
 # Saddle-point gradient flows
@@ -116,22 +115,6 @@ theorem saddleField_eq_zero_iff {xstar : X} {ystar : Λ}
 
 /-! ## Convex–concave saddle functions: nonexpansivity -/
 
-omit [CompleteSpace X] [CompleteSpace Λ] in
-/-- A jointly differentiable `L` is differentiable in `x`. -/
-private lemma differentiableAt_left
-    (hL : Differentiable ℝ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) (x : X) (y : Λ) :
-    DifferentiableAt ℝ (fun x => L x y) x :=
-  (hL _).comp x ((WithLp.prodContinuousLinearEquiv 2 ℝ X Λ).symm.differentiableAt.comp x
-    (differentiableAt_id.prodMk (differentiableAt_const y)))
-
-omit [CompleteSpace X] [CompleteSpace Λ] in
-/-- A jointly differentiable `L` is differentiable in `y`. -/
-private lemma differentiableAt_right
-    (hL : Differentiable ℝ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) (x : X) (y : Λ) :
-    DifferentiableAt ℝ (L x) y :=
-  (hL _).comp y ((WithLp.prodContinuousLinearEquiv 2 ℝ X Λ).symm.differentiableAt.comp y
-    ((differentiableAt_const x).prodMk differentiableAt_id))
-
 /-- **The monotonicity inequality of the saddle field**: for `L` differentiable,
 `νₓ`-strongly convex in `x` and `νy`-strongly concave in `y`,
 `⟪F_S(z) - F_S(z'), z - z'⟫ ≤ -νₓ ‖x - x'‖² - νy ‖y - y'‖²`. -/
@@ -144,20 +127,17 @@ private lemma inner_saddleField_sub_le {νₓ νy : ℝ}
       -(νₓ * ‖z.fst - z'.fst‖ ^ 2) - νy * ‖z.snd - z'.snd‖ ^ 2 := by
   obtain ⟨x, y⟩ := z
   obtain ⟨x', y'⟩ := z'
-  -- `-L(x, ·)` is strongly convex with gradient `-∇_y L(x, ·)`
-  have hneg : ∀ (a : X) (b : Λ), ∇ (-L a) b = -∇ (L a) b := fun a b => by
-    simp [gradient, Pi.neg_def]
   -- the first-order strong convexity inequalities in `x`, at `(x, y)` and `(x', y')`
-  have h1 := (hconv y).add_inner_gradient_add_le (mem_univ x) (differentiableAt_left hL x y)
+  have h1 := (hconv y).add_inner_gradient_add_le (mem_univ x) (hL _).withLp_partial_left
     (mem_univ x')
-  have h2 := (hconv y').add_inner_gradient_add_le (mem_univ x') (differentiableAt_left hL x' y')
+  have h2 := (hconv y').add_inner_gradient_add_le (mem_univ x') (hL _).withLp_partial_left
     (mem_univ x)
-  -- and in `y`, for `-L`, at `(x, y)` and `(x', y')`
+  -- and in `y`, for `-L`, strongly convex with gradient `-∇_y L`, at `(x, y)` and `(x', y')`
   have h3 := StrongConvexOn.add_inner_gradient_add_le (f := -L x) (hconc x).neg (mem_univ y)
-    (differentiableAt_right hL x y).neg (mem_univ y')
+    (hL _).withLp_partial_right.neg (mem_univ y')
   have h4 := StrongConvexOn.add_inner_gradient_add_le (f := -L x') (hconc x').neg (mem_univ y')
-    (differentiableAt_right hL x' y').neg (mem_univ y)
-  rw [hneg] at h3 h4
+    (hL _).withLp_partial_right.neg (mem_univ y)
+  rw [gradient_neg] at h3 h4
   simp only [Pi.neg_apply, inner_neg_left] at h3 h4
   simp only [saddleField, WithLp.prod_inner_apply, WithLp.toLp_fst, WithLp.toLp_snd,
     inner_neg_left, inner_sub_left, inner_sub_right] at h1 h2 h3 h4 ⊢
@@ -197,8 +177,11 @@ private lemma saddleField_eq_zero_of_isSaddlePointOn {z : WithLp 2 (X × Λ)}
     hsaddle x (mem_univ x) z.snd (mem_univ _)
   have hmax : IsMaxOn (L z.fst) univ z.snd := fun y _ =>
     hsaddle z.fst (mem_univ _) y (mem_univ y)
-  simp [saddleField, gradient, (hmin.isLocalMin univ_mem).fderiv_eq_zero,
-    (hmax.isLocalMax univ_mem).fderiv_eq_zero]
+  -- Fermat's rule for `L(·, y⋆)` at `x⋆` and for `-L(x⋆, ·)` at `y⋆`
+  have hx := (hmin.isLocalMin univ_mem).gradient_eq_zero
+  have hy : ∇ (-L z.fst) z.snd = 0 := (hmax.neg.isLocalMin univ_mem).gradient_eq_zero
+  rw [gradient_neg, neg_eq_zero] at hy
+  simp [saddleField, hx, hy]
 
 /-- For `L` differentiable, the saddle field is the gradient of `L` with its `x`-block negated:
 `F_S = A ∘ ∇L` with `A(a, b) = (-a, b)` (`gradient_withLp_prod`). -/
@@ -277,7 +260,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
     so there are none.  The field is continuous and nonexpansive on the closed convex forward
     invariant set $X \times \Lambda$
     (\cref{ctds:cor:saddle-nonexpansive-hierarchy:nonexpansive}), with forward complete
-    solutions (\cref{ctds:thm:osL-well-posedness:iii:exists}), so the Dichotomy Theorem
+    solutions (\cref{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}), so
+    the Dichotomy Theorem
     (\cref{ctds:thm:dichotomy:C1}) applies. -/)]
 theorem not_isBounded_image [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
     {z : ℝ → WithLp 2 (X × Λ)} {t₀ : ℝ}
@@ -294,23 +278,18 @@ theorem not_isBounded_image [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
       ((0 : ℝ) : EReal) := fun t => by
     rw [ContinuousSystem.vectorField_eq_of_timeInvariant hF]
     exact_mod_cast hosL
-  -- solutions from time `0` exist on `[0, ∞)` and agree with every segment from the same state
-  have hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 univ := by
-    intro t₁ w _ hw _
-    obtain ⟨y, hy, hy₀⟩ := ContinuousSystem.exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le
-      (b := fun _ => 0) (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF
-        (continuous_saddleField hL)).continuousOn continuousOn_const
-      (fun t _ => hosL' t) le_rfl (w 0)
-    exact ⟨y, hy, ContinuousSystem.IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le
-      (p := RegularPairing.ofNorm _) (b := fun _ => 0) continuousOn_const (fun r _ => hosL' r)
-      (hy.mono Icc_subset_Ici_self) hw hy₀⟩
+  -- the continuous, nonexpansive field makes solutions from time `0` forward complete
+  have hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 univ :=
+    ContinuousSystem.isForwardCompleteOn_univ_of_oneSidedLipschitz_le (b := fun _ => 0)
+      (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF
+        (continuous_saddleField hL)).continuousOn continuousOn_const (fun t _ => hosL' t) le_rfl
   -- the equilibria are the saddle points: there are none
   refine ContinuousSystem.IsTrajectoryOn.not_isBounded_image_of_equilibria_eq_empty hF isOpen_univ
     (continuous_saddleField hL).continuousOn subset_rfl hosL isClosed_univ convex_univ
     (fun _ _ _ _ _ _ _ => mem_univ _) hcomplete
     (eq_empty_of_forall_notMem fun w ⟨_, hw⟩ => hsaddle w.fst w.snd ?_) hz (mem_univ _)
-  exact (saddleField_eq_zero_iff (hconv _) (hconc _) (differentiableAt_left hd _ _)
-    (differentiableAt_right hd _ _)).1 hw
+  exact (saddleField_eq_zero_iff (hconv _) (hconc _) (hd _).withLp_partial_left
+    (hd _).withLp_partial_right).1 hw
 
 /-- **With a saddle point every trajectory is bounded**: for `L` differentiable and
 convex–concave with a saddle point, every trajectory of the saddle-point flow on `[t₀, ∞)` is
@@ -442,79 +421,35 @@ private lemma inner_fderiv_saddleField
     ⟪fderiv ℝ (saddleField L) z p, p⟫ =
       -⟪fderiv ℝ (∇ fun x => L x z.snd) z.fst p.fst, p.fst⟫ +
         ⟪fderiv ℝ (∇ (L z.fst)) z.snd p.snd, p.snd⟫ := by
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ X Λ
   have hd : Differentiable ℝ fun z : WithLp 2 (X × Λ) => L z.fst z.snd :=
     hL.differentiable (by norm_num)
   have hG := ((hL.gradient (m := 1) (by norm_num)).differentiable one_ne_zero) z
-  set H := fderiv ℝ (∇ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) z
-  have hG' : HasFDerivAt (∇ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) H
-      (e.symm (z.fst, z.snd)) := hG.hasFDerivAt
-  -- `⟪H a, b⟫ = D²L(z) a b` is symmetric
-  have hsymm : ∀ a b, ⟪H a, b⟫ = ⟪H b, a⟫ := fun a b => by
-    have h (a b : WithLp 2 (X × Λ)) :
-        ⟪H a, b⟫ = fderiv ℝ (fderiv ℝ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) z a b := by
-      change ⟪fderiv ℝ ((InnerProductSpace.toDual ℝ _).symm.toContinuousLinearEquiv ∘
-        fderiv ℝ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) z a, b⟫ = _
-      rw [ContinuousLinearEquiv.comp_fderiv]
-      exact InnerProductSpace.toDual_symm_apply
-    rw [h, h]
-    exact hL.contDiffAt.isSymmSndFDerivAt (by simp) a b
-  -- the diagonal blocks are the restrictions of `H` to `X × 0` and `0 × Λ`
-  have hx : ∀ v, ⟪fderiv ℝ (∇ fun x => L x z.snd) z.fst v, v⟫ =
-      ⟪H (WithLp.toLp 2 (v, 0)), WithLp.toLp 2 (v, 0)⟫ := fun v => by
-    have hfun : (∇ fun x => L x z.snd) = fun x =>
-        (∇ (fun z : WithLp 2 (X × Λ) => L z.fst z.snd) (WithLp.toLp 2 (x, z.snd))).fst :=
-      funext fun x => by rw [gradient_withLp_prod (hd _)]; rfl
-    have h : HasFDerivAt (fun x =>
-        (∇ (fun z : WithLp 2 (X × Λ) => L z.fst z.snd) (WithLp.toLp 2 (x, z.snd))).fst)
-        (((ContinuousLinearMap.fst ℝ X Λ).comp (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).comp
-          (H.comp ((e.symm : X × Λ →L[ℝ] WithLp 2 (X × Λ)).comp
-            (ContinuousLinearMap.inl ℝ X Λ)))) z.fst := by
-      have h1 : HasFDerivAt ((∇ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) ∘ e.symm ∘
-          fun x => (x, z.snd)) (H.comp ((e.symm : X × Λ →L[ℝ] WithLp 2 (X × Λ)).comp
-            (ContinuousLinearMap.inl ℝ X Λ))) z.fst :=
-        hG'.comp z.fst (e.symm.hasFDerivAt.comp z.fst (hasFDerivAt_prodMk_left z.fst z.snd))
-      exact ((ContinuousLinearMap.fst ℝ X Λ).comp
-        (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).hasFDerivAt.comp z.fst h1
-    rw [hfun, h.fderiv]
-    simp [WithLp.prod_inner_apply, e]
-  have hy : ∀ w, ⟪fderiv ℝ (∇ (L z.fst)) z.snd w, w⟫ =
-      ⟪H (WithLp.toLp 2 (0, w)), WithLp.toLp 2 (0, w)⟫ := fun w => by
-    have hfun : (∇ (L z.fst)) = fun y =>
-        (∇ (fun z : WithLp 2 (X × Λ) => L z.fst z.snd) (WithLp.toLp 2 (z.fst, y))).snd :=
-      funext fun y => by rw [gradient_withLp_prod (hd _)]; rfl
-    have h : HasFDerivAt (fun y =>
-        (∇ (fun z : WithLp 2 (X × Λ) => L z.fst z.snd) (WithLp.toLp 2 (z.fst, y))).snd)
-        (((ContinuousLinearMap.snd ℝ X Λ).comp (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).comp
-          (H.comp ((e.symm : X × Λ →L[ℝ] WithLp 2 (X × Λ)).comp
-            (ContinuousLinearMap.inr ℝ X Λ)))) z.snd := by
-      have h1 : HasFDerivAt ((∇ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) ∘ e.symm ∘
-          fun y => (z.fst, y)) (H.comp ((e.symm : X × Λ →L[ℝ] WithLp 2 (X × Λ)).comp
-            (ContinuousLinearMap.inr ℝ X Λ))) z.snd :=
-        hG'.comp z.snd (e.symm.hasFDerivAt.comp z.snd (hasFDerivAt_prodMk_right z.fst z.snd))
-      exact ((ContinuousLinearMap.snd ℝ X Λ).comp
-        (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).hasFDerivAt.comp z.snd h1
-    rw [hfun, h.fderiv]
-    simp [WithLp.prod_inner_apply, e]
-  -- `F_S = A ∘ ∇L`, so `DF_S(z) = A ∘ H` with `A(a, b) = (-a, b)`
-  have hD : ∀ A : WithLp 2 (X × Λ) →L[ℝ] WithLp 2 (X × Λ),
-      fderiv ℝ (A ∘ ∇ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) z = A.comp H :=
-    fun A => (A.hasFDerivAt.comp z hG.hasFDerivAt).fderiv
-  -- with `p = (v, 0) + (0, w)`, the cross terms `⟪H(0, w), (v, 0)⟫ = ⟪H(v, 0), (0, w)⟫` cancel
-  have hp : p = WithLp.toLp 2 (p.fst, 0) + WithLp.toLp 2 (0, p.snd) := by
-    rw [← WithLp.toLp_add, Prod.mk_add_mk, add_zero, zero_add]
-    rfl
-  have h1 : ⟪(H p).fst, p.fst⟫ = ⟪H p, WithLp.toLp 2 (p.fst, 0)⟫ := by
-    simp [WithLp.prod_inner_apply]
-  have h2 : ⟪(H p).snd, p.snd⟫ = ⟪H p, WithLp.toLp 2 (0, p.snd)⟫ := by
-    simp [WithLp.prod_inner_apply]
-  rw [saddleField_eq_comp hd, hD, ContinuousLinearMap.comp_apply]
-  trans -⟪(H p).fst, p.fst⟫ + ⟪(H p).snd, p.snd⟫
-  · simp [WithLp.prod_inner_apply]
-  rw [h1, h2, hx, hy, show H p = H (WithLp.toLp 2 (p.fst, 0)) + H (WithLp.toLp 2 (0, p.snd)) by
-    rw [← map_add, ← hp], inner_add_left, inner_add_left,
-    hsymm (WithLp.toLp 2 (0, p.snd)) (WithLp.toLp 2 (p.fst, 0))]
-  ring
+  -- the gradient of `L` is the pair of partial gradients, each differentiable at `z`
+  have hgrad : (∇ fun z : WithLp 2 (X × Λ) => L z.fst z.snd) =
+      fun w => WithLp.toLp 2 (∇ (fun x => L x w.snd) w.fst, ∇ (L w.fst) w.snd) :=
+    funext fun w => gradient_withLp_prod (hd w)
+  have hG' : DifferentiableAt ℝ
+      (fun w : WithLp 2 (X × Λ) => WithLp.toLp 2 (∇ (fun x => L x w.snd) w.fst, ∇ (L w.fst) w.snd))
+      z := hgrad ▸ hG
+  have hGx : DifferentiableAt ℝ (fun w : WithLp 2 (X × Λ) => ∇ (fun x => L x w.snd) w.fst) z :=
+    (WithLp.fstL 2 ℝ X Λ).differentiableAt.comp z hG'
+  have hGy : DifferentiableAt ℝ (fun w : WithLp 2 (X × Λ) => ∇ (L w.fst) w.snd) z :=
+    (WithLp.sndL 2 ℝ X Λ).differentiableAt.comp z hG'
+  -- the Hessian `D∇L(z)` is the block operator of the second partial derivatives and is
+  -- self-adjoint, so its off-diagonal blocks are adjoint: `⟪D_y∇ₓL(z) w, v⟫ = ⟪w, Dₓ∇_yL(z) v⟫`
+  have hsymm := (hG.isSelfAdjoint_fderiv_gradient (.of_forall hd)).isSymmetric
+    (WithLp.toLp 2 (0, p.snd)) (WithLp.toLp 2 (p.fst, 0))
+  rw [hgrad, fderiv_withLp_prod_eq_fromBlocks (f := fun x y => ∇ (fun x' => L x' y) x)
+    (g := fun x y => ∇ (L x) y) hGx hGy] at hsymm
+  -- `F_S = (-∇ₓL, ∇_yL)` has the same blocks with the first row negated, and the off-diagonal
+  -- blocks cancel in the quadratic form
+  rw [show saddleField L = fun w : WithLp 2 (X × Λ) =>
+      WithLp.toLp 2 (-∇ (fun x => L x w.snd) w.fst, ∇ (L w.fst) w.snd) from rfl,
+    fderiv_withLp_prod_eq_fromBlocks (f := fun x y => -∇ (fun x' => L x' y) x)
+      (g := fun x y => ∇ (L x) y) hGx.neg hGy]
+  simp [WithLp.prod_inner_apply, inner_add_left] at hsymm ⊢
+  linarith [real_inner_comm p.snd
+    (fderiv ℝ (fun x => ∇ (L x) z.snd) z.fst p.fst)]
 
 /-- **The integrated saddle curvature bound**: under the saddle curvature bound with a saddle
 point `z⋆`, `r G(r) ≤ -⟪F_S(z), z - z⋆⟫` with `r = ‖z - z⋆‖` and `G(r) = ∫₀ʳ g`: the integrated
@@ -867,8 +802,8 @@ theorem isInfinitesimallyContractingOn_of_strongConvexOn {νₓ νy : ℝ}
     (hL : Differentiable ℝ fun z : WithLp 2 (X × Λ) => L z.fst z.snd)
     (hconv : ∀ y, StrongConvexOn univ νₓ fun x => L x y)
     (hconc : ∀ x, StrongConcaveOn univ νy (L x)) :
-    s.IsInfinitesimallyContractingOn (fun _ => ()) univ (min νₓ νy) := by
-  exact ContinuousSystem.isInfinitesimallyContractingOn_of_oneSidedLipschitz_le hF
+    s.IsInfinitesimallyContractingOn (fun _ => ()) univ (min νₓ νy) :=
+  ContinuousSystem.isInfinitesimallyContractingOn_of_oneSidedLipschitz_le hF
     (oneSidedLipschitz_saddleField_le hL hconv hconc)
 
 /-- **A strongly convex–strongly concave saddle function has a unique saddle point**, for `L`
@@ -902,10 +837,9 @@ theorem existsUnique_isSaddlePointOn [FiniteDimensional ℝ X] [FiniteDimensiona
   refine (existsUnique_congr fun z => ?_).1 (existsUnique_eq_zero_of_oneSidedLipschitz_le
     (continuous_saddleField hL) (oneSidedLipschitz_saddleField_le hd hconv hconc)
     (lt_min hνₓ hνy))
-  exact saddleField_eq_zero_iff ((hconv _).convexOn fun r => by
-    simp only [Pi.zero_apply]; positivity) ((hconc _).concaveOn fun r => by
+  exact saddleField_eq_zero_iff ((hconv _).convexOn hνₓ.le) ((hconc _).concaveOn fun r => by
     simp only [Pi.zero_apply]; positivity)
-    (differentiableAt_left hd _ _) (differentiableAt_right hd _ _)
+    (hd _).withLp_partial_left (hd _).withLp_partial_right
 
 /-- **The saddle point is globally exponentially stable with rate `min νₓ νy`**, for `L`
 differentiable, `νₓ`-strongly convex in `x` and `νy`-strongly concave in `y`.

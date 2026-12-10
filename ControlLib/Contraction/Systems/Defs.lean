@@ -157,6 +157,26 @@ theorem isInfinitesimallyContractingOn_of_oneSidedLipschitz_le {f : E → E}
     s.IsInfinitesimallyContractingOn u C c :=
   .of_forall fun t => vectorField_eq_of_timeInvariant hF t ▸ hf
 
+/-- **A time-invariant field is infinitesimally contracting exactly under a one-sided Lipschitz
+bound**: if `F(t, x, u(t)) = f(x)` for all `t` and `x`, the system is infinitesimally contracting
+with rate `c` on `C` if and only if `osL(f) ≤ -c` on `C`. -/
+@[blueprint "lem:continuousSystem-isInfinitesimallyContractingOn-iff-oneSidedLipschitz-le"
+  (title := "Infinitesimal contractivity of a time-invariant field")
+  (latexEnv := "lemma")
+  (statement := /-- If $F(t, x, u(t)) = f(x)$ for all $t$ and $x$, the system is infinitesimally
+    contracting with rate $c$ on $C$ under $u$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}) if and only if
+    $\operatorname{osL}(f) \le -c$ on $C$ (\cref{def:oneSidedLipschitz}). -/)
+  (proof := /-- The vector field is $f$ at every time, and a bound holding at almost every time
+    holds at some time. -/)]
+theorem isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le {f : E → E}
+    (hF : ∀ t x, s.F t x (u t) = f x) :
+    s.IsInfinitesimallyContractingOn u C c ↔ osL f on C ≤ ((-c : ℝ) : EReal) := by
+  refine ⟨fun h => ?_, isInfinitesimallyContractingOn_of_oneSidedLipschitz_le hF⟩
+  -- the field is `f` at every time, and the bound holds at some time
+  obtain ⟨t, ht⟩ := h.exists
+  rwa [vectorField_eq_of_timeInvariant hF] at ht
+
 /-- **The Jacobian form of infinitesimal contractivity**: on a convex set `C` with nonempty
 interior, if for almost every `t` the vector field is differentiable at every point of `C`, with
 derivative `DF t` continuous on `C`, the system is infinitesimally contracting with rate `c` on
@@ -296,12 +316,11 @@ theorem isForwardInvariant_withVectorNorm_iff [FiniteDimensional ℝ E] {N : Vec
     {u : ℝ → U} {C : Set E} :
     s.IsForwardInvariant u (WithVectorNorm.of N '' C) ↔ s₀.IsForwardInvariant u C := by
   -- trajectories correspond through the coordinates, and `x ∈ of N '' C` means `x.vec ∈ C`
-  have hmem (x : WithVectorNorm N) : x ∈ WithVectorNorm.of N '' C ↔ x.vec ∈ C :=
-    ⟨by rintro ⟨z, hz, rfl⟩; exact hz, fun h => ⟨x.vec, h, rfl⟩⟩
+  simp only [IsForwardInvariant, WithVectorNorm.mem_image_of_iff]
   refine ⟨fun h t₀ t₁ z hz hz₀ t ht => ?_, fun h t₀ t₁ x hx hx₀ t ht => ?_⟩
-  · exact (hmem _).1 (h t₀ t₁ (fun t => WithVectorNorm.of N (z t))
-      ((isTrajectoryOn_withVectorNorm_iff hF).2 hz) ((hmem _).2 hz₀) t ht)
-  · exact (hmem _).2 (h t₀ t₁ _ ((isTrajectoryOn_withVectorNorm_iff hF).1 hx) ((hmem _).1 hx₀) t ht)
+  · exact h t₀ t₁ (fun t => WithVectorNorm.of N (z t))
+      ((isTrajectoryOn_withVectorNorm_iff hF).2 hz) hz₀ t ht
+  · exact h t₀ t₁ _ ((isTrajectoryOn_withVectorNorm_iff hF).1 hx) hx₀ t ht
 
 /-- **Forward invariance on `ℝⁿ` carrying a norm, in coordinates**: if a system `s` on `ℝⁿ`
 carrying the norm `N` reads in coordinates as the system `s₀` on `ℝⁿ`, then `C` is forward
@@ -348,9 +367,8 @@ theorem isForwardCompleteOn_withVectorNorm_iff [FiniteDimensional ℝ E] {N : Ve
       ((isTrajectoryOn_withVectorNorm_iff hF).2 hz) ⟨z t₀, hz₀, rfl⟩
     exact ⟨fun t => (y t).vec, (isTrajectoryOn_withVectorNorm_iff hF).1 hy,
       fun t ht => congrArg WithVectorNorm.vec (hyz ht)⟩
-  · obtain ⟨x₀, hx₀, hxx₀⟩ := hx₀
-    obtain ⟨y, hy, hyx⟩ := h t₁ _ ht₁ ((isTrajectoryOn_withVectorNorm_iff hF).1 hx)
-      (show (x t₀).vec ∈ C by rw [← hxx₀]; exact hx₀)
+  · obtain ⟨y, hy, hyx⟩ := h t₁ _ ht₁ ((isTrajectoryOn_withVectorNorm_iff hF).1 hx)
+      (WithVectorNorm.mem_image_of_iff.1 hx₀)
     exact ⟨fun t => WithVectorNorm.of N (y t), (isTrajectoryOn_withVectorNorm_iff hF).2 hy,
       fun t ht => congrArg (WithVectorNorm.of N) (hyx ht)⟩
 

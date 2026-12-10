@@ -397,15 +397,19 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.21
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~8.21~(iii). -/)
   (proof := /-- By \cref{ctds:lemma:prox:iii} and the Cauchy--Schwarz inequality,
-    $\|p - q\|^2 \le \|p - q\| \, \|v - w\|$; divide by $\|p - q\|$ when $p \ne q$. -/)]
+    $\|p - q\|^2 \le \|p - q\| \, \|v - w\|$; divide by $\|p - q\|$ when $p \ne q$
+    (\cref{lem:mul-norm-le-norm-of-mul-norm-sq-le-inner}). -/)]
 theorem lipschitzWith_prox [FiniteDimensional ℝ X]
     (hR : IsClosedConvexProper R)
     (hγ : 0 < γ) :
     LipschitzWith 1 (prox γ R) := by
   refine LipschitzWith.of_dist_le_mul fun v w => ?_
-  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
-  have h := (norm_prox_sub_prox_sq_le hR hγ v w).trans (real_inner_le_norm _ _)
-  nlinarith [norm_nonneg (prox γ R v - prox γ R w), norm_nonneg (v - w)]
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm,
+    ← one_mul ‖prox γ R v - prox γ R w‖]
+  -- `1 ‖Δ‖² ≤ ⟪Δ, v - w⟫` by firm nonexpansivity, then Cauchy–Schwarz
+  refine mul_norm_le_norm_of_mul_norm_sq_le_inner ?_
+  rw [one_mul]
+  exact norm_prox_sub_prox_sq_le hR hγ v w
 
 -- Port: `../predictiveCoding/Research/Foundations/Convex/MoreauEnvelope.lean`,
 -- `cocoerciveWith_prox_of_isStronglyConvex` (line 308); restated with Mathlib's `StrongConvexOn` on
@@ -486,8 +490,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.21
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~8.21~(iv). -/)
   (proof := /-- By \cref{ctds:lemma:prox:iv} and the Cauchy--Schwarz inequality,
-    $(1 + \gamma\nu) \|p - q\|^2 \le \|p - q\| \, \|v - w\|$; divide by
-    $(1 + \gamma\nu) \|p - q\|$ when $p \ne q$. -/)]
+    $(1 + \gamma\nu) \|p - q\|^2 \le \|p - q\| \, \|v - w\|$; divide by $\|p - q\|$ when
+    $p \ne q$ (\cref{lem:mul-norm-le-norm-of-mul-norm-sq-le-inner}), and then by
+    $1 + \gamma\nu > 0$. -/)]
 theorem StrongConvexOn.lipschitzWith_prox [FiniteDimensional ℝ X] {ν : ℝ}
     (hRν : StrongConvexOn (effectiveDomain R) ν fun x => (R x).toReal)
     (hR : IsClosedConvexProper R)
@@ -497,13 +502,9 @@ theorem StrongConvexOn.lipschitzWith_prox [FiniteDimensional ℝ X] {ν : ℝ}
   have hpos : 0 < 1 + γ * ν := by positivity
   refine LipschitzWith.of_dist_le_mul fun v w => ?_
   rw [Real.coe_toNNReal _ (inv_nonneg.2 hpos.le), dist_eq_norm, dist_eq_norm, inv_mul_eq_div,
-    le_div_iff₀ hpos]
-  -- `(1 + γν) ‖Δ‖² ≤ ⟪Δ, v - w⟫ ≤ ‖Δ‖ ‖v - w‖`, then divide by `‖Δ‖`
-  have h := (hRν.mul_norm_prox_sub_prox_sq_le hR hγ v w).trans (real_inner_le_norm _ _)
-  rcases (norm_nonneg (prox γ R v - prox γ R w)).eq_or_lt with h0 | hp
-  · rw [← h0, zero_mul]
-    exact norm_nonneg _
-  · exact le_of_mul_le_mul_right (by nlinarith) hp
+    le_div_iff₀' hpos]
+  -- `(1 + γν) ‖Δ‖² ≤ ⟪Δ, v - w⟫`, then Cauchy–Schwarz
+  exact mul_norm_le_norm_of_mul_norm_sq_le_inner (hRν.mul_norm_prox_sub_prox_sq_le hR hγ v w)
 
 end Properties
 
@@ -634,18 +635,47 @@ section Coordinates
 variable {ι : Type*} [Fintype ι] {γ : ℝ}
 
 omit [Fintype ι] in
-/-- A set of `ℝ^ι` given by closed convex constraints `yⱼ ∈ Sⱼ` on the coordinates is nonempty,
-convex and closed when each `Sⱼ` is. -/
-private lemma pi_nonempty_convex_isClosed {S : ι → Set ℝ} (hne : ∀ j, (S j).Nonempty)
-    (hconv : ∀ j, Convex ℝ (S j)) (hcl : ∀ j, IsClosed (S j)) :
-    {y : EuclideanSpace ℝ ι | ∀ j, y j ∈ S j}.Nonempty ∧
-      Convex ℝ {y : EuclideanSpace ℝ ι | ∀ j, y j ∈ S j} ∧
-      IsClosed {y : EuclideanSpace ℝ ι | ∀ j, y j ∈ S j} := by
-  refine ⟨⟨WithLp.toLp 2 fun j => (hne j).some, fun j => (hne j).some_mem⟩, ?_, ?_⟩
-  · intro x hx y hy a b ha hb hab j
-    simpa using hconv j (hx j) (hy j) ha hb hab
-  · simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun j => (hcl j).preimage (by fun_prop)
+/-- A set of `ℝ^ι` given by constraints `yⱼ ∈ Sⱼ` on the coordinates is nonempty when each `Sⱼ`
+is. -/
+@[blueprint "lem:nonempty-setOf-forall-apply-mem"
+  (title := "Coordinatewise constraint sets are nonempty")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\iota$ be an index type and $S_j \subseteq \mathbb{R}$ nonempty for every
+    $j \in \iota$.  Then $\{ y \in \mathbb{R}^{\iota} : y_j \in S_j \text{ for every } j \}$ is
+    nonempty. -/)
+  (proof := /-- Choose $y_j \in S_j$ for every $j$. -/)]
+theorem nonempty_setOf_forall_apply_mem {S : ι → Set ℝ} (hne : ∀ j, (S j).Nonempty) :
+    {y : EuclideanSpace ℝ ι | ∀ j, y j ∈ S j}.Nonempty :=
+  ⟨WithLp.toLp 2 fun j => (hne j).some, fun j => (hne j).some_mem⟩
+
+omit [Fintype ι] in
+/-- A set of `ℝ^ι` given by convex constraints `yⱼ ∈ Sⱼ` on the coordinates is convex. -/
+@[blueprint "lem:convex-setOf-forall-apply-mem"
+  (title := "Coordinatewise convex constraint sets are convex")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\iota$ be an index type and $S_j \subseteq \mathbb{R}$ convex for every
+    $j \in \iota$.  Then $\{ y \in \mathbb{R}^{\iota} : y_j \in S_j \text{ for every } j \}$ is
+    convex. -/)
+  (proof := /-- Convex combinations act coordinatewise, and each $S_j$ is convex. -/)]
+theorem convex_setOf_forall_apply_mem {S : ι → Set ℝ} (hconv : ∀ j, Convex ℝ (S j)) :
+    Convex ℝ {y : EuclideanSpace ℝ ι | ∀ j, y j ∈ S j} := by
+  intro x hx y hy a b ha hb hab j
+  simpa using hconv j (hx j) (hy j) ha hb hab
+
+omit [Fintype ι] in
+/-- A set of `ℝ^ι` given by closed constraints `yⱼ ∈ Sⱼ` on the coordinates is closed. -/
+@[blueprint "lem:isClosed-setOf-forall-apply-mem"
+  (title := "Coordinatewise closed constraint sets are closed")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\iota$ be an index type and $S_j \subseteq \mathbb{R}$ closed for every
+    $j \in \iota$.  Then $\{ y \in \mathbb{R}^{\iota} : y_j \in S_j \text{ for every } j \}$, with
+    the Euclidean norm, is closed. -/)
+  (proof := /-- It is the intersection of the preimages of the closed sets $S_j$ under the
+    continuous coordinate maps. -/)]
+theorem isClosed_setOf_forall_apply_mem {S : ι → Set ℝ} (hcl : ∀ j, IsClosed (S j)) :
+    IsClosed {y : EuclideanSpace ℝ ι | ∀ j, y j ∈ S j} := by
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun j => (hcl j).preimage (by fun_prop)
 
 /-- The projection onto the nonnegative orthant is the positive part, `max 0 (vᵢ)`
 componentwise.
@@ -667,8 +697,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 8.
     $y_i - p_i = y_i \ge 0$.  Conclude by \cref{lem:eq-prox-convexIndicator-iff}. -/)]
 theorem prox_convexIndicator_nonneg_apply (hγ : 0 < γ) (v : EuclideanSpace ℝ ι) (i : ι) :
     prox γ (Set.convexIndicator {x : EuclideanSpace ℝ ι | ∀ j, 0 ≤ x j}) v i = max 0 (v i) := by
-  obtain ⟨hne, hconv, hcl⟩ := pi_nonempty_convex_isClosed (S := fun _ : ι => Ici (0 : ℝ))
-    (fun _ => nonempty_Ici) (fun _ => convex_Ici 0) (fun _ => isClosed_Ici)
+  have hne := nonempty_setOf_forall_apply_mem (ι := ι) fun _ => nonempty_Ici (a := (0 : ℝ))
+  have hconv := convex_setOf_forall_apply_mem (ι := ι) fun _ => convex_Ici (0 : ℝ)
+  have hcl := isClosed_setOf_forall_apply_mem (ι := ι) fun _ => isClosed_Ici (a := (0 : ℝ))
   -- `p = max 0 v` satisfies the projection characterization, term by term
   set p : EuclideanSpace ℝ ι := WithLp.toLp 2 fun j => max 0 (v j)
   have hp : p = prox γ (Set.convexIndicator {x : EuclideanSpace ℝ ι | ∀ j, 0 ≤ x j}) v := by
@@ -676,13 +707,11 @@ theorem prox_convexIndicator_nonneg_apply (hγ : 0 < γ) (v : EuclideanSpace ℝ
       ⟨fun j => le_max_left 0 (v j), fun y hy => ?_⟩
     rw [PiLp.inner_apply]
     refine Finset.sum_nonpos fun j _ => ?_
-    simp only [PiLp.sub_apply, p]
-    rcases le_total 0 (v j) with h | h
-    · simp [max_eq_right h]
-    · simp only [max_eq_left h, sub_zero]
-      have hyj : 0 ≤ y j := hy j
-      simp
-      nlinarith
+    have hyj : 0 ≤ y j := hy j
+    simp only [PiLp.sub_apply, p, RCLike.inner_apply, conj_trivial]
+    -- the term vanishes where `vⱼ ≥ 0`, and is `vⱼ yⱼ ≤ 0` where `vⱼ < 0`
+    simp only [max_def]
+    split_ifs <;> nlinarith
   rw [← hp]
 
 /-- The projection onto the box `{x | a ≤ x ≤ b}` is the saturation `sat_{[a,b]}`.
@@ -710,8 +739,9 @@ theorem prox_convexIndicator_box_apply {a b : ι → ℝ}
     (i : ι) :
     prox γ (Set.convexIndicator {x : EuclideanSpace ℝ ι | ∀ j, x j ∈ Icc (a j) (b j)}) v i =
       saturation (fun j => (a j : EReal)) (fun j => (b j : EReal)) (fun j => v j) i := by
-  obtain ⟨hne, hconv, hcl⟩ := pi_nonempty_convex_isClosed (S := fun j => Icc (a j) (b j))
-    (fun j => nonempty_Icc.2 (hab j)) (fun _ => convex_Icc _ _) (fun _ => isClosed_Icc)
+  have hne := nonempty_setOf_forall_apply_mem fun j => nonempty_Icc.2 (hab j)
+  have hconv := convex_setOf_forall_apply_mem (ι := ι) fun j => convex_Icc (a j) (b j)
+  have hcl := isClosed_setOf_forall_apply_mem (ι := ι) fun j => isClosed_Icc (a := a j) (b := b j)
   rw [saturation_coe_apply]
   -- `p = min b (max a v)` satisfies the projection characterization, term by term
   set p : EuclideanSpace ℝ ι := WithLp.toLp 2 fun j => min (b j) (max (a j) (v j))
@@ -722,11 +752,10 @@ theorem prox_convexIndicator_box_apply {a b : ι → ℝ}
     rw [PiLp.inner_apply]
     refine Finset.sum_nonpos fun j _ => ?_
     have hyj : y j ∈ Icc (a j) (b j) := hy j
-    simp only [PiLp.sub_apply, p]
-    simp only [RCLike.inner_apply, conj_trivial]
-    have := hab j
+    simp only [PiLp.sub_apply, p, RCLike.inner_apply, conj_trivial]
+    -- the term vanishes where `aⱼ ≤ vⱼ ≤ bⱼ`; otherwise `pⱼ` is the bound on the side of `vⱼ`
     simp only [min_def, max_def]
-    split_ifs <;> nlinarith [hyj.1, hyj.2]
+    split_ifs <;> nlinarith [hyj.1, hyj.2, hab j]
   rw [← hp]
 
 /-- The projection onto `D_b = {y | y ≤ b}` is the componentwise minimum `min (vᵢ) (bᵢ)`.
@@ -749,8 +778,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 8.
 theorem prox_convexIndicator_le_apply (hγ : 0 < γ) (b v : EuclideanSpace ℝ ι) (i : ι) :
     prox γ (Set.convexIndicator {y : EuclideanSpace ℝ ι | ∀ j, y j ≤ b j}) v i =
       min (v i) (b i) := by
-  obtain ⟨hne, hconv, hcl⟩ := pi_nonempty_convex_isClosed (S := fun j => Iic (b j))
-    (fun _ => nonempty_Iic) (fun _ => convex_Iic _) (fun _ => isClosed_Iic)
+  have hne := nonempty_setOf_forall_apply_mem fun j => nonempty_Iic (a := b j)
+  have hconv := convex_setOf_forall_apply_mem (ι := ι) fun j => convex_Iic (b j)
+  have hcl := isClosed_setOf_forall_apply_mem (ι := ι) fun j => isClosed_Iic (a := b j)
   -- `p = min v b` satisfies the projection characterization, term by term
   set p : EuclideanSpace ℝ ι := WithLp.toLp 2 fun j => min (v j) (b j)
   have hp : p = prox γ (Set.convexIndicator {y : EuclideanSpace ℝ ι | ∀ j, y j ≤ b j}) v := by
@@ -760,6 +790,7 @@ theorem prox_convexIndicator_le_apply (hγ : 0 < γ) (b v : EuclideanSpace ℝ �
     refine Finset.sum_nonpos fun j _ => ?_
     have hyj : y j ≤ b j := hy j
     simp only [PiLp.sub_apply, p, RCLike.inner_apply, conj_trivial]
+    -- the term vanishes where `vⱼ ≤ bⱼ`, and is `(vⱼ - bⱼ)(yⱼ - bⱼ) ≤ 0` otherwise
     simp only [min_def]
     split_ifs <;> nlinarith
   rw [← hp]

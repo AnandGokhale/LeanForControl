@@ -23,6 +23,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Architect
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
@@ -32,17 +33,20 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
 
 Bounds on the linearization error `f x - f x₀ - Df(x₀)(x - x₀)` beyond Mathlib's pointwise
 little-o (`HasFDerivAt.isLittleO`): uniform over a compact set for a `C¹` map, and quadratic for a
-Lipschitz derivative.  Also the partial derivatives of a function of two variables, the
+Lipschitz derivative.  Also the partial derivatives of a function of two variables and
+differentiability in each argument (`DifferentiableAt.partial_left`, `.partial_right`), the
 derivative along one block of a product (`HasFDerivAt.comp_update`, any index set), and the
 derivative of a map read in other coordinates (`HasFDerivAt.conj`), the smoothness of the
-gradient (`ContDiff.gradient`), and the derivative along the negative gradient
-(`fderiv_apply_neg_gradient`).
+gradient (`ContDiff.gradient`, `ContDiffOn.gradient_of_isOpen`), `∇(-f) = -∇f`
+(`gradient_neg`), and the derivative along the negative gradient (`fderiv_apply_neg_gradient`).
 
 On the `ℓ²` product `WithLp 2 (X × Λ)` of inner product spaces: block operators
 (`ContinuousLinearMap.fromBlocks`) and their adjoints (`ContinuousLinearMap.adjoint_fromBlocks`),
-the gradient as the pair of partial gradients (`gradient_withLp_prod`), and the Jacobian of a
+the gradient as the pair of partial gradients (`gradient_withLp_prod`), the Jacobian of a
 field `(f(x, λ), g(x, λ))` as the block operator of its partial derivatives
-(`fderiv_withLp_prod_eq_fromBlocks`).  The inner product and norm split by Mathlib's
+(`fderiv_withLp_prod_eq_fromBlocks`, and the chain-rule form `HasFDerivAt.withLp_prodMk`), and
+differentiability in each argument (`DifferentiableAt.withLp_partial_left`,
+`.withLp_partial_right`).  The inner product and norm split by Mathlib's
 `WithLp.prod_inner_apply` and `WithLp.prod_norm_sq_eq_of_L2`.
 
 The Hessian `D∇E(x)` is self-adjoint (`DifferentiableAt.isSelfAdjoint_fderiv_gradient`).
@@ -219,6 +223,73 @@ theorem fderiv_eq_fderiv_uncurry_comp_inl {V : E₁ → E₂ → F} {t : E₁} {
   (h.hasFDerivAt.comp (f := fun t => (t, x)) t (hasFDerivAt_prodMk_left t x)).fderiv
 
 end Partial
+
+section PartialDifferentiability
+
+variable {𝕜 E₁ E₂ F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E₁]
+  [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {x : E₁} {y : E₂}
+
+/-- **Joint differentiability gives differentiability in the first argument**: if `f` is
+differentiable at `(x, y)`, then `f(·, y)` is differentiable at `x`. -/
+@[blueprint "lem:differentiableAt-partial-left"
+  (title := "Differentiability in the first argument")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f : E_1 \times E_2 \to F$ be differentiable at $(x, y)$.  Then
+    $f(\cdot, y)$ is differentiable at $x$. -/)
+  (proof := /-- $f(\cdot, y)$ is $f$ composed with the affine map $x' \mapsto (x', y)$; apply the
+    chain rule. -/)]
+theorem DifferentiableAt.partial_left {f : E₁ × E₂ → F} (h : DifferentiableAt 𝕜 f (x, y)) :
+    DifferentiableAt 𝕜 (fun x' => f (x', y)) x :=
+  h.comp x (hasFDerivAt_prodMk_left x y).differentiableAt
+
+/-- **Joint differentiability gives differentiability in the second argument**: if `f` is
+differentiable at `(x, y)`, then `f(x, ·)` is differentiable at `y`. -/
+@[blueprint "lem:differentiableAt-partial-right"
+  (title := "Differentiability in the second argument")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f : E_1 \times E_2 \to F$ be differentiable at $(x, y)$.  Then
+    $f(x, \cdot)$ is differentiable at $y$. -/)
+  (proof := /-- $f(x, \cdot)$ is $f$ composed with the affine map $y' \mapsto (x, y')$; apply the
+    chain rule. -/)]
+theorem DifferentiableAt.partial_right {f : E₁ × E₂ → F} (h : DifferentiableAt 𝕜 f (x, y)) :
+    DifferentiableAt 𝕜 (fun y' => f (x, y')) y :=
+  h.comp y (hasFDerivAt_prodMk_right x y).differentiableAt
+
+/-- **Joint differentiability on the `ℓ²` product gives differentiability in the first
+argument**: if `φ` is differentiable at `(x, y)` on `WithLp 2 (E₁ × E₂)`, then `φ(·, y)` is
+differentiable at `x`. -/
+@[blueprint "lem:differentiableAt-withLp-partial-left"
+  (title := "Differentiability in the first argument on the $\\ell^2$ product")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\varphi : E_1 \times E_2 \to F$, where $E_1 \times E_2$ carries the
+    $\ell^2$ norm, be differentiable at $(x, y)$.  Then $\varphi(\cdot, y)$ is differentiable
+    at $x$. -/)
+  (proof := /-- The $\ell^2$ product and the product $E_1 \times E_2$ are identified by a
+    continuous linear equivalence, so $\varphi$ read on the product is differentiable at
+    $(x, y)$; apply \cref{lem:differentiableAt-partial-left}. -/)]
+theorem DifferentiableAt.withLp_partial_left {φ : WithLp 2 (E₁ × E₂) → F}
+    (h : DifferentiableAt 𝕜 φ (WithLp.toLp 2 (x, y))) :
+    DifferentiableAt 𝕜 (fun x' => φ (WithLp.toLp 2 (x', y))) x :=
+  (h.comp (x, y) (WithLp.prodContinuousLinearEquiv 2 𝕜 E₁ E₂).symm.differentiableAt).partial_left
+
+/-- **Joint differentiability on the `ℓ²` product gives differentiability in the second
+argument**: if `φ` is differentiable at `(x, y)` on `WithLp 2 (E₁ × E₂)`, then `φ(x, ·)` is
+differentiable at `y`. -/
+@[blueprint "lem:differentiableAt-withLp-partial-right"
+  (title := "Differentiability in the second argument on the $\\ell^2$ product")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\varphi : E_1 \times E_2 \to F$, where $E_1 \times E_2$ carries the
+    $\ell^2$ norm, be differentiable at $(x, y)$.  Then $\varphi(x, \cdot)$ is differentiable
+    at $y$. -/)
+  (proof := /-- As for \cref{lem:differentiableAt-withLp-partial-left}, with
+    \cref{lem:differentiableAt-partial-right}. -/)]
+theorem DifferentiableAt.withLp_partial_right {φ : WithLp 2 (E₁ × E₂) → F}
+    (h : DifferentiableAt 𝕜 φ (WithLp.toLp 2 (x, y))) :
+    DifferentiableAt 𝕜 (fun y' => φ (WithLp.toLp 2 (x, y'))) y :=
+  (h.comp (x, y) (WithLp.prodContinuousLinearEquiv 2 𝕜 E₁ E₂).symm.differentiableAt).partial_right
+
+end PartialDifferentiability
 
 section Block
 
@@ -458,6 +529,51 @@ theorem ContDiff.gradient {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 
     (hmn : m + 1 ≤ n) :
     ContDiff ℝ m (gradient V) :=
   (InnerProductSpace.toDual ℝ H).symm.toContinuousLinearEquiv.contDiff.comp (hV.fderiv_right hmn)
+
+/-- **The gradient of a function `Cⁿ` on an open set is `Cᵐ` there** for `m + 1 ≤ n`. -/
+@[blueprint "lem:contDiffOn-gradient-of-isOpen"
+  (title := "Smoothness of the gradient on an open set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V : H \to \mathbb{R}$ on a real Hilbert space be $C^n$ on an open set
+    $U \subseteq H$, and $m + 1 \le n$.  Then the gradient $\nabla V$ is $C^m$ on $U$. -/)
+  (proof := /-- On the open set $U$ the derivative $DV$ is $C^m$, and $\nabla V$ is $DV$ followed
+    by the inverse of the Riesz isomorphism, a continuous linear map, as in
+    \cref{lem:contDiff-gradient}. -/)]
+theorem ContDiffOn.gradient_of_isOpen {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {V : H → ℝ} {U : Set H} {m n : WithTop ℕ∞}
+    (hV : ContDiffOn ℝ n V U)
+    (hU : IsOpen U)
+    (hmn : m + 1 ≤ n) :
+    ContDiffOn ℝ m (gradient V) U :=
+  (InnerProductSpace.toDual ℝ H).symm.toContinuousLinearEquiv.contDiff.comp_contDiffOn
+    (hV.fderiv_of_isOpen hU hmn)
+
+/-- **The gradient of `-f`** is `-∇f`. -/
+@[blueprint "lem:gradient-neg"
+  (title := "The gradient of the negative")
+  (latexEnv := "lemma")
+  (statement := /-- Let $f : H \to \mathbb{K}$ on a Hilbert space over $\mathbb{K}$
+    ($\mathbb{R}$ or $\mathbb{C}$).  For every $x \in H$, $\nabla(-f)(x) = -\nabla f(x)$. -/)
+  (proof := /-- $D(-f)(x) = -Df(x)$, whether or not $f$ is differentiable at $x$, and the inverse
+    of the Riesz isomorphism maps $-Df(x)$ to $-\nabla f(x)$. -/)]
+theorem gradient_neg {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    [CompleteSpace H] {f : H → 𝕜} {x : H} :
+    gradient (-f) x = -gradient f x := by
+  simp only [gradient, fderiv_neg, map_neg]
+
+/-- **Fermat's rule for the gradient**: the gradient vanishes at a local minimizer. -/
+@[blueprint "lem:isLocalMin-gradient-eq-zero"
+  (title := "Fermat's rule for the gradient")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $E : X \to \mathbb{R}$, and $x^\star$ a local
+    minimizer of $E$.  Then $\nabla E(x^\star) = 0$. -/)
+  (proof := /-- $DE(x^\star) = 0$ by Fermat's rule (both sides vanish where $E$ is not
+    differentiable), and $\nabla E(x^\star)$ is its image under the inverse of the Riesz
+    isomorphism. -/)]
+theorem IsLocalMin.gradient_eq_zero {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] {E : H → ℝ} {x : H} (h : IsLocalMin E x) :
+    gradient E x = 0 := by
+  simp [gradient, h.fderiv_eq_zero]
 
 /-- **The derivative of `V` along its negative gradient** is `-‖∇V‖²`: along the negative gradient
 flow `ẋ = -∇V(x)`, the Lie derivative of `V` is `-‖∇V‖²`. -/
@@ -856,6 +972,46 @@ theorem fderiv_withLp_prod_eq_fromBlocks {f : X → Λ → X'} {g : X → Λ →
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     ContinuousLinearMap.fromBlocks_apply, fderiv_withLp_prod_apply hf p,
     fderiv_withLp_prod_apply hg p]
+  rfl
+
+/-- **The chain rule for a field on the `ℓ²` product**: if `f` and `g` have derivatives `f'` and
+`g'` at `p` on the product `X × Λ`, then `(x, λ) ↦ (f(x, λ), g(x, λ))` on `WithLp 2 (X × Λ)` has
+derivative the block operator `[[f' ∘ ι₁, f' ∘ ι₂], [g' ∘ ι₁, g' ∘ ι₂]]` at `p`, where `ι₁`
+and `ι₂` are the inclusions `v ↦ (v, 0)` and `w ↦ (0, w)`. -/
+@[blueprint "lem:hasFDerivAt-withLp-prodMk"
+  (title := "The derivative of a field on a product is a block operator")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X, \Lambda, X', \Lambda'$ be real inner product spaces, and let
+    $f : X \times \Lambda \to X'$ and $g : X \times \Lambda \to \Lambda'$ have derivatives $f'$
+    and $g'$ at $p$.  Then the field $(x, \lambda) \mapsto (f(x, \lambda), g(x, \lambda))$, with
+    $\ell^2$ products on both sides, has derivative at $p$ the block operator
+    (\cref{def:continuousLinearMap-fromBlocks})
+    \[ \begin{bmatrix} f' \circ \iota_1 & f' \circ \iota_2 \\
+      g' \circ \iota_1 & g' \circ \iota_2 \end{bmatrix}, \]
+    where $\iota_1 v = (v, 0)$ and $\iota_2 w = (0, w)$. -/)
+  (proof := /-- The field is $(f, g)$ between the identifications of the $\ell^2$ products with
+    the products, continuous linear equivalences, so by the chain rule its derivative at $p$ maps
+    $(v, w)$ to $\bigl(f'(v, w), g'(v, w)\bigr)$.  By linearity
+    $f'(v, w) = f'(\iota_1 v) + f'(\iota_2 w)$, and likewise for $g'$: this is the block operator
+    applied to $(v, w)$. -/)]
+theorem HasFDerivAt.withLp_prodMk {f : X × Λ → X'} {g : X × Λ → Λ'} {f' : X × Λ →L[ℝ] X'}
+    {g' : X × Λ →L[ℝ] Λ'} {p : X × Λ}
+    (hf : HasFDerivAt f f' p)
+    (hg : HasFDerivAt g g' p) :
+    HasFDerivAt (fun w : WithLp 2 (X × Λ) => WithLp.toLp 2 (f w.ofLp, g w.ofLp))
+      (ContinuousLinearMap.fromBlocks (f' ∘L ContinuousLinearMap.inl ℝ X Λ)
+        (f' ∘L ContinuousLinearMap.inr ℝ X Λ) (g' ∘L ContinuousLinearMap.inl ℝ X Λ)
+        (g' ∘L ContinuousLinearMap.inr ℝ X Λ)) (WithLp.toLp 2 p) := by
+  -- the field is `(f, g)` between the identifications of the `ℓ²` products with the products
+  have h := (WithLp.prodContinuousLinearEquiv 2 ℝ X' Λ').symm.hasFDerivAt.comp (WithLp.toLp 2 p)
+    ((hf.prodMk hg).comp (WithLp.toLp 2 p)
+      (WithLp.prodContinuousLinearEquiv 2 ℝ X Λ).hasFDerivAt)
+  refine h.congr_fderiv ?_
+  -- `f'(v, w) = f'(v, 0) + f'(0, w)`, likewise for `g'`
+  ext w : 1
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.fromBlocks_apply,
+    ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk,
+    add_zero, zero_add]
   rfl
 
 end ProductCalculus

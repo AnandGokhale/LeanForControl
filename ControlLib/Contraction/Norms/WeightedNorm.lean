@@ -812,6 +812,34 @@ namespace ContinuousLinearMap
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 open scoped InnerProductSpace in
+/-- **Cauchy–Schwarz for a positive operator**: if `T ⪰ 0`, then
+`‖⟪T x, y⟫‖² ≤ Re ⟪T x, x⟫ Re ⟪T y, y⟫`. -/
+@[blueprint "lem:continuousLinearMap-isPositive-norm-inner-sq-le"
+  (title := "Cauchy--Schwarz for a positive operator")
+  (latexEnv := "lemma")
+  (statement := /-- Let $T \succeq 0$ be a positive operator on an inner product space over
+    $\mathbb{R}$ or $\mathbb{C}$.  Then
+    $|\langle T x, y \rangle|^2 \le \operatorname{Re} \langle T x, x \rangle \,
+    \operatorname{Re} \langle T y, y \rangle$ for all $x$ and $y$. -/)
+  (proof := /-- $(x, y) \mapsto \langle T x, y \rangle$ is a semi-inner product: linear in $x$,
+    conjugate symmetric since $T$ is symmetric, and with
+    $\operatorname{Re} \langle T x, x \rangle \ge 0$ since $T \succeq 0$.  The Cauchy--Schwarz
+    inequality holds for every semi-inner product, and
+    $|\langle T y, x \rangle| = |\langle T x, y \rangle|$. -/)]
+theorem IsPositive.norm_inner_sq_le {T : E →L[𝕜] E} (hT : T.IsPositive) (x y : E) :
+    ‖⟪T x, y⟫_𝕜‖ ^ 2 ≤ RCLike.re ⟪T x, x⟫_𝕜 * RCLike.re ⟪T y, y⟫_𝕜 := by
+  -- the semi-inner product `⟪T ·, ·⟫`
+  let c : PreInnerProductSpace.Core 𝕜 E :=
+    { inner x y := ⟪T x, y⟫_𝕜
+      conj_inner_symm x y := by rw [hT.inner_left_eq_inner_right, inner_conj_symm]
+      re_inner_nonneg x := hT.re_inner_nonneg_left x
+      add_left x y z := by rw [map_add, inner_add_left]
+      smul_left x y r := by rw [map_smul, inner_smul_left] }
+  have h : ‖⟪T x, y⟫_𝕜‖ * ‖⟪T y, x⟫_𝕜‖ ≤ RCLike.re ⟪T x, x⟫_𝕜 * RCLike.re ⟪T y, y⟫_𝕜 :=
+    InnerProductSpace.Core.inner_mul_inner_self_le (c := c) x y
+  rwa [hT.inner_left_eq_inner_right y x, norm_inner_symm y (T x), ← sq] at h
+
+open scoped InnerProductSpace in
 /-- **A positive operator vanishes where its quadratic form does**: if `T ⪰ 0` and
 `⟪T x, x⟫ = 0`, then `T x = 0`. -/
 @[blueprint "lem:continuousLinearMap-isPositive-apply-eq-zero-of-inner-eq-zero"
@@ -819,66 +847,58 @@ open scoped InnerProductSpace in
   (latexEnv := "lemma")
   (statement := /-- Let $T \succeq 0$ be a positive operator on an inner product space over
     $\mathbb{R}$ or $\mathbb{C}$.  If $\langle T x, x \rangle = 0$, then $T x = 0$. -/)
-  (proof := /-- For every real $t$, positivity at $x - t T x$ gives
-    $0 \le -2t \|T x\|^2 + t^2 \operatorname{Re} \langle T T x, T x \rangle$, using
-    $\langle T x, x \rangle = 0$ and the symmetry of $T$.  At
-    $t = \|T x\|^2 / (\operatorname{Re} \langle T T x, T x \rangle + 1)$ this forces
-    $\|T x\|^2 = 0$. -/)]
+  (proof := /-- Cauchy--Schwarz for $T$ (\cref{lem:continuousLinearMap-isPositive-norm-inner-sq-le})
+    at $x$ and $T x$ gives
+    $|\langle T x, T x \rangle|^2 \le \operatorname{Re} \langle T x, x \rangle \,
+    \operatorname{Re} \langle T T x, T x \rangle = 0$, so $\langle T x, T x \rangle = 0$. -/)]
 theorem IsPositive.apply_eq_zero_of_inner_eq_zero {T : E →L[𝕜] E} (hT : T.IsPositive) {x : E}
     (hx : ⟪T x, x⟫_𝕜 = 0) :
     T x = 0 := by
-  -- `0 ≤ Re ⟪T(x - t T x), x - t T x⟫ = -2t ‖T x‖² + t² Re ⟪T T x, T x⟫` for every real `t`
-  have hquad (t : ℝ) : 0 ≤ -2 * t * ‖T x‖ ^ 2 + t ^ 2 * RCLike.re ⟪T (T x), T x⟫_𝕜 := by
-    have h := hT.re_inner_nonneg_left (x - (t : 𝕜) • T x)
-    rw [map_sub, map_smul, inner_sub_left, inner_sub_right, inner_sub_right, inner_smul_left,
-      inner_smul_left, inner_smul_right, inner_smul_right, hx,
-      hT.inner_left_eq_inner_right (T x) x, inner_self_eq_norm_sq_to_K, RCLike.conj_ofReal] at h
-    simp only [map_sub, RCLike.re_ofReal_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re, zero_sub,
-      map_neg] at h
-    nlinarith
-  -- at `t = ‖T x‖² / (Re ⟪T T x, T x⟫ + 1)` this forces `‖T x‖² = 0`
-  have hA := hT.re_inner_nonneg_left (T x)
-  have hpos : 0 < RCLike.re ⟪T (T x), T x⟫_𝕜 + 1 := by linarith
-  have h := hquad (‖T x‖ ^ 2 / (RCLike.re ⟪T (T x), T x⟫_𝕜 + 1))
-  rw [div_pow] at h
-  field_simp at h
-  have hn : (‖T x‖ ^ 2) ^ 2 = 0 := by
-    nlinarith [mul_nonneg (sq_nonneg (‖T x‖ ^ 2))
-      (by linarith : 0 ≤ RCLike.re ⟪T (T x), T x⟫_𝕜 + 2)]
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (pow_eq_zero_iff two_ne_zero |>.1 hn))
+  -- Cauchy–Schwarz at `x` and `T x`: `‖⟪T x, T x⟫‖² ≤ Re ⟪T x, x⟫ Re ⟪T T x, T x⟫ = 0`
+  have h := hT.norm_inner_sq_le x (T x)
+  rw [hx, map_zero, zero_mul] at h
+  exact inner_self_eq_zero.1 (norm_eq_zero.1
+    (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (sq_nonneg _))))
 
 open scoped InnerProductSpace in
-/-- **A bounded positive operator is cocoercive**: `0 ⪯ C ⪯ β I` with `β > 0` gives
+/-- **A bounded positive operator is cocoercive**: `0 ⪯ C ⪯ β I` gives
 `‖C x‖² ≤ β Re ⟪C x, x⟫`. -/
 @[blueprint "lem:continuousLinearMap-norm-apply-sq-le-mul-inner"
   (title := "A bounded positive operator is cocoercive")
   (latexEnv := "lemma")
   (statement := /-- Let $E$ be an inner product space over $\mathbb{R}$ or $\mathbb{C}$,
-    $\beta > 0$ and $C : E \to E$ bounded linear with $0 \preceq C \preceq \beta I$.  Then
-    $\|C x\|^2 \le \beta \operatorname{Re} \langle C x, x \rangle$ for every $x \in E$. -/)
-  (proof := /-- $C$ is symmetric.  Expanding
-    $0 \le \operatorname{Re} \langle C (\beta x - C x), \beta x - C x \rangle$ gives
-    $0 \le \beta^2 \operatorname{Re} \langle C x, x \rangle - 2 \beta \|C x\|^2
-    + \operatorname{Re} \langle C (C x), C x \rangle$, and
-    $\operatorname{Re} \langle C (C x), C x \rangle \le \beta \|C x\|^2$; divide by
-    $\beta$. -/)]
+    $\beta \in \mathbb{R}$ and $C : E \to E$ bounded linear with $0 \preceq C \preceq \beta I$.
+    Then $\|C x\|^2 \le \beta \operatorname{Re} \langle C x, x \rangle$ for every $x \in E$. -/)
+  (proof := /-- If $C x = 0$ both sides vanish.  Otherwise Cauchy--Schwarz for $C$
+    (\cref{lem:continuousLinearMap-isPositive-norm-inner-sq-le}) at $x$ and $C x$, with
+    $\operatorname{Re} \langle C (C x), C x \rangle \le \beta \|C x\|^2$, gives
+    $\|C x\|^4 = |\langle C x, C x \rangle|^2
+    \le \operatorname{Re} \langle C x, x \rangle \, \beta \|C x\|^2$; divide by
+    $\|C x\|^2 > 0$. -/)]
 theorem norm_apply_sq_le_mul_inner {C : E →L[𝕜] E} {β : ℝ}
-    (hβ : 0 < β)
     (hC : 0 ≤ C)
     (hCβ : C ≤ (β : 𝕜) • 1)
     (x : E) :
     ‖C x‖ ^ 2 ≤ β * RCLike.re ⟪C x, x⟫_𝕜 := by
   have hC' := nonneg_iff_isPositive.1 hC
-  -- `0 ≤ Re ⟪C (β x - C x), β x - C x⟫` and `Re ⟪C (C x), C x⟫ ≤ β ‖C x‖²`
-  have h0 := hC'.re_inner_nonneg_left ((β : 𝕜) • x - C x)
+  rcases eq_or_ne (C x) 0 with h0 | h0
+  · rw [h0, norm_zero, inner_zero_left, map_zero]
+    simp
+  -- `Re ⟪C (C x), C x⟫ ≤ β ‖C x‖²`
   have h1 := (le_def.1 hCβ).re_inner_nonneg_left (C x)
-  rw [map_sub, map_smul, inner_sub_left, inner_sub_right, inner_sub_right, inner_smul_left,
-    inner_smul_left, inner_smul_right, inner_smul_right, hC'.inner_left_eq_inner_right (C x) x,
-    inner_self_eq_norm_sq_to_K, RCLike.conj_ofReal] at h0
   rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, inner_smul_left,
     RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K] at h1
-  simp only [map_sub, RCLike.re_ofReal_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re] at h0 h1
-  nlinarith
+  simp only [map_sub, RCLike.re_ofReal_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re,
+    sub_nonneg] at h1
+  -- Cauchy–Schwarz at `x` and `C x`: `‖C x‖⁴ ≤ Re ⟪C x, x⟫ Re ⟪C (C x), C x⟫`
+  have h2 := hC'.norm_inner_sq_le x (C x)
+  rw [inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm] at h2
+  refine le_of_mul_le_mul_right ?_ (by positivity : 0 < ‖C x‖ ^ 2)
+  calc ‖C x‖ ^ 2 * ‖C x‖ ^ 2 = (‖C x‖ ^ 2) ^ 2 := by ring
+    _ ≤ RCLike.re ⟪C x, x⟫_𝕜 * RCLike.re ⟪C (C x), C x⟫_𝕜 := h2
+    _ ≤ RCLike.re ⟪C x, x⟫_𝕜 * (β * ‖C x‖ ^ 2) :=
+        mul_le_mul_of_nonneg_left h1 (hC'.re_inner_nonneg_left x)
+    _ = β * RCLike.re ⟪C x, x⟫_𝕜 * ‖C x‖ ^ 2 := by ring
 
 /-- **The identity operator is positive in the Loewner order**: `0 ≤ 1` on `E →L[𝕜] E`, for any
 inner product space `E` (complete or not). -/
@@ -890,6 +910,126 @@ inner product space `E` (complete or not). -/
   (proof := /-- $\langle z, z \rangle \ge 0$ for every $z$. -/)]
 instance instZeroLEOneClass : ZeroLEOneClass (E →L[𝕜] E) :=
   ⟨nonneg_iff_isPositive.2 isPositive_one⟩
+
+/-! ### Loewner bounds as quadratic-form bounds -/
+
+section Real
+
+open scoped RealInnerProductSpace
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+
+/-- **A Loewner lower bound gives a quadratic-form bound**: `c I ⪯ T` gives
+`c ‖u‖² ≤ ⟪T u, u⟫` for every `u`. -/
+@[blueprint "lem:continuousLinearMap-mul-norm-sq-le-inner-of-smul-one-le"
+  (title := "A Loewner lower bound gives a quadratic-form bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real inner product space, $T : X \to X$ bounded linear and
+    $c \in \mathbb{R}$.  If $c I \preceq T$ in the Loewner order, then
+    $c \|u\|^2 \le \langle T u, u \rangle$ for every $u \in X$. -/)
+  (proof := /-- $T - c I \succeq 0$, and
+    $\langle (T - c I) u, u \rangle = \langle T u, u \rangle - c \|u\|^2$. -/)]
+theorem mul_norm_sq_le_inner_of_smul_one_le {T : X →L[ℝ] X} {c : ℝ}
+    (h : c • 1 ≤ T)
+    (u : X) :
+    c * ‖u‖ ^ 2 ≤ ⟪T u, u⟫ := by
+  have h' := (le_def.1 h).inner_nonneg_left u
+  rwa [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, sub_nonneg] at h'
+
+/-- **A Loewner lower bound is a quadratic-form bound**: for `T` self-adjoint, `c I ⪯ T` if and
+only if `c ‖u‖² ≤ ⟪T u, u⟫` for every `u`. -/
+@[blueprint "lem:continuousLinearMap-smul-one-le-iff-mul-norm-sq-le-inner"
+  (title := "A Loewner lower bound is a quadratic-form bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $T : X \to X$ bounded linear and
+    self-adjoint, and $c \in \mathbb{R}$.  Then $c I \preceq T$ in the Loewner order if and only
+    if $c \|u\|^2 \le \langle T u, u \rangle$ for every $u \in X$. -/)
+  (proof := /-- $T - c I$ is self-adjoint, so $T - c I \succeq 0$ means
+    $\langle (T - c I) u, u \rangle = \langle T u, u \rangle - c \|u\|^2 \ge 0$ for every
+    $u$. -/)]
+theorem smul_one_le_iff_mul_norm_sq_le_inner [CompleteSpace X] {T : X →L[ℝ] X} {c : ℝ}
+    (hT : IsSelfAdjoint T) :
+    c • 1 ≤ T ↔ ∀ u, c * ‖u‖ ^ 2 ≤ ⟪T u, u⟫ := by
+  rw [le_def, isPositive_iff', and_iff_right (hT.sub ((IsSelfAdjoint.all c).smul (.one _)))]
+  simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, sub_nonneg]
+
+/-- **A Loewner upper bound is a quadratic-form bound**: for `T` self-adjoint, `T ⪯ c I` if and
+only if `⟪T u, u⟫ ≤ c ‖u‖²` for every `u`. -/
+@[blueprint "lem:continuousLinearMap-le-smul-one-iff-inner-le-mul-norm-sq"
+  (title := "A Loewner upper bound is a quadratic-form bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $T : X \to X$ bounded linear and
+    self-adjoint, and $c \in \mathbb{R}$.  Then $T \preceq c I$ in the Loewner order if and only
+    if $\langle T u, u \rangle \le c \|u\|^2$ for every $u \in X$. -/)
+  (proof := /-- $c I - T$ is self-adjoint, so $c I - T \succeq 0$ means
+    $\langle (c I - T) u, u \rangle = c \|u\|^2 - \langle T u, u \rangle \ge 0$ for every
+    $u$. -/)]
+theorem le_smul_one_iff_inner_le_mul_norm_sq [CompleteSpace X] {T : X →L[ℝ] X} {c : ℝ}
+    (hT : IsSelfAdjoint T) :
+    T ≤ c • 1 ↔ ∀ u, ⟪T u, u⟫ ≤ c * ‖u‖ ^ 2 := by
+  rw [le_def, isPositive_iff', and_iff_right (((IsSelfAdjoint.all c).smul (.one _)).sub hT)]
+  simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, sub_nonneg]
+
+/-- **A gradient-step bound from Loewner bounds**: if `s I ⪯ B ⪯ β I`, then
+`‖B x - s x‖² ≤ (β - s) (⟪B x, x⟫ - s ‖x‖²)`. -/
+@[blueprint "lem:continuousLinearMap-norm-sub-smul-apply-sq-le"
+  (title := "A shifted operator with Loewner bounds is cocoercive")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real inner product space, $B : X \to X$ bounded linear and
+    $s, \beta \in \mathbb{R}$ with $s I \preceq B \preceq \beta I$ in the Loewner order.  Then
+    $\|B x - s x\|^2 \le (\beta - s) \bigl(\langle B x, x \rangle - s \|x\|^2\bigr)$ for every
+    $x \in X$. -/)
+  (proof := /-- $C = B - s I$ satisfies $0 \preceq C \preceq (\beta - s) I$, so
+    $\|C x\|^2 \le (\beta - s) \langle C x, x \rangle$
+    (\cref{lem:continuousLinearMap-norm-apply-sq-le-mul-inner}), and
+    $\langle C x, x \rangle = \langle B x, x \rangle - s \|x\|^2$. -/)]
+theorem norm_sub_smul_apply_sq_le {B : X →L[ℝ] X} {s β : ℝ}
+    (hs : s • 1 ≤ B)
+    (hβ : B ≤ β • 1)
+    (x : X) :
+    ‖B x - s • x‖ ^ 2 ≤ (β - s) * (⟪B x, x⟫ - s * ‖x‖ ^ 2) := by
+  -- `C = B - s I` has `0 ⪯ C ⪯ (β - s) I`
+  have hC : B - s • 1 ≤ (β - s) • (1 : X →L[ℝ] X) := by
+    rw [sub_smul]
+    exact sub_le_sub_right hβ _
+  have h := norm_apply_sq_le_mul_inner (β := β - s) (sub_nonneg.2 hs) hC x
+  simpa only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, RCLike.re_to_real] using h
+
+/-- **The Lyapunov LMI is a quadratic-form bound**: for `P` self-adjoint,
+`S† P + P S ⪯ 2 b P` if and only if `⟪P z, S z⟫ ≤ b ⟪P z, z⟫` for every `z`. -/
+@[blueprint "lem:continuousLinearMap-lmi-iff-inner-le"
+  (title := "The Lyapunov LMI is a quadratic-form bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $P, S : X \to X$ bounded linear with $P$
+    self-adjoint, and $b \in \mathbb{R}$.  Then
+    \[ S^{\dagger} P + P S \preceq 2 b P \]
+    in the Loewner order, $S^{\dagger}$ the adjoint of $S$, if and only if
+    $\langle P z, S z \rangle \le b \langle P z, z \rangle$ for every $z \in X$. -/)
+  (proof := /-- Both sides of the Loewner inequality are self-adjoint, and since $P$ is,
+    $\langle (2 b P - S^{\dagger} P - P S) z, z \rangle
+    = 2 \bigl(b \langle P z, z \rangle - \langle P z, S z \rangle\bigr)$. -/)]
+theorem lmi_iff_inner_le [CompleteSpace X] {P S : X →L[ℝ] X} {b : ℝ}
+    (hP : IsSelfAdjoint P) :
+    adjoint S ∘L P + P ∘L S ≤ (2 * b) • P ↔ ∀ z, ⟪P z, S z⟫ ≤ b * ⟪P z, z⟫ := by
+  -- both sides of the Loewner inequality are self-adjoint
+  have hsa : IsSelfAdjoint ((2 * b) • P - (adjoint S ∘L P + P ∘L S)) := by
+    refine ((IsSelfAdjoint.all _).smul hP).sub ?_
+    rw [show adjoint S ∘L P = star (P ∘L S) by
+      rw [star_eq_adjoint, adjoint_comp, hP.adjoint_eq]]
+    exact IsSelfAdjoint.star_add_self _
+  rw [le_def, isPositive_iff', and_iff_right hsa]
+  refine forall_congr' fun z => ?_
+  -- `⟪(2b P - (S† P + P S)) z, z⟫ = 2 (b ⟪P z, z⟫ - ⟪P z, S z⟫)`, `P` being self-adjoint
+  rw [sub_apply, smul_apply, add_apply, comp_apply, comp_apply, inner_sub_left, inner_add_left,
+    real_inner_smul_left, adjoint_inner_left, ← adjoint_inner_right P (S z) z, hP.adjoint_eq,
+    real_inner_comm (P z) (S z)]
+  constructor <;> intro h <;> linarith
+
+end Real
 
 end ContinuousLinearMap
 
@@ -1159,9 +1299,9 @@ finite-dimensional real inner product space, the log norm of `S` in `‖·‖_P`
     (\cref{def:withVectorNorm-innerProductSpaceWeightedInner}), so $\mu_{P}(S) \le b$ if and only
     if $\langle P S z, z \rangle \le b \langle P z, z \rangle$ for all $z$
     (\cref{thm:logNorm-le-iff-inner-le}).  Since $P$ is self-adjoint,
-    $\langle (S^{\dagger} P + P S) z, z \rangle = 2 \langle P S z, z \rangle$, and both sides of
-    the Loewner inequality are self-adjoint, so the inequality is the quadratic-form bound
-    $2 \langle P S z, z \rangle \le 2 b \langle P z, z \rangle$. -/)]
+    $\langle P S z, z \rangle = \langle P z, S z \rangle$, and the quadratic-form bound
+    $\langle P z, S z \rangle \le b \langle P z, z \rangle$ for all $z$ is the LMI
+    (\cref{lem:continuousLinearMap-lmi-iff-inner-le}). -/)]
 theorem logNorm_weightedInner_le_iff_lmi [Nontrivial X] (hP : IsStrictlyPositive P)
     (S : X →L[ℝ] X)
     (b : ℝ) :
@@ -1172,30 +1312,15 @@ theorem logNorm_weightedInner_le_iff_lmi [Nontrivial X] (hP : IsStrictlyPositive
       adjoint S ∘L P + P ∘L S ≤ (2 * b) • P := by
   have : CompleteSpace X := FiniteDimensional.completeSpace ℝ X
   have hP' := nonneg_iff_isPositive.1 hP.nonneg
-  -- `⟪((2b) P - (S† P + P S)) z, z⟫ = 2 (b ⟪P z, z⟫ - ⟪P S z, z⟫)`, `P` being symmetric
-  have hq (z : X) : ⟪((2 * b) • P - (adjoint S ∘L P + P ∘L S)) z, z⟫ =
-      2 * (b * ⟪P z, z⟫ - ⟪P (S z), z⟫) := by
-    rw [sub_apply, smul_apply, add_apply, comp_apply, comp_apply, inner_sub_left, inner_add_left,
-      inner_smul_left, adjoint_inner_left, hP'.inner_left_eq_inner_right z (S z),
-      real_inner_comm (P (S z)) z, conj_trivial]
-    ring
-  -- both sides of the Loewner inequality are self-adjoint
-  have hsa : IsSelfAdjoint ((2 * b) • P - (adjoint S ∘L P + P ∘L S)) := by
-    refine ((IsSelfAdjoint.all _).smul hP'.isSelfAdjoint).sub ?_
-    rw [show adjoint S ∘L P = star (P ∘L S) by
-      rw [star_eq_adjoint, adjoint_comp, hP'.isSelfAdjoint.adjoint_eq]]
-    exact IsSelfAdjoint.star_add_self _
-  -- `μ_P(S) ≤ b` iff `⟪P S z, z⟫ ≤ b ⟪P z, z⟫` for all `z`
-  rw [logNorm_le_iff_inner_le, le_def, isPositive_iff', and_iff_right hsa]
+  -- `μ_P(S) ≤ b` iff `⟪P S z, z⟫ ≤ b ⟪P z, z⟫` for all `z`, and `⟪P S z, z⟫ = ⟪P z, S z⟫`
+  have hPS (z : X) : ⟪P (S z), z⟫ = ⟪P z, S z⟫ := by
+    rw [hP'.inner_left_eq_inner_right, real_inner_comm]
+  rw [logNorm_le_iff_inner_le, lmi_iff_inner_le hP'.isSelfAdjoint]
   refine ⟨fun h z => ?_, fun h z => ?_⟩
   · have h1 : ⟪P (S z), z⟫ ≤ b * √⟪P z, z⟫ ^ 2 := h (WithVectorNorm.of _ z)
-    rw [Real.sq_sqrt (hP'.inner_nonneg_left z)] at h1
-    rw [hq]
-    linarith
-  · have h1 := h z.vec
-    rw [hq] at h1
-    change ⟪P (S z.vec), z.vec⟫ ≤ b * √⟪P z.vec, z.vec⟫ ^ 2
-    rw [Real.sq_sqrt (hP'.inner_nonneg_left z.vec)]
-    linarith
+    rwa [Real.sq_sqrt (hP'.inner_nonneg_left z), hPS] at h1
+  · change ⟪P (S z.vec), z.vec⟫ ≤ b * √⟪P z.vec, z.vec⟫ ^ 2
+    rw [Real.sq_sqrt (hP'.inner_nonneg_left z.vec), hPS]
+    exact h z.vec
 
 end VectorNorm

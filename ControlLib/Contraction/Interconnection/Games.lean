@@ -142,7 +142,16 @@ private lemma pseudogradient_update_self (J : ι → (Π j, E j) → ℝ) (x : �
 
 omit [∀ i, InnerProductSpace ℝ (E i)] [∀ i, CompleteSpace (E i)] in
 /-- Player `i`'s best response does not depend on its own action. -/
-private lemma bestResponse_update_self (J : ι → (Π j, E j) → ℝ) (x : Π j, E j) (i : ι)
+@[blueprint "lem:bestResponse-update-self"
+  (title := "The best response does not depend on the own action")
+  (latexEnv := "lemma")
+  (statement := /-- Player $i$'s best response (\cref{ctds:eq:best-response}) does not depend on
+    its own action: for every joint action $x$ and every $z \in E_i$, the best response of
+    player $i$ at the joint action $(z, x_{-i})$ equals its best response at $x$. -/)
+  (proof := /-- Replacing $x_i$ by $z$ and then by $w$ gives the same joint action as replacing
+    $x_i$ by $w$.  So player $i$'s own-action cost $w \mapsto \mathcal{J}_i(w, x_{-i})$ is the
+    same function at $(z, x_{-i})$ and at $x$, and so is the minimizer chosen. -/)]
+theorem bestResponse_update_self (J : ι → (Π j, E j) → ℝ) (x : Π j, E j) (i : ι)
     (z : E i) :
     bestResponse J (Function.update x i z) i = bestResponse J x i := by
   have h : (fun w => J i (Function.update (Function.update x i z) i w)) =
@@ -193,7 +202,16 @@ variable [Fintype ι] {s : ContinuousSystem (Π i, E i) Unit Y} {ν : ι → ℝ
 
 /-- The pseudogradient of continuously differentiable costs is continuous: `∇ₓᵢ Jᵢ(x)` is the
 Riesz representative of `DJᵢ(x)` restricted to block `i`. -/
-private lemma continuous_pseudogradient (hJ : ∀ i, ContDiff ℝ 1 (J i)) :
+@[blueprint "lem:pseudogradientPlay-continuous-pseudogradient"
+  (title := "The pseudogradient of continuously differentiable costs is continuous")
+  (latexEnv := "lemma")
+  (statement := /-- Let the action spaces $E_i$ be finite-dimensional and every cost
+    $\mathcal{J}_i$ continuously differentiable.  Then the pseudogradient
+    (\cref{ctds:eq:pseudogradient}) is continuous. -/)
+  (proof := /-- $\nabla_{x_i} \mathcal{J}_i(x)$ is the Riesz representative of the derivative
+    $D\mathcal{J}_i(x)$ restricted to the block $E_i$.  The derivative is continuous in $x$, and
+    the restriction to a block and the Riesz isomorphism are continuous linear maps. -/)]
+theorem continuous_pseudogradient (hJ : ∀ i, ContDiff ℝ 1 (J i)) :
     Continuous (pseudogradient J) := by
   have h (x : Π j, E j) (i : ι) : pseudogradient J x i = (InnerProductSpace.toDual ℝ (E i)).symm
       ((fderiv ℝ (J i) x).comp (ContinuousLinearMap.single ℝ E i)) := by
@@ -205,6 +223,14 @@ private lemma continuous_pseudogradient (hJ : ∀ i, ContDiff ℝ 1 (J i)) :
   simp only [h]
   exact (InnerProductSpace.toDual ℝ (E i)).symm.continuous.comp
     (((hJ i).continuous_fderiv one_ne_zero).clm_comp continuous_const)
+
+/-- Under (G1), the zeros of the pseudogradient are the Nash equilibria. -/
+private lemma pseudogradient_eq_zero_iff_of_strongConvexOn (hJ : ∀ i, ContDiff ℝ 1 (J i))
+    (hconv : ∀ i x, StrongConvexOn univ (ν i : ℝ) fun z => J i (Function.update x i z))
+    (x : Π j, E j) :
+    pseudogradient J x = 0 ↔ IsNashEquilibrium J x :=
+  pseudogradient_eq_zero_iff_isNashEquilibrium (fun i => (hJ i).differentiable one_ne_zero)
+    fun i x => (hconv i x).convexOn (ν i).coe_nonneg
 
 /-- **Contraction of pseudogradient play**: under (G1) and (G2), for every rate `c` below
 `-α(Γ_PG)`, with `Γ_PG = gainMatrix ν ℓ` the pseudogradient gain matrix, some diagonally weighted
@@ -279,6 +305,45 @@ theorem contraction
     (ε := -(gainMatrix (fun i => (ν i : ℝ)) ℓ).spectralAbscissa - c) (by linarith)
   exact ⟨η, hη, fun t => (h t).trans_eq (by congr 1; ring)⟩
 
+/-- **Pseudogradient play contracts under a Hurwitz gain matrix**: under (G1) and (G2), if
+`Γ_PG = gainMatrix ν ℓ` is Hurwitz, pseudogradient play is strongly infinitesimally contracting
+with some rate `c > 0` in some diagonally weighted ℓ₂ composite norm. -/
+@[blueprint "lem:pseudogradientPlay-exists-pos-contraction-of-isHurwitz"
+  (title := "Pseudogradient play contracts under a Hurwitz gain matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Under (G1) and (G2) of
+    \cref{ctds:thm:pseudogradient-contraction:contracting}, if the pseudogradient gain matrix
+    $\Gamma_{\mathrm{PG}}$ is Hurwitz (\cref{def:stability-isHurwitz}), there are a rate $c > 0$
+    and weights $\eta \in \mathbb{R}^N_{>0}$ such that, in the weighted $\ell_2$ composite norm
+    $\|x\|_\eta = \bigl(\sum_i \eta_i \|x_i\|^2\bigr)^{1/2}$, pseudogradient play
+    (\cref{ctds:eq:pseudogradient}) satisfies $\operatorname{osL}_\eta \le -c$
+    (\cref{def:vectorNorm-oneSidedLipschitz}). -/)
+  (proof := /-- With no players the state space is a point, where every one-sided Lipschitz
+    bound holds (\cref{lem:vectorNorm-oneSidedLipschitz-le-of-subsingleton}).  Otherwise
+    Hurwitz means $\alpha(\Gamma_{\mathrm{PG}}) < 0$ (\cref{ctds:sec:spectral:isHurwitz-iff});
+    take $c = -\alpha(\Gamma_{\mathrm{PG}})/2$ in
+    \cref{ctds:thm:pseudogradient-contraction:contracting}. -/)]
+theorem exists_pos_contraction_of_isHurwitz
+    (hF : ∀ t x, s.F t x () = -pseudogradient J x)
+    (hJ : ∀ i, ContDiff ℝ 1 (J i))
+    (hconv : ∀ i x, StrongConvexOn univ (ν i : ℝ) fun z => J i (Function.update x i z))
+    (hℓ : ∀ i j, j ≠ i → ∀ x,
+      LipschitzWith (ℓ i j) fun w => pseudogradient J (Function.update x j w) i)
+    (hH : IsHurwitz (gainMatrix (fun i => (ν i : ℝ)) ℓ)) :
+    ∃ c > 0, ∃ (η : ι → ℝ) (hη : (diagonal η).PosDef), ∀ t,
+      (VectorNorm.composite (fun i => VectorNorm.induced (LinearEquiv.refl ℝ (E i)))
+          (VectorNorm.isMonotone_weightedEuclidean_diagonal hη)).oneSidedLipschitz univ
+          (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- no players: the state space is a point, where every one-sided Lipschitz bound holds
+    exact ⟨1, one_pos, fun _ => 1, posDef_diagonal_iff.2 fun _ => one_pos,
+      fun _ => VectorNorm.oneSidedLipschitz_le_of_subsingleton _⟩
+  -- Hurwitz: `α(Γ_PG) < 0`; take `c = -α(Γ_PG) / 2`
+  have hα := (isHurwitz_iff_spectralAbscissa_neg _).1 hH
+  obtain ⟨η, hη, h⟩ := contraction hF hJ hconv hℓ
+    (c := -(gainMatrix (fun i => (ν i : ℝ)) ℓ).spectralAbscissa / 2) (by linarith)
+  exact ⟨_, by linarith, η, hη, h⟩
+
 /-- **Unique Nash equilibrium under a Hurwitz pseudogradient gain matrix**: under (G1) and (G2),
 if `Γ_PG = gainMatrix ν ℓ` is Hurwitz, the game has exactly one Nash equilibrium.
 
@@ -292,11 +357,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 8.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~8.32. -/)
-  (proof := /-- Hurwitz means $\alpha(\Gamma_{\mathrm{PG}}) < 0$; take
-    $c = -\alpha(\Gamma_{\mathrm{PG}})/2 > 0$.  By
-    \cref{ctds:thm:pseudogradient-contraction:contracting}, the continuous field
-    $x \mapsto -\nabla \mathcal{J}(x)$ has $\operatorname{osL} \le -c$ in a composite norm, so it
-    has exactly one zero
+  (proof := /-- By \cref{lem:pseudogradientPlay-exists-pos-contraction-of-isHurwitz}, the field
+    $x \mapsto -\nabla \mathcal{J}(x)$, continuous by
+    \cref{lem:pseudogradientPlay-continuous-pseudogradient}, has $\operatorname{osL} \le -c$ in a
+    composite norm for some $c > 0$, so it has exactly one zero
     (\cref{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space:vectorNorm}).  Strong
     convexity makes each own-action cost convex, so the zeros of the pseudogradient are the Nash
     equilibria (\cref{ctds:thm:pseudogradient-contraction:nash}). -/)]
@@ -307,21 +371,16 @@ theorem existsUnique_isNashEquilibrium
       LipschitzWith (ℓ i j) fun w => pseudogradient J (Function.update x j w) i)
     (hH : IsHurwitz (gainMatrix (fun i => (ν i : ℝ)) ℓ)) :
     ∃! xstar, IsNashEquilibrium J xstar := by
-  -- the zeros of the pseudogradient are the Nash equilibria
-  have hnash (x : Π j, E j) : pseudogradient J x = 0 ↔ IsNashEquilibrium J x :=
-    pseudogradient_eq_zero_iff_isNashEquilibrium (fun i => (hJ i).differentiable one_ne_zero)
-      fun i x => strongConvexOn_zero.1 ((hconv i x).mono (ν i).coe_nonneg)
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨isEmptyElim, (hnash _).1 (funext isEmptyElim), fun _ _ => funext isEmptyElim⟩
-  -- pseudogradient play contracts with rate `c = -α(Γ_PG) / 2 > 0` in a composite norm
-  have hα := (isHurwitz_iff_spectralAbscissa_neg _).1 hH
+  -- pseudogradient play contracts with some rate `c > 0` in a composite norm
   let s : ContinuousSystem (Π i, E i) Unit Unit :=
     ⟨fun _ x _ => -pseudogradient J x, fun _ _ _ => ()⟩
-  obtain ⟨η, hη, h⟩ := contraction (s := s) (fun _ _ => rfl) hJ hconv hℓ
-    (c := -(gainMatrix (fun i => (ν i : ℝ)) ℓ).spectralAbscissa / 2) (by linarith)
+  obtain ⟨c, hc, η, hη, h⟩ :=
+    exists_pos_contraction_of_isHurwitz (s := s) (fun _ _ => rfl) hJ hconv hℓ hH
   -- so the continuous field `-∇𝒥` has exactly one zero
   obtain ⟨xstar, hxstar, huniq⟩ := existsUnique_eq_zero_of_vectorNorm_oneSidedLipschitz_le
-    (F := fun x => -pseudogradient J x) (continuous_pseudogradient hJ).neg (h 0) (by linarith)
+    (F := fun x => -pseudogradient J x) (continuous_pseudogradient hJ).neg (h 0) hc
+  -- the zeros of the pseudogradient are the Nash equilibria
+  have hnash := pseudogradient_eq_zero_iff_of_strongConvexOn hJ hconv
   refine ⟨xstar, (hnash xstar).1 (neg_eq_zero.1 hxstar), fun y hy => huniq y ?_⟩
   simp only [(hnash y).2 hy, neg_zero]
 
@@ -358,12 +417,11 @@ theorem globallyExponentiallyStableWithRate {xstar : Π j, E j}
     (hxstar : IsNashEquilibrium J xstar) :
     s.GloballyExponentiallyStableWithRate xstar c := by
   -- `x⋆` is a zero of the pseudogradient, an equilibrium of pseudogradient play
-  have hzero : pseudogradient J xstar = 0 :=
-    (pseudogradient_eq_zero_iff_isNashEquilibrium (fun i => (hJ i).differentiable one_ne_zero)
-      fun i x => strongConvexOn_zero.1 ((hconv i x).mono (ν i).coe_nonneg)).2 hxstar
+  have hzero := (pseudogradient_eq_zero_iff_of_strongConvexOn hJ hconv xstar).2 hxstar
+  -- the field is `-∇𝒥` at every time, with `osL ≤ -c` in a composite norm
   obtain ⟨η, hη, h⟩ := contraction hF hJ hconv hℓ hc
   have h0 := h 0
-  rw [show s.vectorField (fun _ => ()) 0 = fun x => -pseudogradient J x from funext (hF 0)] at h0
+  rw [ContinuousSystem.vectorField_eq_of_timeInvariant hF] at h0
   exact ContinuousSystem.globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le
     hF h0 (fun _ _ _ _ _ _ _ => mem_univ _) (mem_univ xstar) (by rw [hzero, neg_zero])
 
@@ -448,8 +506,8 @@ theorem lipschitzWith_bestResponse_update {i j : ι} {ν ℓ : ℝ≥0}
   -- the best response minimizes the own-action cost, so the own-action gradient vanishes there
   have hgrad (y : Π k, E k) :
       ∇ (fun z => J i (Function.update y i z)) (bestResponse J y i) = 0 :=
-    (ConvexOn.isMinOn_iff_gradient_eq_zero (strongConvexOn_zero.1 ((hconv y).mono ν.coe_nonneg))
-      (by simp) (hd y _)).1 ((isMinOn_iff_eq_bestResponse (hd y) (hconv y) hν' _).2 rfl)
+    (((hconv y).convexOn ν.coe_nonneg).isMinOn_iff_gradient_eq_zero (by simp) (hd y _)).1
+      ((isMinOn_iff_eq_bestResponse (hd y) (hconv y) hν' _).2 rfl)
   refine LipschitzWith.of_dist_le_mul fun w w' => ?_
   set p := bestResponse J (Function.update x j w) i
   set q := bestResponse J (Function.update x j w') i
@@ -539,7 +597,24 @@ private lemma norm_bestResponse_sub_update_le (hJ : ∀ i, Differentiable ℝ (J
 
 /-- Under (G1) with `νᵢ > 0` and (G2), each best response is Lipschitz: it depends on the others'
 actions with the gains `ℓᵢⱼ / νᵢ` and not on the own action. -/
-private lemma lipschitzWith_bestResponse (hJ : ∀ i, Differentiable ℝ (J i))
+@[blueprint "lem:bestResponsePlay-lipschitzWith-bestResponse"
+  (title := "Each best response is Lipschitz")
+  (latexEnv := "lemma")
+  (statement := /-- Under (G1) and (G2) of
+    \cref{ctds:thm:pseudogradient-contraction:contracting}, with $\nu_i > 0$, player $i$'s best
+    response (\cref{ctds:eq:best-response}) is Lipschitz on $E_1 \times \dots \times E_N$ with
+    the max norm $\max_j \|x_j\|$:
+    \[ \|\mathrm{BR}_i(x_{-i}) - \mathrm{BR}_i(y_{-i})\| \le
+      \Bigl(\sum_j \frac{\ell_{ij}}{\nu_i}\Bigr) \max_j \|x_j - y_j\|
+      \qquad \text{for all } x, y. \] -/)
+  (proof := /-- The best response does not depend on the own action
+    (\cref{lem:bestResponse-update-self}), so $\mathrm{BR}_i(y_{-i})$ is the best response at
+    $(x_i, y_{-i})$.  By \cref{ctds:thm:best-response-contraction:lipschitz} and
+    \cref{lem:network-norm-sub-update-le-sum-of-lipschitzWith},
+    $\|\mathrm{BR}_i(x_{-i}) - \mathrm{BR}_i(y_{-i})\| \le
+    \sum_{j \ne i} (\ell_{ij}/\nu_i) \|x_j - y_j\|$, and each $\|x_j - y_j\|$ is at most the
+    max norm of $x - y$. -/)]
+theorem lipschitzWith_bestResponse (hJ : ∀ i, Differentiable ℝ (J i))
     (hconv : ∀ i x, StrongConvexOn univ (ν i : ℝ) fun z => J i (Function.update x i z))
     (hν : ∀ i, 0 < ν i)
     (hℓ : ∀ i j, j ≠ i → ∀ x,
@@ -626,6 +701,46 @@ theorem contraction
     (ε := -(gainMatrix (fun _ => 1) fun i j => ℓ i j / ν i).spectralAbscissa - c) (by linarith)
   exact ⟨η, hη, fun t => (h t).trans_eq (by congr 1; ring)⟩
 
+/-- **Best-response play contracts under a Hurwitz gain matrix**: under (G1) with `νᵢ > 0` and
+(G2), if `Γ_BR = gainMatrix 1 (ℓ / ν)` is Hurwitz, best-response play is strongly infinitesimally
+contracting with some rate `c > 0` in some diagonally weighted ℓ₂ composite norm. -/
+@[blueprint "lem:bestResponsePlay-exists-pos-contraction-of-isHurwitz"
+  (title := "Best-response play contracts under a Hurwitz gain matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Under (G1) and (G2) of
+    \cref{ctds:thm:pseudogradient-contraction:contracting}, with $\nu_i > 0$, if the
+    best-response gain matrix $\Gamma_{\mathrm{BR}}$ is Hurwitz (\cref{def:stability-isHurwitz}),
+    there are a rate $c > 0$ and weights $\eta \in \mathbb{R}^N_{>0}$ such that, in the weighted
+    $\ell_2$ composite norm $\|x\|_\eta = \bigl(\sum_i \eta_i \|x_i\|^2\bigr)^{1/2}$,
+    best-response play (\cref{ctds:eq:best-response}) satisfies
+    $\operatorname{osL}_\eta \le -c$ (\cref{def:vectorNorm-oneSidedLipschitz}). -/)
+  (proof := /-- With no players the state space is a point, where every one-sided Lipschitz
+    bound holds (\cref{lem:vectorNorm-oneSidedLipschitz-le-of-subsingleton}).  Otherwise
+    Hurwitz means $\alpha(\Gamma_{\mathrm{BR}}) < 0$ (\cref{ctds:sec:spectral:isHurwitz-iff});
+    take $c = -\alpha(\Gamma_{\mathrm{BR}})/2$ in
+    \cref{ctds:thm:best-response-contraction:contracting}. -/)]
+theorem exists_pos_contraction_of_isHurwitz
+    (hF : ∀ t x, s.F t x () = bestResponse J x - x)
+    (hJ : ∀ i, Differentiable ℝ (J i))
+    (hconv : ∀ i x, StrongConvexOn univ (ν i : ℝ) fun z => J i (Function.update x i z))
+    (hν : ∀ i, 0 < ν i)
+    (hℓ : ∀ i j, j ≠ i → ∀ x,
+      LipschitzWith (ℓ i j) fun w => pseudogradient J (Function.update x j w) i)
+    (hH : IsHurwitz (gainMatrix (fun _ => 1) fun i j => ℓ i j / ν i)) :
+    ∃ c > 0, ∃ (η : ι → ℝ) (hη : (diagonal η).PosDef), ∀ t,
+      (VectorNorm.composite (fun i => VectorNorm.induced (LinearEquiv.refl ℝ (E i)))
+          (VectorNorm.isMonotone_weightedEuclidean_diagonal hη)).oneSidedLipschitz univ
+          (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- no players: the state space is a point, where every one-sided Lipschitz bound holds
+    exact ⟨1, one_pos, fun _ => 1, posDef_diagonal_iff.2 fun _ => one_pos,
+      fun _ => VectorNorm.oneSidedLipschitz_le_of_subsingleton _⟩
+  -- Hurwitz: `α(Γ_BR) < 0`; take `c = -α(Γ_BR) / 2`
+  have hα := (isHurwitz_iff_spectralAbscissa_neg _).1 hH
+  obtain ⟨η, hη, h⟩ := contraction hF hJ hconv hν hℓ
+    (c := -(gainMatrix (fun _ => 1) fun i j => ℓ i j / ν i).spectralAbscissa / 2) (by linarith)
+  exact ⟨_, by linarith, η, hη, h⟩
+
 /-- **Unique Nash equilibrium under a Hurwitz best-response gain matrix**: under (G1) with
 `νᵢ > 0` and (G2), if `Γ_BR = gainMatrix 1 (ℓ / ν)` is Hurwitz, the game has exactly one Nash
 equilibrium.
@@ -640,10 +755,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 8.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~8.33. -/)
-  (proof := /-- Take $c = -\alpha(\Gamma_{\mathrm{BR}})/2 > 0$.  By
-    \cref{ctds:thm:best-response-contraction:contracting}, the continuous field
-    $x \mapsto \mathrm{BR}(x) - x$ has $\operatorname{osL} \le -c$ in a composite norm, so it has
-    exactly one zero
+  (proof := /-- By \cref{lem:bestResponsePlay-exists-pos-contraction-of-isHurwitz}, the field
+    $x \mapsto \mathrm{BR}(x) - x$, continuous by
+    \cref{lem:bestResponsePlay-lipschitzWith-bestResponse}, has $\operatorname{osL} \le -c$ in a
+    composite norm for some $c > 0$, so it has exactly one zero
     (\cref{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space:vectorNorm}).  Its zeros
     are the fixed points of $\mathrm{BR}$, which are the Nash equilibria
     (\cref{ctds:eq:discrete-best-response:nash}). -/)]
@@ -658,20 +773,17 @@ theorem existsUnique_isNashEquilibrium
   -- the zeros of `BR(x) - x` are the fixed points of `BR`, which are the Nash equilibria
   have hnash (x : Π j, E j) : bestResponse J x - x = 0 ↔ IsNashEquilibrium J x := by
     rw [sub_eq_zero, bestResponse_eq_self_iff_isNashEquilibrium hJ hconv hν]
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨isEmptyElim, (hnash _).1 (funext isEmptyElim), fun _ _ => funext isEmptyElim⟩
-  -- best-response play contracts with rate `c = -α(Γ_BR) / 2 > 0` in a composite norm
-  have hα := (isHurwitz_iff_spectralAbscissa_neg _).1 hH
+  -- best-response play contracts with some rate `c > 0` in a composite norm
   let s : ContinuousSystem (Π i, E i) Unit Unit :=
     ⟨fun _ x _ => bestResponse J x - x, fun _ _ _ => ()⟩
-  obtain ⟨η, hη, h⟩ := contraction (s := s) (fun _ _ => rfl) hJ hconv hν hℓ
-    (c := -(gainMatrix (fun _ => 1) fun i j => ℓ i j / ν i).spectralAbscissa / 2) (by linarith)
+  obtain ⟨c, hc, η, hη, h⟩ :=
+    exists_pos_contraction_of_isHurwitz (s := s) (fun _ _ => rfl) hJ hconv hν hℓ hH
   -- so the continuous field `BR(x) - x` has exactly one zero
   obtain ⟨xstar, hxstar, huniq⟩ := existsUnique_eq_zero_of_vectorNorm_oneSidedLipschitz_le
     (F := fun x => bestResponse J x - x)
     ((continuous_pi fun i => (lipschitzWith_bestResponse hJ hconv hν hℓ i).continuous).sub
       continuous_id)
-    (h 0) (by linarith)
+    (h 0) hc
   exact ⟨xstar, (hnash xstar).1 hxstar, fun y hy => huniq y ((hnash y).2 hy)⟩
 
 /-- **Best-response play converges exponentially to the Nash equilibrium**: under (G1) with
@@ -709,9 +821,10 @@ theorem globallyExponentiallyStableWithRate {xstar : Π j, E j}
     s.GloballyExponentiallyStableWithRate xstar c := by
   -- `x⋆` is a fixed point of the best response, an equilibrium of best-response play
   have hfix := (bestResponse_eq_self_iff_isNashEquilibrium hJ hconv hν).2 hxstar
+  -- the field is `BR(x) - x` at every time, with `osL ≤ -c` in a composite norm
   obtain ⟨η, hη, h⟩ := contraction hF hJ hconv hν hℓ hc
   have h0 := h 0
-  rw [show s.vectorField (fun _ => ()) 0 = fun x => bestResponse J x - x from funext (hF 0)] at h0
+  rw [ContinuousSystem.vectorField_eq_of_timeInvariant hF] at h0
   exact ContinuousSystem.globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le
     hF h0 (fun _ _ _ _ _ _ _ => mem_univ _) (mem_univ xstar) (by rw [hfix, sub_self])
 
@@ -864,11 +977,11 @@ theorem globallyExponentiallyStableWithFactor {xstar : Π j, E j}
   have hq0 : 0 ≤ q := (realSpectralRadius_nonneg _).trans hq.le
   obtain ⟨Nagg, hagg, hN⟩ := discrete_contraction hF hJ hconv hν hℓ hq
   set N := VectorNorm.composite (fun i => VectorNorm.induced (LinearEquiv.refl ℝ (E i))) hagg
-  -- `N` and the norm are equivalent: `‖z‖ ≤ ‖e⁻¹‖ N(z)` and `N(z) ≤ ‖e‖ ‖z‖`
+  -- `N` and the norm are equivalent: `‖z‖ ≤ a N(z)` and `N(z) ≤ b ‖z‖`
   set e := WithVectorNorm.continuousLinearEquiv N
-  set k₁ := max (‖(e.symm : WithVectorNorm N →L[ℝ] Π i, E i)‖ *
-    ‖(e : (Π i, E i) →L[ℝ] WithVectorNorm N)‖) 1
-  refine ⟨k₁, lt_max_of_lt_right one_pos, fun k₀ x hx _ k hk => ?_⟩
+  set a := ‖(e.symm : WithVectorNorm N →L[ℝ] Π i, E i)‖
+  set b := ‖(e : (Π i, E i) →L[ℝ] WithVectorNorm N)‖
+  refine ⟨max (a * b) 1, lt_max_of_lt_right one_pos, fun k₀ x hx _ k hk => ?_⟩
   -- along the trajectory, `N(x(k) - x⋆) ≤ q^{k - k₀} N(x(k₀) - x⋆)`
   have hgeom : N (x k - xstar) ≤ q ^ (k - k₀) * N (x k₀ - xstar) := by
     induction k, hk using Nat.le_induction with
@@ -886,17 +999,12 @@ theorem globallyExponentiallyStableWithFactor {xstar : Π j, E j}
             rw [Nat.sub_add_comm hk, pow_succ]
             ring
   calc ‖x k - xstar‖
-      = ‖e.symm (e (x k - xstar))‖ := by rw [e.symm_apply_apply]
-    _ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] Π i, E i)‖ * N (x k - xstar) :=
-        (e.symm : WithVectorNorm N →L[ℝ] Π i, E i).le_opNorm _
-    _ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] Π i, E i)‖ *
-          (q ^ (k - k₀) * (‖(e : (Π i, E i) →L[ℝ] WithVectorNorm N)‖ * ‖x k₀ - xstar‖)) := by
+      ≤ a * N (x k - xstar) := N.norm_le_mul _
+    _ ≤ a * (q ^ (k - k₀) * (b * ‖x k₀ - xstar‖)) := by
         gcongr
-        exact hgeom.trans (mul_le_mul_of_nonneg_left
-          ((e : (Π i, E i) →L[ℝ] WithVectorNorm N).le_opNorm _) (pow_nonneg hq0 _))
-    _ = ‖(e.symm : WithVectorNorm N →L[ℝ] Π i, E i)‖ *
-          ‖(e : (Π i, E i) →L[ℝ] WithVectorNorm N)‖ * ‖x k₀ - xstar‖ * q ^ (k - k₀) := by ring
-    _ ≤ k₁ * ‖x k₀ - xstar‖ * q ^ (k - k₀) := by
+        exact hgeom.trans (mul_le_mul_of_nonneg_left (N.le_mul_norm _) (pow_nonneg hq0 _))
+    _ = a * b * ‖x k₀ - xstar‖ * q ^ (k - k₀) := by ring
+    _ ≤ max (a * b) 1 * ‖x k₀ - xstar‖ * q ^ (k - k₀) := by
         gcongr
         exact le_max_left _ _
 
@@ -1188,8 +1296,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
     and (G2) of \cref{ctds:thm:pseudogradient-contraction:contracting} hold with
     $\nu_i = \bar\nu_i - \ell_i/N > 0$ and $\ell_{ij} = \ell_i/N$, so the pseudogradient gain
     matrix is $\Gamma_{\mathrm{Agg}}$, which is Hurwitz (\cref{ctds:prop:aggregative:hurwitz}).
-    Take $c = -\alpha(\Gamma_{\mathrm{Agg}})/2 > 0$ in
-    \cref{ctds:thm:pseudogradient-contraction:contracting}. -/)]
+    Apply \cref{lem:pseudogradientPlay-exists-pos-contraction-of-isHurwitz}. -/)]
 theorem contraction {s : ContinuousSystem (ι → V) Unit Y}
     (hF : ∀ t x, s.F t x () = -pseudogradient J x)
     (hJ : ∀ i, ContDiff ℝ 1 (J i))
@@ -1201,22 +1308,11 @@ theorem contraction {s : ContinuousSystem (ι → V) Unit Y}
       (VectorNorm.composite (fun _ => VectorNorm.induced (LinearEquiv.refl ℝ V))
           (VectorNorm.isMonotone_weightedEuclidean_diagonal hη)).oneSidedLipschitz univ
           (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- no players: the state space is a point, where every one-sided Lipschitz bound holds
-    refine ⟨1, one_pos, fun _ => 1, posDef_diagonal_iff.2 fun _ => one_pos, fun t => ?_⟩
-    rw [VectorNorm.oneSidedLipschitz_univ]
-    exact oneSidedLipschitz_le_of_forall fun a _ b _ hab =>
-      (hab (WithVectorNorm.ext (funext isEmptyElim))).elim
   -- (G1) and (G2) hold with `νᵢ = ν̄ᵢ - ℓᵢ/N` and `ℓᵢⱼ = ℓᵢ/N`, and `Γ_Agg` is Hurwitz
   obtain ⟨ν, hconv, hH⟩ := exists_strongConvexOn_isHurwitz
     (fun i => (hJ i).differentiable one_ne_zero) hG hνbar hℓ hνℓ
-  have hα := (isHurwitz_iff_spectralAbscissa_neg _).1 hH
-  -- take `c = -α(Γ_Agg) / 2`
-  obtain ⟨η, hη, h⟩ := PseudogradientPlay.contraction hF hJ hconv
-    (fun i j hji x => lipschitzWith_pseudogradient_update hG hℓ hji x)
-    (c := -(gainMatrix (fun i => (ν i : ℝ)) fun i _ => ℓ i / Fintype.card ι).spectralAbscissa / 2)
-    (by linarith)
-  exact ⟨_, by linarith, η, hη, h⟩
+  exact PseudogradientPlay.exists_pos_contraction_of_isHurwitz hF hJ hconv
+    (fun i j hji x => lipschitzWith_pseudogradient_update hG hℓ hji x) hH
 
 /-- **Aggregative games have a unique Nash equilibrium**: under (G3), (G4) and `ℓᵢ < ν̄ᵢ`, the
 game has exactly one Nash equilibrium.
@@ -1265,9 +1361,13 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Proposition~8.36. -/)
   (proof := /-- As in \cref{ctds:prop:aggregative:contracting}, (G1) and (G2) hold and the
-    pseudogradient gain matrix is Hurwitz (\cref{ctds:prop:aggregative:hurwitz}).  Take
-    $c = -\alpha(\Gamma_{\mathrm{Agg}})/2 > 0$ in
-    \cref{ctds:thm:pseudogradient-contraction:ges}. -/)]
+    pseudogradient gain matrix is Hurwitz (\cref{ctds:prop:aggregative:hurwitz}), so by
+    \cref{lem:pseudogradientPlay-exists-pos-contraction-of-isHurwitz} the field has
+    $\operatorname{osL} \le -c$ in a composite norm for some $c > 0$.  Strong convexity makes
+    each own-action cost convex, so $x^\star$ is a zero of the pseudogradient
+    (\cref{ctds:thm:pseudogradient-contraction:nash}), an equilibrium of pseudogradient play, and
+    \cref{ctds:thm:main-contractivity-result:ii:vectorNorm} gives global exponential stability
+    with rate $c$. -/)]
 theorem globallyExponentiallyStableWithRate {s : ContinuousSystem (ι → V) Unit Y}
     {xstar : ι → V}
     (hF : ∀ t x, s.F t x () = -pseudogradient J x)
@@ -1278,19 +1378,19 @@ theorem globallyExponentiallyStableWithRate {s : ContinuousSystem (ι → V) Uni
     (hνℓ : ∀ i, ℓ i < νbar i)
     (hxstar : IsNashEquilibrium J xstar) :
     ∃ c > 0, s.GloballyExponentiallyStableWithRate xstar c := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- no players: every state is `x⋆`
-    refine ⟨1, one_pos, 1, one_pos, fun _ _ _ x _ _ t _ => ?_⟩
-    rw [show x t = xstar from funext isEmptyElim, sub_self, norm_zero]
-    positivity
   -- (G1) and (G2) hold with `νᵢ = ν̄ᵢ - ℓᵢ/N` and `ℓᵢⱼ = ℓᵢ/N`, and `Γ_Agg` is Hurwitz
   obtain ⟨ν, hconv, hH⟩ := exists_strongConvexOn_isHurwitz
     (fun i => (hJ i).differentiable one_ne_zero) hG hνbar hℓ hνℓ
-  have hα := (isHurwitz_iff_spectralAbscissa_neg _).1 hH
-  -- take `c = -α(Γ_Agg) / 2`
-  exact ⟨_, by linarith, PseudogradientPlay.globallyExponentiallyStableWithRate hF hJ hconv
-    (fun i j hji x => lipschitzWith_pseudogradient_update hG hℓ hji x)
-    (c := -(gainMatrix (fun i => (ν i : ℝ)) fun i _ => ℓ i / Fintype.card ι).spectralAbscissa / 2)
-    (by linarith) hxstar⟩
+  -- so the field `-∇𝒥` has `osL ≤ -c` in a composite norm for some `c > 0`
+  obtain ⟨c, hc, η, hη, h⟩ := PseudogradientPlay.exists_pos_contraction_of_isHurwitz hF hJ hconv
+    (fun i j hji x => lipschitzWith_pseudogradient_update hG hℓ hji x) hH
+  have h0 := h 0
+  rw [ContinuousSystem.vectorField_eq_of_timeInvariant hF] at h0
+  -- `x⋆` is a zero of the pseudogradient, an equilibrium of pseudogradient play
+  have hzero := (PseudogradientPlay.pseudogradient_eq_zero_iff_of_strongConvexOn hJ hconv xstar).2
+    hxstar
+  exact ⟨c, hc,
+    ContinuousSystem.globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le
+      hF h0 (fun _ _ _ _ _ _ _ => mem_univ _) (mem_univ xstar) (by rw [hzero, neg_zero])⟩
 
 end AggregativeGame

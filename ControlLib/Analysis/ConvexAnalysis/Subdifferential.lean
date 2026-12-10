@@ -17,6 +17,7 @@ public import Mathlib.Analysis.Convex.Strong
 public import Mathlib.Order.SaddlePoint
 public import Mathlib.Analysis.Convex.Integral
 public import Architect
+import ControlLib.Analysis.FrechetDerivative
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -141,6 +142,25 @@ structure IsProper (R : X → EReal) : Prop where
 theorem IsProper.coe_toReal {R : X → EReal} (hR : IsProper R) {x : X}
     (hx : x ∈ effectiveDomain R) : ((R x).toReal : EReal) = R x :=
   EReal.coe_toReal hx.ne (hR.bot_lt x).ne'
+
+/-- A minimizer of `E + R`, with `E` real and `R` proper, lies in the effective domain of `R`:
+its value is below the finite value at a point of the domain. -/
+@[blueprint "lem:mem-effectiveDomain-of-isMinOn"
+  (title := "Minimizers lie in the effective domain")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E : X \to \mathbb{R}$ and let $R : X \to [-\infty, +\infty]$ be proper
+    (\cref{ctds:fig:lower-semicontinuity:proper}).  If $x$ minimizes $E + R$ on $X$, then
+    $x \in \operatorname{dom} R$ (\cref{ctds:sec:composite-optimization:effective-domain}). -/)
+  (proof := /-- At a point $w \in \operatorname{dom} R$ the value $E(w) + R(w)$ is finite.  If
+    $R(x) = +\infty$, then $E(x) + R(x) = +\infty > E(w) + R(w)$, and $x$ is not a
+    minimizer. -/)]
+theorem mem_effectiveDomain_of_isMinOn {E : X → ℝ} {R : X → EReal} {x : X} (hR : IsProper R)
+    (hmin : IsMinOn (fun y => (E y : EReal) + R y) univ x) : x ∈ effectiveDomain R := by
+  obtain ⟨w, hw⟩ := hR.nonempty
+  by_contra hx
+  have h : (E x : EReal) + R x ≤ E w + R w := hmin (mem_univ w)
+  rw [notMem_effectiveDomain_iff.1 hx, EReal.coe_add_top] at h
+  exact not_le.2 (EReal.add_lt_top (EReal.coe_ne_top _) hw.ne) h
 
 /-- The *indicator function* `ι_C` of convex analysis: `0` on `C` and `⊤` off it.  It is
 Mathlib's `Set.indicator` of the constant `⊤` on the complement of `C`. -/
@@ -354,7 +374,45 @@ theorem isClosedConvexProper_separable (hR : ∀ i, IsClosedConvexProper (R i)) 
 
 end Separable
 
+section StrongConvex
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- A strongly convex function with a nonnegative parameter is convex. -/
+@[blueprint "lem:strongConvexOn-convexOn"
+  (title := "Strong convexity with a nonnegative parameter gives convexity")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real normed space, $C \subseteq X$, and $f : X \to \mathbb{R}$
+    strongly convex on $C$ with parameter $m \ge 0$.  Then $f$ is convex on $C$. -/)
+  (proof := /-- Strong convexity with parameter $m$ implies strong convexity with any smaller
+    parameter, in particular with $0$, which is convexity. -/)]
+theorem StrongConvexOn.convexOn {f : X → ℝ} {C : Set X} {m : ℝ} (hf : StrongConvexOn C m f)
+    (hm : 0 ≤ m) : ConvexOn ℝ C f :=
+  strongConvexOn_zero.1 (hf.mono hm)
+
+end StrongConvex
+
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+
+/-- If `c ‖a‖² ≤ ⟪a, b⟫`, then `c ‖a‖ ≤ ‖b‖`, by the Cauchy–Schwarz inequality. -/
+@[blueprint "lem:mul-norm-le-norm-of-mul-norm-sq-le-inner"
+  (title := "A norm bound from an inner product bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real inner product space, $a, b \in X$ and $c \in \mathbb{R}$.
+    If $c \|a\|^2 \le \langle a, b \rangle$, then $c \|a\| \le \|b\|$. -/)
+  (proof := /-- For $a = 0$ both sides are $0$ and $\|b\|$.  Otherwise, by the Cauchy--Schwarz
+    inequality, $c \|a\|^2 \le \langle a, b \rangle \le \|a\| \|b\|$; divide by $\|a\|$. -/)]
+theorem mul_norm_le_norm_of_mul_norm_sq_le_inner {a b : X} {c : ℝ}
+    (h : c * ‖a‖ ^ 2 ≤ ⟪a, b⟫) :
+    c * ‖a‖ ≤ ‖b‖ := by
+  rcases (norm_nonneg a).eq_or_lt with h0 | ha
+  · rw [← h0, mul_zero]
+    exact norm_nonneg b
+  -- `c ‖a‖² ≤ ⟪a, b⟫ ≤ ‖a‖ ‖b‖`, divided by `‖a‖`
+  refine le_of_mul_le_mul_right ?_ ha
+  calc c * ‖a‖ * ‖a‖ = c * ‖a‖ ^ 2 := by ring
+    _ ≤ ‖a‖ * ‖b‖ := h.trans (real_inner_le_norm a b)
+    _ = ‖b‖ * ‖a‖ := mul_comm _ _
 
 /-- The *subdifferential* of `R : X → EReal` at `z`: the subgradients `s` with
 `R z + ⟪s, y - z⟫ ≤ R y` for all `y`.
@@ -436,11 +494,43 @@ theorem ConvexOn.add_inner_gradient_le [CompleteSpace X] {E : X → ℝ} {s : Se
       _ = θ * (E y - E x) := by ring
   linarith
 
+/-- **Midpoint argument.**  If `sp` and `sq` support `f` at `p` and `q` towards their midpoint
+`m`, and `f` lies strictly below the chord at `m`, then `⟪sp - sq, p - q⟫ > 0`. -/
+private lemma inner_sub_sub_pos_of_midpoint {f : X → ℝ} {p q m sp sq : X}
+    (hm : m = (1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q)
+    (hp : f p + ⟪sp, m - p⟫ ≤ f m)
+    (hq : f q + ⟪sq, m - q⟫ ≤ f m)
+    (hlt : f m < 1 / 2 * f p + 1 / 2 * f q) :
+    0 < ⟪sp - sq, p - q⟫ := by
+  subst hm
+  rw [show (1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q - p = -((1 / 2 : ℝ) • (p - q)) by module,
+    inner_neg_right, real_inner_smul_right] at hp
+  rw [show (1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q - q = (1 / 2 : ℝ) • (p - q) by module,
+    real_inner_smul_right] at hq
+  rw [inner_sub_left]
+  linarith
+
 /-! ### First-order conditions -/
 
 section FirstOrder
 
 variable [CompleteSpace X]
+
+/-- The gradient of `x ↦ c/2 ‖x‖²` is `c x`. -/
+@[blueprint "lem:hasGradientAt-half-mul-norm-sq"
+  (title := "Gradient of a multiple of the squared norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space and $c \in \mathbb{R}$.  The function
+    $x \mapsto \frac{c}{2} \|x\|^2$ is differentiable with gradient $c x$ at every $x \in X$. -/)
+  (proof := /-- The derivative of $\|x\|^2$ at $x$ is $u \mapsto 2 \langle x, u \rangle$, so that
+    of $\frac{c}{2} \|x\|^2$ is $u \mapsto \langle c x, u \rangle$. -/)]
+theorem hasGradientAt_half_mul_norm_sq (c : ℝ) (x : X) :
+    HasGradientAt (fun y => c / 2 * ‖y‖ ^ 2) (c • x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (c / 2)).congr_fderiv ?_
+  ext u
+  simp
+  ring
 
 /-- **Strong first-order inequality**: if `f` is `ν`-strongly convex on `C` and differentiable at
 `x ∈ C`, then `f x + ⟪∇f x, y - x⟫ + ν/2 ‖y - x‖² ≤ f y` for all `y ∈ C`. -/
@@ -513,7 +603,15 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_inner_gradient_sub {f : X → ℝ} {C 
   linarith
 
 /-- Chain rule along a line: `s ↦ f (x + s v)` has derivative `⟪∇f (x + s v), v⟫`. -/
-private theorem hasDerivAt_comp_add_smul {f : X → ℝ} {x v : X} {s : ℝ}
+@[blueprint "lem:hasDerivAt-comp-add-smul"
+  (title := "Chain rule along a line")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $x, v \in X$, $s \in \mathbb{R}$, and
+    $f : X \to \mathbb{R}$ differentiable at $x + s v$.  Then $\sigma \mapsto f(x + \sigma v)$
+    has derivative $\langle \nabla f(x + s v), v \rangle$ at $s$. -/)
+  (proof := /-- The line $\sigma \mapsto x + \sigma v$ has derivative $v$; compose with the
+    derivative $u \mapsto \langle \nabla f(x + s v), u \rangle$ of $f$. -/)]
+theorem hasDerivAt_comp_add_smul {f : X → ℝ} {x v : X} {s : ℝ}
     (hd : DifferentiableAt ℝ f (x + s • v)) :
     HasDerivAt (fun s : ℝ => f (x + s • v)) ⟪∇ f (x + s • v), v⟫ s := by
   rw [inner_gradient_left]
@@ -635,6 +733,7 @@ theorem strongConvexOn_iff_mul_norm_sub_sq_le_inner_gradient_sub {f : X → ℝ}
       Real.norm_of_nonneg ht.1.le, inner_sub_left] at h4
     have : t * (ν * t * ‖d‖ ^ 2) ≤ t * (⟪∇ f (x + t • d), d⟫ - ⟪∇ f x, d⟫) := by nlinarith
     linarith [le_of_mul_le_mul_left this ht.1]
+  -- `k 0 ≤ k 1` is (C3) at `x` towards `y`.
   have h01 := hmono ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩ zero_le_one
   simp only [k, d, zero_smul, add_zero, zero_mul, sub_zero, one_smul, one_mul, one_pow,
     ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_sub_cancel] at h01
@@ -675,17 +774,11 @@ theorem strictConvexOn_iff_inner_gradient_sub_pos {f : X → ℝ} {C : Set X}
     -- at the midpoint.
     have hm : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y ∈ C := hC hx hy (by norm_num) (by norm_num)
       (by norm_num)
-    have h1 := hf.convexOn.add_inner_gradient_le hx (hd x hx) hm
-    have h2 := hf.convexOn.add_inner_gradient_le hy (hd y hy) hm
     have h3 := hf.2 hx hy hxy (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2)
       (by norm_num)
-    rw [show (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y - x = (1 / 2 : ℝ) • (y - x) by module,
-      real_inner_smul_right] at h1
-    rw [show (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y - y = (1 / 2 : ℝ) • (x - y) by module,
-      real_inner_smul_right] at h2
     simp only [smul_eq_mul] at h3
-    rw [inner_sub_left, ← neg_sub x y, inner_neg_right] at *
-    linarith
+    exact inner_sub_sub_pos_of_midpoint rfl (hf.convexOn.add_inner_gradient_le hx (hd x hx) hm)
+      (hf.convexOn.add_inner_gradient_le hy (hd y hy) hm) h3
   · -- `φ(s) = f (x + s (y - x))` has a strictly increasing derivative on `(0, 1)`.
     have hmem : ∀ s ∈ Icc (0 : ℝ) 1, x + s • (y - x) ∈ C := fun s hs => hC.add_smul_sub_mem hx hy hs
     have hφ : ∀ s ∈ Icc (0 : ℝ) 1,
@@ -874,8 +967,7 @@ theorem isSaddlePointOn_univ_iff_gradient_eq_zero {Y : Type*} [NormedAddCommGrou
   -- `lamstar` maximizes `L xstar` iff it minimizes the convex function `-L xstar`.
   have hmax : IsMaxOn (L xstar) univ lamstar ↔ ∇ (L xstar) lamstar = 0 := by
     have h := hconc.neg.isMinOn_iff_gradient_eq_zero (by simp) hdlam.neg
-    rw [show ∇ (-L xstar) lamstar = -∇ (L xstar) lamstar by simp [gradient, Pi.neg_def],
-      neg_eq_zero] at h
+    rw [gradient_neg, neg_eq_zero] at h
     exact ⟨fun hm => h.1 hm.neg, fun h0 => by simpa using (h.2 h0).neg⟩
   rw [← hconv.isMinOn_iff_gradient_eq_zero (by simp) hdx, ← hmax]
   refine ⟨fun h => ⟨fun x _ => h x trivial lamstar trivial,
@@ -902,6 +994,46 @@ private theorem hasDerivAt_inner_gradient_add_smul {f : X → ℝ} {x v : X} {s 
   simp only [one_smul, inner_zero_right, zero_add] at h
   exact h
 
+/-- **The Hessian of a strongly convex function at a point**: if `f` is `ν`-strongly convex and
+differentiable on a neighborhood `C` of `x`, and `∇f` is differentiable at `x`, then
+`ν ‖u‖² ≤ ⟪D∇f(x) u, u⟫` for every direction `u`. -/
+@[blueprint "lem:strongConvexOn-mul-norm-sq-le-inner-fderiv-gradient"
+  (title := "Hessian lower bound at a point")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $C \subseteq X$ a neighborhood of $x$, and
+    $f : X \to \mathbb{R}$ strongly convex on $C$ with parameter $\nu \in \mathbb{R}$ and
+    differentiable at every point of $C$, with $\nabla f$ differentiable at $x$.  Then
+    \[ \bigl\langle \nabla^2 f(x)\, u, u \bigr\rangle \ge \nu \|u\|^2
+      \qquad \text{for all } u \in X, \]
+    where $\nabla^2 f(x) = D(\nabla f)(x)$. -/)
+  (proof := /-- Let $u \in X$.  For small $t > 0$, $x + t u \in C$, and strong monotonicity of
+    the gradient (\cref{thm:strongConvexOn-mul-norm-sub-sq-le-inner-gradient-sub}) at $x + t u$
+    and $x$, divided by $t^2$, gives
+    $\langle (\nabla f(x + t u) - \nabla f(x))/t, u \rangle \ge \nu \|u\|^2$.  As $t \to 0^{+}$
+    the left side tends to $\langle \nabla^2 f(x) u, u \rangle$. -/)]
+theorem StrongConvexOn.mul_norm_sq_le_inner_fderiv_gradient {f : X → ℝ} {C : Set X} {ν : ℝ}
+    {x : X}
+    (hf : StrongConvexOn C ν f)
+    (hd : ∀ y ∈ C, DifferentiableAt ℝ f y)
+    (hx : C ∈ nhds x)
+    (hd2 : DifferentiableAt ℝ (∇ f) x)
+    (u : X) :
+    ν * ‖u‖ ^ 2 ≤ ⟪fderiv ℝ (∇ f) x u, u⟫ := by
+  -- The difference quotients `⟪(∇f (x + t u) - ∇f x)/t, u⟫` tend to `⟪D∇f(x) u, u⟫`.
+  have hlim := (hd2.hasFDerivAt.hasLineDerivAt u).tendsto_slope_zero_right.inner
+    (𝕜 := ℝ) (tendsto_const_nhds (x := u))
+  refine ge_of_tendsto hlim ?_
+  have hnear : ∀ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0), x + t • u ∈ C := by
+    refine nhdsWithin_le_nhds ((Continuous.continuousAt (by fun_prop)).preimage_mem_nhds ?_)
+    simpa using hx
+  filter_upwards [hnear, self_mem_nhdsWithin] with t ht ht0
+  -- Strong monotonicity at `x + t u` and `x`, divided by `t²`.
+  have h4 := hf.mul_norm_sub_sq_le_inner_gradient_sub (hd _ ht) (hd x (mem_of_mem_nhds hx)) ht
+    (mem_of_mem_nhds hx)
+  rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (le_of_lt ht0), inner_smul_right] at h4
+  rw [real_inner_smul_left, le_inv_mul_iff₀ ht0]
+  exact le_of_mul_le_mul_left (by linarith) ht0
+
 -- Port: `../predictiveCoding/Research/Foundations/SecondOrder.lean`,
 -- `strongConvexOn_of_le_minEigenvalueOnSubspace_hessian` (line 248) for (⇐) and
 -- `minEigenvalueOnSubspace_hessian_nonneg` (line 290, `ν = 0` on `X`) for (⇒); restated without
@@ -927,13 +1059,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.1 
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~8.1, (C1) and (C5). -/)
-  (proof := /-- By \cref{ctds:lemma:convexity+Demidovich:C1-iff-C4}, strong convexity is the
-    strong monotonicity $\langle \nabla f(x) - \nabla f(y), x - y \rangle \ge \nu \|x - y\|^2$
-    on $C$.  ($\Rightarrow$) Let $x \in C$ and $u \in X$.  As $C$ is open, $x + t u \in C$ for
-    small $t > 0$, and strong monotonicity at $x + t u$ and $x$, divided by $t^2$, gives
-    $\langle (\nabla f(x + t u) - \nabla f(x))/t, u \rangle \ge \nu \|u\|^2$.  As $t \to 0^{+}$
-    the left side tends to $\langle \nabla^2 f(x) u, u \rangle$.  ($\Leftarrow$) For
-    $x, y \in C$ the function $\varphi(s) = \langle \nabla f(y + s (x - y)), x - y \rangle$ is
+  (proof := /-- ($\Rightarrow$) As $C$ is open, it is a neighborhood of each of its points, and
+    \cref{lem:strongConvexOn-mul-norm-sq-le-inner-fderiv-gradient} applies.  ($\Leftarrow$) By
+    \cref{ctds:lemma:convexity+Demidovich:C1-iff-C4}, strong convexity is the strong
+    monotonicity $\langle \nabla f(x) - \nabla f(y), x - y \rangle \ge \nu \|x - y\|^2$ on $C$.
+    For $x, y \in C$ the function $\varphi(s) = \langle \nabla f(y + s (x - y)), x - y \rangle$ is
     differentiable on $[0, 1]$, the segment lying in $C$, with
     $\varphi'(s) = \langle \nabla^2 f(y + s (x - y)) (x - y), x - y \rangle \ge \nu \|x - y\|^2$.
     The mean value theorem gives $\varphi(1) - \varphi(0) \ge \nu \|x - y\|^2$, which is strong
@@ -944,40 +1074,28 @@ theorem strongConvexOn_iff_mul_norm_sq_le_inner_fderiv_gradient {f : X → ℝ} 
     (hd : ∀ x ∈ C, DifferentiableAt ℝ f x)
     (hd2 : ∀ x ∈ C, DifferentiableAt ℝ (∇ f) x) :
     StrongConvexOn C ν f ↔ ∀ x ∈ C, ∀ u, ν * ‖u‖ ^ 2 ≤ ⟪fderiv ℝ (∇ f) x u, u⟫ := by
+  refine ⟨fun hf x hx u =>
+    hf.mul_norm_sq_le_inner_fderiv_gradient hd (hCo.mem_nhds hx) (hd2 x hx) u, fun h => ?_⟩
   rw [strongConvexOn_iff_mul_norm_sub_sq_le_inner_gradient_sub hC hd]
-  refine ⟨fun h x hx u => ?_, fun h x hx y hy => ?_⟩
-  · -- The difference quotients `⟪(∇f (x + t u) - ∇f x)/t, u⟫` tend to `⟪D∇f(x) u, u⟫`.
-    have hlim := ((hd2 x hx).hasFDerivAt.hasLineDerivAt u).tendsto_slope_zero_right.inner
-      (𝕜 := ℝ) (tendsto_const_nhds (x := u))
-    refine ge_of_tendsto hlim ?_
-    have hnear : ∀ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0), x + t • u ∈ C := by
-      refine nhdsWithin_le_nhds ((Continuous.continuousAt (by fun_prop)).preimage_mem_nhds ?_)
-      simpa using hCo.mem_nhds hx
-    filter_upwards [hnear, self_mem_nhdsWithin] with t ht ht0
-    -- Strong monotonicity at `x + t u` and `x`, divided by `t²`.
-    have h4 := h _ ht x hx
-    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (le_of_lt ht0), inner_smul_right]
-      at h4
-    rw [real_inner_smul_left, le_inv_mul_iff₀ ht0]
-    exact le_of_mul_le_mul_left (by linarith) ht0
-  · -- `φ(s) = ⟪∇f (y + s (x - y)), x - y⟫ - s ν ‖x - y‖²` is nondecreasing on `[0, 1]`.
-    have hmem : ∀ s ∈ Icc (0 : ℝ) 1, y + s • (x - y) ∈ C := fun s hs => hC.add_smul_sub_mem hy hx hs
-    have hφ : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt
-        (fun s : ℝ => ⟪∇ f (y + s • (x - y)), x - y⟫ - s * (ν * ‖x - y‖ ^ 2))
-        (⟪fderiv ℝ (∇ f) (y + s • (x - y)) (x - y), x - y⟫ - ν * ‖x - y‖ ^ 2) s := fun s hs => by
-      have h' := (hasDerivAt_inner_gradient_add_smul (hd2 _ (hmem s hs))).sub
-        ((hasDerivAt_id s).mul_const (ν * ‖x - y‖ ^ 2))
-      rw [one_mul] at h'
-      exact h'
-    have hmono := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 1)
-      (fun s hs => (hφ s hs).continuousAt.continuousWithinAt)
-      (fun s hs => (hφ s (interior_subset hs)).hasDerivWithinAt)
-      (fun s hs => sub_nonneg.2 (h _ (hmem s (interior_subset hs)) _))
-    have h01 := hmono ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩ zero_le_one
-    simp only [zero_smul, add_zero, zero_mul, sub_zero, one_smul, one_mul,
-      add_sub_cancel] at h01
-    rw [inner_sub_left]
-    linarith
+  refine fun x hx y hy => ?_
+  -- `φ(s) = ⟪∇f (y + s (x - y)), x - y⟫ - s ν ‖x - y‖²` is nondecreasing on `[0, 1]`.
+  have hmem : ∀ s ∈ Icc (0 : ℝ) 1, y + s • (x - y) ∈ C := fun s hs => hC.add_smul_sub_mem hy hx hs
+  have hφ : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt
+      (fun s : ℝ => ⟪∇ f (y + s • (x - y)), x - y⟫ - s * (ν * ‖x - y‖ ^ 2))
+      (⟪fderiv ℝ (∇ f) (y + s • (x - y)) (x - y), x - y⟫ - ν * ‖x - y‖ ^ 2) s := fun s hs => by
+    have h' := (hasDerivAt_inner_gradient_add_smul (hd2 _ (hmem s hs))).sub
+      ((hasDerivAt_id s).mul_const (ν * ‖x - y‖ ^ 2))
+    rw [one_mul] at h'
+    exact h'
+  have hmono := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 1)
+    (fun s hs => (hφ s hs).continuousAt.continuousWithinAt)
+    (fun s hs => (hφ s (interior_subset hs)).hasDerivWithinAt)
+    (fun s hs => sub_nonneg.2 (h _ (hmem s (interior_subset hs)) _))
+  have h01 := hmono ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩ zero_le_one
+  simp only [zero_smul, add_zero, zero_mul, sub_zero, one_smul, one_mul,
+    add_sub_cancel] at h01
+  rw [inner_sub_left]
+  linarith
 
 -- Port: `../predictiveCoding/Research/Foundations/SecondOrder.lean`,
 -- `strictConvexOn_of_pos_minEigenvalueOnSubspace_hessian` (line 269); restated with the quadratic
@@ -1103,16 +1221,13 @@ theorem inner_sub_sub_pos_of_mem_subdifferential {R : X → EReal}
   have hm : m ∈ effectiveDomain R := hRs.1 hpd hqd (by norm_num) (by norm_num) (by norm_num)
   have h1 := hp m
   have h2 := hq m
-  rw [← hR.coe_toReal hpd, ← hR.coe_toReal hm, ← EReal.coe_add, EReal.coe_le_coe_iff,
-    show m - p = (1 / 2 : ℝ) • (q - p) by module, real_inner_smul_right] at h1
-  rw [← hR.coe_toReal hqd, ← hR.coe_toReal hm, ← EReal.coe_add, EReal.coe_le_coe_iff,
-    show m - q = (1 / 2 : ℝ) • (p - q) by module, real_inner_smul_right] at h2
+  rw [← hR.coe_toReal hpd, ← hR.coe_toReal hm, ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
+  rw [← hR.coe_toReal hqd, ← hR.coe_toReal hm, ← EReal.coe_add, EReal.coe_le_coe_iff] at h2
   -- Strict convexity at `m`.
   have h3 := hRs.2 hpd hqd hpq (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2)
     (by norm_num)
   simp only [smul_eq_mul] at h3
-  rw [inner_sub_left, ← neg_sub p q, inner_neg_right] at *
-  linarith
+  exact inner_sub_sub_pos_of_midpoint (f := fun x => (R x).toReal) rfl h1 h2 h3
 
 /-- **The strong subgradient inequality**: if `R` is proper and `ν`-strongly convex on its
 effective domain and `s ∈ ∂R(z)`, then `R z + ⟪s, w - z⟫ + ν/2 ‖w - z‖² ≤ R w` for every
@@ -1234,15 +1349,9 @@ differentiable at `x`, then `-∇E(x) ∈ ∂R(x)`.  No convexity of `E` is need
 theorem neg_gradient_mem_subdifferential_of_isMinOn [CompleteSpace X] {E : X → ℝ}
     {R : X → EReal} {x : X} (hR : IsConvex R) (hp : IsProper R) (hd : DifferentiableAt ℝ E x)
     (hmin : IsMinOn (fun y => (E y : EReal) + R y) univ x) : -∇ E x ∈ subdifferential R x := by
-  -- `x` lies in the domain: its value is below that of a point of the domain.
-  have hx : x ∈ effectiveDomain R := by
-    obtain ⟨x₀, hx₀⟩ := hp.nonempty
-    by_contra hx
-    have h : (E x : EReal) + R x ≤ E x₀ + R x₀ := hmin (mem_univ x₀)
-    rw [notMem_effectiveDomain_iff.1 hx, EReal.coe_add_top] at h
-    exact not_le.2 (EReal.add_lt_top (EReal.coe_ne_top _) hx₀.ne) h
-  -- a minimizer is a local minimizer: Lemma 8.20 (i)
-  exact neg_gradient_mem_subdifferential_of_isLocalMin hR hp hx hd (hmin.isLocalMin Filter.univ_mem)
+  -- a minimizer lies in the domain and is a local minimizer: Lemma 8.20 (i)
+  exact neg_gradient_mem_subdifferential_of_isLocalMin hR hp
+    (mem_effectiveDomain_of_isMinOn hp hmin) hd (hmin.isLocalMin Filter.univ_mem)
 
 /-- **Composite Fermat rule.**  For `R` proper and convex and `E` convex on the effective domain
 of `R` and differentiable at `x`, `x` minimizes `E + R` if and only if `-∇E(x) ∈ ∂R(x)`.

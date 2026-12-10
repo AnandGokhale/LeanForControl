@@ -1210,6 +1210,17 @@ private lemma continuousOn_withVectorNorm
     (hFc.comp ((WithVectorNorm.continuousLinearEquiv N).symm.continuous.prodMap
       continuous_id).continuousOn fun p (hp : p ∈ univ ×ˢ 𝒰) => ⟨mem_univ _, hp.2⟩)
 
+/-- `F` read on `E` carrying `N`, `(z, v) ↦ F(z, v)`, is continuously differentiable on the
+preimage of `W` under `e⁻¹ × id`, `e` the identity of `E` onto `E` carrying `N`. -/
+private lemma contDiffOn_withVectorNorm {W : Set (E × U)}
+    (hFW : ContDiffOn ℝ 1 (Function.uncurry F) W) :
+    ContDiffOn ℝ 1
+      (Function.uncurry fun (z : WithVectorNorm N) v => WithVectorNorm.of N (F z.vec v))
+      (Prod.map (WithVectorNorm.continuousLinearEquiv N).symm id ⁻¹' W) :=
+  (WithVectorNorm.continuousLinearEquiv N).contDiff.comp_contDiffOn
+    (hFW.comp ((WithVectorNorm.continuousLinearEquiv N).symm.contDiff.prodMap
+      contDiff_id).contDiffOn fun _ hp => hp)
+
 /-- **The tracking error bound, in a norm `N`**: for `ẋ = F(x, u(t))` on finite-dimensional `E`,
 `U`, with `F` continuous on `E × 𝒰`, every `F(·, v)`, `v ∈ 𝒰`, with `osL ≤ -c` in `N`, the
 equilibrium map `x⋆` satisfying `N(x⋆(v) - x⋆(w)) ≤ L⋆ ‖v - w‖` on `𝒰`, and a continuously
@@ -1345,13 +1356,10 @@ theorem IsTrajectoryOn.vectorNorm_residual_le_exp_integral {W : Set (E × U)}
     ∀ t ∈ Ici (0 : ℝ), N (F (x t) (u t)) ≤ Real.exp (-c * t) * N (F (x 0) (u 0)) +
       ℓ * ∫ τ in (0 : ℝ)..t, Real.exp (-c * (t - τ)) * ‖u' τ‖ := by
   -- read on `E` carrying `N` through `e`, with `W` read through `e⁻¹ × id`
-  set e := WithVectorNorm.continuousLinearEquiv N
-  have hP : ContDiff ℝ 1 (Prod.map e.symm id : WithVectorNorm N × U → E × U) :=
-    e.symm.contDiff.prodMap contDiff_id
   exact (hx.withVectorNorm hF).norm_residual_le_exp_integral
     (F := fun z v => WithVectorNorm.of N (F z.vec v)) (fun _ _ _ => rfl)
-    (hW.preimage hP.continuous) (fun p hp => hW𝒰 ⟨mem_univ _, hp.2⟩)
-    (e.contDiff.comp_contDiffOn (hFW.comp hP.contDiffOn fun _ hp => hp))
+    (hW.preimage ((WithVectorNorm.continuousLinearEquiv N).symm.continuous.prodMap continuous_id))
+    (fun p hp => hW𝒰 ⟨mem_univ _, hp.2⟩) (contDiffOn_withVectorNorm hFW)
     (oneSidedLipschitz_withVectorNorm_le (F := F) hosL)
     (fun z => lipschitzOnWith_withVectorNorm (hℓ z.vec)) hu hu' hu𝒰
 
@@ -1389,13 +1397,10 @@ theorem IsTrajectoryOn.limsup_vectorNorm_residual_le {W : Set (E × U)}
     (hx : s.IsTrajectoryOn u x (Ici 0)) :
     limsup (fun t => N (F (x t) (u t))) atTop ≤ ℓ / c * limsup (fun t => ‖u' t‖) atTop := by
   -- read on `E` carrying `N` through `e`, with `W` read through `e⁻¹ × id`
-  set e := WithVectorNorm.continuousLinearEquiv N
-  have hP : ContDiff ℝ 1 (Prod.map e.symm id : WithVectorNorm N × U → E × U) :=
-    e.symm.contDiff.prodMap contDiff_id
   exact (hx.withVectorNorm hF).limsup_norm_residual_le
     (F := fun z v => WithVectorNorm.of N (F z.vec v)) (fun _ _ _ => rfl)
-    (hW.preimage hP.continuous) (fun p hp => hW𝒰 ⟨mem_univ _, hp.2⟩)
-    (e.contDiff.comp_contDiffOn (hFW.comp hP.contDiffOn fun _ hp => hp))
+    (hW.preimage ((WithVectorNorm.continuousLinearEquiv N).symm.continuous.prodMap continuous_id))
+    (fun p hp => hW𝒰 ⟨mem_univ _, hp.2⟩) (contDiffOn_withVectorNorm hFW)
     (oneSidedLipschitz_withVectorNorm_le (F := F) hosL) hc
     (fun z => lipschitzOnWith_withVectorNorm (hℓ z.vec)) hu hu' hu𝒰 hu'_bdd
 

@@ -6,12 +6,14 @@ Authors: Anand Gokhale
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Architect
 
 import ControlLib.Analysis.FrechetDerivative
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # The hyperbolic tangent
@@ -23,6 +25,7 @@ and continuity, its sign and its comparison with the identity, and its expansion
 ## Main results
 
 * `Real.hasDerivAt_tanh` — `tanh' = 1 - tanh²`.
+* `Real.hasDerivAt_log_cosh` — `(log cosh)' = tanh`.
 * `Real.tanh_strictMono`, `Real.continuous_tanh`, `Real.lipschitzWith_tanh` — `tanh` is strictly
   increasing, continuous and `1`-Lipschitz.
 * `Real.tanh_pos`, `Real.tanh_nonneg`, `Real.abs_tanh`, `Real.mul_tanh_pos`,
@@ -66,6 +69,18 @@ theorem Real.hasDerivAt_tanh (x : ℝ) : HasDerivAt tanh (1 - tanh x ^ 2) x := b
   convert h using 1
   rw [tanh_eq_sinh_div_cosh]
   field_simp [(cosh_pos x).ne']
+
+/-- **The derivative of `log cosh`** is `tanh`. -/
+@[blueprint "lem:real-hasDerivAt-log-cosh"
+  (title := "Derivative of the logarithm of the hyperbolic cosine")
+  (latexEnv := "lemma")
+  (statement := /-- At every $x \in \mathbb{R}$, $x \mapsto \log \cosh x$ has derivative
+    $\tanh x$. -/)
+  (proof := /-- $\cosh > 0$ and $\cosh' = \sinh$, so by the chain rule the derivative is
+    $\sinh x / \cosh x = \tanh x$. -/)]
+theorem Real.hasDerivAt_log_cosh (x : ℝ) : HasDerivAt (fun x => log (cosh x)) (tanh x) x := by
+  rw [tanh_eq_sinh_div_cosh]
+  exact (hasDerivAt_cosh x).log (cosh_pos x).ne'
 
 /-- The hyperbolic tangent is continuous. -/
 @[blueprint "lem:real-continuous-tanh"

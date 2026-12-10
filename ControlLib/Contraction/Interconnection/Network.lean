@@ -587,6 +587,24 @@ theorem network_contraction_prod {X : Type u} {Z : Type v} [NormedAddCommGroup X
   funext i
   fin_cases i <;> rfl
 
+/-- **Every one-sided Lipschitz bound holds on a point**: on a space with at most one vector,
+`osL_N(F) ≤ b` on every `C`, in every norm `N` and for every `b`.  This is the case of a network
+without subsystems. -/
+@[blueprint "lem:vectorNorm-oneSidedLipschitz-le-of-subsingleton"
+  (title := "Every one-sided Lipschitz bound holds on a point")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V$ be a real vector space with at most one vector, $N$ a norm on $V$
+    (\cref{def:vectorNorm}), $C \subseteq V$ and $F : V \to V$.  Then
+    $\operatorname{osL}_N(F) \le b$ on $C$ (\cref{def:vectorNorm-oneSidedLipschitz}) for every
+    $b \in [-\infty, \infty]$. -/)
+  (proof := /-- There are no two distinct vectors, so the supremum defining the one-sided
+    Lipschitz constant is over the empty set: it is $-\infty$. -/)]
+theorem _root_.VectorNorm.oneSidedLipschitz_le_of_subsingleton {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [Subsingleton V] (N : VectorNorm ℝ V) {C : Set V} {F : V → V} {b : EReal} :
+    N.oneSidedLipschitz C F ≤ b :=
+  oneSidedLipschitz_le_of_forall fun _ _ _ _ hxy =>
+    (hxy ((WithVectorNorm.equiv N).symm.injective (Subsingleton.elim _ _))).elim
+
 /-- **Contraction from the aggregate Metzler majorant of the Jacobian**: for a system on
 `ℝⁿ = ℝ^{n₁} × ⋯ × ℝ^{n_r}` with local norms `‖·‖ᵢ` and a monotonic aggregating norm, if at every
 `(t, x)` the vector field has Jacobian `DF(t, x)` with `μ_agg(⌈DF(t, x)⌉) ≤ -c`, then
@@ -636,9 +654,8 @@ theorem oneSidedLipschitz_le_of_logNorm_aggregateMetzlerMajorant_le {m : ι → 
     (VectorNorm.stackedComposite N hagg).oneSidedLipschitz univ (s.vectorField u t) ≤
       ((-c : ℝ) : EReal) := by
   rcases isEmpty_or_nonempty (Σ i, m i) with _ | _
-  · -- `ℝ⁰` is a point: there are no two distinct states
-    exact oneSidedLipschitz_le_of_forall fun x _ y _ hxy =>
-      (hxy ((WithVectorNorm.equiv _).symm.injective (Subsingleton.elim _ _))).elim
+  · -- `ℝ⁰` is a point
+    exact VectorNorm.oneSidedLipschitz_le_of_subsingleton _
   rw [VectorNorm.oneSidedLipschitz_eq_iSup_logNorm _ isOpen_univ convex_univ
     fun x _ => hJ t x]
   exact iSup₂_le fun x _ => EReal.coe_le_coe_iff.2
@@ -702,9 +719,8 @@ theorem network_contraction_of_acyclic {s : ContinuousSystem (Π i, E i) Unit Y}
           (s.vectorField (fun _ => ()) t) ≤ ((-c₀ : ℝ) : EReal) := by
   rcases isEmpty_or_nonempty ι with _ | _
   · -- no subsystems: the state space is a point
-    refine ⟨0, posDef_diagonal_iff.2 isEmptyElim, fun t => ?_⟩
-    exact oneSidedLipschitz_le_of_forall fun x _ y _ hxy =>
-      (hxy ((WithVectorNorm.equiv _).symm.injective (Subsingleton.elim _ _))).elim
+    exact ⟨0, posDef_diagonal_iff.2 isEmptyElim, fun _ =>
+      VectorNorm.oneSidedLipschitz_le_of_subsingleton _⟩
   classical
   -- the rank `ρ(i)` of a node: its number of ancestors; an edge `j → i` gives `ρ(j) < ρ(i)`
   set R : ι → ι → Prop := fun j k => k ≠ j ∧ 0 < ℓ k j

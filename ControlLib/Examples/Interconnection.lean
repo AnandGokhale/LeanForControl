@@ -11,6 +11,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Monotone.Basic
 public import Mathlib.Order.Interval.Set.Defs
+import ControlLib.Analysis.ConvexAnalysis.CocoerciveGradient
 import ControlLib.Contraction.Gradient.PrimalDual
 import ControlLib.Contraction.Norms.LogNorm
 import ControlLib.Contraction.Norms.OneSidedLipschitz
@@ -166,22 +167,18 @@ private lemma l2_opNorm_le_lambdaMax {k : Type*} [Fintype k] [DecidableEq k]
     ‖M‖ ≤ lambdaMax M := by
   have hsymm : (toEuclideanCLM (n := k) (𝕜 := ℝ) M : EuclideanSpace ℝ k →ₗ[ℝ] _).IsSymmetric :=
     by rw [coe_toEuclideanCLM_eq_toEuclideanLin]; exact isSymmetric_toEuclideanLin_iff.2 hM.1
-  rw [← l2_opNorm_toEuclideanCLM,
-    (toEuclideanCLM (n := k) (𝕜 := ℝ) M).norm_eq_iSup_rayleighQuotient hsymm]
-  refine ciSup_le fun x => ?_
-  -- `0 ≤ xᵀ M x ≤ λ_max(M) ‖x‖²`
-  have h0 : 0 ≤ x.ofLp ⬝ᵥ M *ᵥ x.ofLp := by simpa using hM.dotProduct_mulVec_nonneg x.ofLp
-  have hle := (lambdaMin_mul_le_dotProduct_mulVec hM.isHermitian x.ofLp).2
-  have hnorm : x.ofLp ⬝ᵥ x.ofLp = ‖x‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
   have hlam : 0 ≤ lambdaMax M :=
     Real.sSup_nonneg fun _ hμ => (posSemidef_iff_isHermitian_and_spectrum_nonneg.mp hM).2 hμ
-  rw [ContinuousLinearMap.rayleighQuotient, ContinuousLinearMap.reApplyInnerSelf_apply,
-    RCLike.re_to_real, real_inner_comm, inner_toEuclideanCLM, abs_div, abs_of_nonneg h0, abs_sq]
-  rcases eq_or_ne x 0 with rfl | hx
-  · simpa using hlam
-  rw [div_le_iff₀ (by positivity), ← hnorm]
-  exact hle
+  -- a self-adjoint operator's norm is at most a bound on its quadratic form
+  rw [← l2_opNorm_toEuclideanCLM]
+  refine norm_le_of_abs_inner_le (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hsymm)
+    hlam fun x => ?_
+  -- `0 ≤ xᵀ M x ≤ λ_max(M) ‖x‖²`
+  have h0 : 0 ≤ x.ofLp ⬝ᵥ M *ᵥ x.ofLp := by simpa using hM.dotProduct_mulVec_nonneg x.ofLp
+  have hnorm : x.ofLp ⬝ᵥ x.ofLp = ‖x‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+  rw [real_inner_comm, inner_toEuclideanCLM, abs_of_nonneg h0, ← hnorm]
+  exact (lambdaMin_mul_le_dotProduct_mulVec hM.isHermitian x.ofLp).2
 
 open scoped RealInnerProductSpace in
 /-- A function whose increment from `x` is `⟪g, v⟫` up to `C ‖v‖²` has gradient `g` at `x`. -/

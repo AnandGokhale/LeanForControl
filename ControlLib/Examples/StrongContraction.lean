@@ -1720,8 +1720,7 @@ example {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a * b < 1)
   -- `a b < 1`
   have hs : s.IsInfinitesimallyContractingOn u univ (1 - √(a * b)) := .of_forall hosL
   have hc : 0 < 1 - √(a * b) := sub_pos.2 ((Real.sqrt_lt' one_pos).2 (by simpa using hab))
-  -- the field is continuous, so solutions exist on `[t₀, ∞)` (Theorem 4.10 (iii)) and agree
-  -- with every solution segment from the same point (Theorem 4.10 (ii))
+  -- the field is continuous, so solutions are forward complete from every state (Theorem 4.10)
   have hof : Continuous (WithVectorNorm.of (weightedLinfty hη)) :=
     (WithVectorNorm.continuousLinearEquiv _).continuous
   have hvec : Continuous fun z : WithVectorNorm (weightedLinfty hη) => z.vec :=
@@ -1730,13 +1729,9 @@ example {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a * b < 1)
     rw [funext hv]
     exact hof.comp (f := fun p : ℝ × WithVectorNorm (weightedLinfty hη) =>
       twoNeuronHopfield a b Real.tanh p.2.vec (u p.1)) (by unfold twoNeuronHopfield; fun_prop)
-  have hcomplete : ∀ t₀ ≥ 0, s.IsForwardCompleteOn u t₀ univ := by
-    intro t₀ ht₀ t₁ x _ hx _
-    obtain ⟨y, hy, hy₀⟩ := ContinuousSystem.exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le
-      hFc.continuousOn continuousOn_const (fun t _ => hosL t) ht₀ (x t₀)
-    exact ⟨y, hy, ContinuousSystem.IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le
-      (p := RegularPairing.ofNorm _) continuousOn_const (fun r _ => hosL r)
-      (hy.mono Icc_subset_Ici_self) hx hy₀⟩
+  have hcomplete : ∀ t₀ ≥ 0, s.IsForwardCompleteOn u t₀ univ := fun _ ht₀ =>
+    ContinuousSystem.isForwardCompleteOn_univ_of_oneSidedLipschitz_le hFc.continuousOn
+      continuousOn_const (fun t _ => hosL t) ht₀
   -- Theorem 5.6 on the whole space, which is closed and forward invariant; the field is
   -- `T`-periodic since the stimulus is
   obtain ⟨xstar, hxstar, hper⟩ := hs.exists_periodic_isTrajectoryOn isClosed_univ univ_nonempty

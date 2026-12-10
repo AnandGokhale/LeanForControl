@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Convex.Strong
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import Architect
+import ControlLib.Analysis.ConvexAnalysis.CocoerciveGradient
 import ControlLib.Analysis.ConvexAnalysis.StrongConvex
 import ControlLib.Contraction.Nonexpansive.Convergence
 import ControlLib.Contraction.Nonexpansive.Dichotomy
@@ -61,18 +62,19 @@ variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [Complet
 
 /-! ## The dissipation identity -/
 
-/-- For `E` continuously differentiable, a trajectory of the gradient flow on an interval is a
-classical solution: `ẋ(t) = -∇E(x(t))` within `I`. -/
+/-- For `∇E` continuous on `C`, a trajectory of the gradient flow on an interval `I` with values in
+`C` is a classical solution: `ẋ(t) = -∇E(x(t))` within `I`. -/
 private lemma hasDerivWithinAt_of_isTrajectoryOn {x : ℝ → X} {I : Set ℝ}
     (hF : ∀ t x, s.F t x () = -∇ E x)
-    (hE : ContDiff ℝ 1 E)
+    (hE : ContinuousOn (∇ E) C)
     (hI : I.OrdConnected)
-    (hx : s.IsTrajectoryOn (fun _ => ()) x I) :
+    (hx : s.IsTrajectoryOn (fun _ => ()) x I)
+    (hxC : MapsTo x I C) :
     ∀ t ∈ I, HasDerivWithinAt x (-∇ E (x t)) I t := by
-  -- `-∇E` is continuous, so `x` is an integral curve of it on `I`
-  have hcurve := (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
-    (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF
-      (hE.gradient (m := 0) le_rfl).continuous.neg) hI).1 hx
+  -- `τ ↦ -∇E(x(τ))` is continuous on `I`, so `x` is an integral curve of the field
+  have hcurve := hx.isIntegralCurveOn hI (by
+    simp only [ContinuousSystem.vectorField_apply, hF]
+    exact (hE.comp (hx.continuousOn hI) hxC).neg)
   intro t ht
   simpa [hF] using hcurve t ht
 
@@ -90,8 +92,8 @@ continuously differentiable cost `E`, on an interval `I`, the cost decreases at 
       \bigr\|^2, \]
     the derivative taken within $I$. -/)
   (proof := /-- The vector field $-\nabla \mathcal{E}$ is continuous
-    (\cref{lem:contDiff-gradient}), so $x$ is a classical solution on $I$
-    (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn-of-continuous}):
+    (\cref{lem:contDiff-gradient}), hence continuous along $x$, so $x$ is a classical solution
+    on $I$ (\cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}):
     $\dot x(t) = -\nabla \mathcal{E}(x(t))$ within $I$.  By the chain rule,
     $\frac{d}{dt} \mathcal{E}(x(t)) = D\mathcal{E}(x(t))\bigl(-\nabla \mathcal{E}(x(t))\bigr)
     = -\|\nabla \mathcal{E}(x(t))\|^2$ (\cref{lem:fderiv-apply-neg-gradient}). -/)]
@@ -104,23 +106,11 @@ theorem hasDerivWithinAt_comp_trajectory {x : ℝ → X} {I : Set ℝ}
   intro t ht
   -- the chain rule along the classical solution, with `DE(y)(-∇E(y)) = -‖∇E(y)‖²`
   have h := ((hE.differentiable one_ne_zero) (x t)).hasFDerivAt.comp_hasDerivWithinAt t
-    (hasDerivWithinAt_of_isTrajectoryOn hF hE hI hx t ht)
-  rw [fderiv_apply_neg_gradient] at h
-  exact h
+    (hasDerivWithinAt_of_isTrajectoryOn hF (hE.gradient (m := 0) le_rfl).continuous.continuousOn
+      hI hx (mapsTo_univ _ _) t ht)
+  rwa [fderiv_apply_neg_gradient] at h
 
 /-! ## Convexity and contractivity -/
-
-omit [CompleteSpace X] in
-/-- A time-invariant system `ẋ = f(x)` is infinitesimally contracting with rate `c` on `C` exactly
-when `osL(f) ≤ -c` on `C`. -/
-private lemma isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le {f : X → X} {c : ℝ}
-    (hF : ∀ t x, s.F t x () = f x) :
-    s.IsInfinitesimallyContractingOn (fun _ => ()) C c ↔
-      oneSidedLipschitz C f ≤ ((-c : ℝ) : EReal) := by
-  refine ⟨fun h => ?_, ContinuousSystem.isInfinitesimallyContractingOn_of_oneSidedLipschitz_le hF⟩
-  -- the field is `f` at every time, and the bound holds at some time
-  obtain ⟨t, ht⟩ := h.exists
-  rwa [ContinuousSystem.vectorField_eq_of_timeInvariant hF] at ht
 
 /-- **Convex costs give nonexpansive gradient flows**: for `E` differentiable at every point of a
 convex set `C`, `E` is convex on `C` if and only if the gradient flow `ẋ = -∇E(x)`
@@ -145,7 +135,7 @@ theorem convexOn_iff_isInfinitesimallyContractingOn
     (hE : ∀ x ∈ C, DifferentiableAt ℝ E x) :
     ConvexOn ℝ C E ↔ s.IsInfinitesimallyContractingOn (fun _ => ()) C 0 := by
   rw [← strongConvexOn_zero, strongConvexOn_iff_oneSidedLipschitz_neg_gradient_le hC hE,
-    isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF]
+    ContinuousSystem.isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF]
 
 /-- **Strictly convex costs give strictly contracting gradient flows**: for `E` differentiable
 at every point of a convex set `C`, `E` is strictly convex on `C` if and only if the gradient flow
@@ -208,7 +198,7 @@ theorem strongConvexOn_iff_isInfinitesimallyContractingOn {c : ℝ}
     (hE : ∀ x ∈ C, DifferentiableAt ℝ E x) :
     StrongConvexOn C c E ↔ s.IsInfinitesimallyContractingOn (fun _ => ()) C c := by
   rw [strongConvexOn_iff_oneSidedLipschitz_neg_gradient_le hC hE,
-    isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF]
+    ContinuousSystem.isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF]
 
 /-! ## Convex gradient flows -/
 
@@ -219,7 +209,7 @@ private lemma oneSidedLipschitz_neg_gradient_nonpos
     (hE : Differentiable ℝ E)
     (hconv : ConvexOn ℝ univ E) :
     oneSidedLipschitz univ (fun y => -∇ E y) ≤ 0 := by
-  simpa using (isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF).1
+  simpa using (ContinuousSystem.isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF).1
     ((convexOn_iff_isInfinitesimallyContractingOn hF convex_univ fun x _ => hE x).1 hconv)
 
 /-- **Convex gradient flows are forward complete**: for a continuously differentiable convex `E`
@@ -236,7 +226,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 8.
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~8.6. -/)
   (proof := /-- By \cref{ctds:cor:convexity-contractivity:i}, $-\nabla \mathcal{E}$ is
     continuous and infinitesimally nonexpansive, so solutions exist and extend to
-    $[t_0, \infty)$ (\cref{ctds:thm:osL-well-posedness:iii:exists}). -/)]
+    $[t_0, \infty)$
+    (\cref{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}). -/)]
 theorem isForwardComplete [FiniteDimensional ℝ X]
     (hF : ∀ t x, s.F t x () = -∇ E x)
     (hE : ContDiff ℝ 1 E)
@@ -247,18 +238,11 @@ theorem isForwardComplete [FiniteDimensional ℝ X]
     fun t => by
       rw [ContinuousSystem.vectorField_eq_of_timeInvariant hF]
       exact_mod_cast oneSidedLipschitz_neg_gradient_nonpos hF (hE.differentiable one_ne_zero) hconv
-  -- from time `0`: a solution on `[0, ∞)` from `x(0)` exists, and agrees with `x` on `[0, t₁]`
-  have h0 : s.IsForwardCompleteOn (fun _ => ()) 0 univ := by
-    intro t₁ x _ hx _
-    obtain ⟨y, hy, hy₀⟩ := ContinuousSystem.exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le
-      (b := fun _ => 0) (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF
-        (hE.gradient (m := 0) le_rfl).continuous.neg).continuousOn continuousOn_const
-      (fun t _ => hosL t) le_rfl (x 0)
-    exact ⟨y, hy, ContinuousSystem.IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le
-      (p := RegularPairing.ofNorm X) (b := fun _ => 0) continuousOn_const (fun r _ => hosL r)
-      (hy.mono Icc_subset_Ici_self) hx hy₀⟩
-  -- the field does not depend on time, so the same holds from every initial time
-  exact fun t₀ => h0.of_zero hF t₀
+  -- forward complete from time `0`, and, the field not depending on time, from every time
+  exact fun t₀ => (ContinuousSystem.isForwardCompleteOn_univ_of_oneSidedLipschitz_le
+    (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF
+      (hE.gradient (m := 0) le_rfl).continuous.neg).continuousOn continuousOn_const
+    (fun t _ => hosL t) le_rfl).of_zero hF t₀
 
 /-- **The distance between two solutions of a convex gradient flow is nonincreasing.**
 
@@ -347,12 +331,6 @@ theorem not_isBounded_image [FiniteDimensional ℝ X] {x : ℝ → X} {t₀ : �
   exact (hconv.isMinOn_iff_gradient_eq_zero (by simp) (hE.differentiable one_ne_zero y)).2
     (neg_eq_zero.1 hy)
 
-/-- At a minimizer in the interior of `C` the gradient vanishes. -/
-private lemma gradient_eq_zero_of_isMinOn {xstar : X} (hC_open : IsOpen C) (hxstar : xstar ∈ C)
-    (hmin : IsMinOn E C xstar) :
-    ∇ E xstar = 0 := by
-  simp [gradient, (hmin.isLocalMin (hC_open.mem_nhds hxstar)).fderiv_eq_zero]
-
 /-- **With a minimizer every trajectory converges to a minimizer**: if the continuously
 differentiable convex `E` on a finite-dimensional space attains its minimum, every trajectory of
 `ẋ = -∇E(x)` on `[t₀, ∞)` converges to a minimizer.
@@ -392,7 +370,7 @@ theorem exists_isMinOn_tendsto [FiniteDimensional ℝ X] {x : ℝ → X} {t₀ :
   have hd := hE.differentiable one_ne_zero
   have hg := (hE.gradient (m := 0) le_rfl).continuous
   -- `x⋆` is an equilibrium, so `x` is bounded
-  have h0 := gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hxstar
+  have h0 := (hxstar.isLocalMin univ_mem).gradient_eq_zero
   have hbdd := ContinuousSystem.IsTrajectoryOn.isBounded_image_of_equilibria_nonempty hF
     (oneSidedLipschitz_neg_gradient_nonpos hF hd hconv) (fun _ _ _ _ _ _ _ => mem_univ _)
     ⟨xstar, mem_univ _, by simp [h0]⟩ hx (mem_univ _)
@@ -409,13 +387,15 @@ theorem exists_isMinOn_tendsto [FiniteDimensional ℝ X] {x : ℝ → X} {t₀ :
           (interior_subset.trans Icc_subset_Ici_self)).add
             ((hasDerivWithinAt_id τ _).mul_const _))) fun τ hτ => ?_
       rw [interior_Icc] at hτ
-      have hW := antitoneOn_norm_gradient hF hE hconv
+      -- the speed is nonincreasing: `‖∇E(x(t))‖ ≤ ‖∇E(x(τ))‖`
+      have hspeed := antitoneOn_norm_gradient hF hE hconv
         (hx.mono (Icc_subset_Ici_self : Icc t₀ t ⊆ Ici t₀)) ⟨hτ.1.le, hτ.2.le⟩
         (right_mem_Icc.2 ht) hτ.2.le
       nlinarith [norm_nonneg (∇ E (x t))]
-    have := hk (left_mem_Icc.2 ht) (right_mem_Icc.2 ht) ht
+    -- `E(x(t)) + t ‖∇E(x(t))‖² ≤ E(x(t₀)) + t₀ ‖∇E(x(t))‖²`, and `E(x⋆) ≤ E(x(t))`
+    have h := hk (left_mem_Icc.2 ht) (right_mem_Icc.2 ht) ht
     have hmin : E xstar ≤ E (x t) := hxstar (mem_univ _)
-    simp only at this
+    simp only at h
     nlinarith
   -- so the speed tends to `0`
   have hW : Tendsto (fun t => ‖∇ E (x t)‖ ^ 2) atTop (𝓝 0) := by
@@ -453,7 +433,8 @@ private lemma mul_optimalityGap_add_le {x : ℝ → X} {xstar : X} {t c : ℝ}
     (hc : ∀ τ ∈ Icc 0 t, c ≤ ‖∇ E (x τ)‖ ^ 2) :
     t * (E (x t) - E xstar) + ‖x t - xstar‖ ^ 2 / 2 + t ^ 2 / 2 * c ≤ ‖x 0 - xstar‖ ^ 2 / 2 := by
   have hdiss := hasDerivWithinAt_comp_trajectory hF hE ordConnected_Ici hx
-  have hxd := hasDerivWithinAt_of_isTrajectoryOn hF hE ordConnected_Ici hx
+  have hxd := hasDerivWithinAt_of_isTrajectoryOn hF
+    (hE.gradient (m := 0) le_rfl).continuous.continuousOn ordConnected_Ici hx (mapsTo_univ _ _)
   have hsub : interior (Icc 0 t) ⊆ Ici 0 := interior_subset.trans Icc_subset_Ici_self
   have hΦ : AntitoneOn (fun τ => τ * (E (x τ) - E xstar) + ‖x τ - xstar‖ ^ 2 / 2 +
       τ * τ * (c / 2)) (Icc 0 t) := by
@@ -576,7 +557,7 @@ theorem stable_of_isMinOn {xstar : X}
     (hxstar : IsMinOn E univ xstar) :
     s.Stable xstar := by
   -- `x⋆` is an equilibrium of the nonexpansive flow, on the forward invariant set `X`
-  have h0 := gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hxstar
+  have h0 := (hxstar.isLocalMin univ_mem).gradient_eq_zero
   exact ContinuousSystem.stableOn_of_oneSidedLipschitz_nonpos hF
     (oneSidedLipschitz_neg_gradient_nonpos hF hE hconv) (fun _ _ _ _ _ _ _ => mem_univ _)
     (mem_univ _) (by simp [h0])
@@ -603,7 +584,7 @@ theorem isWeakLyapunovFunctionOn_norm_sub {xstar : X}
     (hconv : ConvexOn ℝ univ E)
     (hxstar : IsMinOn E univ xstar) :
     s.IsWeakLyapunovFunctionOn (fun x => ‖x - xstar‖) {xstar} univ := by
-  have h0 := gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hxstar
+  have h0 := (hxstar.isLocalMin univ_mem).gradient_eq_zero
   exact ContinuousSystem.isWeakLyapunovFunctionOn_norm_sub_of_oneSidedLipschitz_nonpos hF
     (oneSidedLipschitz_neg_gradient_nonpos hF hE hconv) (mem_univ _) (by simp [h0])
 
@@ -644,7 +625,7 @@ theorem isWeakLyapunovFunctionOn_infDist {xstar : X}
   exact ContinuousSystem.isWeakLyapunovFunctionOn_infDist_of_oneSidedLipschitz_nonpos hF
     (hE.gradient (m := 0) le_rfl).continuous.neg.continuousOn
     (oneSidedLipschitz_neg_gradient_nonpos hF hd hconv) (mem_univ xstar)
-    (by simp [(hconv.isMinOn_iff_gradient_eq_zero (by simp) (hd xstar)).1 hxstar])
+    (by simp [(hxstar.isLocalMin univ_mem).gradient_eq_zero])
 
 /-- **The speed is a weak Lyapunov function** of a convex gradient flow, for the set of
 minimizers.
@@ -701,7 +682,7 @@ theorem globallyAsymptoticallyStable_of_locallyAsymptoticallyStable [FiniteDimen
     (hlas : s.LocallyAsymptoticallyStable xstar) :
     s.GloballyAsymptoticallyStable xstar := by
   -- a nonexpansive, forward complete flow with the equilibrium `x⋆`
-  have h0 := gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hxstar
+  have h0 := (hxstar.isLocalMin univ_mem).gradient_eq_zero
   exact ContinuousSystem.globallyAsymptoticallyStableOn_of_locallyAsymptoticallyStableOn hF
     (oneSidedLipschitz_neg_gradient_nonpos hF (hE.differentiable one_ne_zero) hconv) convex_univ
     (fun _ _ _ _ _ _ _ => mem_univ _) (isForwardComplete hF hE hconv 0) (mem_univ _)
@@ -734,7 +715,7 @@ theorem setOf_isMinOn_eq_singleton_of_locallyAsymptoticallyStable [FiniteDimensi
     (hlas : s.LocallyAsymptoticallyStable xstar) :
     {y | IsMinOn E univ y} = {xstar} := by
   -- `x⋆` is globally asymptotically stable, so it is the only equilibrium
-  have h0 := gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hxstar
+  have h0 := (hxstar.isLocalMin univ_mem).gradient_eq_zero
   rw [← setOf_neg_gradient_eq_zero (hE.differentiable one_ne_zero) hconv]
   exact ContinuousSystem.equilibria_eq_singleton_of_globallyAsymptoticallyStableOn hF
     (mem_univ _) (by simp [h0])
@@ -771,31 +752,6 @@ theorem globallyAsymptoticallyStable_of_strictConvexOn [FiniteDimensional ℝ X]
   rwa [hconv.eq_of_isMinOn hxinf hxstar (mem_univ _) (mem_univ _)] at hlim
 
 /-! ## Radial curvature -/
-
-/-- On an open set where `E` is `C²`, the gradient is `C¹`: `DE` followed by the inverse Riesz
-isomorphism. -/
-private lemma contDiffOn_gradient (hC_open : IsOpen C) (hE : ContDiffOn ℝ 2 E C) :
-    ContDiffOn ℝ 1 (∇ E) C :=
-  (InnerProductSpace.toDual ℝ X).symm.toContinuousLinearEquiv.contDiff.comp_contDiffOn
-    (hE.fderiv_of_isOpen hC_open (by norm_num))
-
-/-- A trajectory of the gradient flow on `[0, ∞)` with values in an open set `C` where `E` is `C²`
-is a classical solution: `ẋ(t) = -∇E(x(t))` within `[0, ∞)`. -/
-private lemma hasDerivWithinAt_of_isTrajectoryOn_of_mapsTo {x : ℝ → X}
-    (hF : ∀ t x, s.F t x () = -∇ E x)
-    (hC_open : IsOpen C)
-    (hE : ContDiffOn ℝ 2 E C)
-    (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0))
-    (hxC : MapsTo x (Ici 0) C) :
-    ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt x (-∇ E (x t)) (Ici 0) t := by
-  -- `τ ↦ -∇E(x(τ))` is continuous on `[0, ∞)`, so `x` is an integral curve of the field
-  have hcurve := (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn ordConnected_Ici
-    (by
-      simp only [ContinuousSystem.vectorField_apply, hF]
-      exact ((contDiffOn_gradient hC_open hE).continuousOn.comp
-        (hx.continuousOn ordConnected_Ici) hxC).neg)).1 hx
-  intro t ht
-  simpa [hF] using hcurve t ht
 
 /-- **The radial comparison inequality**: on an open convex set `C`, for `E` twice continuously
 differentiable on `C` with a minimizer `x⋆ ∈ C`, and a locally integrable `g` bounding the
@@ -847,11 +803,13 @@ theorem diniDerivRight_norm_sub_le_of_radialCurvature {g : ℝ → ℝ} {x : ℝ
     ∀ t ∈ Ici (0 : ℝ),
       D⁺ (fun τ => ‖x τ - xstar‖) t ≤ ((-∫ r in (0 : ℝ)..‖x t - xstar‖, g r : ℝ) : EReal) := by
   -- `∇E(x⋆) = 0`, `x⋆` being an interior minimizer
-  have h0 := gradient_eq_zero_of_isMinOn hC_open hxstar hmin
+  have h0 := (hmin.isLocalMin (hC_open.mem_nhds hxstar)).gradient_eq_zero
+  -- `∇E` is `C¹` on the open set `C`
+  have hd2 : ContDiffOn ℝ 1 (∇ E) C := hE.gradient_of_isOpen hC_open (by norm_num)
   intro t ht
   -- `x` is a classical solution, so `x - x⋆` has right derivative `-∇E(x(t))` at `t`
   have hxd : HasDerivWithinAt (fun r => x r - xstar) (-∇ E (x t)) (Ioi t) t :=
-    ((hasDerivWithinAt_of_isTrajectoryOn_of_mapsTo hF hC_open hE hx hxC t ht).mono
+    ((hasDerivWithinAt_of_isTrajectoryOn hF hd2.continuousOn ordConnected_Ici hx hxC t ht).mono
       (Ioi_subset_Ici_self.trans (Ici_subset_Ici.2 ht))).sub_const xstar
   rcases eq_or_ne (x t) xstar with h | h
   · -- at the equilibrium the right derivative is `-∇E(x⋆) = 0`, so `‖x - x⋆‖ = o(h)`
@@ -864,8 +822,7 @@ theorem diniDerivRight_norm_sub_le_of_radialCurvature {g : ℝ → ℝ} {x : ℝ
   -- the integrated radial curvature bound: `r G(r) ≤ ⟪∇E(x(t)), x(t) - x⋆⟫`, `r = ‖x(t) - x⋆‖`
   have hr : 0 < ‖x t - xstar‖ := norm_pos_iff.2 (sub_ne_zero.2 h)
   have hG := mul_integral_le_inner_sub_of_radial_curvature (F := ∇ E) hC hxstar (hxC ht)
-    (fun z hz => ((contDiffOn_gradient hC_open hE).differentiableOn one_ne_zero z
-      hz).differentiableAt (hC_open.mem_nhds hz))
+    (fun z hz => (hd2.differentiableOn one_ne_zero z hz).differentiableAt (hC_open.mem_nhds hz))
     ((intervalIntegrable_iff_integrableOn_Icc_of_le hr.le).2
       (hg.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc)) hcurv
   rw [h0, sub_zero] at hG
@@ -977,7 +934,7 @@ theorem norm_sub_le_linearExponentialDecay_of_curvature {x : ℝ → X} {xstar :
     (hxC : MapsTo x (Ici 0) C) :
     ∀ t ∈ Ici (0 : ℝ), ‖x t - xstar‖ ≤ linearExponentialDecay t ‖x 0 - xstar‖ δ c := by
   -- convexity: the curvature is nonnegative on `C`
-  have hd2 := contDiffOn_gradient hC_open hE
+  have hd2 : ContDiffOn ℝ 1 (∇ E) C := hE.gradient_of_isOpen hC_open (by norm_num)
   have hpsd : ∀ y ∈ C, ∀ u : X, 0 ≤ ⟪fderiv ℝ (∇ E) y u, u⟫ := by
     have := (strongConvexOn_iff_mul_norm_sq_le_inner_fderiv_gradient hC_open hC
       (fun y hy => (hE.differentiableOn (by norm_num) y hy).differentiableAt
@@ -1215,7 +1172,7 @@ theorem norm_gradient_le_of_radialCurvature {g ρ : ℝ → ℝ} {x : ℝ → X}
     ∀ t ∈ Ici (0 : ℝ), ‖∇ E (x t)‖ ≤ ℓ * ρ t := by
   intro t ht
   calc ‖∇ E (x t)‖ = ‖∇ E (x t) - ∇ E xstar‖ := by
-        rw [gradient_eq_zero_of_isMinOn hC_open hxstar hmin, sub_zero]
+        rw [(hmin.isLocalMin (hC_open.mem_nhds hxstar)).gradient_eq_zero, sub_zero]
     _ ≤ ℓ * ‖x t - xstar‖ := by
         simpa [dist_eq_norm] using hℓ.dist_le_mul (x t) (hxC ht) xstar hxstar
     _ ≤ ℓ * ρ t := by
@@ -1239,8 +1196,9 @@ equation (8.6). -/
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Remarks~8.9~(i), equation~(8.6). -/)
-  (proof := /-- The descent inequality on the segment from $x^\star$ to $x(t)$, which lies in
-    $C$, with $\nabla \mathcal{E}(x^\star) = 0$, gives
+  (proof := /-- The descent lemma on the convex set $C$
+    (\cref{lem:convex-descent-lemma-of-lipschitzOnWith}) from $x^\star$ to $x(t)$, with
+    $\nabla \mathcal{E}(x^\star) = 0$ (\cref{lem:isLocalMin-gradient-eq-zero}), gives
     $\mathcal{E}(x(t)) - \mathcal{E}(x^\star) \le \frac{\ell}{2} \|x(t) - x^\star\|^2$; then
     \cref{ctds:thm:gradient-radial-curvature:i:comparison}. -/)]
 theorem optimalityGap_le_of_radialCurvature {g ρ : ℝ → ℝ} {x : ℝ → X} {xstar : X}
@@ -1262,16 +1220,13 @@ theorem optimalityGap_le_of_radialCurvature {g ρ : ℝ → ℝ} {x : ℝ → X}
     (hxC : MapsTo x (Ici 0) C) :
     ∀ t ∈ Ici (0 : ℝ), E (x t) - E xstar ≤ ℓ / 2 * ρ t ^ 2 := by
   intro t ht
-  -- the descent inequality on the segment from `x⋆` to `x(t)`, where `DE(x⋆) = 0`
-  have hd := hC.norm_image_sub_sub_le_of_lipschitzOnWith (f' := fderiv ℝ E)
-    (fun y hy => ((hE.differentiableOn (by norm_num) y hy).differentiableAt
-      (hC_open.mem_nhds hy)).hasFDerivAt.hasFDerivWithinAt)
-    (by simpa [Function.comp_def, gradient] using
-      (InnerProductSpace.toDual ℝ X).isometry.lipschitzWith.comp_lipschitzOnWith hℓ)
-    hxstar (hxC ht)
-  rw [(hmin.isLocalMin (hC_open.mem_nhds hxstar)).fderiv_eq_zero, zero_apply, sub_zero,
-    Real.norm_eq_abs] at hd
-  calc E (x t) - E xstar ≤ ℓ / 2 * ‖x t - xstar‖ ^ 2 := (le_abs_self _).trans hd
+  -- the descent lemma on `C` from `x⋆` to `x(t)`, where `∇E(x⋆) = 0`
+  have hd := hC.descent_lemma_of_lipschitzOnWith
+    (fun y hy => (hE.differentiableOn (by norm_num) y hy).differentiableAt (hC_open.mem_nhds hy))
+    hℓ hxstar (hxC ht)
+  rw [(hmin.isLocalMin (hC_open.mem_nhds hxstar)).gradient_eq_zero, inner_zero_left,
+    add_zero] at hd
+  calc E (x t) - E xstar ≤ ℓ / 2 * ‖x t - xstar‖ ^ 2 := by linarith
     _ ≤ ℓ / 2 * ρ t ^ 2 := by
         gcongr
         exact norm_sub_le_of_radialCurvature hF hC_open hC hE hxstar hmin hg hg_nonneg hcurv hρ hρ₀
@@ -1315,7 +1270,7 @@ theorem isForwardComplete_of_radialCurvature [FiniteDimensional ℝ X] {g : ℝ 
   have hE1 : ContDiff ℝ 1 E := hE.of_le (by norm_num)
   -- the integrated radial curvature bound with `0` in place of `g`: `⟪∇E(y), y - x⋆⟫ ≥ 0`
   have hmono : ∀ y, 0 ≤ ⟪∇ E y, y - xstar⟫ := fun y => by
-    simpa [gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hmin] using
+    simpa [(hmin.isLocalMin univ_mem).gradient_eq_zero] using
       mul_integral_le_inner_sub_of_radial_curvature (F := ∇ E) (g := fun _ => 0) convex_univ
         (mem_univ xstar) (mem_univ y)
         (fun z _ => (hE.gradient (m := 1) (by norm_num)).differentiable one_ne_zero z)
@@ -1328,7 +1283,8 @@ theorem isForwardComplete_of_radialCurvature [FiniteDimensional ℝ X] {g : ℝ 
     fun x₀ _ T => ⟨closedBall xstar ‖x₀ - xstar‖, isCompact_closedBall _ _,
       fun t₁ _ x hx hx₀ t ht => ?_⟩
   -- `‖x - x⋆‖²` is nonincreasing: its derivative is `-2⟪∇E(x), x - x⋆⟫ ≤ 0`
-  have hxd := hasDerivWithinAt_of_isTrajectoryOn hF hE1 ordConnected_Icc hx
+  have hxd := hasDerivWithinAt_of_isTrajectoryOn hF
+    (hE1.gradient (m := 0) le_rfl).continuous.continuousOn ordConnected_Icc hx (mapsTo_univ _ _)
   have hanti : AntitoneOn (fun τ => ‖x τ - xstar‖ ^ 2) (Icc t₀ t₁) :=
     antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc _ _)
       (((hx.continuousOn ordConnected_Icc).sub continuousOn_const).norm.pow 2)
@@ -1425,7 +1381,7 @@ theorem isRadialModulus_of_radialCurvature {g : ℝ → ℝ} {xstar : X}
       (fun z _ => (hE.gradient (m := 1) (by norm_num)).differentiable one_ne_zero z)
       ((intervalIntegrable_iff_integrableOn_Icc_of_le (norm_nonneg _)).2
         (hgi _ (norm_nonneg _))) fun u hu r hr _ => hcurv u hu r hr
-    rw [gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hmin, sub_zero] at h
+    rw [(hmin.isLocalMin univ_mem).gradient_eq_zero, sub_zero] at h
     rw [RegularPairing.normPairing_eq_inner, inner_neg_left]
     linarith
 
@@ -1492,7 +1448,7 @@ theorem norm_sub_le_exp_mul_of_isMinOn {ν : ℝ} {x : ℝ → X} {xstar : X}
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0)) :
     ∀ t ∈ Ici (0 : ℝ), ‖x t - xstar‖ ≤ Real.exp (-ν * t) * ‖x 0 - xstar‖ := by
   -- `∇E(x⋆) = 0`, so the constant map at `x⋆` is a trajectory
-  have h0 := gradient_eq_zero_of_isMinOn isOpen_univ (mem_univ xstar) hxstar
+  have h0 := (hxstar.isLocalMin univ_mem).gradient_eq_zero
   exact norm_sub_le_exp_mul hF hE hconv hx (y := fun _ => xstar)
     (ContinuousSystem.isTrajectoryOn_const fun t => by simp [hF, h0])
 
@@ -1522,7 +1478,7 @@ theorem norm_gradient_le_exp_mul {ν : ℝ} {x : ℝ → X}
     ∀ t ∈ Ici (0 : ℝ), ‖∇ E (x t)‖ ≤ Real.exp (-ν * t) * ‖∇ E (x 0)‖ := by
   intro t ht
   -- `osL(-∇E) ≤ -ν`, and the speed decay of a continuous field on `[0, t]`
-  have hosL := (isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF).1
+  have hosL := (ContinuousSystem.isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF).1
     ((strongConvexOn_iff_isInfinitesimallyContractingOn hF convex_univ
       fun x _ => (hE.differentiable one_ne_zero) x).1 hconv)
   simpa using ContinuousSystem.IsTrajectoryOn.norm_apply_le_of_oneSidedLipschitz_le hF
@@ -1671,6 +1627,15 @@ private lemma isTrajectoryOn_fixedPointFlow_Ici {ℓ : ℝ} {x : ℝ → X}
   rwa [show (fun τ => 2 * τ / ℓ) ⁻¹' Ici (0 : ℝ) = Ici 0 by
     ext τ; simp [le_div_iff₀ hℓ]] at h
 
+/-- If `∇E` is `0`-Lipschitz, it is constant, and it vanishes at a minimizer: `∇E ≡ 0`. -/
+private lemma gradient_eq_zero_of_lipschitzWith_zero {xstar : X}
+    (hL : LipschitzWith 0 (∇ E))
+    (hxstar : IsMinOn E univ xstar)
+    (y : X) :
+    ∇ E y = 0 := by
+  have h := hL.dist_le_mul y xstar
+  rwa [NNReal.coe_zero, zero_mul, dist_le_zero, (hxstar.isLocalMin univ_mem).gradient_eq_zero] at h
+
 /-- **Speed decay through the fixed-point representation**: for `E` convex and differentiable with
 `∇E` `ℓ`-Lipschitz and a minimizer, every trajectory of `ẋ = -∇E(x)` on `[0, ∞)` satisfies
 `‖∇E(x(t))‖ ≤ ℓ dist(x(0), argmin E) / √(1 + 2ℓt)`.
@@ -1709,10 +1674,7 @@ theorem norm_gradient_le_div_sqrt {ℓ : NNReal} {x : ℝ → X} {xstar : X} {t 
   rcases eq_zero_or_pos ℓ with hℓ | hℓ
   · -- `ℓ = 0`: `∇E` is constant and vanishes at `x⋆`
     subst hℓ
-    have h := hL.dist_le_mul (x t) xstar
-    rw [NNReal.coe_zero, zero_mul, dist_le_zero,
-      (hconv.isMinOn_iff_gradient_eq_zero (by simp) (hE xstar)).1 hxstar] at h
-    simp [h]
+    simp [gradient_eq_zero_of_lipschitzWith_zero hL hxstar]
   have hℓ' : (0 : ℝ) < ℓ := hℓ
   -- the residual decay of the fixed-point flow at `τ = ℓt/2`
   have h := (isTrajectoryOn_fixedPointFlow_Ici hF hℓ' hx).norm_apply_sub_le_two_mul_infDist_div_sqrt
@@ -1774,11 +1736,8 @@ theorem infDist_le_exp_of_errorBound {ℓ : NNReal} {σ t : ℝ} {x : ℝ → X}
     refine le_of_eq_of_le ?_ (mul_nonneg (Real.exp_pos _).le infDist_nonneg)
     rcases eq_empty_or_nonempty {z | IsMinOn E univ z} with hS | ⟨p, hp⟩
     · rw [hS, infDist_empty]
-    refine infDist_zero_of_mem ((hconv.isMinOn_iff_gradient_eq_zero (by simp) (hE _)).2 ?_)
-    have h := hL.dist_le_mul (x t) p
-    rw [NNReal.coe_zero, zero_mul, dist_le_zero,
-      (hconv.isMinOn_iff_gradient_eq_zero (by simp) (hE p)).1 hp] at h
-    exact h
+    exact infDist_zero_of_mem ((hconv.isMinOn_iff_gradient_eq_zero (by simp) (hE _)).2
+      (gradient_eq_zero_of_lipschitzWith_zero hL hp _))
   have hℓ' : (0 : ℝ) < ℓ := hℓ
   -- the error bound of `N` with constant `2σ/ℓ`, since `‖N(y) - y‖ = (2/ℓ)‖∇E(y)‖`
   have hres : ∀ y, ‖(y - (2 / (ℓ : ℝ)) • ∇ E y) - y‖ = 2 / ℓ * ‖∇ E y‖ := fun y => by
@@ -1815,10 +1774,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remarks 8.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Remarks~8.11~(iii). -/)
-  (proof := /-- For a minimizer $p$, $\nabla \mathcal{E}(p) = 0$, and the descent inequality
+  (proof := /-- For a minimizer $p$, $\nabla \mathcal{E}(p) = 0$, and the descent lemma
     $\mathcal{E}(y) \le \mathcal{E}(p) + \langle \nabla \mathcal{E}(p), y - p \rangle +
-    \frac{\ell}{2}\|y - p\|^2$ (the fundamental theorem of calculus along the segment and the
-    Lipschitz bound on $\nabla \mathcal{E}$) gives $\mathcal{E}(y) - \mathcal{E}(x^\star) \le
+    \frac{\ell}{2}\|y - p\|^2$ (\cref{ctds:lemma:smoothness:descent}, with
+    \cref{lem:lipschitzWith-inner-sub-sub-le}) gives $\mathcal{E}(y) - \mathcal{E}(x^\star) \le
     \frac{\ell}{2}\|y - p\|^2$; taking the infimum over $p$,
     $\mathcal{E}(y) - \mathcal{E}(x^\star) \le \frac{\ell}{2}
     \operatorname{dist}(y, \operatorname{argmin}\mathcal{E})^2$.  If $\sigma > 0$, the error
@@ -1839,22 +1798,17 @@ theorem mul_sub_le_norm_gradient_sq_of_errorBound {ℓ : NNReal} {σ : ℝ} {xst
     simp only [NNReal.coe_zero, div_zero, zero_mul]
     positivity
   have hℓ' : (0 : ℝ) < ℓ := hℓ
-  -- the descent inequality at a minimizer `p`, where `DE(p) = 0` and `E(p) = E(x⋆)`:
+  -- the descent lemma at a minimizer `p`, where `∇E(p) = 0` and `E(p) = E(x⋆)`:
   -- `E(y) - E(x⋆) ≤ ℓ/2 ‖y - p‖²`, so `√(2(E(y) - E(x⋆))/ℓ) ≤ dist(y, argmin E)`
   have hdist : √(2 * (E y - E xstar) / ℓ) ≤ infDist y {z | IsMinOn E univ z} := by
     refine (le_infDist ⟨xstar, hxstar⟩).2 fun p hp => ?_
-    have hd := convex_univ.norm_image_sub_sub_le_of_lipschitzOnWith (f' := fderiv ℝ E)
-      (fun z _ => (hE z).hasFDerivAt.hasFDerivWithinAt)
-      (by simpa [Function.comp_def, gradient] using
-            (InnerProductSpace.toDual ℝ X).isometry.lipschitzWith.comp_lipschitzOnWith
-              (hL.lipschitzOnWith : LipschitzOnWith ℓ (∇ E) univ))
-      (mem_univ p) (mem_univ y)
-    rw [(hp.isLocalMin univ_mem).fderiv_eq_zero, zero_apply, sub_zero, Real.norm_eq_abs,
+    have hd := descent_lemma hE (LipschitzWith.inner_sub_sub_le hL.norm_sub_le) p y
+    rw [(hp.isLocalMin univ_mem).gradient_eq_zero, inner_zero_left, add_zero,
       (le_antisymm (hp (mem_univ xstar)) (hxstar (mem_univ p)) : E p = E xstar)] at hd
     rw [dist_eq_norm, ← Real.sqrt_sq (norm_nonneg (y - p))]
     refine Real.sqrt_le_sqrt ?_
     rw [div_le_iff₀ hℓ']
-    nlinarith [le_abs_self (E y - E xstar)]
+    linarith
   -- the error bound: `σ √(2(E(y) - E(x⋆))/ℓ) ≤ ‖∇E(y)‖`; square it
   have h := (mul_le_mul_of_nonneg_left hdist hσ).trans (hbound y)
   have h2 := pow_le_pow_left₀ (by positivity) h 2

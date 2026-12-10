@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.MeasureTheory.Group.Measure
 public import Architect
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import ControlLib.Analysis.FrechetDerivative
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Data.EReal.BigOperators
 
@@ -333,19 +333,17 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.22
     Lemma~8.22~(ii). -/)
   (proof := /-- By \cref{ctds:lemma:Moreau-envelope:ii} and the Cauchy--Schwarz inequality,
     $\gamma \|\Delta\|^2 \le \|\Delta\| \, \|v - w\|$ with
-    $\Delta = \nabla M_{\gamma R}(v) - \nabla M_{\gamma R}(w)$; divide by $\gamma \|\Delta\|$
-    when $\Delta \ne 0$. -/)]
+    $\Delta = \nabla M_{\gamma R}(v) - \nabla M_{\gamma R}(w)$; divide by $\|\Delta\|$
+    when $\Delta \ne 0$ (\cref{lem:mul-norm-le-norm-of-mul-norm-sq-le-inner}), and then by
+    $\gamma$. -/)]
 theorem lipschitzWith_gradient_moreauEnvelope (hR : IsClosedConvexProper R) (hγ : 0 < γ) :
     LipschitzWith γ⁻¹.toNNReal (∇ (moreauEnvelope γ R)) := by
   refine LipschitzWith.of_dist_le_mul fun v w => ?_
   rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (inv_nonneg.2 hγ.le), ← div_eq_inv_mul,
     le_div_iff₀' hγ]
-  -- `γ ‖Δ‖² ≤ ⟪Δ, v - w⟫ ≤ ‖Δ‖ ‖v - w‖`, then divide by `‖Δ‖`
-  have h := (mul_norm_gradient_moreauEnvelope_sub_sq_le hR hγ v w).trans (real_inner_le_norm _ _)
-  rcases (norm_nonneg (∇ (moreauEnvelope γ R) v - ∇ (moreauEnvelope γ R) w)).eq_or_lt with h0 | hpos
-  · rw [← h0, mul_zero]
-    exact norm_nonneg _
-  · exact le_of_mul_le_mul_right (by nlinarith) hpos
+  -- `γ ‖Δ‖² ≤ ⟪Δ, v - w⟫`, then Cauchy–Schwarz
+  exact mul_norm_le_norm_of_mul_norm_sq_le_inner
+    (mul_norm_gradient_moreauEnvelope_sub_sq_le hR hγ v w)
 
 -- Port: PC `MoreauEnvelope.lean`, `continuous_comp_prox` (line 855); proof as-is:
 -- `R (prox v) = M(v) - ‖prox v - v‖² / (2γ)` by `moreauEnvelope_eq`, and both terms on the right
@@ -400,8 +398,9 @@ theorem ae_differentiableAt_prox [MeasurableSpace X] [BorelSpace X] (μ : Measur
     [μ.IsAddHaarMeasure]
     (hR : IsClosedConvexProper R)
     (hγ : 0 < γ) :
-    ∀ᵐ v ∂μ, DifferentiableAt ℝ (prox γ R) v := by
-  exact (lipschitzWith_prox hR hγ).ae_differentiableAt (μ := μ)
+    ∀ᵐ v ∂μ, DifferentiableAt ℝ (prox γ R) v :=
+  -- Rademacher's theorem for the `1`-Lipschitz proximal operator
+  (lipschitzWith_prox hR hγ).ae_differentiableAt (μ := μ)
 
 /-- **The Jacobian of the proximal operator is symmetric** at every point where the proximal
 operator is differentiable: it is the second derivative of `v ↦ ‖v‖² / 2 - γ M(v)`.
@@ -419,38 +418,29 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.22
     Lemma~8.22~(iii). -/)
   (proof := /-- Let $h(v) = \frac12 \|v\|^2 - \gamma M_{\gamma R}(v)$.  By
     \cref{ctds:eq:Moreau-gradient}, $h$ is differentiable everywhere with
-    $\nabla h = \operatorname{prox}_{\gamma R}$, and $\nabla h$ is differentiable at $v$.  The
-    second derivative of a function differentiable near $v$ whose derivative is differentiable at
-    $v$ is symmetric (by the mean value theorem applied to
-    $x \mapsto h(x + t u') - h(x)$ along $[v, v + t u]$, as $t \to 0^+$); so
-    $\langle D\operatorname{prox}_{\gamma R}(v) u, u' \rangle
-    = \langle u, D\operatorname{prox}_{\gamma R}(v) u' \rangle$. -/)]
+    $\nabla h = \operatorname{prox}_{\gamma R}$, and $\nabla h$ is differentiable at $v$.  So
+    the Hessian $D\operatorname{prox}_{\gamma R}(v)$ of $h$ at $v$ is self-adjoint
+    (\cref{lem:differentiableAt-isSelfAdjoint-fderiv-gradient}). -/)]
 theorem isSelfAdjoint_fderiv_prox {v : X}
     (hR : IsClosedConvexProper R)
     (hγ : 0 < γ)
     (hv : DifferentiableAt ℝ (prox γ R) v) :
     IsSelfAdjoint (fderiv ℝ (prox γ R) v) := by
-  -- `h(y) = ‖y‖² / (2γ) - M(y)` has gradient `γ⁻¹ prox y`, differentiable at `v`
-  have hf : ∀ y, HasFDerivAt (fun y => ‖y - 0‖ ^ 2 / (2 * γ) - moreauEnvelope γ R y)
-      (InnerProductSpace.toDual ℝ X (γ⁻¹ • prox γ R y)) y := fun y => by
-    refine ((hasGradientAt_norm_sub_sq_div 0 y γ).hasFDerivAt.sub
-      (hasGradientAt_moreauEnvelope hR hγ y).hasFDerivAt).congr_fderiv ?_
+  -- `h(y) = ‖y‖² / (2γ) - M(y)` has gradient `γ⁻¹ prox y`
+  set h : X → ℝ := fun y => ‖y - 0‖ ^ 2 / (2 * γ) - moreauEnvelope γ R y
+  have hg : ∀ y, HasGradientAt h (γ⁻¹ • prox γ R y) y := fun y => by
+    refine hasGradientAt_iff_hasFDerivAt.2 (((hasGradientAt_norm_sub_sq_div 0 y γ).hasFDerivAt.sub
+      (hasGradientAt_moreauEnvelope hR hγ y).hasFDerivAt).congr_fderiv ?_)
     rw [← map_sub]
     congr 1
     module
-  set L := (InnerProductSpace.toDual ℝ X).toContinuousLinearEquiv.toContinuousLinearMap
-  have hx : HasFDerivAt (fun y => InnerProductSpace.toDual ℝ X (γ⁻¹ • prox γ R y))
-      (L.comp (γ⁻¹ • fderiv ℝ (prox γ R) v)) v :=
-    L.hasFDerivAt.comp v (hv.hasFDerivAt.const_smul γ⁻¹)
-  -- the second derivative of `h` is symmetric
-  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-  intro u w
-  have h := second_derivative_symmetric hf hx u w
-  simp only [L, ContinuousLinearMap.comp_apply, smul_apply,
-    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    InnerProductSpace.toDual_apply_apply, real_inner_smul_left] at h
-  have h' := mul_left_cancel₀ (inv_ne_zero hγ.ne') h
-  simpa [real_inner_comm] using h'
+  have hgrad : ∇ h = γ⁻¹ • prox γ R := funext fun y => (hg y).gradient
+  -- its Hessian `γ⁻¹ D prox(v)` is self-adjoint
+  have hH := DifferentiableAt.isSelfAdjoint_fderiv_gradient (E := h) (x := v)
+    (.of_forall fun y => (hg y).differentiableAt) (by rw [hgrad]; exact hv.const_smul γ⁻¹)
+  rw [hgrad, (hv.hasFDerivAt.const_smul γ⁻¹).fderiv] at hH
+  -- multiply by `γ`
+  simpa [smul_smul, mul_inv_cancel₀ hγ.ne'] using (IsSelfAdjoint.all γ).smul hH
 
 /-- The Jacobian of the proximal operator is firmly nonexpansive: `‖J e‖² ≤ ⟪J e, e⟫`, the limit
 of firm nonexpansivity between `v` and `v + t e` divided by `t²`. -/
@@ -655,6 +645,53 @@ section Catalog
 
 variable [FiniteDimensional ℝ X]
 
+omit [FiniteDimensional ℝ X] in
+/-- A linear function `x ↦ ⟪c, x⟫` is closed, convex and proper. -/
+@[blueprint "lem:isClosedConvexProper-inner"
+  (title := "Linear functions are closed, convex and proper")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real inner product space and $c \in X$.  Then
+    $x \mapsto \langle c, x \rangle$ is proper, lower semicontinuous and convex
+    (\cref{ctds:sec:composite-optimization:closed-convex-proper}). -/)
+  (proof := /-- It is linear, hence convex, and continuous;
+    \cref{lem:convexOn-isClosedConvexProper} applies. -/)]
+theorem isClosedConvexProper_inner (c : X) :
+    IsClosedConvexProper fun x : X => ((⟪c, x⟫ : ℝ) : EReal) :=
+  ((innerₛₗ ℝ c).convexOn convex_univ).isClosedConvexProper
+    (continuous_const.inner continuous_id).lowerSemicontinuous
+
+/-- Half the squared norm, `x ↦ ‖x‖² / 2`, is closed, convex and proper. -/
+@[blueprint "lem:isClosedConvexProper-norm-sq-div-two"
+  (title := "Half the squared norm is closed, convex and proper")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a real normed space.  Then $x \mapsto \|x\|^2 / 2$ is proper,
+    lower semicontinuous and convex
+    (\cref{ctds:sec:composite-optimization:closed-convex-proper}). -/)
+  (proof := /-- The square of the nonnegative convex function $\|\cdot\|$ is convex, and it is
+    continuous; \cref{lem:convexOn-isClosedConvexProper} applies. -/)]
+theorem isClosedConvexProper_norm_sq_div_two {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] :
+    IsClosedConvexProper fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
+  refine ConvexOn.isClosedConvexProper ?_ (Continuous.lowerSemicontinuous (by fun_prop))
+  simpa [div_eq_inv_mul] using
+    (convexOn_univ_norm.pow (fun _ _ => norm_nonneg _) 2).smul (by norm_num : (0 : ℝ) ≤ 2⁻¹)
+
+/-- A nonnegative multiple of the norm, `x ↦ λ ‖x‖` with `λ ≥ 0`, is closed, convex and
+proper. -/
+@[blueprint "lem:isClosedConvexProper-mul-norm"
+  (title := "Multiples of the norm are closed, convex and proper")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a real normed space and $\lambda \ge 0$.  Then
+    $x \mapsto \lambda \|x\|$ is proper, lower semicontinuous and convex
+    (\cref{ctds:sec:composite-optimization:closed-convex-proper}). -/)
+  (proof := /-- A nonnegative multiple of the convex function $\|\cdot\|$ is convex, and it is
+    continuous; \cref{lem:convexOn-isClosedConvexProper} applies. -/)]
+theorem isClosedConvexProper_mul_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {lam : ℝ} (hlam : 0 ≤ lam) :
+    IsClosedConvexProper fun x : E => ((lam * ‖x‖ : ℝ) : EReal) :=
+  (convexOn_univ_norm.smul hlam).isClosedConvexProper
+    (Continuous.lowerSemicontinuous (by fun_prop))
+
 /-- **Linear function**: the proximal operator of `v ↦ ⟪c, v⟫` is the shift `v - γc`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 8.1. -/
@@ -671,9 +708,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 8.1.
     $(v - z)/\gamma = c$. -/)]
 theorem prox_inner (hγ : 0 < γ) (c v : X) :
     prox γ (fun x => ((⟪c, x⟫ : ℝ) : EReal)) v = v - γ • c := by
-  have hR : IsClosedConvexProper fun x : X => ((⟪c, x⟫ : ℝ) : EReal) :=
-    ((innerₛₗ ℝ c).convexOn convex_univ).isClosedConvexProper
-      (continuous_const.inner continuous_id).lowerSemicontinuous
+  have hR := isClosedConvexProper_inner c
   -- the subgradient of a linear function is `c`, and `(v - (v - γc))/γ = c`
   refine ((eq_prox_iff hR hγ).2 fun y => ?_).symm
   rw [sub_sub_cancel, smul_smul, inv_mul_cancel₀ hγ.ne', one_smul, ← EReal.coe_add,
@@ -694,9 +729,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 8.1.
     $\langle c, v - \gamma c \rangle + \|\gamma c\|^2 / (2\gamma)$. -/)]
 theorem moreauEnvelope_inner (hγ : 0 < γ) (c v : X) :
     moreauEnvelope γ (fun x => ((⟪c, x⟫ : ℝ) : EReal)) v = ⟪c, v⟫ - γ / 2 * ‖c‖ ^ 2 := by
-  have hR : IsClosedConvexProper fun x : X => ((⟪c, x⟫ : ℝ) : EReal) :=
-    ((innerₛₗ ℝ c).convexOn convex_univ).isClosedConvexProper
-      (continuous_const.inner continuous_id).lowerSemicontinuous
+  have hR := isClosedConvexProper_inner c
   rw [moreauEnvelope_eq hR hγ, prox_inner hγ, EReal.toReal_coe, sub_sub_cancel_left, norm_neg,
     norm_smul, Real.norm_of_nonneg hγ.le, inner_sub_right, real_inner_smul_right,
     real_inner_self_eq_norm_sq]
@@ -721,10 +754,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 8.1.
     $z = v / (1 + \gamma)$. -/)]
 theorem prox_norm_sq_div_two (hγ : 0 < γ) (v : X) :
     prox γ (fun x => ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) v = (1 + γ)⁻¹ • v := by
-  have hR : IsClosedConvexProper fun x : X => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
-    refine ConvexOn.isClosedConvexProper ?_ (Continuous.lowerSemicontinuous (by fun_prop))
-    simpa [div_eq_inv_mul] using
-      (convexOn_univ_norm.pow (fun _ _ => norm_nonneg _) 2).smul (by norm_num : (0 : ℝ) ≤ 2⁻¹)
+  have hR := isClosedConvexProper_norm_sq_div_two (E := X)
   -- the gradient of `‖·‖² / 2` at `z` is `z`, and `(v - v/(1 + γ))/γ = v/(1 + γ)`
   refine ((eq_prox_iff hR hγ).2 fun y => ?_).symm
   rw [show γ⁻¹ • (v - (1 + γ)⁻¹ • v) = (1 + γ)⁻¹ • v by
@@ -751,10 +781,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 8.1.
     = \frac{\|v\|^2}{2(1 + \gamma)}$. -/)]
 theorem moreauEnvelope_norm_sq_div_two (hγ : 0 < γ) (v : X) :
     moreauEnvelope γ (fun x => ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) v = ‖v‖ ^ 2 / (2 * (1 + γ)) := by
-  have hR : IsClosedConvexProper fun x : X => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
-    refine ConvexOn.isClosedConvexProper ?_ (Continuous.lowerSemicontinuous (by fun_prop))
-    simpa [div_eq_inv_mul] using
-      (convexOn_univ_norm.pow (fun _ _ => norm_nonneg _) 2).smul (by norm_num : (0 : ℝ) ≤ 2⁻¹)
+  have hR := isClosedConvexProper_norm_sq_div_two (E := X)
   have h1 : 0 < 1 + γ := by linarith
   rw [moreauEnvelope_eq hR hγ, prox_norm_sq_div_two hγ, EReal.toReal_coe,
     show (1 + γ)⁻¹ • v - v = (-(γ / (1 + γ))) • v by
@@ -817,6 +844,14 @@ theorem moreauEnvelope_convexIndicator (C : Set X) (hγ : 0 < γ) (v : X) :
         exact le_top
   rw [hinf, EReal.toReal_coe]
 
+/-- Block soft thresholding vanishes on the ball `‖v‖ ≤ c`: `(1 - c / ‖v‖)₊ v = 0`. -/
+private lemma max_one_sub_div_norm_smul_eq_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {v : E} {c : ℝ} (hv : ‖v‖ ≤ c) :
+    max (1 - c / ‖v‖) 0 • v = 0 := by
+  rcases eq_or_ne v 0 with rfl | hv0
+  · exact smul_zero _
+  rw [max_eq_right (by rw [sub_nonpos, one_le_div (norm_pos_iff.2 hv0)]; exact hv), zero_smul]
+
 /-- **`ℓ₂` norm**: the proximal operator of `λ‖·‖` is block soft thresholding,
 `(1 - γλ / ‖v‖)₊ v`, which is `0` at `v = 0`.
 
@@ -838,16 +873,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 8.1.
     $(v - z)/\gamma = \lambda v / \|v\| = \lambda z / \|z\|$. -/)]
 theorem prox_mul_norm {lam : ℝ} (hlam : 0 ≤ lam) (hγ : 0 < γ) (v : X) :
     prox γ (fun x => ((lam * ‖x‖ : ℝ) : EReal)) v = max (1 - γ * lam / ‖v‖) 0 • v := by
-  have hR : IsClosedConvexProper fun x : X => ((lam * ‖x‖ : ℝ) : EReal) :=
-    (convexOn_univ_norm.smul hlam).isClosedConvexProper
-      (Continuous.lowerSemicontinuous (by fun_prop))
+  have hR := isClosedConvexProper_mul_norm (E := X) hlam
   rcases le_or_gt ‖v‖ (γ * lam) with hv | hv
   · -- `‖v‖ ≤ γλ`: the proximal point is `0`, with subgradient `v/γ` of norm at most `λ`
-    have h0 : max (1 - γ * lam / ‖v‖) 0 • v = 0 := by
-      rcases eq_or_ne v 0 with rfl | hv0
-      · exact smul_zero _
-      rw [max_eq_right (by rw [sub_nonpos, one_le_div (norm_pos_iff.2 hv0)]; exact hv), zero_smul]
-    rw [h0]
+    rw [max_one_sub_div_norm_smul_eq_zero hv]
     refine ((eq_prox_iff hR hγ).2 fun y => ?_).symm
     beta_reduce
     rw [sub_zero, sub_zero, norm_zero, mul_zero, ← EReal.coe_add, EReal.coe_le_coe_iff, zero_add]
@@ -896,18 +925,12 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Table 8.1.
     = \lambda \|v\| - \gamma\lambda^2 / 2$. -/)]
 theorem moreauEnvelope_mul_norm {lam : ℝ} (hlam : 0 ≤ lam) (hγ : 0 < γ) (v : X) :
     moreauEnvelope γ (fun x => ((lam * ‖x‖ : ℝ) : EReal)) v = huber γ lam ‖v‖ := by
-  have hR : IsClosedConvexProper fun x : X => ((lam * ‖x‖ : ℝ) : EReal) :=
-    (convexOn_univ_norm.smul hlam).isClosedConvexProper
-      (Continuous.lowerSemicontinuous (by fun_prop))
+  have hR := isClosedConvexProper_mul_norm (E := X) hlam
   rw [moreauEnvelope_eq hR hγ, prox_mul_norm hlam hγ, EReal.toReal_coe, huber, abs_norm]
   rcases le_or_gt ‖v‖ (γ * lam) with hv | hv
   · -- the proximal point is `0`
-    have h0 : max (1 - γ * lam / ‖v‖) 0 • v = 0 := by
-      rcases eq_or_ne v 0 with rfl | hv0
-      · exact smul_zero _
-      rw [max_eq_right (by rw [sub_nonpos, one_le_div (norm_pos_iff.2 hv0)]; exact hv), zero_smul]
     simp only [hv, ↓reduceIte]
-    rw [h0, norm_zero, mul_zero, zero_add, zero_sub, norm_neg]
+    rw [max_one_sub_div_norm_smul_eq_zero hv, norm_zero, mul_zero, zero_add, zero_sub, norm_neg]
   · -- the proximal point has norm `‖v‖ - γλ` and lies at distance `γλ` from `v`
     have hv0 : 0 < ‖v‖ := lt_of_le_of_lt (by positivity) hv
     have ht : 0 ≤ 1 - γ * lam / ‖v‖ := by rw [sub_nonneg, div_le_one hv0]; exact hv.le
@@ -924,6 +947,13 @@ end Catalog
 section Coordinates
 
 variable {ι : Type*} [Fintype ι]
+
+/-- `λ ‖x‖₁` is the separable sum of the `λ |xⱼ|`, written with the norm of `ℝ`. -/
+private lemma mul_sum_abs_eq_sum_mul_norm (lam : ℝ) :
+    (fun x : EuclideanSpace ℝ ι => ((lam * ∑ j, |x j| : ℝ) : EReal)) =
+      fun x => ∑ j, ((lam * ‖x j‖ : ℝ) : EReal) := by
+  funext x
+  simp [Finset.mul_sum, Real.norm_eq_abs, EReal.coe_finsetSum]
 
 -- Port: PC `Convex/Regularizers.lean`, `prox_l1_apply` (line 435); proof as PC: the separable
 -- rule reduces to one coordinate, where `λ|·|` is the case `X = ℝ` of `prox_mul_norm`
@@ -955,16 +985,11 @@ theorem prox_mul_sum_abs_apply {γ lam : ℝ}
     (i : ι) :
     prox γ (fun x : EuclideanSpace ℝ ι => ((lam * ∑ j, |x j| : ℝ) : EReal)) v i =
       softThreshold (γ * lam) (v i) := by
-  have hR : IsClosedConvexProper fun t : ℝ => ((lam * ‖t‖ : ℝ) : EReal) :=
-    (convexOn_univ_norm.smul hlam).isClosedConvexProper
-      (Continuous.lowerSemicontinuous (by fun_prop))
+  have hR := isClosedConvexProper_mul_norm (E := ℝ) hlam
   have hsep := prox_separable_apply (R := fun (_ : ι) (t : ℝ) => ((lam * ‖t‖ : ℝ) : EReal))
     (fun _ => hR) hγ v i
-  have hfun : (fun x : EuclideanSpace ℝ ι => ((lam * ∑ j, |x j| : ℝ) : EReal)) =
-      fun x : EuclideanSpace ℝ ι => ∑ j, ((lam * ‖x j‖ : ℝ) : EReal) := by
-    funext x
-    simp [Finset.mul_sum, Real.norm_eq_abs, EReal.coe_finsetSum]
-  rw [hfun, hsep, prox_mul_norm hlam hγ, softThreshold, smul_eq_mul, Real.norm_eq_abs]
+  rw [mul_sum_abs_eq_sum_mul_norm, hsep, prox_mul_norm hlam hγ, softThreshold, smul_eq_mul,
+    Real.norm_eq_abs]
   -- `(1 - γλ/|s|)₊ s = sign(s) (|s| - γλ)₊`
   rcases lt_trichotomy (v i) 0 with h | h | h
   · rw [Real.sign_of_neg h, abs_of_neg h,
@@ -997,16 +1022,10 @@ theorem moreauEnvelope_mul_sum_abs {γ lam : ℝ}
     (v : EuclideanSpace ℝ ι) :
     moreauEnvelope γ (fun x : EuclideanSpace ℝ ι => ((lam * ∑ j, |x j| : ℝ) : EReal)) v =
       ∑ i, huber γ lam (v i) := by
-  have hR : IsClosedConvexProper fun t : ℝ => ((lam * ‖t‖ : ℝ) : EReal) :=
-    (convexOn_univ_norm.smul hlam).isClosedConvexProper
-      (Continuous.lowerSemicontinuous (by fun_prop))
+  have hR := isClosedConvexProper_mul_norm (E := ℝ) hlam
   have hsep := moreauEnvelope_separable (R := fun (_ : ι) (t : ℝ) => ((lam * ‖t‖ : ℝ) : EReal))
     (fun _ => hR) hγ v
-  have hfun : (fun x : EuclideanSpace ℝ ι => ((lam * ∑ j, |x j| : ℝ) : EReal)) =
-      fun x : EuclideanSpace ℝ ι => ∑ j, ((lam * ‖x j‖ : ℝ) : EReal) := by
-    funext x
-    simp [Finset.mul_sum, Real.norm_eq_abs, EReal.coe_finsetSum]
-  rw [hfun, hsep]
+  rw [mul_sum_abs_eq_sum_mul_norm, hsep]
   -- on each coordinate, the envelope of `λ|·|` is the Huber function, which is even
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [moreauEnvelope_mul_norm hlam hγ, Real.norm_eq_abs, huber, huber, abs_abs, sq_abs]
@@ -1037,15 +1056,12 @@ theorem gradient_moreauEnvelope_convexIndicator_le_apply {γ : ℝ}
     (i : ι) :
     ∇ (moreauEnvelope γ (Set.convexIndicator {y : EuclideanSpace ℝ ι | ∀ j, y j ≤ b j})) v i =
       γ⁻¹ * max 0 (v i - b i) := by
-  have hconv : Convex ℝ {y : EuclideanSpace ℝ ι | ∀ j, y j ≤ b j} := by
-    intro x hx y hy a c ha hc hac j
-    obtain rfl : c = 1 - a := by linarith
-    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-    nlinarith [mul_le_mul_of_nonneg_left (hx j) ha, mul_le_mul_of_nonneg_left (hy j) hc]
-  have hcl : IsClosed {y : EuclideanSpace ℝ ι | ∀ j, y j ≤ b j} := by
-    simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun j => isClosed_le (by fun_prop) continuous_const
-  have hR := isClosedConvexProper_convexIndicator ⟨b, fun j => le_rfl⟩ hconv hcl
+  have hR : IsClosedConvexProper
+      (Set.convexIndicator {y : EuclideanSpace ℝ ι | ∀ j, y j ≤ b j}) :=
+    isClosedConvexProper_convexIndicator
+      (nonempty_setOf_forall_apply_mem fun j => Set.nonempty_Iic (a := b j))
+      (convex_setOf_forall_apply_mem fun j => convex_Iic (b j))
+      (isClosed_setOf_forall_apply_mem fun j => isClosed_Iic (a := b j))
   rw [(hasGradientAt_moreauEnvelope hR hγ v).gradient, PiLp.smul_apply, PiLp.sub_apply,
     prox_convexIndicator_le_apply hγ b v i, smul_eq_mul]
   -- `vᵢ - min vᵢ bᵢ = max 0 (vᵢ - bᵢ)`

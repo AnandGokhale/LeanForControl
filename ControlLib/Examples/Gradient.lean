@@ -269,23 +269,11 @@ section QuadraticCost
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X] {ν : ℝ}
 
-/-- The gradient of `ν/2 ‖x‖²` is `ν x`. -/
-private lemma gradient_mul_norm_sq (x : X) :
-    ∇ (fun x : X => ν / 2 * ‖x‖ ^ 2) x = ν • x := by
-  refine HasGradientAt.gradient ?_
-  rw [hasGradientAt_iff_hasFDerivAt]
-  convert (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (ν / 2) using 1
-  ext v
-  simp only [InnerProductSpace.toDual_apply_apply, inner_smul_left,
-    smul_apply, innerSL_apply_apply, smul_eq_mul, RCLike.conj_to_real,
-    nsmul_eq_mul]
-  ring
-
 -- The gradient of `ν/2 ‖x‖²` is `ν x`.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 8.10.
 example (x : X) :
     ∇ (fun x : X => ν / 2 * ‖x‖ ^ 2) x = ν • x := by
-  exact gradient_mul_norm_sq x
+  exact (hasGradientAt_half_mul_norm_sq ν x).gradient
 
 -- Its gradient flow has the solutions `x(t) = e^{-νt} x₀`.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 8.10.
@@ -293,7 +281,7 @@ example (x₀ : X) (t : ℝ) :
     HasDerivAt (fun τ => Real.exp (-ν * τ) • x₀)
       (-∇ (fun x : X => ν / 2 * ‖x‖ ^ 2) (Real.exp (-ν * t) • x₀)) t := by
   convert (((hasDerivAt_id' t).const_mul (-ν)).exp).smul_const x₀ using 1
-  rw [gradient_mul_norm_sq, smul_smul, ← neg_smul]
+  rw [(hasGradientAt_half_mul_norm_sq ν _).gradient, smul_smul, ← neg_smul]
   congr 1
   ring
 
@@ -308,7 +296,8 @@ example (x₀ y₀ : X) (t : ℝ) :
 example (x₀ : X) (t : ℝ) :
     ‖∇ (fun x : X => ν / 2 * ‖x‖ ^ 2) (Real.exp (-ν * t) • x₀)‖ =
       Real.exp (-ν * t) * ‖∇ (fun x : X => ν / 2 * ‖x‖ ^ 2) x₀‖ := by
-  rw [gradient_mul_norm_sq, gradient_mul_norm_sq, smul_comm, norm_smul,
+  rw [(hasGradientAt_half_mul_norm_sq ν _).gradient,
+    (hasGradientAt_half_mul_norm_sq ν x₀).gradient, smul_comm, norm_smul,
     Real.norm_of_nonneg (Real.exp_pos _).le]
 
 -- Equality in the optimality-gap bound, equation (8.9), with minimizer `x⋆ = 0`.
@@ -395,9 +384,9 @@ private lemma convexOn_logCosh (hb : 0 ≤ b) (c d : ℝ) :
     ConvexOn ℝ univ fun x : ℝ => b * Real.log (Real.cosh x) + c * x + d := by
   have h (x : ℝ) : HasDerivAt (fun x : ℝ => b * Real.log (Real.cosh x) + c * x + d)
       (b * Real.tanh x + c) x := by
-    convert ((((Real.hasDerivAt_cosh x).log (Real.cosh_pos x).ne').const_mul b).add
+    convert (((Real.hasDerivAt_log_cosh x).const_mul b).add
       ((hasDerivAt_id' x).const_mul c)).add_const d using 1
-    rw [Real.tanh_eq_sinh_div_cosh, mul_one]
+    rw [mul_one]
   refine Monotone.convexOn_univ_of_deriv (fun x => (h x).differentiableAt) ?_
   rw [funext fun x => (h x).deriv]
   exact fun u v huv => add_le_add_left
@@ -459,7 +448,7 @@ private lemma saddleField_logCoshSaddle_zero :
   have hd (d : ℝ) :
       HasDerivAt (fun s : ℝ => a / 2 * s ^ 2 + b * Real.log (Real.cosh s) + d) 0 0 := by
     convert (((hasDerivAt_pow 2 (0 : ℝ)).const_mul (a / 2)).add
-      (((Real.hasDerivAt_cosh 0).log (Real.cosh_pos 0).ne').const_mul b)).add_const d using 1
+      ((Real.hasDerivAt_log_cosh 0).const_mul b)).add_const d using 1
     simp
   rw [saddleField, WithLp.zero_fst, WithLp.zero_snd, gradient_eq_deriv', gradient_eq_deriv',
     (show (fun x : ℝ => a / 2 * x ^ 2 + b * Real.log (Real.cosh x) + κ * x * 0 -
@@ -659,9 +648,8 @@ example (hγ : 0 < γ) (hℓ : 0 < ℓ) (hθ : 4 / (γ * ℓ) < Real.sin θ ^ 2)
       ⟪!₂[Real.cos θ, Real.sin θ] - (γ * ℓ * Real.cos θ) • !₂[1, 0], x⟫ •
           !₂[Real.cos θ, Real.sin θ] - x := by
     rw [hF, proximalGradientField_line hγ]
-  obtain ⟨t, ht⟩ := h.exists
-  rw [ContinuousSystem.vectorField_eq_of_timeInvariant hF' t, neg_zero,
-    oneSidedLipschitz_le_iff_inner] at ht
+  have ht := (ContinuousSystem.isInfinitesimallyContractingOn_iff_oneSidedLipschitz_le hF').1 h
+  rw [neg_zero, oneSidedLipschitz_le_iff_inner] at ht
   set cθ := Real.cos θ
   set sθ := Real.sin θ
   set k := γ * ℓ
@@ -820,7 +808,7 @@ example (hγ : 0 < γ) (hℓ : 0 < ℓ) (hθ₁ : Real.sin θ ^ 2 < 1)
 private lemma add_proximalGradientField_norm_sq (hγ : 0 < γ) (x : EuclideanSpace ℝ (Fin 2)) :
     x + proximalGradientField γ (fun x : EuclideanSpace ℝ (Fin 2) => ℓ / 2 * ‖x‖ ^ 2) 0 x =
       (1 - γ * ℓ) • x := by
-  rw [proximalGradientField_zero hγ, gradient_mul_norm_sq]
+  rw [proximalGradientField_zero hγ, (hasGradientAt_half_mul_norm_sq ℓ x).gradient]
   module
 
 -- For `E = ℓ/2 ‖x‖²` and `R = 0`, the forward–backward map is `(1 - γℓ) id`.
@@ -1097,23 +1085,11 @@ example {s : ContinuousSystem (ι → ℝ) Unit Y}
       (VectorNorm.composite (fun _ => VectorNorm.induced (LinearEquiv.refl ℝ ℝ))
           (VectorNorm.isMonotone_weightedEuclidean_diagonal hη)).oneSidedLipschitz univ
           (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- no agents: the state space is a point, where every one-sided Lipschitz bound holds
-    refine ⟨1, one_pos, fun _ => 1, posDef_diagonal_iff.2 fun _ => one_pos, fun t => ?_⟩
-    rw [VectorNorm.oneSidedLipschitz_univ]
-    exact oneSidedLipschitz_le_of_forall fun a _ b _ hab =>
-      (hab (WithVectorNorm.ext (funext isEmptyElim))).elim
   -- the rates `νᵢ = 2bᵢ + ∑ⱼ aᵢⱼ > 0`, the gains `|aᵢⱼ|`, and the Hurwitz gain matrix
-  let ν : ι → ℝ≥0 := fun i => ⟨_, (rate_pos_of_weakAntagonism hb i).le⟩
-  have hα : (gainMatrix (fun i => (ν i : ℝ)) fun i j => ‖a i j‖₊).spectralAbscissa < 0 :=
-    (isHurwitz_iff_spectralAbscissa_neg _).1 (isHurwitz_opinionGain hb)
-  -- take `c = -α(Γ_PG) / 2`
-  obtain ⟨η, hη, h⟩ := PseudogradientPlay.contraction (ν := ν) (ℓ := fun i j => ‖a i j‖₊) hF
+  exact PseudogradientPlay.exists_pos_contraction_of_isHurwitz
+    (ν := fun i => ⟨_, (rate_pos_of_weakAntagonism hb i).le⟩) (ℓ := fun i j => ‖a i j‖₊) hF
     (contDiff_opinionCost hJ hψd) (strongConvexOn_opinionCost hJ hψ)
-    (fun i j hji x => lipschitzWith_pseudogradient_opinion hJ hji x)
-    (c := -(gainMatrix (fun i => (ν i : ℝ)) fun i j => ‖a i j‖₊).spectralAbscissa / 2)
-    (by linarith)
-  exact ⟨_, by linarith, η, hη, h⟩
+    (fun i j hji x => lipschitzWith_pseudogradient_opinion hJ hji x) (isHurwitz_opinionGain hb)
 
 -- Under the same assumptions, best-response play is strongly infinitesimally contracting in a
 -- weighted ℓ₂ composite norm: the best-response gain matrix is Hurwitz as well.
@@ -1128,26 +1104,14 @@ example {s : ContinuousSystem (ι → ℝ) Unit Y}
       (VectorNorm.composite (fun _ => VectorNorm.induced (LinearEquiv.refl ℝ ℝ))
           (VectorNorm.isMonotone_weightedEuclidean_diagonal hη)).oneSidedLipschitz univ
           (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- no agents: the state space is a point, where every one-sided Lipschitz bound holds
-    refine ⟨1, one_pos, fun _ => 1, posDef_diagonal_iff.2 fun _ => one_pos, fun t => ?_⟩
-    rw [VectorNorm.oneSidedLipschitz_univ]
-    exact oneSidedLipschitz_le_of_forall fun a _ b _ hab =>
-      (hab (WithVectorNorm.ext (funext isEmptyElim))).elim
   -- the rates `νᵢ = 2bᵢ + ∑ⱼ aᵢⱼ > 0`; the best-response gain matrix is Hurwitz too
   let ν : ι → ℝ≥0 := fun i => ⟨_, (rate_pos_of_weakAntagonism hb i).le⟩
   have hν (i : ι) : 0 < ν i := NNReal.coe_pos.1 (rate_pos_of_weakAntagonism hb i)
-  have hH := (isHurwitz_gainMatrix_iff_isHurwitz_gainMatrix_div hν fun i j => ‖a i j‖₊).1
-    (isHurwitz_opinionGain hb)
-  have hα := (isHurwitz_iff_spectralAbscissa_neg _).1 hH
-  -- take `c = -α(Γ_BR) / 2`
-  obtain ⟨η, hη, h⟩ := BestResponsePlay.contraction (ν := ν) (ℓ := fun i j => ‖a i j‖₊) hF
-    (fun i => (contDiff_opinionCost hJ hψd i).differentiable one_ne_zero)
+  exact BestResponsePlay.exists_pos_contraction_of_isHurwitz (ν := ν) (ℓ := fun i j => ‖a i j‖₊)
+    hF (fun i => (contDiff_opinionCost hJ hψd i).differentiable one_ne_zero)
     (strongConvexOn_opinionCost hJ hψ) hν
     (fun i j hji x => lipschitzWith_pseudogradient_opinion hJ hji x)
-    (c := -(gainMatrix (fun _ => 1) fun i j => ‖a i j‖₊ / ν i).spectralAbscissa / 2)
-    (by linarith)
-  exact ⟨_, by linarith, η, hη, h⟩
+    ((isHurwitz_gainMatrix_iff_isHurwitz_gainMatrix_div hν _).1 (isHurwitz_opinionGain hb))
 
 end AntagonisticOpinions
 
@@ -1164,7 +1128,7 @@ variable {X Λ : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [Comple
 example (u : ℝ) (x : X) :
     ∇ (fun y : X => u * ‖y‖ ^ 2 / 2) x = u • x := by
   simp_rw [← div_mul_eq_mul_div]
-  exact gradient_mul_norm_sq x
+  exact (hasGradientAt_half_mul_norm_sq u x).gradient
 
 -- Yet it has no uniform parameter Lipschitz bound: `∇ₓE(x, u) - ∇ₓE(x, v) = (u - v) x` is
 -- unbounded in `x` for `u ≠ v`.
@@ -1177,7 +1141,8 @@ example [Nontrivial X] {ν ℓ : ℝ} (hνℓ : ν < ℓ) :
   -- at a point of norm `|M| + 1`, with `u = ℓ` and `v = ν`
   obtain ⟨y, hy⟩ := exists_norm_eq X (c := |M| + 1) (by positivity)
   have h := hM y ℓ ⟨hνℓ.le, le_rfl⟩ ν ⟨le_rfl, hνℓ.le⟩
-  simp only [← div_mul_eq_mul_div, gradient_mul_norm_sq] at h
+  simp only [← div_mul_eq_mul_div, (hasGradientAt_half_mul_norm_sq ℓ y).gradient,
+    (hasGradientAt_half_mul_norm_sq ν y).gradient] at h
   rw [← sub_smul, norm_smul, Real.norm_eq_abs, hy] at h
   nlinarith [abs_pos.2 (sub_ne_zero.2 hνℓ.ne'), le_abs_self M]
 

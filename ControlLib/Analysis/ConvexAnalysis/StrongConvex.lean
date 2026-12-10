@@ -38,21 +38,6 @@ open scoped RealInnerProductSpace Gradient Lipschitz
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
 
-/-- The gradient of `E - (ν/2)‖·‖²` is `∇E - ν id`. -/
-private theorem hasGradientAt_sub_half_mul_norm_sq {E : X → ℝ} (ν : ℝ) (hd : Differentiable ℝ E)
-    (z : X) : HasGradientAt (fun w : X ↦ E w - ν / 2 * ‖w‖ ^ 2) (∇ E z - ν • z) z := by
-  have hn : HasFDerivAt (fun w : X ↦ ‖w‖ ^ 2) ((2 : ℝ) • innerSL ℝ z) z := by
-    refine (hasStrictFDerivAt_norm_sq z).hasFDerivAt.congr_fderiv
-      (ContinuousLinearMap.ext fun v ↦ ?_)
-    simp
-  refine hasGradientAt_iff_hasFDerivAt.2
-    (((hd z).hasGradientAt.hasFDerivAt.sub (hn.const_mul (ν / 2))).congr_fderiv
-      (ContinuousLinearMap.ext fun v ↦ ?_))
-  change ⟪∇ E z, v⟫ - ν / 2 * (2 * ⟪z, v⟫) = ⟪∇ E z - ν • z, v⟫
-  rw [inner_sub_left, real_inner_smul_left]
-  ring
-
-
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Hierarchy.lean`,
 -- `inner_sub_smul_nonneg_of_strongConvexOn` (line 81, private there), which states the
 -- equivalent form `⟪q - ν e, ℓ e - q⟫ ≥ 0` (`e = x - y`, `q = ∇E x - ∇E y`) from cocoercivity;
@@ -74,11 +59,12 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 8.3
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Remark~8.3. -/)
   (proof := /-- Write $d = x - y$ and $g = \nabla E(x) - \nabla E(y)$.  Strong monotonicity
-    (\cref{ctds:lemma:convexity+Demidovich:C1-iff-C4}) and the Cauchy--Schwarz inequality give
+    (\cref{ctds:lemma:convexity+Demidovich:C1-iff-C4}) and the Cauchy--Schwarz inequality
+    (\cref{lem:lipschitzWith-inner-sub-sub-le}) give
     $\nu \|d\|^2 \le \langle g, d \rangle \le \ell \|d\|^2$, so either $\nu \le \ell$ or $d = 0$,
     where both sides vanish.  Let $\nu \le \ell$.  The function
     $\tilde E = E - \frac{\nu}{2}\|\cdot\|^2$ is convex, with gradient
-    $\nabla E - \nu \operatorname{id}$, and
+    $\nabla E - \nu \operatorname{id}$ (\cref{lem:hasGradientAt-half-mul-norm-sq}), and
     $\langle g - \nu d, d \rangle \le (\ell - \nu)\|d\|^2$.  By
     \cref{ctds:lemma:smoothness:cocoercive} with $\ell - \nu \ge 0$,
     $\|g - \nu d\|^2 \le (\ell - \nu) \langle g - \nu d, d \rangle$.  Expanding both sides
@@ -88,10 +74,7 @@ theorem StrongConvexOn.interpolation_inequality {E : X → ℝ} {ν ℓ : ℝ}
     (hℓ : ∀ x y, ‖∇ E x - ∇ E y‖ ≤ ℓ * ‖x - y‖) (x y : X) :
     ‖∇ E x - ∇ E y‖ ^ 2 + ν * ℓ * ‖x - y‖ ^ 2 ≤ (ν + ℓ) * ⟪∇ E x - ∇ E y, x - y⟫ := by
   -- the one-sided bound with constant `ℓ`, by Cauchy–Schwarz
-  have hcs : ∀ a b : X, ⟪∇ E a - ∇ E b, a - b⟫ ≤ ℓ * ‖a - b‖ ^ 2 := fun a b ↦
-    calc ⟪∇ E a - ∇ E b, a - b⟫ ≤ ‖∇ E a - ∇ E b‖ * ‖a - b‖ := real_inner_le_norm _ _
-      _ ≤ ℓ * ‖a - b‖ * ‖a - b‖ := by gcongr; exact hℓ a b
-      _ = ℓ * ‖a - b‖ ^ 2 := by ring
+  have hcs := LipschitzWith.inner_sub_sub_le hℓ
   rcases lt_or_ge ℓ ν with hνℓ | hνℓ
   · -- `ℓ < ν` is possible only at `x = y`, by strong monotonicity
     obtain rfl : x = y := by
@@ -101,7 +84,9 @@ theorem StrongConvexOn.interpolation_inequality {E : X → ℝ} {ν ℓ : ℝ}
       simpa [sub_eq_zero] using le_antisymm h0 (sq_nonneg _)
     simp
   -- `E - (ν/2)‖·‖²` is convex and differentiable with gradient `∇E - ν id`
-  have hG := hasGradientAt_sub_half_mul_norm_sq ν hd
+  have hG (z : X) : HasGradientAt (fun w : X ↦ E w - ν / 2 * ‖w‖ ^ 2) (∇ E z - ν • z) z := by
+    rw [hasGradientAt_iff_hasFDerivAt, map_sub]
+    exact (hd z).hasGradientAt.hasFDerivAt.sub (hasGradientAt_half_mul_norm_sq ν z).hasFDerivAt
   have hdF : Differentiable ℝ (fun w : X ↦ E w - ν / 2 * ‖w‖ ^ 2) :=
     fun z ↦ (hG z).differentiableAt
   have hgrad : ∀ z, ∇ (fun w : X ↦ E w - ν / 2 * ‖w‖ ^ 2) z = ∇ E z - ν • z :=

@@ -228,12 +228,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Exercise~E8.15~(i). -/)
-  (proof := /-- $P_\gamma \succeq \frac12 P_0$ with $P_0 = \operatorname{diag}(I, \tau I)$
-    (\cref{ctds:ex:lognorm-proximal-saddle:i:lower}), and $P_0$ is strictly positive
-    (\cref{lem:primalDual-isStrictlyPositive-baseWeight}), so $P_\gamma \succeq 0$.  If
-    $P_\gamma z = 0$, then $\langle P_0 z, z \rangle \le 2 \langle P_\gamma z, z \rangle = 0$, so
-    $\|z\|_0 = 0$ and $z = 0$ (\cref{def:vectorNorm-weightedInner}): $P_\gamma$ is injective,
-    hence invertible on the finite-dimensional space $X \times \Lambda$. -/)]
+  (proof := /-- \cref{lem:primalDual-isStrictlyPositive-saddleWeight-of-sq-le} with
+    $\zeta = 2c$, since $4 \tau (2c)^2 \le a_{\min}$ as in
+    \cref{ctds:ex:lognorm-proximal-saddle:i:lower}. -/)]
 theorem isStrictlyPositive_saddleWeight_augmented
     (hγ : 0 < γ)
     (hτ : 0 < τ)
@@ -243,24 +240,9 @@ theorem isStrictlyPositive_saddleWeight_augmented
     (hA : a_min • 1 ≤ A ∘L adjoint A)
     (hc : c = min (min (min (b_min / 4) (a_min / (8 * τ * b_max))) (γ / (5 * τ)))
       (√(b_min * a_min / γ) / 2)) :
-    IsStrictlyPositive (PrimalDual.saddleWeight τ (2 * c) A) := by
-  set P := PrimalDual.saddleWeight τ (2 * c) A
-  have hlow : (1 / 2 : ℝ) • PrimalDual.baseWeight τ ≤ P :=
-    smul_baseWeight_le_saddleWeight_augmented hγ hτ hb_min hb ha_min hA hc
-  have hP₀ := PrimalDual.isStrictlyPositive_baseWeight (X := X) (Λ := Λ) hτ
-  -- `P ⪰ ½ P₀ ⪰ 0`
-  refine ⟨(smul_nonneg (by norm_num) hP₀.nonneg).trans hlow, isUnit_iff_bijective.2 ?_⟩
-  -- `P` is injective: `P z = 0` gives `⟪P₀ z, z⟫ ≤ 2 ⟪P z, z⟫ = 0`, so `‖z‖₀ = 0`
-  have hinj : Function.Injective P := by
-    refine (injective_iff_map_eq_zero _).2 fun z hz => ?_
-    have h := (le_def.1 hlow).inner_nonneg_left z
-    rw [sub_apply, smul_apply, inner_sub_left, real_inner_smul_left, hz, inner_zero_left] at h
-    refine (VectorNorm.weightedInner hP₀).eq_zero_of_map_eq_zero' z ?_
-    change √⟪PrimalDual.baseWeight τ z, z⟫ = 0
-    exact Real.sqrt_eq_zero'.2 (by linarith)
-  -- and invertible in finite dimension
-  exact ⟨hinj, (LinearMap.injective_iff_surjective
-    (f := (P : WithLp 2 (X × Λ) →ₗ[ℝ] WithLp 2 (X × Λ)))).1 hinj⟩
+    IsStrictlyPositive (PrimalDual.saddleWeight τ (2 * c) A) :=
+  PrimalDual.isStrictlyPositive_saddleWeight_of_sq_le hτ ha_min hA
+    (four_mul_sq_two_mul_rate_le hγ hτ hb_min hb ha_min hc)
 
 /-- The scalar core of the augmented LMI: with `p = ⟪T x, x⟫`, `q = ‖T x‖`, `y = ⟪T x, A⁺ λ⟫`,
 `k = ‖A⁺ λ‖`, `T = B - c I`, the `G`-free remainder
@@ -324,10 +306,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
     Exercise~E8.15~(ii). -/)
   (proof := /-- Write $P = P_\gamma$, $\mathcal{S} = \mathcal{S}_{\mathrm{aug}}$ and
     $A^{+} = A^\top (A A^\top)^{-1}$, so $A A^{+} = I$
-    (\cref{lem:primalDual-apply-pinv-apply}).  The quadratic form of
-    $-2cP - \mathcal{S}^\top P - P \mathcal{S}$ at $z = (x, \lambda)$ is $2 Q$ with
-    $Q = -\langle P z, \mathcal{S} z \rangle - c \langle P z, z \rangle$, so it suffices that
-    $Q \ge 0$.  Put $v = A x$, $u = (A^{+})^\top x$, $T = B - cI$ and
+    (\cref{lem:primalDual-apply-pinv-apply}).  $P$ is self-adjoint
+    (\cref{lem:primalDual-isSelfAdjoint-saddleWeight}), so the LMI says
+    $Q = -\langle P z, \mathcal{S} z \rangle - c \langle P z, z \rangle \ge 0$ for every
+    $z = (x, \lambda)$ (\cref{lem:continuousLinearMap-lmi-iff-inner-le}).  Put $v = A x$,
+    $u = (A^{+})^\top x$, $T = B - cI$ and
     $|w|_H^2 = \langle H w, w \rangle$ for $H \succeq 0$.  Expanding the blocks
     (\cref{lem:primalDual-inner-saddleWeight-apply-self}) and completing one square weighted by
     $G$ and one by $I - G$ gives the identity
@@ -336,8 +319,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
     \[ R = \langle T x, x \rangle + 2 c \tau \langle T x, A^{+} \lambda \rangle - c^2 \gamma \|u\|^2
       + c \tau (1 - c \tau / \gamma) \|\lambda\|^2. \]
     The squares are nonnegative since $0 \preceq G \preceq I$; it remains that $R \ge 0$.  Here
-    $0 \preceq T \preceq (b_{\max} - c) I$, so $\|T x\|^2 \le b_{\max} \langle T x, x \rangle$
-    (\cref{lem:continuousLinearMap-norm-apply-sq-le-mul-inner}), and
+    $c I \preceq B \preceq b_{\max} I$, so $\|T x\|^2 \le (b_{\max} - c) \langle T x, x \rangle
+    \le b_{\max} \langle T x, x \rangle$
+    (\cref{lem:continuousLinearMap-norm-sub-smul-apply-sq-le}), and
     $\langle T x, x \rangle \ge (b_{\min} - c) \|x\|^2 \ge \frac34 b_{\min} \|x\|^2$.  Also
     $a_{\min} \|A^{+} \lambda\|^2 \le \|\lambda\|^2$
     (\cref{lem:primalDual-mul-norm-pinv-apply-sq-le}), hence $a_{\min} \|u\|^2 \le \|x\|^2$ from
@@ -369,13 +353,8 @@ theorem augmentedSaddleOperator_lmi {B : X →L[ℝ] X} {G : Λ →L[ℝ] Λ}
   set P := PrimalDual.saddleWeight τ (2 * c) A
   set S := augmentedSaddleOperator γ τ A B G
   obtain ⟨K, hK⟩ : ∃ K, K = adjoint A ∘L Ring.inverse (A ∘L adjoint A) := ⟨_, rfl⟩
-  have hP : IsSelfAdjoint P := (nonneg_iff_isPositive.1 (isStrictlyPositive_saddleWeight_augmented
-    hγ hτ hb_min hb ha_min hA hc).nonneg).isSelfAdjoint
-  refine le_def.2 ((isPositive_iff' _).2 ⟨?_, fun z => ?_⟩)
-  · -- both sides are self-adjoint
-    have hL : adjoint S ∘L P + P ∘L S = adjoint S ∘L P + star (adjoint S ∘L P) := by
-      rw [star_eq_adjoint, adjoint_comp, adjoint_adjoint, hP.adjoint_eq]
-    exact ((IsSelfAdjoint.all _).smul hP).sub (hL ▸ IsSelfAdjoint.add_star_self _)
+  -- the LMI is the quadratic-form bound `⟪P z, S z⟫ ≤ -c ⟪P z, z⟫`
+  refine (lmi_iff_inner_le (PrimalDual.isSelfAdjoint_saddleWeight (2 * c))).2 fun z => ?_
   have hGs : ∀ p q, ⟪G p, q⟫ = ⟪G q, p⟫ := fun p q => by
     rw [← adjoint_inner_right, (nonneg_iff_isPositive.1 hG₀).isSelfAdjoint.adjoint_eq,
       real_inner_comm]
@@ -408,10 +387,7 @@ theorem augmentedSaddleOperator_lmi {B : X →L[ℝ] X} {G : Λ →L[ℝ] Λ}
   have hPz : ⟪P z, z⟫ = ‖x‖ ^ 2 + 2 * (τ * (2 * c)) * ⟪x, K lam⟫ + τ * ‖lam‖ ^ 2 := by
     rw [hK]; exact PrimalDual.inner_saddleWeight_apply_self (2 * c) z
   have hlu : ⟪lam, u⟫ = ⟪x, K lam⟫ := by rw [adjoint_inner_right, real_inner_comm]
-  -- the quadratic form: `⟪(-2c P - S† P - P S) z, z⟫ = -2c ⟪P z, z⟫ - 2 ⟪P z, S z⟫`
-  rw [sub_apply, smul_apply, add_apply, comp_apply, comp_apply, inner_sub_left, inner_add_left,
-    real_inner_smul_left, adjoint_inner_left, ← adjoint_inner_right P (S z) z, hP.adjoint_eq,
-    real_inner_comm (P z) (S z), hPS, hPz, hlu]
+  rw [hPS, hPz, hlu]
   -- the bounds feeding the scalar core
   have hy := neg_le_of_abs_le (abs_real_inner_le_norm (B x - c • x) (K lam))
   rw [inner_sub_left, real_inner_smul_left] at hy
@@ -427,18 +403,10 @@ theorem augmentedSaddleOperator_lmi {B : X →L[ℝ] X} {G : Λ →L[ℝ] Λ}
     have h3 : ‖K u‖ * (a_min * ‖K u‖ - ‖x‖) ≤ 0 := by linarith
     nlinarith [sq_nonneg (‖x‖ - a_min * ‖K u‖), mul_le_mul_of_nonneg_left h3 ha_min.le,
       mul_le_mul_of_nonneg_left h1 ha_min.le]
-  have hpx := (le_def.1 hB_min).inner_nonneg_left x
-  rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-    real_inner_self_eq_norm_sq, sub_nonneg] at hpx
-  have hC₀ : 0 ≤ B - c • (1 : X →L[ℝ] X) :=
-    (smul_nonneg (by linarith : (0 : ℝ) ≤ b_min - c) zero_le_one).trans
-      (by rw [sub_smul]; exact sub_le_sub_right hB_min _)
-  have hCβ : B - c • (1 : X →L[ℝ] X) ≤ (b_max - c) • 1 := by
-    rw [sub_smul]; exact sub_le_sub_right hB_max _
-  have hqp := ContinuousLinearMap.norm_apply_sq_le_mul_inner (β := b_max - c) (by linarith) hC₀
-    hCβ x
-  simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-    real_inner_self_eq_norm_sq, RCLike.re_to_real] at hqp
+  have hpx := mul_norm_sq_le_inner_of_smul_one_le hB_min x
+  -- `c I ⪯ B ⪯ b_max I`, so `‖B x - c x‖² ≤ (b_max - c) (⟪B x, x⟫ - c ‖x‖²)`
+  have hqp := norm_sub_smul_apply_sq_le (s := c)
+    ((smul_le_smul_of_nonneg_right (by linarith) zero_le_one).trans hB_min) hB_max x
   have hc₄' : 4 * c ^ 2 * γ ≤ b_min * a_min := by
     have h := pow_le_pow_left₀ (by positivity) (by linarith : 2 * c ≤ √(b_min * a_min / γ)) 2
     rw [Real.sq_sqrt (by positivity), le_div_iff₀ hγ] at h
@@ -753,7 +721,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
     $A^\top \nabla M_{\gamma R}(A x + \gamma \lambda)$ and that of
     $\lambda \mapsto M_{\gamma R}(A x + \gamma \lambda)$ is
     $\gamma \nabla M_{\gamma R}(A x + \gamma \lambda)$; the gradient of
-    $\frac{\gamma}{2} \|\lambda\|^2$ is $\gamma \lambda$. -/)]
+    $\frac{\gamma}{2} \|\lambda\|^2$ is $\gamma \lambda$
+    (\cref{lem:hasGradientAt-half-mul-norm-sq}). -/)]
 theorem proximalAugmentedLagrangianField_eq_gradient (hE : Differentiable ℝ E)
     (hR : IsClosedConvexProper R) (hγ : 0 < γ) (x : X) (lam : Λ) :
     proximalAugmentedLagrangianField γ τ E R A (WithLp.toLp 2 (x, lam)) =
@@ -778,7 +747,7 @@ theorem proximalAugmentedLagrangianField_eq_gradient (hE : Differentiable ℝ E)
     rw [hasGradientAt_iff_hasFDerivAt]
     refine (((hasFDerivAt_const (E x) lam).add (hM.comp lam
       (((hasFDerivAt_id lam).const_smul γ).const_add (A x)))).sub
-      ((hasFDerivAt_id lam).norm_sq.const_mul (γ / 2))).congr_fderiv ?_
+      (hasGradientAt_half_mul_norm_sq γ lam).hasFDerivAt).congr_fderiv ?_
     ext w
     simp
     ring
@@ -1054,8 +1023,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
     Proposition~8.29~(ii). -/)
   (proof := /-- By \cref{ctds:prop:pal-equilibria:ii}, $x_1$ and $x_2$ are both the unique
     minimizer, so $x_1 = x_2$, and then $A^\top \lambda_1 = -\nabla E(x_1) = A^\top \lambda_2$.
-    Since $A$ is onto, $A^\top$ is injective (its kernel is the orthogonal complement of the
-    range of $A$), so $\lambda_1 = \lambda_2$; equivalently
+    Since $A$ is onto, $A^\top$ is injective (\cref{lem:primalDual-adjoint-injective}), so
+    $\lambda_1 = \lambda_2$; equivalently
     $\lambda^\star = -(A A^\top)^{-1} A \nabla E(x^\star)$. -/)]
 theorem dual_eq_of_kkt {x₁ x₂ : X} {lam₁ lam₂ : Λ}
     (hE : Differentiable ℝ E)
@@ -1071,12 +1040,8 @@ theorem dual_eq_of_kkt {x₁ x₂ : X} {lam₁ lam₂ : Λ}
   -- both primal components are the unique minimizer
   obtain rfl : x₁ = x₂ := (isMinOn_add_comp_iff_of_kkt hE hEν hν hR hkkt₂ hlam₂ x₁).1
     ((isMinOn_add_comp_iff_of_kkt hE hEν hν hR hkkt₁ hlam₁ x₁).2 rfl)
-  -- so `A† (λ₁ - λ₂) = 0`, and `A†` is injective as `A` is onto
-  have h : adjoint A (lam₁ - lam₂) = 0 := by
-    rw [map_sub, add_left_cancel (hkkt₁.trans hkkt₂.symm), sub_self]
-  obtain ⟨u, hu⟩ := hA (lam₁ - lam₂)
-  rw [← sub_eq_zero, ← inner_self_eq_zero (𝕜 := ℝ), ← hu, ← adjoint_inner_right, hu, h,
-    inner_zero_right]
+  -- so `A† λ₁ = A† λ₂`, and `A†` is injective as `A` is onto
+  exact PrimalDual.adjoint_injective hA (add_left_cancel (hkkt₁.trans hkkt₂.symm))
 
 /-- **The KKT conditions for inequality constraints**: `λ ∈ ∂ι_{D_b}(y)`, with
 `D_b = {y | y ≤ b}`, if and only if `y ≤ b`, `λ ≥ 0` and `⟪λ, y - b⟫ = 0` (feasibility, dual
@@ -1167,23 +1132,17 @@ private lemma hasFDerivAt_proximalAugmentedLagrangianField_of {B : X →L[ℝ] X
     (hM : HasFDerivAt (∇ (moreauEnvelope γ R)) (γ⁻¹ • G) (A x + γ • lam)) :
     HasFDerivAt (proximalAugmentedLagrangianField γ τ E R A) (augmentedSaddleOperator γ τ A B G)
       (WithLp.toLp 2 (x, lam)) := by
-  -- the field is `(f, g)` read on the `ℓ²` product through the coordinate maps
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ X Λ
-  set z := WithLp.toLp 2 (x, lam)
-  have h₁ : HasFDerivAt (fun w : WithLp 2 (X × Λ) => w.fst)
-      (fst ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)) z :=
-    (fst ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).hasFDerivAt
-  have h₂ : HasFDerivAt (fun w : WithLp 2 (X × Λ) => w.snd)
-      (snd ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)) z :=
-    (snd ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).hasFDerivAt
-  have hv := hM.comp z ((A.hasFDerivAt.comp z h₁).add (h₂.const_smul γ))
-  have hf := (hE.comp z h₁).neg.sub ((adjoint A).hasFDerivAt.comp z hv)
-  have hg := ((hv.sub h₂).const_smul γ).const_smul τ⁻¹
-  refine (e.symm.hasFDerivAt.comp z (hf.prodMk hg)).congr_fderiv ?_
+  -- the field is `(f, g)` on the `ℓ²` product, through `v = A x + γ λ`
+  set p := (x, lam)
+  have hv := hM.comp p ((A.hasFDerivAt.comp p hasFDerivAt_fst).add
+    (hasFDerivAt_snd.const_smul γ))
+  have hf := (hE.comp p hasFDerivAt_fst).neg.sub ((adjoint A).hasFDerivAt.comp p hv)
+  have hg := ((hv.sub hasFDerivAt_snd).const_smul γ).const_smul τ⁻¹
+  refine (hf.withLp_prodMk hg).congr_fderiv ?_
   ext w : 1
-  simp only [augmentedSaddleOperator, e]
+  simp only [augmentedSaddleOperator]
   simp [smul_add, smul_sub, smul_smul, mul_inv_cancel₀ hγ]
-  constructor <;> abel
+  abel
 
 /-- **The Jacobian of the field is an augmented saddle operator almost everywhere**: at almost
 every `z = (x, λ)`, `F_pal` is differentiable with Jacobian `S_aug` for `B = D∇E(x)` and
@@ -1227,9 +1186,7 @@ theorem ae_hasFDerivAt_proximalAugmentedLagrangianField [MeasurableSpace (WithLp
         (1 - fderiv ℝ (prox γ R) (A z.fst + γ • z.snd))) z := by
   -- `φ(z) = prox(A z.1 + γ z.2)` is Lipschitz, hence differentiable almost everywhere
   set e := WithLp.prodContinuousLinearEquiv 2 ℝ X Λ
-  set L : WithLp 2 (X × Λ) →L[ℝ] Λ :=
-    A ∘L fst ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ) +
-      γ • (snd ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ))
+  set L : WithLp 2 (X × Λ) →L[ℝ] Λ := A ∘L WithLp.fstL 2 ℝ X Λ + γ • WithLp.sndL 2 ℝ X Λ
   filter_upwards [((lipschitzWith_prox hR hγ).comp L.lipschitzWith).ae_differentiableAt (μ := μ)]
     with z hz
   -- so `prox` is differentiable at `L z`: `prox w = φ(z + (0, γ⁻¹ (w - L z)))`
@@ -1253,15 +1210,14 @@ private lemma lipschitzWith_proximalAugmentedLagrangianField_of {K : NNReal}
     (hR : IsClosedConvexProper R) (hγ : 0 < γ) (hE : LipschitzWith K (∇ E)) :
     ∃ K', LipschitzWith K' (proximalAugmentedLagrangianField γ τ E R A) := by
   -- the field is `(f, g)` read on the `ℓ²` product through the coordinate maps
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ X Λ
-  have h₁ := (fst ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).lipschitzWith
-  have h₂ := (snd ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).lipschitzWith
+  have h₁ := (WithLp.fstL 2 ℝ X Λ).lipschitzWith
+  have h₂ := (WithLp.sndL 2 ℝ X Λ).lipschitzWith
   have hv := (lipschitzWith_gradient_moreauEnvelope hR hγ).comp
-    ((A ∘L fst ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ) +
-      γ • (snd ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ))).lipschitzWith)
+    ((A ∘L WithLp.fstL 2 ℝ X Λ + γ • WithLp.sndL 2 ℝ X Λ).lipschitzWith)
   have hf := ((hE.comp h₁).neg.sub ((adjoint A).lipschitzWith.comp hv))
   have hg := (τ⁻¹ • γ • ContinuousLinearMap.id ℝ Λ).lipschitzWith.comp (hv.sub h₂)
-  exact ⟨_, (e.symm : X × Λ →L[ℝ] WithLp 2 (X × Λ)).lipschitzWith.comp (hf.prodMk hg)⟩
+  exact ⟨_, ((WithLp.prodContinuousLinearEquiv 2 ℝ X Λ).symm :
+    X × Λ →L[ℝ] WithLp 2 (X × Λ)).lipschitzWith.comp (hf.prodMk hg)⟩
 
 /-- Under `ν I ⪯ D∇E ⪯ ℓ I` the field is globally Lipschitz, as `∇E` is `ℓ`-Lipschitz. -/
 private lemma lipschitzWith_proximalAugmentedLagrangianField (hR : IsClosedConvexProper R)
@@ -1347,16 +1303,10 @@ theorem oneSidedLipschitz_proximalAugmentedLagrangianField_le
   -- the Hessian is self-adjoint and lies between `ν I` and `ℓ I` in the Loewner order
   have hB : ∀ x, IsSelfAdjoint (fderiv ℝ (∇ E) x) := fun x =>
     (hE' x).isSelfAdjoint_fderiv_gradient (.of_forall hE)
-  have hB₁ : ∀ x, ν • (1 : X →L[ℝ] X) ≤ fderiv ℝ (∇ E) x := fun x => by
-    rw [le_def, isPositive_iff']
-    refine ⟨(hB x).sub ((IsSelfAdjoint.all ν).smul (IsSelfAdjoint.one _)), fun u => ?_⟩
-    simp [inner_sub_left, real_inner_smul_left]
-    linarith [hB_min x u]
-  have hB₂ : ∀ x, fderiv ℝ (∇ E) x ≤ ℓ • (1 : X →L[ℝ] X) := fun x => by
-    rw [le_def, isPositive_iff']
-    refine ⟨((IsSelfAdjoint.all ℓ).smul (IsSelfAdjoint.one _)).sub (hB x), fun u => ?_⟩
-    simp [inner_sub_left, real_inner_smul_left]
-    linarith [hB_max x u]
+  have hB₁ : ∀ x, ν • (1 : X →L[ℝ] X) ≤ fderiv ℝ (∇ E) x := fun x =>
+    (smul_one_le_iff_mul_norm_sq_le_inner (hB x)).2 (hB_min x)
+  have hB₂ : ∀ x, fderiv ℝ (∇ E) x ≤ ℓ • (1 : X →L[ℝ] X) := fun x =>
+    (le_smul_one_iff_inner_le_mul_norm_sq (hB x)).2 (hB_max x)
   -- `G = I - D prox` lies between `0` and `I`, also where `prox` is not differentiable
   have hG : ∀ v, 0 ≤ 1 - fderiv ℝ (prox γ R) v ∧ 1 - fderiv ℝ (prox γ R) v ≤ 1 := fun v => by
     by_cases hv : DifferentiableAt ℝ (prox γ R) v
@@ -1508,10 +1458,8 @@ private lemma exp_mul_le_dual_of_isTrajectoryOn {Y : Type*}
     (hγ : 0 < γ) (hτ : 0 < τ) (hz : s.IsTrajectoryOn (fun _ => ()) z (Icc t₀ t₁)) (i : ι) :
     ∀ t ∈ Icc t₀ t₁, Real.exp (-(γ / τ) * (t - t₀)) * (z t₀).snd i ≤ (z t).snd i := by
   -- `V(z) = -λᵢ` is linear, with `V̇ = -τ⁻¹ (relu(A x + γλ - b)ᵢ - γ λᵢ) ≤ -(γ/τ) V`
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ X (EuclideanSpace ℝ ι)
   set L : WithLp 2 (X × EuclideanSpace ℝ ι) →L[ℝ] ℝ :=
-    -(EuclideanSpace.proj i ∘L snd ℝ X (EuclideanSpace ℝ ι) ∘L
-      (e : WithLp 2 (X × EuclideanSpace ℝ ι) →L[ℝ] X × EuclideanSpace ℝ ι))
+    -(EuclideanSpace.proj i ∘L WithLp.sndL 2 ℝ X (EuclideanSpace ℝ ι))
   have hL : ∀ w, L w = -w.snd i := fun w => rfl
   have h := hz.le_mul_exp_of_lieDerivative_le (V := fun _ => L) (S := univ) (c := γ / τ)
     (L ∘L snd ℝ ℝ _).lipschitzWith.locallyLipschitz.locallyLipschitzOn (fun _ _ => mem_univ _)
@@ -1875,25 +1823,21 @@ theorem oneSidedLipschitz_proximalAugmentedLagrangianField_convexIndicator_le_of
   have : BorelSpace (WithLp 2 (X × EuclideanSpace ℝ ι)) := ⟨rfl⟩
   -- at almost every point no component of `A x + γλ - b` vanishes: the zero set of a component
   -- is a translate of the kernel of a nonzero linear functional
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ X (EuclideanSpace ℝ ι)
   have hnull : ∀ i, ∀ᵐ z ∂(Measure.addHaar : Measure (WithLp 2 (X × EuclideanSpace ℝ ι))),
       (A z.fst + γ • z.snd - b) i ≠ 0 := fun i => by
     set ℓ : WithLp 2 (X × EuclideanSpace ℝ ι) →L[ℝ] ℝ := EuclideanSpace.proj i ∘L
-      (A ∘L fst ℝ X (EuclideanSpace ℝ ι) ∘L
-          (e : WithLp 2 (X × EuclideanSpace ℝ ι) →L[ℝ] X × EuclideanSpace ℝ ι) +
-        γ • (snd ℝ X (EuclideanSpace ℝ ι) ∘L
-          (e : WithLp 2 (X × EuclideanSpace ℝ ι) →L[ℝ] X × EuclideanSpace ℝ ι)))
+      (A ∘L WithLp.fstL 2 ℝ X (EuclideanSpace ℝ ι) + γ • WithLp.sndL 2 ℝ X (EuclideanSpace ℝ ι))
     have hker : LinearMap.ker (ℓ : WithLp 2 (X × EuclideanSpace ℝ ι) →ₗ[ℝ] ℝ) ≠ ⊤ := fun h => by
       have h' : WithLp.toLp 2 (0, EuclideanSpace.single i 1) ∈
           LinearMap.ker (ℓ : WithLp 2 (X × EuclideanSpace ℝ ι) →ₗ[ℝ] ℝ) := h ▸ Submodule.mem_top
-      have hγi : ℓ (WithLp.toLp 2 (0, EuclideanSpace.single i 1)) = γ := by simp [ℓ, e]
+      have hγi : ℓ (WithLp.toLp 2 (0, EuclideanSpace.single i 1)) = γ := by simp [ℓ]
       exact hγ.ne' (hγi.symm.trans (LinearMap.mem_ker.1 h'))
     have h0 := Measure.addHaar_submodule Measure.addHaar _ hker
     rw [← measure_preimage_add_right _ (-WithLp.toLp 2 (0, γ⁻¹ • b))] at h0
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with z hz h
     refine hz (LinearMap.mem_ker.2 ?_)
     rw [← h]
-    simp [ℓ, e, mul_add, mul_inv_cancel_left₀ hγ.ne', sub_eq_add_neg, add_assoc]
+    simp [ℓ, mul_add, mul_inv_cancel_left₀ hγ.ne', sub_eq_add_neg, add_assoc]
   -- there the Jacobian is `J_d` for `d ∈ {0, 1}ᵐ`, and the LMI holds
   refine (VectorNorm.oneSidedLipschitz_weightedInner_le_iff_ae_lmi (ν := Measure.addHaar) hP (-c)
     convex_univ (by simp) hK.locallyLipschitz.locallyLipschitzOn).2 ?_

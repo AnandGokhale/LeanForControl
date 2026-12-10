@@ -1489,14 +1489,13 @@ theorem IsTrajectoryOn.vectorNorm_sub_le_linearExponentialDecay_of_vectorNorm_su
   let s' : ContinuousSystem (WithVectorNorm N) Unit Unit :=
     timeInvariant (fun z _ => WithVectorNorm.of N (F z.vec)) fun _ _ => ()
   have hF' : ∀ t z v, (s'.F t z v).vec = s.F t z.vec v := fun t z _ => (hF t z.vec).symm
-  have hmem (z : WithVectorNorm N) : z ∈ WithVectorNorm.of N '' C ↔ z.vec ∈ C :=
-    ⟨by rintro ⟨y, hy, rfl⟩; exact hy, fun h => ⟨z.vec, h, rfl⟩⟩
   exact IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_norm_sub_le_mul_exp_mul
     (F := fun z => WithVectorNorm.of N (F z.vec)) (fun _ _ => rfl) hosL
     (hC_conv.linear_image (WithVectorNorm.equiv N).toLinearMap)
     ((isForwardInvariant_withVectorNorm_iff hF').2 hC_inv)
     ((isForwardCompleteOn_withVectorNorm_iff hF').2 hcomplete) ⟨xstar, hxstar, rfl⟩ hc hδ hκ
-    (fun y hy hy₀ hyδ => hloc _ ((isTrajectoryOn_withVectorNorm_iff hF').1 hy) ((hmem _).1 hy₀) hyδ)
+    (fun y hy hy₀ hyδ => hloc _ ((isTrajectoryOn_withVectorNorm_iff hF').1 hy)
+      (WithVectorNorm.mem_image_of_iff.1 hy₀) hyδ)
     hϑ ((isTrajectoryOn_withVectorNorm_iff (x := fun t => WithVectorNorm.of N (x t)) hF').2 hx)
     ⟨x 0, hx₀, rfl⟩
 
@@ -1540,23 +1539,20 @@ theorem globallyAsymptoticallyStableOn_of_vectorNorm_sub_le_mul_exp_mul {c δ κ
   let s' : ContinuousSystem (WithVectorNorm N) Unit Unit :=
     timeInvariant (fun z _ => WithVectorNorm.of N (F z.vec)) fun _ _ => ()
   have hF' : ∀ t z v, (s'.F t z v).vec = s.F t z.vec v := fun t z _ => (hF t z.vec).symm
-  have hmem (z : WithVectorNorm N) : z ∈ WithVectorNorm.of N '' C ↔ z.vec ∈ C :=
-    ⟨by rintro ⟨y, hy, rfl⟩; exact hy, fun h => ⟨z.vec, h, rfl⟩⟩
   -- `of N x⋆` is globally asymptotically stable for `s'` relative to `of N '' C`
   obtain ⟨hstable, hconv⟩ := globallyAsymptoticallyStableOn_of_norm_sub_le_mul_exp_mul
     (F := fun z => WithVectorNorm.of N (F z.vec)) (fun _ _ => rfl) hosL
     (hC_conv.linear_image (WithVectorNorm.equiv N).toLinearMap)
     ((isForwardInvariant_withVectorNorm_iff hF').2 hC_inv)
     ((isForwardCompleteOn_withVectorNorm_iff hF').2 hcomplete) ⟨xstar, hxstar, rfl⟩ hc hδ hκ
-    (fun y hy hy₀ hyδ => hloc _ ((isTrajectoryOn_withVectorNorm_iff hF').1 hy) ((hmem _).1 hy₀) hyδ)
+    (fun y hy hy₀ hyδ => hloc _ ((isTrajectoryOn_withVectorNorm_iff hF').1 hy)
+      (WithVectorNorm.mem_image_of_iff.1 hy₀) hyδ)
   -- `N` and the norm of `E` are equivalent: `‖z‖ ≤ a N(z)` and `N(z) ≤ b ‖z‖`
   set e := WithVectorNorm.continuousLinearEquiv N
   set a := ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖
   set b := ‖(e : E →L[ℝ] WithVectorNorm N)‖
-  have ha (z : E) : ‖z‖ ≤ a * N z :=
-    calc ‖z‖ = ‖(e.symm : WithVectorNorm N →L[ℝ] E) (e z)‖ := by simp
-      _ ≤ _ := (e.symm : WithVectorNorm N →L[ℝ] E).le_opNorm (e z)
-  have hb (z : E) : N z ≤ b * ‖z‖ := (e : E →L[ℝ] WithVectorNorm N).le_opNorm z
+  have ha (z : E) : ‖z‖ ≤ a * N z := N.norm_le_mul z
+  have hb (z : E) : N z ≤ b * ‖z‖ := N.le_mul_norm z
   have ha₀ : 0 < a + 1 := by positivity
   have hb₀ : 0 < b + 1 := by positivity
   refine ⟨fun ε hε t₀ ht₀ => ?_, fun t₀ ht₀ =>
@@ -2184,11 +2180,8 @@ theorem exists_norm_sub_le_mul_exp_mul_of_isHurwitz [FiniteDimensional ℝ E]
   obtain ⟨c, hc, r, hr, hosL_G⟩ :=
     exists_oneSidedLipschitz_ball_le_of_logNorm_fderiv_neg hG₁ (hDG ▸ hμ)
   -- `N` and the norm of `E` are equivalent
-  have hκloc (z : E) : N z ≤ ‖(e : E →L[ℝ] WithVectorNorm N)‖ * ‖z‖ :=
-    (e : E →L[ℝ] WithVectorNorm N).le_opNorm z
-  have hκglb (z : E) : ‖z‖ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * N z :=
-    calc ‖z‖ = ‖(e.symm : WithVectorNorm N →L[ℝ] E) (e z)‖ := by simp
-      _ ≤ _ := (e.symm : WithVectorNorm N →L[ℝ] E).le_opNorm (e z)
+  have hκloc (z : E) : N z ≤ ‖(e : E →L[ℝ] WithVectorNorm N)‖ * ‖z‖ := N.le_mul_norm z
+  have hκglb (z : E) : ‖z‖ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * N z := N.norm_le_mul z
   set κloc := ‖(e : E →L[ℝ] WithVectorNorm N)‖
   -- on `C ∩ B̄(x⋆, δ)`, `δ = r / (2 (κ_loc + 1))`, the system contracts with rate `c` in `N`
   have hδ : 0 < r / (2 * (κloc + 1)) := by positivity

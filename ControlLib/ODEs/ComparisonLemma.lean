@@ -791,7 +791,8 @@ theorem IsIntegralCurveOn.exists_tendsto_of_monotone {G ρ : ℝ → ℝ}
     (eventually_ge_atTop 0 |>.mono fun t ht => by simp [ρ', max_eq_left ht])
   have hLle : ∀ t ∈ Ici (0 : ℝ), L ≤ ρ t := fun t ht => by
     simpa [ρ', max_eq_left (show 0 ≤ t from ht)] using ciInf_le hbdd t
-  refine ⟨L, le_antisymm (not_lt.1 fun hGL => ?_) ?_, hlim⟩
+  have hL0 : 0 ≤ L := ge_of_tendsto hlim (eventually_ge_atTop 0 |>.mono fun t ht => hnn t ht)
+  refine ⟨L, le_antisymm (not_lt.1 fun hGL => ?_) (hG0 ▸ hGm hL0), hlim⟩
   · -- If `G(L) > 0`, then `ρ̇ ≤ -G(L)` and `ρ(t) ≤ ρ(0) - G(L) t` eventually drops below `L`.
     have hmono : AntitoneOn (fun t => ρ t + G L * t) (Ici 0) := by
       refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
@@ -804,12 +805,9 @@ theorem IsIntegralCurveOn.exists_tendsto_of_monotone {G ρ : ℝ → ℝ}
     have ht : 0 ≤ (ρ 0 + 1) / G L := div_nonneg (by linarith) hGL.le
     have h1 := hmono self_mem_Ici ht ht
     have h2 := hLle _ ht
-    have h3 : 0 ≤ L := ge_of_tendsto hlim (eventually_ge_atTop 0 |>.mono fun t ht => hnn t ht)
     simp only [mul_zero, add_zero] at h1
     rw [mul_div_cancel₀ _ hGL.ne'] at h1
     linarith
-  · rw [← hG0]
-    exact hGm (ge_of_tendsto hlim (eventually_ge_atTop 0 |>.mono fun t ht => hnn t ht))
 
 -- New (no PC source).
 /-- **Solutions of `ρ̇ = -G(ρ)` converge to `0`** when `G` is nondecreasing with `G(0) = 0` and

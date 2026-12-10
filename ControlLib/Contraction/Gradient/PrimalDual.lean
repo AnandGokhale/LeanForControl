@@ -260,8 +260,7 @@ theorem isSaddlePointOn_iff
     IsSaddlePointOn univ univ L x lam ↔ (x, lam) = (xstar lamstar, lamstar) := by
   -- saddle points are the stationary points, and the stationary point is unique
   rw [isSaddlePointOn_univ_iff_gradient_eq_zero (hconv lam) (hconc x)
-    ((hL _).comp x (differentiableAt_id.prodMk (differentiableAt_const lam)))
-    ((hL _).comp lam ((differentiableAt_const x).prodMk differentiableAt_id))]
+    (hL (x, lam)).partial_left (hL (x, lam)).partial_right]
   exact gradient_eq_zero_iff hosL hc_g hxstar hf_r hc_fred hlamstar x lam
 
 end TwoTimescale.PrimalDual
@@ -413,12 +412,28 @@ theorem inner_saddleWeight_apply_self (ζ : ℝ) (z : WithLp 2 (X × Λ)) :
 
 omit [CompleteSpace X] [CompleteSpace Λ] in
 /-- The quadratic form of the base weight: `⟪P₀ (x, λ), (x, λ)⟫ = ‖x‖² + τ ‖λ‖²`. -/
-private lemma inner_baseWeight_apply_self (z : WithLp 2 (X × Λ)) :
+@[blueprint "lem:primalDual-inner-baseWeight-apply-self"
+  (title := "Quadratic form of the base weight")
+  (latexEnv := "lemma")
+  (statement := /-- For $\tau \in \mathbb{R}$ and $P_0 = \operatorname{diag}(I, \tau I)$ the base
+    weight (\cref{def:primalDual-baseWeight}), every $z = (x, \lambda)$ satisfies
+    $\langle P_0 z, z \rangle = \|x\|^2 + \tau \|\lambda\|^2$. -/)
+  (proof := /-- Expand the blocks: $P_0 z = (x, \tau \lambda)$. -/)]
+theorem inner_baseWeight_apply_self (z : WithLp 2 (X × Λ)) :
     ⟪baseWeight τ z, z⟫ = ‖z.fst‖ ^ 2 + τ * ‖z.snd‖ ^ 2 := by
   simp [baseWeight, WithLp.prod_inner_apply, real_inner_smul_left]
 
 /-- The saddle weight is self-adjoint. -/
-private lemma isSelfAdjoint_saddleWeight (ζ : ℝ) : IsSelfAdjoint (saddleWeight τ ζ A) := by
+@[blueprint "lem:primalDual-isSelfAdjoint-saddleWeight"
+  (title := "The saddle weight is self-adjoint")
+  (latexEnv := "lemma")
+  (statement := /-- For $\tau, \zeta \in \mathbb{R}$ and bounded linear $A : X \to \Lambda$, the
+    weight $P$ of \cref{ctds:ex:lognorm-saddle-pinv:weight} is self-adjoint. -/)
+  (proof := /-- The adjoint of a block operator is the block operator of the adjoints, transposed
+    (\cref{lem:continuousLinearMap-adjoint-fromBlocks}): the diagonal blocks $I$ and $\tau I$ are
+    self-adjoint, and the off-diagonal blocks $\tau \zeta A^{+}$ and
+    $\tau \zeta (A^{+})^{\dagger}$ are each other's adjoints. -/)]
+theorem isSelfAdjoint_saddleWeight (ζ : ℝ) : IsSelfAdjoint (saddleWeight τ ζ A) := by
   rw [IsSelfAdjoint, star_eq_adjoint, saddleWeight, adjoint_fromBlocks,
     ← star_eq_adjoint (1 : X →L[ℝ] X), star_one]
   simp only [map_smulₛₗ, adjoint_comp, adjoint_adjoint, conj_trivial]
@@ -441,9 +456,8 @@ theorem isUnit_comp_adjoint [FiniteDimensional ℝ Λ] {a_min : ℝ}
   -- `A A†` is injective: `A A† m = 0` gives `a_min ‖m‖² ≤ ⟪A A† m, m⟫ = 0`
   have hinj : Function.Injective (A ∘L adjoint A) := by
     refine (injective_iff_map_eq_zero _).2 fun m hm => ?_
-    have h := (le_def.1 hA).inner_nonneg_left m
-    rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left, hm,
-      inner_zero_left, real_inner_self_eq_norm_sq, zero_sub, neg_nonneg] at h
+    have h := mul_norm_sq_le_inner_of_smul_one_le hA m
+    rw [hm, inner_zero_left] at h
     exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
       (le_antisymm (by nlinarith [sq_nonneg ‖m‖]) (sq_nonneg _)))
   exact ContinuousLinearMap.isUnit_iff_bijective.2
@@ -494,13 +508,34 @@ theorem mul_norm_pinv_apply_sq_le [FiniteDimensional ℝ Λ] {a_min : ℝ}
   have hsq : ‖(adjoint A ∘L Ring.inverse (A ∘L adjoint A)) lam‖ ^ 2 = ⟪lam, m⟫ := by
     rw [comp_apply, ← real_inner_self_eq_norm_sq, adjoint_inner_left, real_inner_comm]
     exact congrArg (fun y => ⟪y, m⟫) hm
-  have h1 := (le_def.1 hA).inner_nonneg_left m
-  rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-    real_inner_self_eq_norm_sq, sub_nonneg, hm] at h1
+  have h1 := mul_norm_sq_le_inner_of_smul_one_le hA m
+  rw [hm] at h1
   have h2 := real_inner_le_norm lam m
   rw [hsq]
   nlinarith [sq_nonneg (‖lam‖ - a_min * ‖m‖), mul_le_mul_of_nonneg_left h2 ha_min.le,
     mul_le_mul_of_nonneg_left h1 ha_min.le, norm_nonneg m, norm_nonneg lam]
+
+/-- The cross term of the saddle weight is small for a small coupling:
+`|2 τ ζ ⟪x, A⁺ λ⟫| ≤ ½ ‖x‖² + τ/2 ‖λ‖²` when `4 τ ζ² ≤ a_min`, by Young's inequality
+`0 ≤ ‖x ± 2 τ ζ A⁺ λ‖²` and `4 τ ζ² ‖A⁺ λ‖² ≤ a_min ‖A⁺ λ‖² ≤ ‖λ‖²`. -/
+private lemma abs_two_mul_inner_pinv_le [FiniteDimensional ℝ Λ] {a_min ζ : ℝ}
+    (hτ : 0 < τ)
+    (ha_min : 0 < a_min)
+    (hA : a_min • (1 : Λ →L[ℝ] Λ) ≤ A ∘L adjoint A)
+    (hζ : 4 * τ * ζ ^ 2 ≤ a_min)
+    (x : X) (lam : Λ) :
+    |2 * (τ * ζ) * ⟪x, (adjoint A ∘L Ring.inverse (A ∘L adjoint A)) lam⟫| ≤
+      ‖x‖ ^ 2 / 2 + τ / 2 * ‖lam‖ ^ 2 := by
+  set K := adjoint A ∘L Ring.inverse (A ∘L adjoint A)
+  have hK := mul_norm_pinv_apply_sq_le ha_min hA lam
+  have hadd := norm_add_sq_real x ((2 * τ * ζ) • K lam)
+  have hsub := norm_sub_sq_real x ((2 * τ * ζ) • K lam)
+  rw [inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at hadd hsub
+  rw [abs_le]
+  constructor <;>
+  nlinarith [sq_nonneg ‖x + (2 * τ * ζ) • K lam‖, sq_nonneg ‖x - (2 * τ * ζ) • K lam‖,
+    mul_le_mul_of_nonneg_left hK hτ.le,
+    mul_le_mul_of_nonneg_left hζ (mul_nonneg hτ.le (sq_nonneg ‖K lam‖))]
 
 /-- **Weight sandwich from a small coupling, lower bound**: for `τ > 0`, `a_min > 0`,
 `a_min I ⪯ A A†` and `4 τ ζ² ≤ a_min`, the weight `P` satisfies `½ diag(I, τ I) ⪯ P`. -/
@@ -531,15 +566,12 @@ theorem smul_baseWeight_le_saddleWeight_of_sq_le [FiniteDimensional ℝ Λ] {a_m
     hτ).nonneg).isSelfAdjoint
   refine le_def.2 ((isPositive_iff' _).2 ⟨(isSelfAdjoint_saddleWeight ζ).sub
     ((IsSelfAdjoint.all _).smul hP₀), fun z => ?_⟩)
-  set K := adjoint A ∘L Ring.inverse (A ∘L adjoint A)
-  -- Young: `0 ≤ ‖x + 2 τ ζ A⁺ λ‖²`, and `4 τ ζ² ‖A⁺ λ‖² ≤ a_min ‖A⁺ λ‖² ≤ ‖λ‖²`
-  have hY := norm_add_sq_real z.fst ((2 * τ * ζ) • K z.snd)
-  rw [inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at hY
-  have hK := mul_norm_pinv_apply_sq_le ha_min hA z.snd
+  -- `⟪(P - ½ P₀) z, z⟫ = ½ ‖x‖² + 2 τ ζ ⟪x, A⁺ λ⟫ + τ/2 ‖λ‖²`, and the cross term is small
   rw [sub_apply, smul_apply, inner_sub_left, real_inner_smul_left, inner_saddleWeight_apply_self,
     inner_baseWeight_apply_self]
-  nlinarith [sq_nonneg ‖z.fst + (2 * τ * ζ) • K z.snd‖, mul_le_mul_of_nonneg_left hK hτ.le,
-    mul_le_mul_of_nonneg_left hζ (mul_nonneg hτ.le (sq_nonneg ‖K z.snd‖))]
+  linarith [neg_abs_le (2 * (τ * ζ) *
+      ⟪z.fst, (adjoint A ∘L Ring.inverse (A ∘L adjoint A)) z.snd⟫),
+    abs_two_mul_inner_pinv_le hτ ha_min hA hζ z.fst z.snd]
 
 /-- **Weight sandwich from a small coupling, upper bound**: under the hypotheses of
 `smul_baseWeight_le_saddleWeight_of_sq_le`, `P ⪯ 3/2 diag(I, τ I)`. -/
@@ -564,15 +596,50 @@ theorem saddleWeight_le_smul_baseWeight_of_sq_le [FiniteDimensional ℝ Λ] {a_m
     hτ).nonneg).isSelfAdjoint
   refine le_def.2 ((isPositive_iff' _).2 ⟨((IsSelfAdjoint.all _).smul hP₀).sub
     (isSelfAdjoint_saddleWeight ζ), fun z => ?_⟩)
-  set K := adjoint A ∘L Ring.inverse (A ∘L adjoint A)
-  -- Young: `0 ≤ ‖x - 2 τ ζ A⁺ λ‖²`, and `4 τ ζ² ‖A⁺ λ‖² ≤ a_min ‖A⁺ λ‖² ≤ ‖λ‖²`
-  have hY := norm_sub_sq_real z.fst ((2 * τ * ζ) • K z.snd)
-  rw [inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at hY
-  have hK := mul_norm_pinv_apply_sq_le ha_min hA z.snd
+  -- `⟪(³⁄₂ P₀ - P) z, z⟫ = ½ ‖x‖² - 2 τ ζ ⟪x, A⁺ λ⟫ + τ/2 ‖λ‖²`, and the cross term is small
   rw [sub_apply, smul_apply, inner_sub_left, real_inner_smul_left, inner_saddleWeight_apply_self,
     inner_baseWeight_apply_self]
-  nlinarith [sq_nonneg ‖z.fst - (2 * τ * ζ) • K z.snd‖, mul_le_mul_of_nonneg_left hK hτ.le,
-    mul_le_mul_of_nonneg_left hζ (mul_nonneg hτ.le (sq_nonneg ‖K z.snd‖))]
+  linarith [le_abs_self (2 * (τ * ζ) *
+      ⟪z.fst, (adjoint A ∘L Ring.inverse (A ∘L adjoint A)) z.snd⟫),
+    abs_two_mul_inner_pinv_le hτ ha_min hA hζ z.fst z.snd]
+
+/-- **The saddle weight with a small coupling is strictly positive**: under the hypotheses of
+`smul_baseWeight_le_saddleWeight_of_sq_le`, in finite dimension, `P ≻ 0`. -/
+@[blueprint "lem:primalDual-isStrictlyPositive-saddleWeight-of-sq-le"
+  (title := "Saddle weight with a small coupling: strict positivity")
+  (latexEnv := "lemma")
+  (statement := /-- Under the hypotheses of
+    \cref{lem:primalDual-smul-baseWeight-le-saddleWeight-of-sq-le}, with $X$ finite-dimensional,
+    the weight $P$ of \cref{ctds:ex:lognorm-saddle-pinv:weight} is strictly positive:
+    $P \succeq 0$ and $P$ is invertible. -/)
+  (proof := /-- $P \succeq \frac12 P_0$
+    (\cref{lem:primalDual-smul-baseWeight-le-saddleWeight-of-sq-le}) and $P_0$ is strictly
+    positive (\cref{lem:primalDual-isStrictlyPositive-baseWeight}), so $P \succeq 0$.  If
+    $P z = 0$, then $\langle P_0 z, z \rangle \le 2 \langle P z, z \rangle = 0$, so
+    $\|z\|_0 = 0$ and $z = 0$ (\cref{def:vectorNorm-weightedInner}): $P$ is injective, hence
+    invertible on the finite-dimensional space $X \times \Lambda$. -/)]
+theorem isStrictlyPositive_saddleWeight_of_sq_le [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
+    {a_min ζ : ℝ}
+    (hτ : 0 < τ)
+    (ha_min : 0 < a_min)
+    (hA : a_min • (1 : Λ →L[ℝ] Λ) ≤ A ∘L adjoint A)
+    (hζ : 4 * τ * ζ ^ 2 ≤ a_min) :
+    IsStrictlyPositive (saddleWeight τ ζ A) := by
+  have hlow := smul_baseWeight_le_saddleWeight_of_sq_le hτ ha_min hA hζ
+  have hP₀ := isStrictlyPositive_baseWeight (X := X) (Λ := Λ) hτ
+  -- `P ⪰ ½ P₀ ⪰ 0`
+  refine ⟨(smul_nonneg (by norm_num) hP₀.nonneg).trans hlow, isUnit_iff_bijective.2 ?_⟩
+  -- `P` is injective: `P z = 0` gives `⟪P₀ z, z⟫ ≤ 2 ⟪P z, z⟫ = 0`, so `‖z‖₀ = 0`
+  have hinj : Function.Injective (saddleWeight τ ζ A) := by
+    refine (injective_iff_map_eq_zero _).2 fun z hz => ?_
+    have h := (le_def.1 hlow).inner_nonneg_left z
+    rw [sub_apply, smul_apply, inner_sub_left, real_inner_smul_left, hz, inner_zero_left] at h
+    refine (weightedInner hP₀).eq_zero_of_map_eq_zero' z ?_
+    change √⟪baseWeight τ z, z⟫ = 0
+    exact Real.sqrt_eq_zero'.2 (by linarith)
+  -- and invertible in finite dimension
+  exact ⟨hinj, (LinearMap.injective_iff_surjective
+    (f := (saddleWeight τ ζ A : WithLp 2 (X × Λ) →ₗ[ℝ] WithLp 2 (X × Λ)))).1 hinj⟩
 
 /-- The coupling `ζ = 2 b_min a_min / (τ b_min b_max + 4 a_min)` satisfies `4 τ ζ² ≤ a_min`:
 `(τ b_min b_max + 4 a_min)² ≥ 16 τ b_min b_max a_min ≥ 16 τ b_min² a_min`. -/
@@ -657,11 +724,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Exercise~E8.8~(i). -/)
-  (proof := /-- $P \succeq \frac12 P_0$ (\cref{ctds:ex:lognorm-saddle-pinv:i:lower}) and $P_0$ is
-    strictly positive (\cref{lem:primalDual-isStrictlyPositive-baseWeight}), so $P \succeq 0$.
-    If $P z = 0$, then $\langle P_0 z, z \rangle \le 2 \langle P z, z \rangle = 0$, so
-    $\|z\|_0 = 0$ and $z = 0$ (\cref{def:vectorNorm-weightedInner}): $P$ is injective, hence
-    invertible on the finite-dimensional space $X \times \Lambda$. -/)]
+  (proof := /-- \cref{lem:primalDual-isStrictlyPositive-saddleWeight-of-sq-le}, with
+    $4 \tau \zeta^2 \le a_{\min}$ as in \cref{ctds:ex:lognorm-saddle-pinv:i:lower}. -/)]
 theorem isStrictlyPositive_saddleWeight [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
     {b_min b_max a_min : ℝ}
     (hτ : 0 < τ)
@@ -670,24 +734,9 @@ theorem isStrictlyPositive_saddleWeight [FiniteDimensional ℝ X] [FiniteDimensi
     (ha_min : 0 < a_min)
     (hA : a_min • (1 : Λ →L[ℝ] Λ) ≤ A ∘L adjoint A) :
     IsStrictlyPositive
-      (saddleWeight τ (2 * b_min * a_min / (τ * b_min * b_max + 4 * a_min)) A) := by
-  set P := saddleWeight τ (2 * b_min * a_min / (τ * b_min * b_max + 4 * a_min)) A
-  have hlow : (1 / 2 : ℝ) • baseWeight τ ≤ P :=
-    smul_baseWeight_le_saddleWeight hτ hb_min hb ha_min hA
-  have hP₀ := isStrictlyPositive_baseWeight (X := X) (Λ := Λ) hτ
-  -- `P ⪰ ½ P₀ ⪰ 0`
-  refine ⟨(smul_nonneg (by norm_num) hP₀.nonneg).trans hlow, isUnit_iff_bijective.2 ?_⟩
-  -- `P` is injective: `P z = 0` gives `⟪P₀ z, z⟫ ≤ 2 ⟪P z, z⟫ = 0`, so `‖z‖₀ = 0`
-  have hinj : Function.Injective P := by
-    refine (injective_iff_map_eq_zero _).2 fun z hz => ?_
-    have h := (le_def.1 hlow).inner_nonneg_left z
-    rw [sub_apply, smul_apply, inner_sub_left, real_inner_smul_left, hz, inner_zero_left] at h
-    refine (weightedInner hP₀).eq_zero_of_map_eq_zero' z ?_
-    change √⟪baseWeight τ z, z⟫ = 0
-    exact Real.sqrt_eq_zero'.2 (by linarith)
-  -- and invertible in finite dimension
-  exact ⟨hinj, (LinearMap.injective_iff_surjective
-    (f := (P : WithLp 2 (X × Λ) →ₗ[ℝ] WithLp 2 (X × Λ)))).1 hinj⟩
+      (saddleWeight τ (2 * b_min * a_min / (τ * b_min * b_max + 4 * a_min)) A) :=
+  isStrictlyPositive_saddleWeight_of_sq_le hτ ha_min hA
+    (four_mul_sq_saddleCoupling_le hτ hb_min hb ha_min)
 
 /-- **`A⁺ A` is bounded by the identity in the quadratic form**: `⟪A⁺ A x, x⟫ ≤ ‖x‖²` for
 `A⁺ = A† (A A†)⁻¹`, when `a_min I ⪯ A A†` with `a_min > 0`, in finite dimension. -/
@@ -748,9 +797,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
     \cref{lem:primalDual-mul-norm-pinv-apply-sq-le}, $A A^{\dagger}$ is invertible, so
     $A K = I$, and $a \|K \lambda\|^2 \le \|\lambda\|^2$.  Moreover
     $\|K A x\|^2 = \langle (A A^{\dagger})^{-1} A x, A K A x \rangle = \langle K A x, x \rangle$,
-    so $\langle K A x, x \rangle \le \|x\|^2$.  Both sides of the LMI are self-adjoint, so it
-    suffices to show $\langle P z, \mathcal{S} z \rangle + c \langle P z, z \rangle \le 0$ for
-    $z = (x, \lambda)$.  Expanding the blocks, with $A K = I$,
+    so $\langle K A x, x \rangle \le \|x\|^2$.  $P$ is self-adjoint
+    (\cref{lem:primalDual-isSelfAdjoint-saddleWeight}), so the LMI is
+    $\langle P z, \mathcal{S} z \rangle + c \langle P z, z \rangle \le 0$ for every
+    $z = (x, \lambda)$ (\cref{lem:continuousLinearMap-lmi-iff-inner-le}).  Expanding the
+    blocks, with $A K = I$,
     $\langle P z, \mathcal{S} z \rangle = -\langle B x, x \rangle
     - \tau \zeta \langle B x, K \lambda \rangle - \tau \zeta \|\lambda\|^2
     + \zeta \langle K A x, x \rangle$, so the claim is $Q \ge 0$ for
@@ -758,9 +809,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
       + \tau \zeta \langle C x, K \lambda \rangle + \tau (\zeta - c) \|\lambda\|^2, \qquad
       C = B - 2 c I. \]
     The constants satisfy $0 < 2 c < b_{\min}$ and $c < \zeta$, so
-    $0 \preceq C \preceq \beta I$ with $\beta = b_{\max} - 2 c > 0$, and
+    $2 c I \preceq B \preceq b_{\max} I$, and with $\beta = b_{\max} - 2 c > 0$,
     $\|C x\|^2 \le \beta \langle C x, x \rangle$
-    (\cref{lem:continuousLinearMap-norm-apply-sq-le-mul-inner}).  Completing the square in
+    (\cref{lem:continuousLinearMap-norm-sub-smul-apply-sq-le}).  Completing the square in
     $\|K \lambda\|$, with $|\langle C x, K \lambda \rangle| \le \|C x\| \|K \lambda\|$ and
     $\|\lambda\|^2 \ge a \|K \lambda\|^2$, gives
     $4 (\zeta - c) a \bigl(\tau \zeta \langle C x, K \lambda \rangle
@@ -794,12 +845,8 @@ theorem saddleOperator_lmi [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
   set P := saddleWeight τ ζ A
   set S := saddleOperator τ A B
   obtain ⟨K, hK⟩ : ∃ K, K = adjoint A ∘L Ring.inverse (A ∘L adjoint A) := ⟨_, rfl⟩
-  have hP : IsSelfAdjoint P := isSelfAdjoint_saddleWeight ζ
-  refine le_def.2 ((isPositive_iff' _).2 ⟨?_, fun z => ?_⟩)
-  · -- both sides are self-adjoint
-    have hL : adjoint S ∘L P + P ∘L S = adjoint S ∘L P + star (adjoint S ∘L P) := by
-      rw [star_eq_adjoint, adjoint_comp, adjoint_adjoint, hP.adjoint_eq]
-    exact ((IsSelfAdjoint.all _).smul hP).sub (hL ▸ IsSelfAdjoint.add_star_self _)
+  -- the LMI is the quadratic-form bound `⟪P z, S z⟫ ≤ -c ⟪P z, z⟫`
+  refine (lmi_iff_inner_le (isSelfAdjoint_saddleWeight ζ)).2 fun z => ?_
   have hAK : ∀ l, A (K l) = l := hK ▸ apply_pinv_apply ha_min hA
   -- `⟪P z, S z⟫ = -⟪B x, x⟫ - τ ζ ⟪B x, A⁺ λ⟫ - τ ζ ‖λ‖² + ζ ⟪A⁺ A x, x⟫`
   have hPS : ⟪P z, S z⟫ = -⟪B z.fst, z.fst⟫ - τ * ζ * ⟪B z.fst, K z.snd⟫ -
@@ -816,10 +863,7 @@ theorem saddleOperator_lmi [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
     ring
   have hPz := inner_saddleWeight_apply_self (A := A) (τ := τ) ζ z
   rw [← hK] at hPz
-  -- the quadratic form: `⟪(-2c P - S† P - P S) z, z⟫ = -2c ⟪P z, z⟫ - 2 ⟪P z, S z⟫`
-  rw [sub_apply, smul_apply, add_apply, comp_apply, comp_apply, inner_sub_left, inner_add_left,
-    real_inner_smul_left, adjoint_inner_left, ← adjoint_inner_right P (S z) z, hP.adjoint_eq,
-    real_inner_comm (P z) (S z), hPS, hPz]
+  rw [hPS, hPz]
   -- the constants: `D = τ b_min b_max`, `0 < 2c < b_min`, `c < ζ`, and the two combinations
   -- `α = 4 (ζ - c) a_min - τ ζ² (b_max - 2c) ≥ 0`, `α b_min - γ ≥ 0` of the final estimate
   have hb_max : 0 < b_max := hb_min.trans_le hb
@@ -849,21 +893,13 @@ theorem saddleOperator_lmi [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ]
           ((τ * b_min * b_max + 4 * a_min) ^ 2 * (τ * b_min * b_max + 2 * a_min) ^ 2) by
       rw [hc, hζ]; field_simp; ring]
     positivity
-  -- `C = B - 2c I` has `0 ⪯ C ⪯ (b_max - 2c) I`, so `‖C x‖² ≤ (b_max - 2c) ⟪C x, x⟫`
-  have hC₀ : 0 ≤ B - (2 * c) • (1 : X →L[ℝ] X) :=
-    (smul_nonneg h2c.le zero_le_one).trans (by rw [sub_smul]; exact sub_le_sub_right hB_min _)
-  have hCβ : B - (2 * c) • (1 : X →L[ℝ] X) ≤ (b_max - 2 * c) • 1 := by
-    rw [sub_smul]; exact sub_le_sub_right hB_max _
-  have hy2 := ContinuousLinearMap.norm_apply_sq_le_mul_inner (β := b_max - 2 * c)
-    (by linarith) hC₀ hCβ z.fst
-  have hyk := neg_le_of_abs_le (abs_real_inner_le_norm
-    ((B - (2 * c) • (1 : X →L[ℝ] X)) z.fst) (K z.snd))
-  simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-    real_inner_self_eq_norm_sq, RCLike.re_to_real] at hy2 hyk
+  -- `2c I ⪯ B ⪯ b_max I`, so `‖B x - 2c x‖² ≤ (b_max - 2c) (⟪B x, x⟫ - 2c ‖x‖²)`
+  have hy2 := norm_sub_smul_apply_sq_le (s := 2 * c)
+    ((smul_le_smul_of_nonneg_right (sub_pos.1 h2c).le zero_le_one).trans hB_min) hB_max z.fst
+  have hyk := neg_le_of_abs_le (abs_real_inner_le_norm (B z.fst - (2 * c) • z.fst) (K z.snd))
+  rw [inner_sub_left, real_inner_smul_left] at hyk
   -- `b_min ‖x‖² ≤ ⟪B x, x⟫`, `⟪A⁺ A x, x⟫ ≤ ‖x‖²`, `a_min ‖A⁺ λ‖² ≤ ‖λ‖²`
-  have hq := (le_def.1 hB_min).inner_nonneg_left z.fst
-  rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-    real_inner_self_eq_norm_sq, sub_nonneg] at hq
+  have hq := mul_norm_sq_le_inner_of_smul_one_le hB_min z.fst
   have hr := inner_pinv_apply_apply_le ha_min hA z.fst
   have hk := mul_norm_pinv_apply_sq_le ha_min hA z.snd
   rw [← hK] at hr hk
@@ -924,45 +960,36 @@ differentiable at `x`, then `F_PD` has derivative `S = [[-∇²E(x), -A†], [τ
       -A^{\dagger} \\ \tau^{-1} A & 0 \end{bmatrix}. \] -/)
   (proof := /-- The field is $w \mapsto \bigl(f(w_1, w_2), g(w_1, w_2)\bigr)$ with
     $f(x, \lambda) = -\nabla \mathcal{E}(x) - A^{\dagger} \lambda$ and
-    $g(x, \lambda) = \tau^{-1} (A x - b)$, read on the $\ell^2$ product through the linear
-    coordinate maps $w \mapsto w_1$, $w \mapsto w_2$.  By the chain rule, $f$ has derivative
+    $g(x, \lambda) = \tau^{-1} (A x - b)$.  By the chain rule, $f$ has derivative
     $(v, w) \mapsto -D \nabla \mathcal{E}(x) v - A^{\dagger} w$ and $g$ has derivative
-    $(v, w) \mapsto \tau^{-1} A v$ at $(x, \lambda)$; together they are the saddle matrix
-    applied to $(v, w)$. -/)]
+    $(v, w) \mapsto \tau^{-1} A v$ at $(x, \lambda)$; on the $\ell^2$ product the pair has the
+    block derivative of \cref{lem:hasFDerivAt-withLp-prodMk}, which is the saddle matrix. -/)]
 theorem hasFDerivAt_primalDualField {x : X}
     (hE : DifferentiableAt ℝ (∇ E) x)
     (lam : Λ) :
     HasFDerivAt (primalDualField E A b τ) (saddleOperator τ A (fderiv ℝ (∇ E) x))
       (WithLp.toLp 2 (x, lam)) := by
-  -- the field is `(f, g)` with `f(x, λ) = -∇E(x) - A† λ`, `g(x, λ) = τ⁻¹ (A x - b)`, read on
-  -- the `ℓ²` product through the coordinate maps
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ X Λ
-  have h₁ : HasFDerivAt (fun w : WithLp 2 (X × Λ) => w.fst)
-      (fst ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)) (WithLp.toLp 2 (x, lam)) :=
-    (fst ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).hasFDerivAt
-  have h₂ : HasFDerivAt (fun w : WithLp 2 (X × Λ) => w.snd)
-      (snd ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)) (WithLp.toLp 2 (x, lam)) :=
-    (snd ℝ X Λ ∘L (e : WithLp 2 (X × Λ) →L[ℝ] X × Λ)).hasFDerivAt
-  have hf := (hE.hasFDerivAt.comp (WithLp.toLp 2 (x, lam)) h₁).neg.sub
-    ((adjoint A).hasFDerivAt.comp (WithLp.toLp 2 (x, lam)) h₂)
-  have hg := ((A.hasFDerivAt.comp (WithLp.toLp 2 (x, lam)) h₁).sub_const b).const_smul τ⁻¹
-  -- the derivative of `(f, g)` is the saddle matrix
-  refine (e.symm.hasFDerivAt.comp (WithLp.toLp 2 (x, lam)) (hf.prodMk hg)).congr_fderiv ?_
+  -- the field is `(f, g)` with `f(x, λ) = -∇E(x) - A† λ`, `g(x, λ) = τ⁻¹ (A x - b)`
+  have hf := (hE.hasFDerivAt.comp (x, lam) hasFDerivAt_fst).neg.sub
+    ((adjoint A).hasFDerivAt.comp (x, lam) hasFDerivAt_snd)
+  have hg := ((A.hasFDerivAt.comp (x, lam) hasFDerivAt_fst).sub_const b).const_smul τ⁻¹
+  -- the derivative of `(f, g)` on the `ℓ²` product is the saddle matrix
+  refine (hf.withLp_prodMk hg).congr_fderiv ?_
   ext w : 1
-  simp [saddleOperator, e, sub_eq_add_neg]
+  simp [saddleOperator, sub_eq_add_neg]
 
 /-- If the primal-dual field is differentiable at `z`, then `∇E` is differentiable at `z.fst`:
 `∇E(x') = -(F_PD(x', λ)).fst - A† λ`. -/
 private lemma differentiableAt_gradient_of_differentiableAt {z : WithLp 2 (X × Λ)}
     (hF : DifferentiableAt ℝ (primalDualField E A b τ) z) :
     DifferentiableAt ℝ (∇ E) z.fst := by
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ X Λ
-  have h := (e.differentiableAt.comp z.fst (hF.comp z.fst (e.symm.differentiableAt.comp z.fst
-    (differentiableAt_id.prodMk (differentiableAt_const z.snd))))).fst.neg.sub_const
+  -- `x' ↦ F_PD(x', λ)` is differentiable at `x`, hence so is its first component
+  have h := ((WithLp.fstL 2 ℝ X Λ).differentiableAt.comp z.fst
+    (DifferentiableAt.withLp_partial_left (x := z.fst) (y := z.snd) hF)).neg.sub_const
     (adjoint A z.snd)
   convert h using 1
   funext x'
-  simp [primalDualField, e]
+  simp [primalDualField]
 
 /-- **The Euclidean log norm of the primal-dual Jacobian is nonnegative**: for nontrivial `Λ`,
 `μ₂(DF_PD(z)) ≥ 0` at every `z`, whatever `E`, `A`, `b`, `τ`.
@@ -1054,7 +1081,14 @@ theorem oneSidedLipschitz_baseWeight_le_zero
 
 /-- The adjoint of a surjective operator is injective: `A† m = 0` gives
 `‖m‖² = ⟪A x, A x⟫ = ⟪x, A† m⟫ = 0` for `A x = m`. -/
-private lemma adjoint_injective (hA : Function.Surjective A) :
+@[blueprint "lem:primalDual-adjoint-injective"
+  (title := "The adjoint of a surjective operator is injective")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A : X \to \Lambda$ be bounded linear and surjective.  Then its adjoint
+    $A^{\dagger}$ is injective. -/)
+  (proof := /-- If $A^{\dagger} m = 0$, write $m = A x$; then
+    $\|m\|^2 = \langle A x, m \rangle = \langle x, A^{\dagger} m \rangle = 0$. -/)]
+theorem adjoint_injective (hA : Function.Surjective A) :
     Function.Injective (adjoint A) := by
   refine (injective_iff_map_eq_zero _).2 fun m hm => ?_
   obtain ⟨x, rfl⟩ := hA m
@@ -1199,17 +1233,13 @@ private lemma isForwardCompleteOn_univ [FiniteDimensional ℝ X] [FiniteDimensio
     (N.oneSidedLipschitz_univ _).symm.trans_le (by
       exact_mod_cast oneSidedLipschitz_baseWeight_le_zero (A := A) (b := b) hτ
         (hE.differentiable (by norm_num)) hconv)
-  -- from every state a trajectory on `[0, ∞)`, which extends every segment from that state
-  refine (ContinuousSystem.isForwardCompleteOn_withVectorNorm_iff hF' (C := univ)).1 ?_
-  intro t₁ x ht₁ hx _
-  obtain ⟨y, hy, hy₀⟩ := ContinuousSystem.exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le
-    (s := s') (u := fun _ => ()) (b := fun _ => 0)
-    (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant (fun _ _ => rfl)
-      (e.continuous.comp (hFc.comp e.symm.continuous))).continuousOn
-    continuousOn_const (fun t _ => hosL t) le_rfl (x 0)
-  exact ⟨y, hy, ContinuousSystem.IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le
-    (p := RegularPairing.ofNorm _) (b := fun _ => 0) continuousOn_const (fun r _ => hosL r)
-    (hy.mono Icc_subset_Ici_self) hx hy₀⟩
+  -- a continuous field with `osL ≤ 0` is forward complete
+  have h := s'.isForwardCompleteOn_univ_of_oneSidedLipschitz_le (u := fun _ => ())
+    (b := fun _ => 0) (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant
+      (fun _ _ => rfl) (e.continuous.comp (hFc.comp e.symm.continuous))).continuousOn
+    continuousOn_const (fun t _ => hosL t) le_rfl
+  exact (ContinuousSystem.isForwardCompleteOn_withVectorNorm_iff hF' (C := univ)).1
+    fun t₁ x ht₁ hx _ => h t₁ x ht₁ hx (mem_univ _)
 
 /-- **Local exponential convergence from local curvature**: for `C²` convex `E`, `A`
 surjective, `τ > 0` and a KKT pair `z⋆ = (x⋆, λ⋆)` with `∇²E(x⋆)` positive definite, there are a
@@ -1317,13 +1347,12 @@ theorem exists_weightedInner_sub_le_mul_exp_mul [FiniteDimensional ℝ X] [Finit
       inner_baseWeight_saddleOperator_apply_self hτ.ne']
     ring
   have hQle : adjoint J ∘L baseWeight τ + baseWeight τ ∘L J ≤ 0 := by
-    have hL : adjoint J ∘L baseWeight τ + baseWeight τ ∘L J =
-        adjoint J ∘L baseWeight τ + star (adjoint J ∘L baseWeight τ) := by
-      rw [star_eq_adjoint, adjoint_comp, adjoint_adjoint, hP₀pos.isSelfAdjoint.adjoint_eq]
-    refine le_def.2 ((isPositive_iff' _).2 ⟨(IsSelfAdjoint.zero _).sub
-      (hL ▸ IsSelfAdjoint.add_star_self _), fun v => ?_⟩)
-    rw [zero_sub, neg_apply, inner_neg_left, hQ]
-    linarith [hH0 v.fst]
+    -- the LMI with rate `0` is `⟪P₀ v, J v⟫ = -⟪H v₁, v₁⟫ ≤ 0`
+    have h := (lmi_iff_inner_le (S := J) (b := 0) hP₀pos.isSelfAdjoint).2 fun v => by
+      rw [hP₀pos.inner_left_eq_inner_right, real_inner_comm,
+        inner_baseWeight_saddleOperator_apply_self hτ.ne', zero_mul, neg_nonpos]
+      exact hH0 v.fst
+    rwa [mul_zero, zero_smul] at h
   have hker (v : WithLp 2 (X × Λ))
       (hv : ∀ k : ℕ, (adjoint J ∘L baseWeight τ + baseWeight τ ∘L J) ((J ^ k) v) = 0) :
       v = 0 := by
@@ -1372,19 +1401,10 @@ theorem exists_weightedInner_sub_le_mul_exp_mul [FiniteDimensional ℝ X] [Finit
     have hHz : ‖fderiv ℝ (∇ E) z.fst - H‖ < η := by
       rw [← dist_eq_norm]
       exact hHε (by rw [dist_eq_norm]; exact (hfst (z - zstar)).trans_lt hz)
-    have hL : adjoint D ∘L P + P ∘L D = adjoint D ∘L P + star (adjoint D ∘L P) := by
-      rw [star_eq_adjoint, adjoint_comp, adjoint_adjoint, hPpos.isSelfAdjoint.adjoint_eq]
-    refine le_def.2 ((isPositive_iff' _).2 ⟨((IsSelfAdjoint.all _).smul hPpos.isSelfAdjoint).sub
-      (hL ▸ IsSelfAdjoint.add_star_self _), fun w => ?_⟩)
-    -- `⟪(r P - (T† P + P T)) w, w⟫ = r ⟪P w, w⟫ - 2 ⟪P w, T w⟫`
-    have hform (T : WithLp 2 (X × Λ) →L[ℝ] WithLp 2 (X × Λ)) (r : ℝ) :
-        ⟪(r • P - (adjoint T ∘L P + P ∘L T)) w, w⟫ = r * ⟪P w, w⟫ - 2 * ⟪P w, T w⟫ := by
-      rw [sub_apply, smul_apply, add_apply, comp_apply, comp_apply, inner_sub_left,
-        inner_add_left, real_inner_smul_left, adjoint_inner_left,
-        hPpos.inner_left_eq_inner_right (T w) w, real_inner_comm (P w) (T w)]
-      ring
-    have hl := (le_def.1 hlyap).inner_nonneg_left w
-    rw [hform] at hl ⊢
+    -- both LMIs as quadratic-form bounds: `⟪P w, J w⟫ ≤ -c₁ ⟪P w, w⟫`, and the goal
+    -- `⟪P w, D w⟫ ≤ -(c₁ / 2) ⟪P w, w⟫`
+    refine (lmi_iff_inner_le hPpos.isSelfAdjoint).2 fun w => ?_
+    have hl := (lmi_iff_inner_le hPpos.isSelfAdjoint).1 hlyap w
     -- `⟪P w, D w⟫ = ⟪P w, J w⟫ - ⟪(P w)₁, (D∇E(z₁) - H) w₁⟫`
     have hDJ : ⟪P w, D w⟫ = ⟪P w, J w⟫ - ⟪(P w).fst, (fderiv ℝ (∇ E) z.fst - H) w.fst⟫ := by
       simp only [D, J, saddleOperator, fromBlocks_apply, WithLp.prod_inner_apply,
@@ -1398,9 +1418,7 @@ theorem exists_weightedInner_sub_le_mul_exp_mul [FiniteDimensional ℝ X] [Finit
               (mul_le_mul hHz.le (WithLp.norm_fst_le _ _) (norm_nonneg _) hη.le))
             (norm_nonneg _) (by positivity)
         _ = ‖P‖ * η * ‖w‖ ^ 2 := by ring
-    have hpw := (le_def.1 hpP).inner_nonneg_left w
-    rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-      real_inner_self_eq_norm_sq, sub_nonneg] at hpw
+    have hpw := mul_norm_sq_le_inner_of_smul_one_le hpP w
     have hηP : 2 * ‖P‖ * η ≤ c₁ * p := by
       rw [show 2 * ‖P‖ * η = c₁ * p * (‖P‖ / (‖P‖ + 1)) by rw [hη_def]; field_simp]
       exact mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).2 (by linarith))
@@ -1480,9 +1498,8 @@ equation (8.23). -/
     complete: the field is continuous, $\nabla \mathcal{E}$ being $C^1$, and read on
     $X \times \Lambda$ carrying $\|\cdot\|_0$
     (\cref{lem:continuousSystem-isForwardCompleteOn-withVectorNorm-iff}) it has
-    $\operatorname{osL} \le 0$, so from every state there is a trajectory on $[0, \infty)$
-    (\cref{ctds:thm:osL-well-posedness:iii:exists}) which extends every trajectory segment
-    from that state (\cref{ctds:thm:osL-well-posedness:ii:unique}).  Since
+    $\operatorname{osL} \le 0$, so it is forward complete
+    (\cref{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}).  Since
     $\Lambda \ne \{0\}$, testing $a P_0 \preceq b P_0$ at $(0, \lambda)$, $\lambda \ne 0$,
     gives $a \tau \|\lambda\|^2 \le b \tau \|\lambda\|^2$, so $a \le b$ and $\kappa \ge 1$.
     Local-to-global linear--exponential convergence in
@@ -1608,10 +1625,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 8.
     is the saddle matrix with $B = D \nabla \mathcal{E}(x)$
     (\cref{lem:primalDual-hasFDerivAt-primalDualField}), and for $v = (u, w)$ the dual cross
     terms cancel: $\langle P_0 J v, v \rangle = -\langle B u, u \rangle$.  Convexity gives
-    $\langle B u, u \rangle \ge 0$: the gradient is monotone
-    (\cref{ctds:lemma:convexity+Demidovich:C1-iff-C4} with $\nu = 0$), so the slopes
-    $\langle (\nabla \mathcal{E}(x + t u) - \nabla \mathcal{E}(x)) / t, u \rangle$, $t > 0$,
-    are nonnegative, and they tend to $\langle B u, u \rangle$.  In the inner product
+    $\langle B u, u \rangle \ge 0$
+    (\cref{lem:strongConvexOn-mul-norm-sq-le-inner-fderiv-gradient} with $\nu = 0$).  In the
+    inner product
     $\langle P_0 z, z' \rangle$ of $\|\cdot\|_0$
     (\cref{def:withVectorNorm-innerProductSpaceWeightedInner}),
     \cref{thm:logNorm-le-iff-inner-le} then gives $\mu_0(J) \le 0$.  For $w \ne 0$, the
@@ -1643,18 +1659,10 @@ theorem logNorm_fderiv_primalDualField_eq_zero [FiniteDimensional ℝ X] [Finite
   rw [show WithLp.toLp 2 (z.fst, z.snd) = z from rfl] at h
   rw [h.fderiv]
   set B := fderiv ℝ (∇ E) z.fst
-  -- `⟪B u, u⟫ ≥ 0`: the slopes `⟪(∇E(x + t u) - ∇E(x)) / t, u⟫` are nonnegative, the gradient
-  -- being monotone
+  -- `⟪B u, u⟫ ≥ 0`: `E` is convex, so its Hessian is positive semidefinite
   have hB (u : X) : 0 ≤ ⟪B u, u⟫ := by
-    have hlim := (hd.hasFDerivAt.hasLineDerivAt u).tendsto_slope_zero_right.inner
-      (𝕜 := ℝ) (tendsto_const_nhds (x := u))
-    refine ge_of_tendsto hlim (Filter.eventually_of_mem self_mem_nhdsWithin fun t ht => ?_)
-    have hmono := (strongConvexOn_iff_mul_norm_sub_sq_le_inner_gradient_sub convex_univ
-      fun x _ => hE x).1 (strongConvexOn_zero.2 hconv) (z.fst + t • u) (mem_univ _) z.fst
-      (mem_univ _)
-    rw [add_sub_cancel_left, inner_smul_right, zero_mul] at hmono
-    rw [real_inner_smul_left]
-    exact mul_nonneg (inv_nonneg.2 (le_of_lt ht)) ((mul_nonneg_iff_of_pos_left ht).1 hmono)
+    simpa using (strongConvexOn_zero.2 hconv).mul_norm_sq_le_inner_fderiv_gradient
+      (fun y _ => hE y) Filter.univ_mem hd u
   set P₀ := baseWeight (X := X) (Λ := Λ) τ
   set e := WithVectorNorm.continuousLinearEquiv
     (weightedInner (isStrictlyPositive_baseWeight (X := X) (Λ := Λ) hτ))
@@ -1664,10 +1672,8 @@ theorem logNorm_fderiv_primalDualField_eq_zero [FiniteDimensional ℝ X] [Finite
     (e.symm : WithVectorNorm (weightedInner (isStrictlyPositive_baseWeight (X := X) (Λ := Λ) hτ))
       →L[ℝ] WithLp 2 (X × Λ))
   -- `⟪P₀ S v, v⟫ = -⟪B u, u⟫` for `v = (u, w)`: the dual cross terms cancel
-  have hq (v : WithLp 2 (X × Λ)) : ⟪P₀ (saddleOperator τ A B v), v⟫ = -⟪B v.fst, v.fst⟫ := by
-    simp [P₀, baseWeight, saddleOperator, WithLp.prod_inner_apply, inner_add_left,
-      real_inner_smul_left, adjoint_inner_left, ← mul_assoc, inv_mul_cancel₀ hτ.ne',
-      real_inner_comm (A v.fst) v.snd]
+  have hq (v : WithLp 2 (X × Λ)) : ⟪P₀ (saddleOperator τ A B v), v⟫ = -⟪B v.fst, v.fst⟫ :=
+    inner_baseWeight_saddleOperator_apply_self hτ.ne' B v
   refine le_antisymm ((logNorm_le_iff_inner_le K 0).2 fun y => ?_) ?_
   · -- `⟪K y, y⟫_{P₀} = -⟪B u, u⟫ ≤ 0`
     change ⟪P₀ (saddleOperator τ A B y.vec), y.vec⟫ ≤ 0 * ‖y‖ ^ 2
@@ -1809,10 +1815,9 @@ theorem primalDualField_eq_zero_iff_eq [FiniteDimensional ℝ X] {ν : ℝ} {xst
   rw [primalDualField_eq_zero_iff hτ, (WithLp.toLp_injective 2).eq_iff, Prod.mk.injEq]
   refine ⟨fun ⟨hkkt', hfeas'⟩ => ?_, fun ⟨hx, hlam⟩ => hx ▸ hlam ▸ ⟨hkkt, hfeas⟩⟩
   -- `E` is convex, so the primal part of a KKT pair minimizes `E` on the feasible set
-  have hconv : ConvexOn ℝ univ E := strongConvexOn_zero.1
+  have hconv : ConvexOn ℝ univ E :=
     ((strongConvexOn_iff_mul_norm_sq_le_inner_fderiv_gradient isOpen_univ convex_univ
-      (fun x _ => hE x) fun x _ => hE₂ x).2 fun x _ u =>
-        (mul_le_mul_of_nonneg_right hν.le (sq_nonneg ‖u‖)).trans (hν_hess x u))
+      (fun x _ => hE x) fun x _ => hE₂ x).2 fun x _ u => hν_hess x u).convexOn hν.le
   -- the minimizer is unique
   obtain rfl := (existsUnique_isMinOn (b := b) hE hE₂ hν hν_hess hA).unique
     ⟨hfeas', isMinOn_of_kkt hE hconv hkkt' hfeas'⟩ ⟨hfeas, isMinOn_of_kkt hE hconv hkkt hfeas⟩
@@ -1870,17 +1875,9 @@ theorem oneSidedLipschitz_saddleWeight_le [FiniteDimensional ℝ X] [FiniteDimen
     fun z _ => hasFDerivAt_primalDualField (hE₂ z.fst) z.snd).1 fun z _ => ?_
   -- `ν I ⪯ B ⪯ ℓ I`: `B` is self-adjoint and the curvature bounds are its quadratic form
   have hB := (hE₂ z.fst).isSelfAdjoint_fderiv_gradient (.of_forall hE)
-  refine saddleOperator_lmi hτ hν hνℓ ha_min hA
-    (le_def.2 ((isPositive_iff' _).2
-      ⟨hB.sub ((IsSelfAdjoint.all ν).smul (.one _)), fun u => ?_⟩))
-    (le_def.2 ((isPositive_iff' _).2
-      ⟨((IsSelfAdjoint.all ℓ).smul (.one _)).sub hB, fun u => ?_⟩))
-  · rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-      real_inner_self_eq_norm_sq]
-    linarith [hν_hess z.fst u]
-  · rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, real_inner_smul_left,
-      real_inner_self_eq_norm_sq]
-    linarith [hℓ_hess z.fst u]
+  exact saddleOperator_lmi hτ hν hνℓ ha_min hA
+    ((smul_one_le_iff_mul_norm_sq_le_inner hB).2 (hν_hess z.fst))
+    ((le_smul_one_iff_inner_le_mul_norm_sq hB).2 (hℓ_hess z.fst))
 
 /-- **Global exponential stability of the KKT pair**: under the hypotheses of
 `oneSidedLipschitz_saddleWeight_le`, a KKT pair `(x⋆, λ⋆)` is globally exponentially stable

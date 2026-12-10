@@ -94,28 +94,23 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Corollary~8.38~(i). -/)
-  (proof := /-- On the finite-dimensional space $Z$ the norm $N$ is bounded by a multiple of the
-    norm of $Z$, so $v \mapsto \mathsf{F}(z, v)$ is Lipschitz on $\mathcal{U}$ in the norm of $Z$
-    with a constant independent of $z$.  A map continuous in the first variable and Lipschitz in
-    the second, uniformly in the first, is jointly continuous. -/)]
+  (proof := /-- On the finite-dimensional space $Z$ the norm of $Z$ is bounded by a multiple of
+    $N$ (\cref{lem:vectorNorm-norm-le-mul}), so $v \mapsto \mathsf{F}(z, v)$ is Lipschitz on
+    $\mathcal{U}$ in the norm of $Z$ with a constant independent of $z$.  A map continuous in
+    the first variable and Lipschitz in the second, uniformly in the first, is jointly
+    continuous. -/)]
 theorem continuousOn_uncurry
     (hFz : ∀ v ∈ 𝒰, Continuous fun z => F z v)
     (hℓ : ∀ z, ∀ v ∈ 𝒰, ∀ w ∈ 𝒰, N (F z v - F z w) ≤ ℓ * ‖v - w‖) :
     ContinuousOn (Function.uncurry F) (univ ×ˢ 𝒰) := by
   -- the norm of `Z` is at most `C N`, with `C` the norm of the identity from `Z` carrying `N`
   set C := ‖((WithVectorNorm.continuousLinearEquiv N).symm : WithVectorNorm N →L[ℝ] Z)‖₊
-  have hN (y : Z) : ‖y‖ ≤ C * N y :=
-    calc ‖y‖
-        = ‖((WithVectorNorm.continuousLinearEquiv N).symm : WithVectorNorm N →L[ℝ] Z)
-            (WithVectorNorm.continuousLinearEquiv N y)‖ := by
-          rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply]
-      _ ≤ C * N y := le_opNorm _ _
   -- so `v ↦ F(z, v)` is `C ℓ`-Lipschitz on `𝒰` in the norm of `Z`, uniformly in `z`
   refine continuousOn_prod_of_continuousOn_lipschitzOnWith' (Function.uncurry F) (C * ℓ)
     (fun z _ => LipschitzOnWith.of_dist_le_mul fun v hv w hw => ?_)
     fun v hv => (hFz v hv).continuousOn
   rw [dist_eq_norm, dist_eq_norm, NNReal.coe_mul, mul_assoc]
-  exact (hN _).trans (mul_le_mul_of_nonneg_left (hℓ z v hv w hw) C.coe_nonneg)
+  exact (N.norm_le_mul _).trans (mul_le_mul_of_nonneg_left (hℓ z v hv w hw) C.coe_nonneg)
 
 variable [NormedSpace ℝ U] {Y : Type*} {s : ContinuousSystem Z U Y} {zstar : U → Z}
   {u u' : ℝ → U} {z : ℝ → Z}
@@ -214,10 +209,9 @@ theorem vectorNorm_sub_equilibrium_le_exp_integral [FiniteDimensional ℝ U]
       ℓ / c * ∫ τ in (0 : ℝ)..t, Real.exp (-c * (t - τ)) * ‖u' τ‖ := by
   -- the equilibrium map is `(ℓ / c)`-Lipschitz in `N`
   have h := hz.vectorNorm_sub_equilibrium_le_exp_integral (Lstar := ℓ / c) hF
-    (continuousOn_uncurry hFz hℓ) hosL hzstar (fun v hv w hw => by
-      rw [NNReal.coe_div]
-      exact vectorNorm_equilibrium_sub_le_of_vectorNorm_oneSidedLipschitz_le hosL hc hℓ hzstar
-        v hv w hw) hu hu' hu𝒰
+    (continuousOn_uncurry hFz hℓ) hosL hzstar (by simpa only [NNReal.coe_div] using
+      vectorNorm_equilibrium_sub_le_of_vectorNorm_oneSidedLipschitz_le hosL hc hℓ hzstar)
+    hu hu' hu𝒰
   simpa only [NNReal.coe_div] using h
 
 /-- **The asymptotic tracking error**: under the hypotheses of
@@ -255,10 +249,9 @@ theorem limsup_vectorNorm_sub_equilibrium_le [FiniteDimensional ℝ U]
       ℓ / c ^ 2 * limsup (fun t => ‖u' t‖) atTop := by
   -- the equilibrium map is `(ℓ / c)`-Lipschitz in `N`, and `(ℓ / c) / c = ℓ / c²`
   have h := hz.limsup_vectorNorm_sub_equilibrium_le (Lstar := ℓ / c) hF
-    (continuousOn_uncurry hFz hℓ) hosL hc hzstar (fun v hv w hw => by
-      rw [NNReal.coe_div]
-      exact vectorNorm_equilibrium_sub_le_of_vectorNorm_oneSidedLipschitz_le hosL hc hℓ hzstar
-        v hv w hw) hu hu' hu𝒰 hu'_bdd
+    (continuousOn_uncurry hFz hℓ) hosL hc hzstar (by simpa only [NNReal.coe_div] using
+      vectorNorm_equilibrium_sub_le_of_vectorNorm_oneSidedLipschitz_le hosL hc hℓ hzstar)
+    hu hu' hu𝒰 hu'_bdd
   rwa [NNReal.coe_div, div_div, ← sq] at h
 
 end Generic
@@ -300,8 +293,8 @@ theorem norm_neg_gradient_sub_le
     ∀ x, ∀ v ∈ 𝒰, ∀ w ∈ 𝒰,
       ‖-∇ (fun y => E y v) x - -∇ (fun y => E y w) x‖ ≤ ℓEu * ‖v - w‖ := by
   intro x v hv w hw
-  rw [neg_sub_neg, norm_sub_rev, ← dist_eq_norm, ← dist_eq_norm]
-  exact (hEu x).dist_le_mul v hv w hw
+  rw [neg_sub_neg, norm_sub_rev]
+  exact (hEu x).norm_sub_le hv hw
 
 /-- **Composite minimization: the parameter bound**: for closed convex proper regularizers
 `R v`, `γ > 0`, `v ↦ ∇ₓE(x, v)` `ℓ_{E,u}`-Lipschitz on `𝒰` and `v ↦ prox_{γR_v}(w)`
@@ -357,17 +350,15 @@ theorem norm_proximalGradientField_sub_le {R : U → X → EReal} {γ : ℝ} {�
       ≤ ‖prox γ (R v) a - prox γ (R v) a'‖ + ‖prox γ (R v) a' - prox γ (R w) a'‖ :=
         norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ ‖a - a'‖ + ℓprox * ‖v - w‖ := by
-        rw [← dist_eq_norm, ← dist_eq_norm, ← dist_eq_norm, ← dist_eq_norm]
         gcongr
-        · simpa using (lipschitzWith_prox (hR v hv) hγ).dist_le_mul a a'
-        · exact (hprox a').dist_le_mul v hv w hw
+        · simpa using (lipschitzWith_prox (hR v hv) hγ).norm_sub_le a a'
+        · exact (hprox a').norm_sub_le hv hw
     _ = γ * ‖∇ (fun y => E y v) x - ∇ (fun y => E y w) x‖ + ℓprox * ‖v - w‖ := by
         rw [ha, ha', sub_sub_sub_cancel_left, ← smul_sub, norm_smul, Real.norm_of_nonneg hγ.le,
           norm_sub_rev]
     _ ≤ γ * (ℓEu * ‖v - w‖) + ℓprox * ‖v - w‖ := by
-        rw [← dist_eq_norm, ← dist_eq_norm]
         gcongr
-        exact (hEu x).dist_le_mul v hv w hw
+        exact (hEu x).norm_sub_le hv hw
     _ = (ℓprox + γ * ℓEu) * ‖v - w‖ := by ring
 
 /-- **Saddle problems: the parameter bound**: if the partial gradients of `L` satisfy
@@ -414,12 +405,6 @@ theorem norm_saddleField_sub_le {L : X → Λ → U → ℝ} {ℓLu : ℝ≥0}
   rw [saddleField, saddleField, ← WithLp.toLp_sub, Prod.mk_sub_mk, WithLp.prod_norm_sq_eq_of_L2,
     WithLp.toLp_fst, WithLp.toLp_snd, neg_sub_neg, norm_sub_rev, mul_pow]
   exact hLu z v hv w hw
-
-omit [FiniteDimensional ℝ X] [FiniteDimensional ℝ Λ] in
-/-- The quadratic form of the base weight: `⟪diag(I, τI) z, z⟫ = ‖x‖² + τ ‖λ‖²`. -/
-private lemma inner_baseWeight_apply_self (τ : ℝ) (z : WithLp 2 (X × Λ)) :
-    ⟪PrimalDual.baseWeight τ z, z⟫ = ‖z.fst‖ ^ 2 + τ * ‖z.snd‖ ^ 2 := by
-  simp [PrimalDual.baseWeight, WithLp.prod_inner_apply, inner_smul_left]
 
 /-- **Equality constraints: the parameter bound**: for the primal-dual dynamics of
 `min E(x, u)` subject to `A x = b(u)`, with `v ↦ ∇ₓE(x, v)` `ℓ_{E,u}`-Lipschitz and `b`
@@ -481,12 +466,8 @@ theorem weightedInner_primalDualField_sub_le {A : X →L[ℝ] Λ} {b : U → Λ}
   have hζ : 0 ≤ ζ := by
     have := hν.trans_le hνℓ
     positivity
-  have hg : ‖g‖ ≤ ℓEu * ‖v - w‖ := by
-    rw [← dist_eq_norm, ← dist_eq_norm]
-    exact (hEu z.fst).dist_le_mul v hv w hw
-  have hh : ‖h‖ ≤ ℓb * ‖v - w‖ := by
-    rw [← dist_eq_norm, ← dist_eq_norm]
-    exact hb.dist_le_mul v hv w hw
+  have hg : ‖g‖ ≤ ℓEu * ‖v - w‖ := (hEu z.fst).norm_sub_le hv hw
+  have hh : ‖h‖ ≤ ℓb * ‖v - w‖ := hb.norm_sub_le hv hw
   -- the terms in `λ` and `A x` cancel: the difference is `(-g, -h/τ)`
   have hd : primalDualField (fun x => E x v) A (b v) τ z -
       primalDualField (fun x => E x w) A (b w) τ z = WithLp.toLp 2 (-g, -(τ⁻¹ • h)) := by
@@ -593,12 +574,8 @@ theorem weightedInner_proximalAugmentedLagrangianField_sub_le {A : X →L[ℝ] �
   intro z v hv w hw
   set g := ∇ (fun x => E x v) z.fst - ∇ (fun x => E x w) z.fst with hg_def
   set p := prox γ (R v) (A z.fst + γ • z.snd) - prox γ (R w) (A z.fst + γ • z.snd) with hp_def
-  have hg : ‖g‖ ≤ ℓEu * ‖v - w‖ := by
-    rw [← dist_eq_norm, ← dist_eq_norm]
-    exact (hEu z.fst).dist_le_mul v hv w hw
-  have hp : ‖p‖ ≤ ℓprox * ‖v - w‖ := by
-    rw [← dist_eq_norm, ← dist_eq_norm]
-    exact (hprox _).dist_le_mul v hv w hw
+  have hg : ‖g‖ ≤ ℓEu * ‖v - w‖ := (hEu z.fst).norm_sub_le hv hw
+  have hp : ‖p‖ ≤ ℓprox * ‖v - w‖ := (hprox _).norm_sub_le hv hw
   -- `∇M_{γR}(ω) = (ω - prox ω)/γ`: the difference is `(-g + A† p/γ, -p/τ)`
   have hd : proximalAugmentedLagrangianField γ τ (fun x => E x v) (R v) A z -
       proximalAugmentedLagrangianField γ τ (fun x => E x w) (R w) A z =
@@ -616,7 +593,7 @@ theorem weightedInner_proximalAugmentedLagrangianField_sub_le {A : X →L[ℝ] �
   have hup := (ContinuousLinearMap.le_def.1 (saddleWeight_le_smul_baseWeight_augmented hγ hτ hν
     hνℓ hamin hA hc)).inner_nonneg_left (WithLp.toLp 2 (-g + γ⁻¹ • adjoint A p, -(τ⁻¹ • p)))
   rw [sub_apply, smul_apply, inner_sub_left, inner_smul_left, conj_trivial, sub_nonneg,
-    inner_baseWeight_apply_self, WithLp.toLp_fst, WithLp.toLp_snd] at hup
+    PrimalDual.inner_baseWeight_apply_self, WithLp.toLp_fst, WithLp.toLp_snd] at hup
   -- the primal block: `‖-g + A† p/γ‖ ≤ ‖g‖ + ‖A‖ ‖p‖/γ`
   have hd₁ : ‖-g + γ⁻¹ • adjoint A p‖ ≤ (ℓEu + ‖A‖ * ℓprox / γ) * ‖v - w‖ :=
     calc ‖-g + γ⁻¹ • adjoint A p‖ ≤ ‖g‖ + γ⁻¹ * (‖A‖ * ‖p‖) := by
@@ -674,7 +651,7 @@ theorem norm_fst_le_sqrt_two_mul_weightedInner {P : WithLp 2 (X × Λ) →L[ℝ]
   -- `⟪P z, z⟫ ≥ ½ (‖x‖² + τ ‖λ‖²) ≥ ½ ‖x‖²`
   have h := (ContinuousLinearMap.le_def.1 hlow).inner_nonneg_left z
   rw [sub_apply, smul_apply, inner_sub_left, inner_smul_left, conj_trivial, sub_nonneg,
-    inner_baseWeight_apply_self] at h
+    PrimalDual.inner_baseWeight_apply_self] at h
   rw [VectorNorm.weightedInner_apply, ← Real.sqrt_mul zero_le_two]
   exact Real.le_sqrt_of_sq_le (by nlinarith [mul_nonneg hτ (sq_nonneg ‖z.snd‖)])
 

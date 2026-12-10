@@ -507,11 +507,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~5.1 (ii). -/)
   (proof := /-- Consider the time-invariant system $\dot x = F(x)$.  The whole space is closed,
-    nonempty and forward invariant, and solutions are forward complete from time $0$: from every
-    $x_0$ there is a trajectory on $[0, \infty)$ with $x(0) = x_0$
-    (\cref{ctds:thm:osL-well-posedness:iii:exists}, with the constant bound $b = -c$), and every
-    trajectory on a segment $[0, t_1]$ agrees with it there
-    (\cref{ctds:thm:osL-well-posedness:ii:unique}).  Apply
+    nonempty and forward invariant, and solutions are forward complete from time $0$
+    (\cref{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}, with the
+    constant bound $b = -c$).  Apply
     \cref{ctds:thm:main-contractivity-result:ii:equilibrium} with $C = E$. -/)]
 theorem existsUnique_eq_zero_of_oneSidedLipschitz_le [FiniteDimensional ℝ E]
     (hF : Continuous F)
@@ -522,17 +520,11 @@ theorem existsUnique_eq_zero_of_oneSidedLipschitz_le [FiniteDimensional ℝ E]
   -- the time-invariant system `ẋ = F(x)` on the whole space
   let s : ContinuousSystem E Unit Unit :=
     ContinuousSystem.timeInvariant (fun x _ => F x) fun _ _ => ()
-  have hosL' : ∀ t, osL (s.vectorField (fun _ => ()) t) ≤ ((-c : ℝ) : EReal) := fun _ => hosL
-  -- solutions from every point are forward complete: a trajectory on `[0, ∞)` from `x(0)`,
-  -- which agrees with `x` on `[0, t₁]` by forward uniqueness, with the constant bound `-c`
-  have hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 univ := by
-    intro t₁ x ht₁ hx _
-    obtain ⟨y, hy, hy₀⟩ := ContinuousSystem.exists_isTrajectoryOn_Ici_of_oneSidedLipschitz_le
-      (s := s) (u := fun _ => ()) (b := fun _ => -c) (hF.comp continuous_snd).continuousOn
-      continuousOn_const (fun t _ => hosL' t) le_rfl (x 0)
-    exact ⟨y, hy, ContinuousSystem.IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le
-      (p := RegularPairing.ofNorm E) (b := fun _ => -c) continuousOn_const (fun r _ => hosL' r)
-      (hy.mono Icc_subset_Ici_self) hx hy₀⟩
+  -- solutions from every point are forward complete, with the constant bound `-c`
+  have hcomplete : s.IsForwardCompleteOn (fun _ => ()) 0 univ :=
+    ContinuousSystem.isForwardCompleteOn_univ_of_oneSidedLipschitz_le (s := s) (u := fun _ => ())
+      (b := fun _ => -c) (hF.comp continuous_snd).continuousOn continuousOn_const
+      (fun _ _ => hosL) le_rfl
   simpa using ContinuousSystem.existsUnique_equilibrium_of_oneSidedLipschitz_le (s := s)
     (fun _ _ => rfl) hosL hc isClosed_univ univ_nonempty (fun _ _ _ _ _ _ _ => mem_univ _)
     hcomplete
@@ -766,10 +758,11 @@ theorem globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le
   have hcontr : s.IsContractingOn (fun _ => ()) C (fun x y => N (x - y)) c :=
     IsContractingOn.of_vectorNorm_oneSidedLipschitz_le (.of_forall fun t => by
       rwa [vectorField_eq_of_timeInvariant hF])
-  -- `N` and the norm of `E` are equivalent: `‖z‖ ≤ ‖e⁻¹‖ N(z)` and `N(z) ≤ ‖e‖ ‖z‖`
+  -- `N` and the norm of `E` are equivalent: `‖z‖ ≤ a N(z)` and `N(z) ≤ b ‖z‖`
   set e := WithVectorNorm.continuousLinearEquiv N
-  set k := max (‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * ‖(e : E →L[ℝ] WithVectorNorm N)‖) 1
-  refine ⟨k, by positivity, fun t₀ _ t₁ x hx hx₀ t ht => ?_⟩
+  set a := ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖
+  set b := ‖(e : E →L[ℝ] WithVectorNorm N)‖
+  refine ⟨max (a * b) 1, by positivity, fun t₀ _ t₁ x hx hx₀ t ht => ?_⟩
   rcases ht.1.eq_or_lt with rfl | ht₀
   · rw [sub_self, mul_zero, Real.exp_zero, mul_one]
     exact le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _)
@@ -778,16 +771,12 @@ theorem globallyExponentiallyStableWithRateOn_of_vectorNorm_oneSidedLipschitz_le
     (isTrajectoryOn_const fun t => by rw [vectorField_eq_of_timeInvariant hF, hfix])
     (hC t₀ t₁ x hx hx₀) (fun _ _ => hxstar) t ht
   calc ‖x t - xstar‖
-      = ‖e.symm (e (x t - xstar))‖ := by rw [e.symm_apply_apply]
-    _ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * N (x t - xstar) :=
-        (e.symm : WithVectorNorm N →L[ℝ] E).le_opNorm _
-    _ ≤ ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * (Real.exp (-c * (t - t₀)) *
-          (‖(e : E →L[ℝ] WithVectorNorm N)‖ * ‖x t₀ - xstar‖)) := by
+      ≤ a * N (x t - xstar) := N.norm_le_mul _
+    _ ≤ a * (Real.exp (-c * (t - t₀)) * (b * ‖x t₀ - xstar‖)) := by
         gcongr
-        exact h.trans (by gcongr; exact (e : E →L[ℝ] WithVectorNorm N).le_opNorm _)
-    _ = ‖(e.symm : WithVectorNorm N →L[ℝ] E)‖ * ‖(e : E →L[ℝ] WithVectorNorm N)‖ *
-          ‖x t₀ - xstar‖ * Real.exp (-c * (t - t₀)) := by ring
-    _ ≤ k * ‖x t₀ - xstar‖ * Real.exp (-c * (t - t₀)) := by
+        exact h.trans (by gcongr; exact N.le_mul_norm _)
+    _ = a * b * ‖x t₀ - xstar‖ * Real.exp (-c * (t - t₀)) := by ring
+    _ ≤ max (a * b) 1 * ‖x t₀ - xstar‖ * Real.exp (-c * (t - t₀)) := by
         gcongr
         exact le_max_left _ _
 

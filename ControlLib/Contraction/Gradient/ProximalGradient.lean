@@ -221,6 +221,22 @@ noncomputable def proximalGradientField [CompleteSpace X] (γ : ℝ) (E : X → 
     (x : X) : X :=
   -x + prox γ R (x - γ • ∇ E x)
 
+/-- **The forward–backward step**: the proximal point of the gradient step from `x` is
+`x + F_γ(x)`, that is, `prox_{γR}(x - γ ∇E(x)) = x + F_γ(x)`. -/
+@[blueprint "lem:prox-sub-smul-gradient-eq-add-proximalGradientField"
+  (title := "The forward--backward step")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a real Hilbert space, $\mathcal{E} : X \to \mathbb{R}$,
+    $R : X \to \mathbb{R} \cup \{+\infty\}$ and $\gamma \in \mathbb{R}$.  For $x \in X$,
+    \[ \operatorname{prox}_{\gamma R}\bigl(x - \gamma \nabla \mathcal{E}(x)\bigr) =
+      x + F_{\mathrm{prox},\gamma}(x) \]
+    (\cref{ctds:eq:proximal-gradient-dynamics}). -/)
+  (proof := /-- The definition of $F_{\mathrm{prox},\gamma}$. -/)]
+theorem prox_sub_smul_gradient_eq_add_proximalGradientField [CompleteSpace X] {γ : ℝ}
+    {E : X → ℝ} {R : X → EReal} (x : X) :
+    prox γ R (x - γ • ∇ E x) = x + proximalGradientField γ E R x := by
+  rw [proximalGradientField, add_neg_cancel_left]
+
 variable [FiniteDimensional ℝ X] {E : X → ℝ} {R : X → EReal} {γ : ℝ}
 
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/GradientFlow.lean`,
@@ -293,15 +309,36 @@ theorem lipschitzWith_proximalGradientField {ℓ : NNReal}
     -- the proximal operator is nonexpansive
     _ ≤ ‖(x - y) - γ • (∇ E x - ∇ E y)‖ + ‖x - y‖ := by
         gcongr
-        simpa [dist_eq_norm, smul_sub, sub_sub_sub_comm] using
-          (lipschitzWith_prox hR hγ).dist_le_mul (x - γ • ∇ E x) (y - γ • ∇ E y)
+        simpa [smul_sub, sub_sub_sub_comm] using
+          (lipschitzWith_prox hR hγ).norm_sub_le (x - γ • ∇ E x) (y - γ • ∇ E y)
+    -- the Lipschitz bound on `∇E`
     _ ≤ (‖x - y‖ + γ * (ℓ * ‖x - y‖)) + ‖x - y‖ := by
         gcongr
         refine (norm_sub_le _ _).trans ?_
         rw [norm_smul, Real.norm_of_nonneg hγ.le]
         gcongr
-        simpa [dist_eq_norm] using hL.dist_le_mul x y
+        exact hL.norm_sub_le x y
     _ = (2 + γ * ℓ) * ‖x - y‖ := by ring
+
+/-- **The proximal gradient field is continuous** for `R` closed, convex and proper, `γ > 0` and
+`∇E` continuous. -/
+@[blueprint "lem:continuous-proximalGradientField"
+  (title := "The proximal gradient field is continuous")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a finite-dimensional real inner product space,
+    $R : X \to \mathbb{R} \cup \{+\infty\}$ proper, lower semicontinuous and convex, $\gamma > 0$,
+    and $\mathcal{E} : X \to \mathbb{R}$ with $\nabla \mathcal{E}$ continuous.  Then the proximal
+    gradient field (\cref{ctds:eq:proximal-gradient-dynamics}) is continuous. -/)
+  (proof := /-- $F_{\mathrm{prox},\gamma}(x) = -x + \operatorname{prox}_{\gamma R}(x - \gamma
+    \nabla \mathcal{E}(x))$, and the proximal operator is nonexpansive
+    (\cref{ctds:lemma:prox:iii:lipschitz}), hence continuous. -/)]
+theorem continuous_proximalGradientField
+    (hR : IsClosedConvexProper R)
+    (hγ : 0 < γ)
+    (hg : Continuous (∇ E)) :
+    Continuous (proximalGradientField γ E R) :=
+  continuous_id.neg.add ((lipschitzWith_prox hR hγ).continuous.comp
+    (continuous_id.sub (hg.const_smul γ)))
 
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Basic.lean`,
 -- `proximalGradientField_eq_zero_iff_mem_subdifferential` (line 90), as-is.
@@ -365,6 +402,30 @@ theorem proximalGradientField_eq_zero_iff_isMinOn {x : X}
   rw [proximalGradientField_eq_zero_iff_neg_gradient_mem_subdifferential hR hγ,
     isMinOn_add_iff_neg_gradient_mem_subdifferential hE hR.isConvex hR.isProper hd]
 
+/-- **The equilibria are the minimizers**, as sets: for `R` closed, convex and proper, `γ > 0`,
+and `E` convex and differentiable, the zero set of `F_γ` is the set `S` of minimizers of
+`E + R`. -/
+@[blueprint "lem:setOf-proximalGradientField-eq-zero"
+  (title := "The equilibrium set of the proximal gradient dynamics")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be a finite-dimensional real inner product space,
+    $R : X \to \mathbb{R} \cup \{+\infty\}$ proper, lower semicontinuous and convex, $\gamma > 0$,
+    and $\mathcal{E} : X \to \mathbb{R}$ convex and differentiable.  The zero set
+    $\{x : F_{\mathrm{prox},\gamma}(x) = 0\}$ (\cref{ctds:eq:proximal-gradient-dynamics}) is the
+    set $S$ of minimizers of $\mathcal{E} + R$. -/)
+  (proof := /-- $\mathcal{E}$ is convex on $\operatorname{dom} R$, and
+    \cref{ctds:prop:proximal-gradient-basics:i} applies at every point. -/)]
+theorem setOf_proximalGradientField_eq_zero
+    (hR : IsClosedConvexProper R)
+    (hγ : 0 < γ)
+    (hE : ConvexOn ℝ univ E)
+    (hd : Differentiable ℝ E) :
+    {x | proximalGradientField γ E R x = 0} =
+      {x | IsMinOn (fun y => (E y : EReal) + R y) univ x} := by
+  ext x
+  exact proximalGradientField_eq_zero_iff_isMinOn hR hγ
+    (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd x)
+
 /-! ### Two-point estimates -/
 
 -- Port: `../predictiveCoding/Research/Foundations/Operators.lean`,
@@ -403,11 +464,11 @@ theorem inner_sub_proximalGradientField_sub_le
         - γ * ⟪x - y, ∇ E x - ∇ E y⟫ := by
   -- `z + F_γ(z)` is the proximal point of `z - γ∇E(z)`: firm nonexpansivity of the proximal
   -- operator, expanded
-  have hp : ∀ z, prox γ R (z - γ • ∇ E z) = z + proximalGradientField γ E R z := fun z => by
-    simp [proximalGradientField]
   have h := norm_prox_sub_prox_sq_le hR hγ (x - γ • ∇ E x) (y - γ • ∇ E y)
-  rw [hp, hp, show x + proximalGradientField γ E R x - (y + proximalGradientField γ E R y) =
-      (x - y) + (proximalGradientField γ E R x - proximalGradientField γ E R y) by abel,
+  rw [prox_sub_smul_gradient_eq_add_proximalGradientField,
+    prox_sub_smul_gradient_eq_add_proximalGradientField,
+    show x + proximalGradientField γ E R x - (y + proximalGradientField γ E R y) =
+      (x - y) +(proximalGradientField γ E R x - proximalGradientField γ E R y) by abel,
     show x - γ • ∇ E x - (y - γ • ∇ E y) = (x - y) - γ • (∇ E x - ∇ E y) by
       rw [smul_sub]; abel] at h
   set ΔF := proximalGradientField γ E R x - proximalGradientField γ E R y
@@ -444,14 +505,12 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     equation~(8.46a). -/)
-  (proof := /-- Write $\Delta F$, $\Delta g$ as in \cref{ctds:eq:proxgrad-firm-expanded}.  By
-    Cauchy--Schwarz and Young's inequality, $-\gamma \langle \Delta F, \Delta g \rangle \le
-    \frac{\gamma\ell}{4} \|\Delta F\|^2 + \frac{\gamma}{\ell} \|\Delta g\|^2$, and the
-    Baillon--Haddad inequality (\cref{lem:convexOn-cocoercive-gradient}),
-    $\|\Delta g\|^2 \le \ell \langle x - y, \Delta g \rangle$, bounds the last summand by
-    $\gamma \langle x - y, \Delta g \rangle$, which cancels the last term of
-    \cref{ctds:eq:proxgrad-firm-expanded}.  If $\ell = 0$, $\Delta g = 0$ and the estimate is
-    \cref{ctds:eq:proxgrad-firm-expanded} itself. -/)]
+  (proof := /-- Write $\Delta F$, $\Delta g$ as in \cref{ctds:eq:proxgrad-firm-expanded}.  The
+    Baillon--Haddad inequality combined with Cauchy--Schwarz and Young's inequality
+    (\cref{lem:convexOn-neg-inner-sub-inner-gradient-le} with $u = \Delta F$) gives
+    $-\langle \Delta F, \Delta g \rangle - \langle x - y, \Delta g \rangle \le \frac{\ell}{4}
+    \|\Delta F\|^2$.  Multiplied by $\gamma$, this bounds the last two terms of
+    \cref{ctds:eq:proxgrad-firm-expanded} by $\frac{\gamma\ell}{4} \|\Delta F\|^2$. -/)]
 theorem inner_sub_proximalGradientField_sub_le_neg_mul_norm_sq {ℓ : NNReal}
     (hR : IsClosedConvexProper R)
     (hγ : 0 < γ)
@@ -461,22 +520,11 @@ theorem inner_sub_proximalGradientField_sub_le_neg_mul_norm_sq {ℓ : NNReal}
     (x y : X) :
     ⟪x - y, proximalGradientField γ E R x - proximalGradientField γ E R y⟫ ≤
       -(1 - γ * ℓ / 4) * ‖proximalGradientField γ E R x - proximalGradientField γ E R y‖ ^ 2 := by
-  set ΔF := proximalGradientField γ E R x - proximalGradientField γ E R y
-  set Δg := ∇ E x - ∇ E y
   have h := inner_sub_proximalGradientField_sub_le (E := E) hR hγ x y
-  -- Baillon–Haddad: `‖Δg‖² ≤ ℓ ⟪Δg, x - y⟫`
-  have hco := hE.cocoercive_gradient hd hL x y
-  rw [real_inner_comm] at hco
-  -- `-⟪ΔF, Δg⟫ - ⟪x - y, Δg⟫ ≤ ℓ/4 ‖ΔF‖²`, by Cauchy–Schwarz and Young's inequality
-  have key : -⟪ΔF, Δg⟫ - ⟪x - y, Δg⟫ ≤ ℓ / 4 * ‖ΔF‖ ^ 2 := by
-    rcases (NNReal.coe_nonneg ℓ).eq_or_lt with hℓ | hℓ
-    · -- `ℓ = 0`: the gradient is constant
-      rw [← hℓ, zero_mul] at hco
-      have : Δg = 0 := by simpa using le_antisymm hco (sq_nonneg _)
-      simp [this, ← hℓ]
-    · refine le_of_mul_le_mul_left ?_ hℓ
-      nlinarith [neg_le_of_abs_le (abs_real_inner_le_norm ΔF Δg),
-        sq_nonneg ((ℓ : ℝ) / 2 * ‖ΔF‖ - ‖Δg‖)]
+  -- `-⟪ΔF, Δg⟫ - ⟪x - y, Δg⟫ ≤ ℓ/4 ‖ΔF‖²`: Baillon–Haddad with Cauchy–Schwarz and Young
+  have key := hE.neg_inner_sub_inner_gradient_le hd
+    (LipschitzWith.inner_sub_sub_le hL.norm_sub_le) ℓ.coe_nonneg x y
+    (proximalGradientField γ E R x - proximalGradientField γ E R y)
   nlinarith [mul_le_mul_of_nonneg_left key hγ.le]
 
 -- Port: `../predictiveCoding/Research/Foundations/Averaged.lean`,
@@ -696,8 +744,7 @@ theorem exists_mul_infDist_le_norm_proximalGradientField_of_affine {A : X →L[�
   set S := {x | IsMinOn (fun z => (E z : EReal) + R z) univ x}
   -- the minimizers are the zeros of `F_γ`
   have hzero (y : X) : proximalGradientField γ E R y = 0 ↔ y ∈ S :=
-    proximalGradientField_eq_zero_iff_isMinOn hR hγ
-      (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd y)
+    Set.ext_iff.1 (setOf_proximalGradientField_eq_zero hR hγ hE hd) y
   -- `F_γ(y) = A(y - x⋆)`, as `A x⋆ + b = F_γ(x⋆) = 0`
   have hb : A xstar + b = 0 := haff xstar ▸ (hzero xstar).2 hxstar
   have hF (y : X) : proximalGradientField γ E R y = A (y - xstar) := by
@@ -712,8 +759,7 @@ theorem exists_mul_infDist_le_norm_proximalGradientField_of_affine {A : X →L[�
   by_cases hA : A = 0
   · -- `A = 0`: every point is a minimizer
     refine ⟨1, one_pos, fun y => ?_⟩
-    rw [infDist_zero_of_mem ((hzero y).1 (by rw [hF, hA, zero_apply])),
-      mul_zero]
+    rw [infDist_zero_of_mem ((hzero y).1 (by rw [hF, hA, zero_apply])), mul_zero]
     exact norm_nonneg _
   · -- the smallest nonzero singular value of `A`
     have hA' : (A : X →ₗ[ℝ] X) ≠ 0 := fun h =>
@@ -815,30 +861,19 @@ theorem lipschitzWith_one_add_proximalGradientField {ℓ : NNReal}
     (hL : LipschitzWith ℓ (∇ E))
     (hγℓ : γ * ℓ < 2) :
     LipschitzWith 1 (fun x => x + proximalGradientField γ E R x) := by
-  -- `T_γ = (1 - α) id + α N_γ` with `α = 2/(4 - γℓ) ∈ (0, 1]` and `N_γ` nonexpansive
+  -- `α = 2/(4 - γℓ) ∈ (0, 1]`, as `0 ≤ γℓ < 2`
   have hγℓ0 : 0 ≤ γ * ℓ := mul_nonneg hγ.le ℓ.coe_nonneg
   set α : ℝ := 2 / (4 - γ * ℓ) with hα
   have hα0 : 0 < α := div_pos two_pos (by linarith)
   have hα1 : α ≤ 1 := by
     rw [hα, div_le_one (by linarith)]
     linarith
-  have hN := lipschitzWith_one_add_smul_proximalGradientField hR hγ hE hd hL (by linarith) hα
-  set F := proximalGradientField γ E R
-  rw [averaged_add_proximalGradientField hα0.ne']
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  have hNxy : ‖(x + α⁻¹ • F x) - (y + α⁻¹ • F y)‖ ≤ ‖x - y‖ := by
-    simpa [dist_eq_norm] using hN.dist_le_mul x y
-  rw [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul]
-  calc ‖(1 - α) • x + α • (x + α⁻¹ • F x) - ((1 - α) • y + α • (y + α⁻¹ • F y))‖
-      = ‖(1 - α) • (x - y) + α • ((x + α⁻¹ • F x) - (y + α⁻¹ • F y))‖ := by
-        congr 1
-        simp only [smul_sub]
-        abel
-    _ ≤ (1 - α) * ‖x - y‖ + α * ‖(x + α⁻¹ • F x) - (y + α⁻¹ • F y)‖ := by
-        refine (norm_add_le _ _).trans_eq ?_
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith),
-          Real.norm_of_nonneg hα0.le]
-    _ ≤ ‖x - y‖ := by nlinarith
+  -- `T_γ = (1 - α) id + α N_γ` is the averaged map of the nonexpansive `N_γ`
+  rw [averaged_add_proximalGradientField hα0.ne', ← lipschitzOnWith_univ,
+    ← lipschitzConstant_le_iff]
+  exact DiscreteSystem.isContractingOn_averagedIteration (u := fun _ => ())
+    (lipschitzWith_one_add_smul_proximalGradientField hR hγ hE hd hL (by linarith)
+      hα).lipschitzOnWith hα0.le hα1 0
 
 /-- **The fixed points of the forward–backward map are the minimizers**: for `R` closed, convex and
 proper, `γ > 0`, and `E` convex on `dom R` and differentiable, the fixed points of
@@ -949,10 +984,8 @@ theorem setOf_isMinOn_eq_univ_of_two_mul_lt {α σ r : ℝ} {ℓ : NNReal} {xsta
     nlinarith [infDist_nonneg (x := y) (s := S)]
   -- `S` is closed: the zero set of the continuous field
   have hSc : IsClosed S := by
-    have hS : S = proximalGradientField γ E R ⁻¹' {0} := by
-      ext y
-      exact (proximalGradientField_eq_zero_iff_isMinOn hR hγ
-        (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd y)).symm
+    have hS : S = proximalGradientField γ E R ⁻¹' {0} :=
+      (setOf_proximalGradientField_eq_zero hR hγ hE hd).symm
     rw [hS]
     exact isClosed_singleton.preimage (lipschitzWith_proximalGradientField hR hγ hL).continuous
   -- a point `y ∉ S`: on the segment `[x⋆, y]` the distance to `S` takes every value in
@@ -1256,17 +1289,8 @@ theorem ProximalGradient.setOf_isMinOn_eq_singleton_of_strictConvexOn {xstar : X
     (hxstar : IsMinOn (fun y => (E y : EReal) + R y) univ xstar) :
     {x | IsMinOn (fun y => (E y : EReal) + R y) univ x} = {xstar} := by
   -- every minimizer lies in `dom R`, as `R` is proper
-  have hdom : ∀ y, IsMinOn (fun y => (E y : EReal) + R y) univ y → y ∈ effectiveDomain R := by
-    intro y hy
-    obtain ⟨w, hw⟩ := hRp.nonempty
-    have hw' : (E w : EReal) + R w < ⊤ := by
-      rw [← hRp.coe_toReal hw, ← EReal.coe_add]
-      exact EReal.coe_lt_top _
-    have hy' := (isMinOn_iff.1 hy w (mem_univ w)).trans_lt hw'
-    by_contra hRy
-    rw [mem_effectiveDomain, not_lt, top_le_iff] at hRy
-    rw [hRy, EReal.coe_add_top] at hy'
-    exact lt_irrefl _ hy'
+  have hdom : ∀ y, IsMinOn (fun y => (E y : EReal) + R y) univ y → y ∈ effectiveDomain R :=
+    fun _ hy => mem_effectiveDomain_of_isMinOn hRp hy
   -- on `dom R` the cost is the real function `E + R`, strictly convex there
   have hmin : ∀ y, IsMinOn (fun y => (E y : EReal) + R y) univ y →
       IsMinOn (fun z => E z + (R z).toReal) (effectiveDomain R) y := by
@@ -1409,6 +1433,18 @@ theorem hasUniqueSolutions {ℓ : NNReal}
     ContinuousSystem.vectorField_eq_of_timeInvariant hF t ▸
       lipschitzWith_proximalGradientField hR hγ hL
 
+/-- With the field continuous, a trajectory on an order-connected time set `I` is a classical
+solution: `ẋ(τ) = F_γ(x(τ))` within `I`. -/
+private lemma hasDerivWithinAt_of_isTrajectoryOn {x : ℝ → X} {I : Set ℝ}
+    (hF : ∀ t x, s.F t x () = proximalGradientField γ E R x)
+    (hFc : Continuous (proximalGradientField γ E R))
+    (hI : I.OrdConnected)
+    (hx : s.IsTrajectoryOn (fun _ => ()) x I) :
+    ∀ τ ∈ I, HasDerivWithinAt x (proximalGradientField γ E R (x τ)) I τ := fun τ hτ => by
+  simpa [ContinuousSystem.vectorField, hF] using
+    (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
+      (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF hFc) hI).1 hx τ hτ
+
 /-! ### Energy dissipation -/
 
 /-- **The epigraph argument**: along `ẋ = z(t) - x` on `[a, b]`, with `z` continuous in `dom R`
@@ -1495,22 +1531,17 @@ theorem isForwardInvariant_effectiveDomain
   intro t₀ t₁ x hx hx₀ t ht
   have hgc : Continuous (∇ E) := (hE.gradient (m := 0) (by norm_num)).continuous
   have hv : Continuous fun y => y - γ • ∇ E y := continuous_id.sub (hgc.const_smul γ)
-  have hFc : Continuous (proximalGradientField γ E R) :=
-    continuous_id.neg.add ((lipschitzWith_prox hR hγ).continuous.comp hv)
-  -- `x` is a classical solution of `ẋ = z - x`, `z = prox_{γR}(x - γ∇E(x))`
-  have hcurve := (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
-    (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF hFc)
-    ordConnected_Icc).1 hx
-  have hxc : ContinuousOn x (Icc t₀ t₁) := hcurve.continuousOn
+  have hxc : ContinuousOn x (Icc t₀ t₁) := hx.continuousOn ordConnected_Icc
   obtain ⟨r, -, -, hle⟩ := exists_le_of_hasDerivWithinAt_sub
     (z := fun τ => prox γ R (x τ - γ • ∇ E (x τ))) hR (ht.1.trans ht.2)
     ((lipschitzWith_prox hR hγ).continuous.comp_continuousOn (hv.comp_continuousOn hxc))
     (fun τ _ => prox_mem hR hγ _)
     ((continuous_toReal_comp_prox hR hγ).comp_continuousOn (hv.comp_continuousOn hxc))
     (fun τ hτ => by
-      have h := hcurve τ hτ
-      simp only [ContinuousSystem.vectorField, hF] at h
-      rwa [proximalGradientField, neg_add_eq_sub] at h)
+      -- `x` is a classical solution of `ẋ = z - x`, `z = prox_{γR}(x - γ∇E(x))`
+      rw [prox_sub_smul_gradient_eq_add_proximalGradientField, add_sub_cancel_left]
+      exact hasDerivWithinAt_of_isTrajectoryOn hF (continuous_proximalGradientField hR hγ hgc)
+        ordConnected_Icc hx τ hτ)
     hx₀
   exact lt_of_le_of_lt (hle t ht) (EReal.coe_lt_top _)
 
@@ -1563,19 +1594,14 @@ theorem diniDerivRight_cost_le {x : ℝ → X} {t : ℝ}
   have hd : Differentiable ℝ E := hE.differentiable (by norm_num)
   have hgc : Continuous (∇ E) := (hE.gradient (m := 0) (by norm_num)).continuous
   have hv : Continuous fun y => y - γ • ∇ E y := continuous_id.sub (hgc.const_smul γ)
-  have hFc : Continuous (proximalGradientField γ E R) :=
-    continuous_id.neg.add ((lipschitzWith_prox hR hγ).continuous.comp hv)
-  have hcurve := (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
-    (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF hFc)
-    ordConnected_Ici).1 hx
   -- `x` is a classical solution of `ẋ = z - x`, `z = prox_{γR}(x - γ∇E(x))`
   have hlag (τ : ℝ) (hτ : τ ∈ Ici (0 : ℝ)) :
       HasDerivWithinAt x (prox γ R (x τ - γ • ∇ E (x τ)) - x τ) (Ici 0) τ := by
-    have h := hcurve τ hτ
-    simp only [ContinuousSystem.vectorField, hF] at h
-    rwa [proximalGradientField, neg_add_eq_sub] at h
+    rw [prox_sub_smul_gradient_eq_add_proximalGradientField, add_sub_cancel_left]
+    exact hasDerivWithinAt_of_isTrajectoryOn hF (continuous_proximalGradientField hR hγ hgc)
+      ordConnected_Ici hx τ hτ
   have hsub : Icc t (t + 1) ⊆ Ici 0 := fun τ hτ => mem_Ici.2 (ht.trans hτ.1)
-  have hxc : ContinuousOn x (Icc t (t + 1)) := hcurve.continuousOn.mono hsub
+  have hxc : ContinuousOn x (Icc t (t + 1)) := (hx.continuousOn ordConnected_Ici).mono hsub
   -- the chord bound: `R ∘ x` stays below the scalar lag `r` with `ṙ(t) = R(z) - R(x(t))`
   obtain ⟨r, hr0, hr, hle⟩ := exists_le_of_hasDerivWithinAt_sub
     (z := fun τ => prox γ R (x τ - γ • ∇ E (x τ))) hR (by linarith : t ≤ t + 1)
@@ -1653,10 +1679,8 @@ theorem cost_add_integral_le {x : ℝ → X} {t : ℝ}
     (E (x t) : EReal) + R (x t) +
         ((γ⁻¹ * ∫ τ in (0 : ℝ)..t, ‖proximalGradientField γ E R (x τ)‖ ^ 2 : ℝ) : EReal) ≤
       (E (x 0) : EReal) + R (x 0) := by
-  have hgc : Continuous (∇ E) := (hE.gradient (m := 0) (by norm_num)).continuous
-  have hFc : Continuous (proximalGradientField γ E R) :=
-    continuous_id.neg.add ((lipschitzWith_prox hR hγ).continuous.comp
-      (continuous_id.sub (hgc.const_smul γ)))
+  have hFc := continuous_proximalGradientField hR hγ
+    (hE.gradient (m := 0) (by norm_num)).continuous
   have hxc : ContinuousOn x (Ici 0) := hx.continuousOn ordConnected_Ici
   -- the trajectory stays in `dom R`
   have hxD (τ : ℝ) (hτ : τ ∈ Ici (0 : ℝ)) : x τ ∈ effectiveDomain R :=
@@ -1789,8 +1813,24 @@ theorem forall_notMem_or_forall_mem_effectiveDomain {x : ℝ → X}
 /-! ### Nonexpansivity and the fixed-point representation -/
 
 open scoped LogNorm in
-/-- For `γℓ ≤ 4`, `osL(F_γ) ≤ 0` on `X`: the residual estimate. -/
-private lemma oneSidedLipschitz_proximalGradientField_nonpos {ℓ : NNReal}
+/-- **The proximal gradient field has a nonpositive one-sided Lipschitz constant**: for `R`
+closed, convex and proper, `γ > 0`, `E` convex and differentiable with `∇E` `ℓ`-Lipschitz, and
+`γℓ ≤ 4`, `osL(F_γ) ≤ 0` on `X`. -/
+@[blueprint "lem:oneSidedLipschitz-proximalGradientField-nonpos"
+  (title := "One-sided Lipschitz bound of the proximal gradient field")
+  (latexEnv := "lemma")
+  (statement := /-- Under the hypotheses of \cref{ctds:eq:proxgrad-firm-residual}, let
+    $\gamma\ell \le 4$.  Then the proximal gradient field
+    (\cref{ctds:eq:proximal-gradient-dynamics}) satisfies
+    $\operatorname{osL}(F_{\mathrm{prox},\gamma}) \le 0$ on $X$ (\cref{def:oneSidedLipschitz}).
+    -/)
+  (proof := /-- By the residual estimate (\cref{ctds:eq:proxgrad-firm-residual}),
+    $\langle x - y, F_{\mathrm{prox},\gamma}(x) - F_{\mathrm{prox},\gamma}(y) \rangle \le
+    -(1 - \gamma\ell/4) \|F_{\mathrm{prox},\gamma}(x) - F_{\mathrm{prox},\gamma}(y)\|^2 \le 0$,
+    and for the Euclidean norm this inner-product bound is
+    $\operatorname{osL}(F_{\mathrm{prox},\gamma}) \le 0$
+    (\cref{thm:oneSidedLipschitz-le-iff-inner}). -/)]
+theorem oneSidedLipschitz_proximalGradientField_nonpos {ℓ : NNReal}
     (hR : IsClosedConvexProper R)
     (hγ : 0 < γ)
     (hE : ConvexOn ℝ univ E)
@@ -1822,12 +1862,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Proposition~8.23~(iii). -/)
-  (proof := /-- By the residual estimate (\cref{ctds:eq:proxgrad-firm-residual}),
-    $\langle x - y, F_{\mathrm{prox},\gamma}(x) - F_{\mathrm{prox},\gamma}(y) \rangle \le
-    -(1 - \gamma\ell/4) \|F_{\mathrm{prox},\gamma}(x) - F_{\mathrm{prox},\gamma}(y)\|^2 \le 0$,
-    and for the Euclidean norm this inner-product bound is
-    $\operatorname{osL}(F_{\mathrm{prox},\gamma}) \le 0$
-    (\cref{thm:oneSidedLipschitz-le-iff-inner}). -/)]
+  (proof := /-- $\operatorname{osL}(F_{\mathrm{prox},\gamma}) \le 0$ on $X$
+    (\cref{lem:oneSidedLipschitz-proximalGradientField-nonpos}), which is infinitesimal
+    nonexpansivity. -/)]
 theorem isInfinitesimallyContractingOn {ℓ : NNReal}
     (hF : ∀ t x, s.F t x () = proximalGradientField γ E R x)
     (hR : IsClosedConvexProper R)
@@ -1927,8 +1964,8 @@ theorem not_isBounded_image {ℓ : NNReal} {x : ℝ → X} {t₀ : ℝ}
     (lipschitzWith_proximalGradientField hR hγ hL).continuous.continuousOn (subset_univ _)
     (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hE hd hL hγℓ) isClosed_univ convex_univ
     (fun _ _ _ _ _ _ _ => mem_univ _) (isForwardComplete hF hR hγ hL 0)
-    (eq_empty_of_forall_notMem fun z hz => hS z ((proximalGradientField_eq_zero_iff_isMinOn hR hγ
-      (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd z)).1 hz.2))
+    (eq_empty_of_forall_notMem fun z hz =>
+      hS z ((setOf_proximalGradientField_eq_zero hR hγ hE hd).subset hz.2))
     hx (mem_univ _)
 
 /-! ### Convergence -/
@@ -2040,6 +2077,21 @@ private lemma mul_infDist_fixedPoints_le {σ : ℝ} {y : X}
     div_mul_eq_mul_div, div_eq_inv_mul]
   exact mul_le_mul_of_nonneg_left h (inv_nonneg.2 hα0.le)
 
+/-- Undoing the time rescaling: for `α > 0`, if `τ ↦ g(τ/α)` is strictly decreasing on
+`[0, ∞)`, so is `g`. -/
+private lemma strictAntiOn_of_rescaling {g : ℝ → ℝ}
+    (hα0 : 0 < α)
+    (h : StrictAntiOn (fun τ => g (τ / α)) (Ici 0)) :
+    StrictAntiOn g (Ici 0) := by
+  intro a ha b hb hab
+  simpa [mul_div_cancel_left₀ _ hα0.ne'] using h (mem_Ici.2 (mul_nonneg hα0.le ha))
+    (mem_Ici.2 (mul_nonneg hα0.le hb)) (mul_lt_mul_of_pos_left hab hα0)
+
+/-- The decay rate `(σ/α)²/2` in the rescaled time `αt` is the rate `σ²/(2α)` in the time `t`. -/
+private lemma rescaled_rate {σ : ℝ} (hα0 : α ≠ 0) (t : ℝ) :
+    -(σ / α) ^ 2 * (α * t) / 2 = -σ ^ 2 * t / (2 * α) := by
+  field_simp
+
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Convergence.lean`,
 -- `proximalGradientFlow_strictAntiOn_norm_sub` (line 90).
 /-- **The distance to each minimizer decreases strictly** along a trajectory that does not start
@@ -2073,12 +2125,9 @@ theorem strictAntiOn_norm_sub {p : X}
     (hx₀ : ¬ IsMinOn (fun y => (E y : EReal) + R y) univ (x 0)) :
     StrictAntiOn (fun t => ‖x t - p‖) (Ici 0) := by
   obtain ⟨hα0, hN, hfix, hy⟩ := fixedPointFlow_rescaling hF hR hγ hE hd hL hγℓ rfl hx
-  have h := hy.strictAntiOn_norm_sub_of_mem_fixedPoints hN (by rw [hfix]; exact hp)
-    (by rw [hfix]; simpa using hx₀)
   -- `x(t) = y(α_γ t)`
-  intro a ha b hb hab
-  simpa [mul_div_cancel_left₀ _ hα0.ne'] using h (mem_Ici.2 (mul_nonneg hα0.le ha))
-    (mem_Ici.2 (mul_nonneg hα0.le hb)) (mul_lt_mul_of_pos_left hab hα0)
+  exact strictAntiOn_of_rescaling hα0 (hy.strictAntiOn_norm_sub_of_mem_fixedPoints hN
+    (by rw [hfix]; exact hp) (by rw [hfix]; simpa using hx₀))
 
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Convergence.lean`,
 -- `proximalGradientFlow_speed_le` (line 106).
@@ -2163,17 +2212,13 @@ theorem isWeakLyapunovFunctionOn_infDist
     s.IsWeakLyapunovFunctionOn
       (fun y => infDist y {z | IsMinOn (fun w => (E w : EReal) + R w) univ z})
       {z | IsMinOn (fun w => (E w : EReal) + R w) univ z} univ := by
-  have hE' := hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain
   -- `S` is the zero set of the field, continuous with `osL ≤ 0`
-  have hS : {z ∈ (univ : Set X) | proximalGradientField γ E R z = 0} =
-      {z | IsMinOn (fun w => (E w : EReal) + R w) univ z} := by
-    ext z
-    simpa using proximalGradientField_eq_zero_iff_isMinOn hR hγ hE' (hd z)
+  have hS := setOf_proximalGradientField_eq_zero hR hγ hE hd
   have h := ContinuousSystem.isWeakLyapunovFunctionOn_infDist_of_oneSidedLipschitz_nonpos hF
     (lipschitzWith_proximalGradientField hR hγ hL).continuous.continuousOn
     (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hE hd hL hγℓ.le) (mem_univ xstar)
-    ((proximalGradientField_eq_zero_iff_isMinOn hR hγ hE' (hd xstar)).2 hxstar)
-  rwa [hS] at h
+    (hS.superset hxstar)
+  rwa [sep_univ, hS] at h
 
 /-- **The speed is a weak Lyapunov function** of the proximal gradient dynamics, for `γℓ < 4`.
 
@@ -2209,9 +2254,7 @@ theorem isWeakLyapunovFunctionOn_norm_proximalGradientField
         (lipschitzWith_proximalGradientField hR hγ hL).continuous.continuousOn
         (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hE hd hL hγℓ.le) hx hxC⟩
   -- the speed vanishes exactly at the minimizers
-  ext z
-  simpa using proximalGradientField_eq_zero_iff_isMinOn hR hγ
-    (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd z)
+  simpa only [sep_univ, norm_eq_zero] using setOf_proximalGradientField_eq_zero hR hγ hE hd
 
 /-- **The distance to the minimizers tends to zero** along every trajectory, for `γℓ < 4`.
 
@@ -2309,9 +2352,7 @@ theorem strictAntiOn_infDist
     (by rw [hfix]; simpa using hx₀)
   rw [hfix] at h
   -- `x(t) = y(α_γ t)`
-  intro a ha b hb hab
-  simpa [mul_div_cancel_left₀ _ hα0.ne'] using h (mem_Ici.2 (mul_nonneg hα0.le ha))
-    (mem_Ici.2 (mul_nonneg hα0.le hb)) (mul_lt_mul_of_pos_left hab hα0)
+  exact strictAntiOn_of_rescaling hα0 h
 
 /-- For `γℓ < 4`, a trajectory on `[0, ∞)` with `dist(x(0), S) ≤ r` rescales to a curve
 `t ↦ x(t/α)` that stays in `{dist(·, S) ≤ r}`: the distance to `S` does not increase. -/
@@ -2391,7 +2432,7 @@ theorem infDist_le_exp {σ r t : ℝ}
   have h := hy.infDist_fixedPoints_le_exp hN (div_nonneg hσ hα0.le)
     (fun y hy => mul_infDist_fixedPoints_le hR hγ hE hd hα0 (hbound y hy))
     (mapsTo_infDist_le hF hR hγ hE hd hL hγℓ hα0 hxstar hx hx₀) (mul_nonneg hα0.le ht)
-  rw [hfix, show -(σ / α) ^ 2 * (α * t) / 2 = -σ ^ 2 * t / (2 * α) by field_simp] at h
+  rw [hfix, rescaled_rate hα0'] at h
   simpa [mul_div_cancel_left₀ _ hα0'] using h
 
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Convergence.lean`,
@@ -2439,7 +2480,7 @@ theorem norm_sub_le_two_mul_exp {σ r t : ℝ} {xinf : X}
     (div_nonneg hσ hα0.le) (fun y hy => mul_infDist_fixedPoints_le hR hγ hE hd hα0 (hbound y hy))
     (mapsTo_infDist_le hF hR hγ hE hd hL hγℓ hα0 hxstar hx hx₀)
     (hlim.comp (tendsto_id.atTop_div_const hα0)) (mul_nonneg hα0.le ht)
-  rw [hfix, show -(σ / α) ^ 2 * (α * t) / 2 = -σ ^ 2 * t / (2 * α) by field_simp] at h
+  rw [hfix, rescaled_rate hα0'] at h
   simpa [mul_div_cancel_left₀ _ hα0'] using h
 
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Convergence.lean`,
@@ -2545,8 +2586,7 @@ theorem exists_infDist_le_exp {σ r : ℝ} {xinf : X}
     (fun y hy => mul_infDist_fixedPoints_le hR hγ hE hd hα0 (hbound y hy))
     (fun τ hτ => hT₀ _ (by linarith [div_nonneg (mem_Ici.1 hτ) hα0.le, le_max_left T₀ 0]))
     (mul_nonneg hα0.le (sub_nonneg.2 ht))
-  rw [hfix, show -(σ / α) ^ 2 * (α * (t - max T₀ 0)) / 2 =
-    -σ ^ 2 * (t - max T₀ 0) / (2 * α) by field_simp] at h
+  rw [hfix, rescaled_rate hα0'] at h
   simpa [mul_div_cancel_left₀ _ hα0'] using h
 
 end Convergence
@@ -2572,8 +2612,7 @@ private lemma antitoneOn_norm_sub
     AntitoneOn (fun t => ‖x t - xstar‖) (Ici 0) := fun _ ha _ _ hab =>
   ContinuousSystem.IsTrajectoryOn.antitoneOn_norm_sub_of_oneSidedLipschitz_nonpos hF
     (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hconv hd hL hγℓ) (mem_univ xstar)
-    ((proximalGradientField_eq_zero_iff_isMinOn hR hγ
-      (hconv.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd xstar)).2 hxstar)
+    ((setOf_proximalGradientField_eq_zero hR hγ hconv hd).superset hxstar)
     (hx.mono (Icc_subset_Ici_iff hab |>.2 ha)) (mapsTo_univ _ _) ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
 
 /-- Along a trajectory on `[0, ∞)`, for `γℓ ≤ 4`, `D⁺‖x(t) - x⋆‖ ≤ b` when `b ≥ 0` at
@@ -2602,14 +2641,11 @@ private lemma diniDerivRight_norm_sub_le {b t : ℝ}
       _ = 0 := diniDerivRight_const 0 t
       _ ≤ b := EReal.coe_nonneg.2 (hb₀ h)
   · -- the trajectory is a classical solution: `x - x⋆` has right derivative `F_γ(x(t))`
-    have hcurve := (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
-      (ContinuousSystem.continuous_uncurry_vectorField_of_timeInvariant hF
-        (lipschitzWith_proximalGradientField hR hγ hL).continuous) ordConnected_Ici).1 hx
     have hxd : HasDerivWithinAt (fun τ => x τ - xstar) (proximalGradientField γ E R (x t))
-        (Ioi t) t := by
-      have h1 : HasDerivWithinAt x (proximalGradientField γ E R (x t)) (Ici 0) t := by
-        simpa [ContinuousSystem.vectorField, hF] using hcurve t ht
-      exact (h1.mono fun τ hτ => mem_Ici.2 (ht.trans (le_of_lt hτ))).sub_const xstar
+        (Ioi t) t :=
+      ((hasDerivWithinAt_of_isTrajectoryOn hF
+        (lipschitzWith_proximalGradientField hR hγ hL).continuous ordConnected_Ici hx t ht).mono
+          fun τ hτ => mem_Ici.2 (ht.trans (le_of_lt hτ))).sub_const xstar
     refine RegularPairing.diniDerivRight_norm_le_of_pairing_le hxd
       (norm_pos_iff.2 (sub_ne_zero.2 h)) ?_
     rw [RegularPairing.normPairing_eq_inner, real_inner_comm]
@@ -2683,20 +2719,17 @@ private lemma inner_sub_proximalGradientField_le_of_curvature {ν δ : ℝ} {k :
     exact (hconv.lipschitzWith_gradient_iff_inner_fderiv_gradient_le hd hd2).1 hL z w
   set L := max |1 - γ * ν| |1 - γ * ℓ|
   -- `F_γ(x⋆) = 0`: `x⋆` is the proximal point of `x⋆ - γ∇E(x⋆)`
-  have hFx := (proximalGradientField_eq_zero_iff_isMinOn hR hγ
-    (hconv.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd xstar)).2 hxstar
-  have hp : prox γ R (xstar - γ • ∇ E xstar) = xstar := by
-    rw [proximalGradientField, neg_add_eq_zero] at hFx
-    exact hFx.symm
+  have hFx : proximalGradientField γ E R xstar = 0 :=
+    (setOf_proximalGradientField_eq_zero hR hγ hconv hd).superset hxstar
   -- the Lipschitz term: `‖(y - x⋆) + F_γ(y)‖ ≤ k ‖(1 - γH)(y - x⋆)‖ ≤ k L ‖y - x⋆‖`
   have hstep : ‖(y - xstar) + proximalGradientField γ E R y‖ ≤ k * (L * ‖y - xstar‖) := by
     calc ‖(y - xstar) + proximalGradientField γ E R y‖
         = ‖prox γ R (y - γ • ∇ E y) - prox γ R (xstar - γ • ∇ E xstar)‖ := by
-          rw [hp, proximalGradientField]
-          congr 1
-          abel
-      _ ≤ k * ‖(y - γ • ∇ E y) - (xstar - γ • ∇ E xstar)‖ := by
-          simpa [dist_eq_norm] using hk.dist_le_mul (y - γ • ∇ E y) (xstar - γ • ∇ E xstar)
+          rw [prox_sub_smul_gradient_eq_add_proximalGradientField,
+            prox_sub_smul_gradient_eq_add_proximalGradientField, hFx, add_zero,
+            sub_add_eq_add_sub]
+      _ ≤ k * ‖(y - γ • ∇ E y) - (xstar - γ • ∇ E xstar)‖ :=
+          hk.norm_sub_le (y - γ • ∇ E y) (xstar - γ • ∇ E xstar)
       _ = k * ‖(1 - γ • H) (y - xstar)‖ := by
           rw [sub_apply, one_apply_eq_self,
             smul_apply, ← hΔ, smul_sub]
@@ -2722,6 +2755,30 @@ private lemma inner_sub_proximalGradientField_le_of_curvature {ν δ : ℝ} {k :
   rcases le_total (1 - k * L) (γ * (1 - γ * ℓ / 4) * ν) with h | h
   · rwa [max_eq_right h]
   · rwa [max_eq_left h]
+
+/-- Under local curvature `ν` on `B̄(x⋆, δ)`, with `prox_{γR}` `k`-Lipschitz, every trajectory on
+`[0, ∞)` starting in the ball satisfies `‖y(t) - x⋆‖ ≤ e^{-ct} ‖y(0) - x⋆‖`, with
+`c = max {1 - k L_γ(ν, ℓ), θ_γ ν}`. -/
+private lemma norm_sub_le_exp_of_curvature {ν δ c : ℝ} {k : NNReal} {y : ℝ → X}
+    (hF : ∀ t x, s.F t x () = proximalGradientField γ E R x)
+    (hR : IsClosedConvexProper R)
+    (hγ : 0 < γ)
+    (hE : ContDiff ℝ 2 E)
+    (hconv : ConvexOn ℝ univ E)
+    (hL : LipschitzWith ℓ (∇ E))
+    (hγℓ : γ * ℓ < 4)
+    (hcurv : ∀ y ∈ closedBall xstar δ, ∀ u : X, ν * ‖u‖ ^ 2 ≤ ⟪fderiv ℝ (∇ E) y u, u⟫)
+    (hxstar : IsMinOn (fun y => (E y : EReal) + R y) univ xstar)
+    (hk : LipschitzWith k (prox γ R))
+    (hc : c = max (1 - k * max |1 - γ * ν| |1 - γ * ℓ|) (γ * (1 - γ * ℓ / 4) * ν))
+    (hy : s.IsTrajectoryOn (fun _ => ()) y (Ici 0))
+    (hy₀ : ‖y 0 - xstar‖ ≤ δ) :
+    ∀ t ∈ Ici (0 : ℝ), ‖y t - xstar‖ ≤ Real.exp (-c * t) * ‖y 0 - xstar‖ :=
+  norm_sub_le_exp_of_inner_le hF hR hγ hconv (hE.differentiable (by norm_num)) hL hγℓ.le hxstar
+    (fun _ hz => by
+      rw [hc]
+      exact inner_sub_proximalGradientField_le_of_curvature hR hγ hE hconv hL hγℓ hcurv hxstar
+        hk hz) hy hy₀
 
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Hierarchy.lean`,
 -- `proximalGradientFlow_norm_sub_le_linExp` (line 335) and its private helper
@@ -2785,14 +2842,11 @@ theorem diniDerivRight_norm_sub_le_of_curvature {ν δ c : ℝ}
     ∀ t ∈ Ici (0 : ℝ),
       D⁺ (fun τ => ‖x τ - xstar‖) t ≤ ((-c * symmetricSaturation δ ‖x t - xstar‖ : ℝ) : EReal) := by
   have hd : Differentiable ℝ E := hE.differentiable (by norm_num)
-  refine ContinuousSystem.IsTrajectoryOn.diniDerivRight_norm_sub_le_of_norm_sub_le_exp_mul hF
+  exact ContinuousSystem.IsTrajectoryOn.diniDerivRight_norm_sub_le_of_norm_sub_le_exp_mul hF
     (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hconv hd hL hγℓ.le) convex_univ
     (fun _ _ _ _ _ _ _ => mem_univ _) (isForwardComplete hF hR hγ hL 0) (mem_univ xstar) hδ
-    (fun y hy _ hy₀ => norm_sub_le_exp_of_inner_le hF hR hγ hconv hd hL hγℓ.le hxstar
-      (fun z hz => ?_) hy hy₀) hx (mem_univ _)
-  have h := inner_sub_proximalGradientField_le_of_curvature hR hγ hE hconv hL hγℓ hcurv hxstar
-    (lipschitzWith_prox hR hγ) hz
-  rwa [NNReal.coe_one, one_mul, ← hc] at h
+    (fun y hy _ hy₀ => norm_sub_le_exp_of_curvature hF hR hγ hE hconv hL hγℓ hcurv hxstar
+      (lipschitzWith_prox hR hγ) (by rw [hc, NNReal.coe_one, one_mul]) hy hy₀) hx (mem_univ _)
 
 -- Port: `../predictiveCoding/Research/Foundations/ProximalGradient/Hierarchy.lean`,
 -- `proximalGradientFlow_norm_sub_le_linExp` (line 335); restated through CL Theorem 6.7 (iii).
@@ -2834,15 +2888,12 @@ theorem norm_sub_le_linearExponentialDecay_of_curvature {ν δ c : ℝ}
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0)) :
     ∀ t ∈ Ici (0 : ℝ), ‖x t - xstar‖ ≤ linearExponentialDecay t ‖x 0 - xstar‖ δ c := by
   have hd : Differentiable ℝ E := hE.differentiable (by norm_num)
-  refine ContinuousSystem.IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_norm_sub_le_exp_mul
+  exact ContinuousSystem.IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_norm_sub_le_exp_mul
     hF (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hconv hd hL hγℓ.le) convex_univ
     (fun _ _ _ _ _ _ _ => mem_univ _) (isForwardComplete hF hR hγ hL 0) (mem_univ xstar)
     (by rw [hc]; exact certifiedRate_pos hγ hγℓ hν) hδ
-    (fun y hy _ hy₀ => norm_sub_le_exp_of_inner_le hF hR hγ hconv hd hL hγℓ.le hxstar
-      (fun z hz => ?_) hy hy₀) hx (mem_univ _)
-  have h := inner_sub_proximalGradientField_le_of_curvature hR hγ hE hconv hL hγℓ hcurv hxstar
-    (lipschitzWith_prox hR hγ) hz
-  rwa [NNReal.coe_one, one_mul, ← hc] at h
+    (fun y hy _ hy₀ => norm_sub_le_exp_of_curvature hF hR hγ hE hconv hL hγℓ hcurv hxstar
+      (lipschitzWith_prox hR hγ) (by rw [hc, NNReal.coe_one, one_mul]) hy hy₀) hx (mem_univ _)
 
 /-- **The saturated error inequality with a strongly convex regularizer**: under the hypotheses
 of `diniDerivRight_norm_sub_le_of_curvature`, if `R` is `ν_R`-strongly convex on `dom R` with
@@ -2883,15 +2934,13 @@ theorem diniDerivRight_norm_sub_le_of_curvature_of_strongConvexOn {ν νR δ c :
     ∀ t ∈ Ici (0 : ℝ),
       D⁺ (fun τ => ‖x τ - xstar‖) t ≤ ((-c * symmetricSaturation δ ‖x t - xstar‖ : ℝ) : EReal) := by
   have hd : Differentiable ℝ E := hE.differentiable (by norm_num)
-  refine ContinuousSystem.IsTrajectoryOn.diniDerivRight_norm_sub_le_of_norm_sub_le_exp_mul hF
+  exact ContinuousSystem.IsTrajectoryOn.diniDerivRight_norm_sub_le_of_norm_sub_le_exp_mul hF
     (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hconv hd hL hγℓ.le) convex_univ
     (fun _ _ _ _ _ _ _ => mem_univ _) (isForwardComplete hF hR hγ hL 0) (mem_univ xstar) hδ
-    (fun y hy _ hy₀ => norm_sub_le_exp_of_inner_le hF hR hγ hconv hd hL hγℓ.le hxstar
-      (fun z hz => ?_) hy hy₀) hx (mem_univ _)
-  have h := inner_sub_proximalGradientField_le_of_curvature hR hγ hE hconv hL hγℓ hcurv hxstar
-    (hRν.lipschitzWith_prox hR hνR hγ) hz
-  rwa [Real.coe_toNNReal _ (inv_nonneg.2 (add_nonneg zero_le_one (mul_nonneg hγ.le hνR))),
-    inv_mul_eq_div, ← hc] at h
+    (fun y hy _ hy₀ => norm_sub_le_exp_of_curvature hF hR hγ hE hconv hL hγℓ hcurv hxstar
+      (hRν.lipschitzWith_prox hR hνR hγ) (by
+        rw [hc, Real.coe_toNNReal _ (inv_nonneg.2 (add_nonneg zero_le_one (mul_nonneg hγ.le hνR))),
+          inv_mul_eq_div]) hy hy₀) hx (mem_univ _)
 
 /-- **Linear–exponential convergence with a strongly convex regularizer**: under the hypotheses
 of `diniDerivRight_norm_sub_le_of_curvature_of_strongConvexOn` with `ν > 0`, every trajectory
@@ -2928,16 +2977,14 @@ theorem norm_sub_le_linearExponentialDecay_of_curvature_of_strongConvexOn {ν ν
     (hx : s.IsTrajectoryOn (fun _ => ()) x (Ici 0)) :
     ∀ t ∈ Ici (0 : ℝ), ‖x t - xstar‖ ≤ linearExponentialDecay t ‖x 0 - xstar‖ δ c := by
   have hd : Differentiable ℝ E := hE.differentiable (by norm_num)
-  refine ContinuousSystem.IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_norm_sub_le_exp_mul
+  exact ContinuousSystem.IsTrajectoryOn.norm_sub_le_linearExponentialDecay_of_norm_sub_le_exp_mul
     hF (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hconv hd hL hγℓ.le) convex_univ
     (fun _ _ _ _ _ _ _ => mem_univ _) (isForwardComplete hF hR hγ hL 0) (mem_univ xstar)
     (by rw [hc]; exact lt_max_of_lt_right (firmRate_pos hγ hγℓ hν)) hδ
-    (fun y hy _ hy₀ => norm_sub_le_exp_of_inner_le hF hR hγ hconv hd hL hγℓ.le hxstar
-      (fun z hz => ?_) hy hy₀) hx (mem_univ _)
-  have h := inner_sub_proximalGradientField_le_of_curvature hR hγ hE hconv hL hγℓ hcurv hxstar
-    (hRν.lipschitzWith_prox hR hνR hγ) hz
-  rwa [Real.coe_toNNReal _ (inv_nonneg.2 (add_nonneg zero_le_one (mul_nonneg hγ.le hνR))),
-    inv_mul_eq_div, ← hc] at h
+    (fun y hy _ hy₀ => norm_sub_le_exp_of_curvature hF hR hγ hE hconv hL hγℓ hcurv hxstar
+      (hRν.lipschitzWith_prox hR hνR hγ) (by
+        rw [hc, Real.coe_toNNReal _ (inv_nonneg.2 (add_nonneg zero_le_one (mul_nonneg hγ.le hνR))),
+          inv_mul_eq_div]) hy hy₀) hx (mem_univ _)
 
 /-- **Strict convexity gives strict contraction**: for `γℓ < 4`, if `E` is strictly convex or
 `R` is strictly convex on `dom R`, the proximal gradient dynamics are strictly infinitesimally
@@ -2990,8 +3037,6 @@ theorem isStrictlyInfinitesimallyContractingOn
     have h := inner_sub_proximalGradientField_sub_le_neg_mul_inner_gradient hR hγ hconv hd hL x y
     linarith [mul_pos (mul_pos hγ (by linarith : (0 : ℝ) < 1 - γ * ℓ / 4)) hpos]
   -- `R` strictly convex: compare the proximal points `z + F_γ(z) = prox_{γR}(z - γ∇E(z))`
-  have hp : ∀ z, z + proximalGradientField γ E R z = prox γ R (z - γ • ∇ E z) := fun z => by
-    simp [proximalGradientField]
   by_cases hpq : x + proximalGradientField γ E R x = y + proximalGradientField γ E R y
   · -- equal proximal points: `F_γ(x) - F_γ(y) = y - x`
     have h0 : proximalGradientField γ E R x - proximalGradientField γ E R y = -(x - y) := by
@@ -3001,7 +3046,8 @@ theorem isStrictlyInfinitesimallyContractingOn
     exact pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy)) 2
   -- distinct proximal points: firm nonexpansivity is strict there
   have hpos := inner_sub_sub_pos_of_mem_subdifferential hRs hR.isProper
-    ((eq_prox_iff hR hγ).1 (hp x)) ((eq_prox_iff hR hγ).1 (hp y)) hpq
+    ((eq_prox_iff hR hγ).1 (prox_sub_smul_gradient_eq_add_proximalGradientField x).symm)
+    ((eq_prox_iff hR hγ).1 (prox_sub_smul_gradient_eq_add_proximalGradientField y).symm) hpq
   rw [← smul_sub, real_inner_smul_left] at hpos
   have hpos' := (mul_pos_iff_of_pos_left (inv_pos.2 hγ)).1 hpos
   rw [show x - γ • ∇ E x - (x + proximalGradientField γ E R x) -
@@ -3011,23 +3057,15 @@ theorem isStrictlyInfinitesimallyContractingOn
     show x + proximalGradientField γ E R x - (y + proximalGradientField γ E R y) =
         (x - y) + (proximalGradientField γ E R x - proximalGradientField γ E R y) by abel]
     at hpos'
-  -- Baillon–Haddad: `‖Δg‖² ≤ ℓ ⟪Δg, x - y⟫`
-  have hco := hconv.cocoercive_gradient hd hL x y
+  -- `-⟪ΔF, Δg⟫ - ⟪x - y, Δg⟫ ≤ ℓ/4 ‖ΔF‖²`: Baillon–Haddad with Cauchy–Schwarz and Young
+  have key := hconv.neg_inner_sub_inner_gradient_le hd
+    (LipschitzWith.inner_sub_sub_le hL.norm_sub_le) ℓ.coe_nonneg x y
+    (proximalGradientField γ E R x - proximalGradientField γ E R y)
   set ΔF := proximalGradientField γ E R x - proximalGradientField γ E R y
   set Δg := ∇ E x - ∇ E y
   set d := x - y
   rw [inner_sub_left, inner_neg_left, real_inner_smul_left, inner_add_right, inner_add_right,
-    real_inner_self_eq_norm_sq] at hpos'
-  -- `-⟪Δg, ΔF⟫ - ⟪Δg, x - y⟫ ≤ ℓ/4 ‖ΔF‖²`, by Cauchy–Schwarz and Young's inequality
-  have key : -⟪Δg, ΔF⟫ - ⟪Δg, d⟫ ≤ ℓ / 4 * ‖ΔF‖ ^ 2 := by
-    rcases (NNReal.coe_nonneg ℓ).eq_or_lt with hℓ | hℓ
-    · -- `ℓ = 0`: the gradient is constant
-      rw [← hℓ, zero_mul] at hco
-      have : Δg = 0 := by simpa using le_antisymm hco (sq_nonneg _)
-      simp [this, ← hℓ]
-    · refine le_of_mul_le_mul_left ?_ hℓ
-      nlinarith [neg_le_of_abs_le (abs_real_inner_le_norm Δg ΔF),
-        sq_nonneg ((ℓ : ℝ) / 2 * ‖ΔF‖ - ‖Δg‖)]
+    real_inner_self_eq_norm_sq, real_inner_comm d Δg, real_inner_comm ΔF Δg] at hpos'
   nlinarith [mul_le_mul_of_nonneg_left key hγ.le,
     mul_nonneg (by linarith : (0 : ℝ) ≤ 1 - γ * ℓ / 4) (sq_nonneg ‖ΔF‖)]
 
@@ -3063,19 +3101,16 @@ theorem globallyAsymptoticallyStable_of_strictConvexOn
       StrictConvexOn ℝ (effectiveDomain R) fun x => (R x).toReal)
     (hxstar : IsMinOn (fun y => (E y : EReal) + R y) univ xstar) :
     s.GloballyAsymptoticallyStable xstar := by
-  have hE' := hconv.subset (subset_univ _) hR.isConvex.convex_effectiveDomain
-  have hs : ∀ t t', s.F t = s.F t' := fun t t' => funext₂ fun y u => by
-    cases u
-    rw [hF, hF]
   -- stability: the field is infinitesimally nonexpansive and vanishes at `x⋆`
   refine ⟨ContinuousSystem.stableOn_of_oneSidedLipschitz_nonpos hF
     (oneSidedLipschitz_proximalGradientField_nonpos hR hγ hconv hd hL hγℓ.le)
     (fun _ _ _ _ _ _ _ => mem_univ _) (mem_univ xstar)
-    ((proximalGradientField_eq_zero_iff_isMinOn hR hγ hE' (hd xstar)).2 hxstar),
+    ((setOf_proximalGradientField_eq_zero hR hγ hconv hd).superset hxstar),
     fun t₀ _ => ⟨isForwardComplete hF hR hγ hL t₀, fun x hx _ => ?_⟩⟩
   -- the trajectory shifted to start at `0` converges to a minimizer, which is `x⋆`
   obtain ⟨xinf, hxinf, hlim⟩ := exists_isMinOn_tendsto hF hR hγ hconv hd hL hγℓ hxstar
-    (hx.comp_add_of_mapsTo hs t₀ fun t ht => by simp only [mem_Ici] at ht ⊢; linarith)
+    (hx.comp_add_of_mapsTo (ContinuousSystem.F_eq_of_timeInvariant hF) t₀ fun t ht => by
+      simp only [mem_Ici] at ht ⊢; linarith)
   rw [setOf_isMinOn_eq_singleton_of_strictConvexOn hR.isConvex hR.isProper hconv hstrict hxstar,
     mem_singleton_iff] at hxinf
   subst hxinf
@@ -3110,9 +3145,9 @@ private lemma inner_sub_proximalGradientField_le_of_radialCurvature {g : ℝ →
   -- the gradient estimate with second point `x⋆`, where `F_γ(x⋆) = 0`
   have hgrad := inner_sub_proximalGradientField_sub_le_neg_mul_inner_gradient hR hγ hconv hd hL
     y xstar
-  rw [(proximalGradientField_eq_zero_iff_isMinOn hR hγ
-    (hconv.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd xstar)).2 hxstar,
-    sub_zero, ← hθ] at hgrad
+  have hFx : proximalGradientField γ E R xstar = 0 :=
+    (setOf_proximalGradientField_eq_zero hR hγ hconv hd).superset hxstar
+  rw [hFx, sub_zero, ← hθ] at hgrad
   rw [real_inner_comm (y - xstar)] at hint
   have hθ0 : 0 ≤ θ := by rw [hθ]; exact mul_nonneg hγ.le (by linarith)
   nlinarith [mul_le_mul_of_nonneg_left hint hθ0]
@@ -3321,7 +3356,8 @@ equation (8.59). -/
     $\mathrm{id} + F_{\mathrm{prox},\gamma}$ has Lipschitz constant at most
     $L_\gamma(\nu_E, \ell)/(1 + \gamma\nu_R)$, and
     $\langle x - y, F_{\mathrm{prox},\gamma}(x) - F_{\mathrm{prox},\gamma}(y) \rangle \le
-    (L_\gamma/(1 + \gamma\nu_R) - 1)\|x - y\|^2$ by Cauchy--Schwarz.  The gradient estimate
+    (L_\gamma/(1 + \gamma\nu_R) - 1)\|x - y\|^2$ by Cauchy--Schwarz
+    (\cref{lem:lipschitzWith-inner-sub-sub-le}).  The gradient estimate
     (\cref{ctds:eq:proxgrad-firm-gradient}) and strong monotonicity
     $\langle x - y, \nabla\mathcal{E}(x) - \nabla\mathcal{E}(y) \rangle \ge \nu_E \|x - y\|^2$
     (\cref{ctds:lemma:convexity+Demidovich:C1-iff-C4}) give the bound
@@ -3346,32 +3382,25 @@ theorem isInfinitesimallyContractingOn_of_strongConvexOn {νE νR c : ℝ}
   rw [hc]
   rcases le_total (γ * (1 - γ * ℓ / 4) * νE)
     (1 - max |1 - γ * νE| |1 - γ * ℓ| / (1 + γ * νR)) with h | h
-  · -- `id + F_γ = prox_{γR} ∘ (id - γ∇E)` has Lipschitz constant `L_γ / (1 + γν_R)`
+  · -- `id + F_γ = prox_{γR} ∘ (id - γ∇E)` has Lipschitz constant `L_γ / (1 + γν_R)`, so by
+    -- Cauchy–Schwarz `⟪(x + F_γ(x)) - (y + F_γ(y)), x - y⟫ ≤ L_γ / (1 + γν_R) ‖x - y‖²`
     rw [max_eq_right h]
     have hstep := hEν.lipschitzConstant_sub_smul_gradient_le hd hL γ
     rw [ENNReal.ofReal, lipschitzConstant_le_iff, lipschitzOnWith_univ] at hstep
-    have hlip := ((hRν.lipschitzWith_prox hR hνR hγ).comp hstep).dist_le_mul x y
-    have hp : ∀ z, prox γ R (z - γ • ∇ E z) = z + proximalGradientField γ E R z := fun z => by
-      simp [proximalGradientField]
-    simp only [comp_apply, hp, dist_eq_norm, NNReal.coe_mul,
+    have hT := LipschitzWith.inner_sub_sub_le
+      ((hRν.lipschitzWith_prox hR hνR hγ).comp hstep).norm_sub_le x y
+    simp only [comp_apply, prox_sub_smul_gradient_eq_add_proximalGradientField, NNReal.coe_mul,
       Real.coe_toNNReal _ (inv_nonneg.2 (add_nonneg zero_le_one (mul_nonneg hγ.le hνR))),
-      Real.coe_toNNReal _ ((abs_nonneg _).trans (le_max_left _ _))] at hlip
+      Real.coe_toNNReal _ ((abs_nonneg _).trans (le_max_left _ _))] at hT
     rw [show x + proximalGradientField γ E R x - (y + proximalGradientField γ E R y) =
-      (proximalGradientField γ E R x - proximalGradientField γ E R y) + (x - y) by abel] at hlip
-    -- Cauchy–Schwarz
-    have hcs := real_inner_le_norm
-      (proximalGradientField γ E R x - proximalGradientField γ E R y + (x - y)) (x - y)
-    rw [inner_add_left, real_inner_self_eq_norm_sq] at hcs
-    have e : -(1 - max |1 - γ * νE| |1 - γ * ℓ| / (1 + γ * νR)) * ‖x - y‖ ^ 2 =
-        (1 + γ * νR)⁻¹ * max |1 - γ * νE| |1 - γ * ℓ| * ‖x - y‖ * ‖x - y‖ - ‖x - y‖ ^ 2 := by
-      rw [div_eq_inv_mul]
-      ring
-    rw [e]
-    linarith [mul_le_mul_of_nonneg_right hlip (norm_nonneg (x - y))]
+      (proximalGradientField γ E R x - proximalGradientField γ E R y) + (x - y) by abel,
+      inner_add_left, real_inner_self_eq_norm_sq] at hT
+    rw [div_eq_inv_mul]
+    linarith
   · -- the gradient estimate and strong monotonicity of `∇E`
     rw [max_eq_left h, real_inner_comm]
     have hg := inner_sub_proximalGradientField_sub_le_neg_mul_inner_gradient hR hγ
-      (strongConvexOn_zero.1 (hEν.mono hνE)) hd hL x y
+      (hEν.convexOn hνE) hd hL x y
     have hm := hEν.mul_norm_sub_sq_le_inner_gradient_sub (hd x) (hd y) (mem_univ x) (mem_univ y)
     rw [real_inner_comm] at hm
     nlinarith [mul_le_mul_of_nonneg_left hm
@@ -3430,9 +3459,9 @@ section Iteration
 variable {Y' : Type*} {s' : DiscreteSystem X Unit Y'} {ℓ : NNReal} {α : ℝ} {xstar : X}
   {x : ℕ → X}
 
-/-- For `γℓ < 2` and `α_γ = 2/(4 - γℓ)`, `N_γ = id + α_γ⁻¹ F_γ` is nonexpansive with fixed-point set
-`S`, and every trajectory of the proximal gradient iteration is one of the averaged iteration of
-`N_γ` with relaxation `α_γ`. -/
+/-- For `γℓ < 2` and `α_γ = 2/(4 - γℓ)`: `α_γ > 0`, `N_γ = id + α_γ⁻¹ F_γ` is nonexpansive with
+fixed-point set `S`, and every trajectory of the proximal gradient iteration is one of the averaged
+iteration of `N_γ` with relaxation `α_γ`. -/
 private lemma averagedIteration_rescaling
     (hT : ∀ k x, s'.F k x () = x + proximalGradientField γ E R x)
     (hR : IsClosedConvexProper R)
@@ -3443,22 +3472,20 @@ private lemma averagedIteration_rescaling
     (hγℓ : γ * ℓ < 2)
     (hα : α = 2 / (4 - γ * ℓ))
     (hx : s'.IsTrajectory (fun _ => ()) x) :
-    LipschitzWith 1 (fun y => y + α⁻¹ • proximalGradientField γ E R y) ∧
+    0 < α ∧ LipschitzWith 1 (fun y => y + α⁻¹ • proximalGradientField γ E R y) ∧
       fixedPoints (fun y => y + α⁻¹ • proximalGradientField γ E R y) =
         {z | IsMinOn (fun w => (E w : EReal) + R w) univ z} ∧
       (DiscreteSystem.averagedIteration (fun y => y + α⁻¹ • proximalGradientField γ E R y)
         α).IsTrajectory (fun _ => ()) x := by
-  have hα0 : α ≠ 0 := by
-    rw [hα]
-    exact (div_pos two_pos (by linarith)).ne'
-  refine ⟨lipschitzWith_one_add_smul_proximalGradientField hR hγ hE hd hL (by linarith) hα,
+  have hα0 : 0 < α := hα ▸ div_pos two_pos (by linarith)
+  refine ⟨hα0, lipschitzWith_one_add_smul_proximalGradientField hR hγ hE hd hL (by linarith) hα,
     fixedPoints_add_smul_proximalGradientField hR hγ
-      (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) hd hα0, fun k => ?_⟩
+      (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) hd hα0.ne', fun k => ?_⟩
   -- `id + F_γ = (1 - α) id + α N_γ`
   rw [hx k, DiscreteSystem.vectorField_apply, hT]
   simp only [DiscreteSystem.averagedIteration, DiscreteSystem.vectorField_apply,
     DiscreteSystem.timeInvariant_F]
-  exact congrFun (averaged_add_proximalGradientField hα0) (x k)
+  exact congrFun (averaged_add_proximalGradientField hα0.ne') (x k)
 
 /-- **Convergence of the proximal gradient iteration**: for `γℓ < 2`, if `E + R` has a minimizer,
 every trajectory of `x(k + 1) = x(k) + F_γ(x(k))` converges to a minimizer.
@@ -3494,10 +3521,9 @@ theorem iteration_exists_isMinOn_tendsto
     (hx : s'.IsTrajectory (fun _ => ()) x) :
     ∃ xinf ∈ {y | IsMinOn (fun z => (E z : EReal) + R z) univ y}, Tendsto x atTop (𝓝 xinf) := by
   have hγℓ0 : 0 ≤ γ * ℓ := mul_nonneg hγ.le ℓ.coe_nonneg
-  obtain ⟨hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ rfl hx
+  obtain ⟨hα0, hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ rfl hx
   obtain ⟨xinf, hxinf, hlim⟩ := hxN.exists_mem_fixedPoints_tendsto hN
-    (by rw [hfix]; exact ⟨xstar, hxstar⟩) (div_pos two_pos (by linarith))
-    ((div_lt_one (by linarith)).2 (by linarith))
+    (by rw [hfix]; exact ⟨xstar, hxstar⟩) hα0 ((div_lt_one (by linarith)).2 (by linarith))
   exact ⟨xinf, by rwa [hfix] at hxinf, hlim⟩
 
 /-- **The distance to each minimizer does not increase** along the proximal gradient iteration,
@@ -3578,8 +3604,7 @@ theorem iteration_norm_succ_sub_le {k : ℕ}
       2 * α * infDist (x 0) {y | IsMinOn (fun z => (E z : EReal) + R z) univ y} /
         √(1 + 4 * k * α * (1 - α)) := by
   have hα' := averagingFactor_mem_Ioo hγ (NNReal.coe_pos.2 hℓ) hγℓ hα
-  have hα0 : 0 < α := by linarith [hα'.1]
-  obtain ⟨hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
+  obtain ⟨hα0, hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
   -- the residual decay of the averaged iteration, with `N_γ(y) - y = α⁻¹ F_γ(y)`
   have h := hxN.norm_apply_sub_le_two_mul_infDist_div_sqrt hN
     (by rw [hfix]; exact ⟨xstar, hxstar⟩) hα0.le hα'.2.le k
@@ -3661,10 +3686,7 @@ theorem iteration_isWeakLyapunovFunctionOn_norm_proximalGradientField
   refine ⟨(lipschitzWith_proximalGradientField hR hγ hL).continuous.norm.continuousOn,
     fun _ _ => norm_nonneg _, ?_, fun k₀ k₁ y hy hyC => ?_⟩
   · -- the zeros of `F_γ` are the minimizers
-    ext z
-    simp only [sep_univ, mem_ofPred_eq, norm_eq_zero]
-    exact proximalGradientField_eq_zero_iff_isMinOn hR hγ
-      (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd z)
+    simpa only [sep_univ, norm_eq_zero] using setOf_proximalGradientField_eq_zero hR hγ hE hd
   · -- the residual `‖T_γ(y) - y‖ = ‖F_γ(y)‖` of the nonexpansive `T_γ` does not increase
     simpa only [add_sub_cancel_left] using
       DiscreteSystem.IsTrajectoryOn.antitoneOn_norm_apply_sub_of_lipschitzOnWith
@@ -3729,10 +3751,10 @@ theorem iteration_tendsto_norm_proximalGradientField
   obtain ⟨xinf, hxinf, hlim⟩ := iteration_exists_isMinOn_tendsto hT hR hγ hE hd hL hγℓ hxstar hx
   have h := (((lipschitzWith_proximalGradientField hR hγ hL).continuous.tendsto xinf).comp
     hlim).norm
-  rw [(proximalGradientField_eq_zero_iff_isMinOn hR hγ
-    (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) (hd xinf)).2 hxinf,
-    norm_zero] at h
-  exact h
+  -- the residual vanishes at the limit `x∞ ∈ S`
+  have hFx : proximalGradientField γ E R xinf = 0 :=
+    (setOf_proximalGradientField_eq_zero hR hγ hE hd).superset hxinf
+  rwa [hFx, norm_zero] at h
 
 /-- Under the error bound `σ dist(y, S) ≤ ‖F_γ(y)‖` on `K = {dist(·, S) ≤ r}`, `N_γ` satisfies the
 linear error bound with constant `σ/α_γ` on `K`, a trajectory of the iteration starting in `K`
@@ -3758,13 +3780,8 @@ private lemma iteration_errorBound {σ r q : ℝ}
         ‖y + α⁻¹ • proximalGradientField γ E R y - y‖) ∧
       (∀ k, x k ∈ {y | infDist y {z | IsMinOn (fun w => (E w : EReal) + R w) univ z} ≤ r}) ∧
       q = √(1 - α * (1 - α) * (σ / α) ^ 2) := by
-  refine ⟨fun y hy => ?_, fun k => ?_, ?_⟩
-  · -- `‖N_γ(y) - y‖ = α⁻¹ ‖F_γ(y)‖`
-    rw [fixedPoints_add_smul_proximalGradientField hR hγ
-      (hE.subset (subset_univ _) hR.isConvex.convex_effectiveDomain) hd hα0.ne',
-      add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hα0.le), div_eq_inv_mul,
-      mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hbound y hy) (inv_nonneg.2 hα0.le)
+  -- `‖N_γ(y) - y‖ = α⁻¹ ‖F_γ(y)‖`, as for the dynamics
+  refine ⟨fun y hy => mul_infDist_fixedPoints_le hR hγ hE hd hα0 (hbound y hy), fun k => ?_, ?_⟩
   · -- `dist(x(k), S) ≤ dist(x(0), S) ≤ r`: the distance does not increase
     exact ((iteration_isWeakLyapunovFunctionOn_infDist hT hR hγ hE hd hL hγℓ hxstar).antitoneOn
       0 k x (hx.isTrajectoryOn _) (mapsTo_univ _ _) ⟨le_rfl, k.zero_le⟩ ⟨k.zero_le, le_rfl⟩
@@ -3827,8 +3844,7 @@ theorem iteration_infDist_le_pow {σ r q : ℝ}
     hS | ⟨xstar, hxstar⟩
   · simp [hS]
   have hα' := averagingFactor_mem_Ioo hγ (NNReal.coe_pos.2 hℓ) hγℓ hα
-  have hα0 : 0 < α := by linarith [hα'.1]
-  obtain ⟨hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
+  obtain ⟨hα0, hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
   obtain ⟨hbound', hxK, hq'⟩ :=
     iteration_errorBound hT hR hγ hE hd hL hγℓ hα0 hxstar hq hbound hx hx₀
   have h := hxN.infDist_fixedPoints_le_pow hN hα0.le hα'.2.le (div_nonneg hσ hα0.le) hbound'
@@ -3874,8 +3890,7 @@ theorem iteration_norm_sub_le_two_mul_pow {σ r q : ℝ} {xinf : X}
     ‖x k - xinf‖ ≤
       2 * q ^ k * infDist (x 0) {z | IsMinOn (fun w => (E w : EReal) + R w) univ z} := by
   have hα' := averagingFactor_mem_Ioo hγ (NNReal.coe_pos.2 hℓ) hγℓ hα
-  have hα0 : 0 < α := by linarith [hα'.1]
-  obtain ⟨hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
+  obtain ⟨hα0, hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
   obtain ⟨hbound', hxK, hq'⟩ :=
     iteration_errorBound hT hR hγ hE hd hL hγℓ hα0 hxstar hq hbound hx hx₀
   have h := hxN.norm_sub_le_two_mul_pow hN (by rw [hfix]; exact ⟨xstar, hxstar⟩) hα0.le hα'.2.le
@@ -3921,8 +3936,7 @@ theorem iteration_norm_proximalGradientField_le_two_mul_pow {σ r q : ℝ}
     ‖proximalGradientField γ E R (x k)‖ ≤
       2 * α * q ^ k * infDist (x 0) {z | IsMinOn (fun w => (E w : EReal) + R w) univ z} := by
   have hα' := averagingFactor_mem_Ioo hγ (NNReal.coe_pos.2 hℓ) hγℓ hα
-  have hα0 : 0 < α := by linarith [hα'.1]
-  obtain ⟨hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
+  obtain ⟨hα0, hN, hfix, hxN⟩ := averagedIteration_rescaling hT hR hγ hE hd hL hγℓ hα hx
   obtain ⟨hbound', hxK, hq'⟩ :=
     iteration_errorBound hT hR hγ hE hd hL hγℓ hα0 hxstar hq hbound hx hx₀
   -- the residual decay of the averaged iteration, with `N_γ(y) - y = α⁻¹ F_γ(y)`
