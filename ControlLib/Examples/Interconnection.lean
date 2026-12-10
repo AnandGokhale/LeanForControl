@@ -362,8 +362,8 @@ private lemma lipschitzWith_reducedField (hQ : Q.PosDef) :
   · rw [nnNorm_neg, ← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
     exact (l2_opNorm_le_lambdaMax (posSemidef_mul_inv_mul_transpose hQ)).trans (le_max_left _ _)
 
--- The primal minimizer of `L(x, λ) = ½ xᵀ Q x + λᵀ (A x - b)`, `Q ≻ 0`, is
--- `x⋆(λ) = -Q⁻¹ Aᵀ λ`: there `∇_x L = Q x + Aᵀ λ` vanishes.  (`b = b(w)` for the fixed `w`.)
+-- For `L(x, λ) = ½ xᵀ Q x + λᵀ (A x - b)`, `Q ≻ 0`, the gradient `∇_x L = Q x + Aᵀ λ` vanishes
+-- at `x⋆(λ) = -Q⁻¹ Aᵀ λ` (stationarity only; `b = b(w)` for the fixed `w`).
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 7.14.
 example (hL : ∀ x lam, L x lam = 2⁻¹ * (x.ofLp ⬝ᵥ Q *ᵥ x.ofLp) + lam.ofLp ⬝ᵥ (A *ᵥ x.ofLp - b))
     (hQ : Q.PosDef) (lam : EuclideanSpace ℝ m) :
