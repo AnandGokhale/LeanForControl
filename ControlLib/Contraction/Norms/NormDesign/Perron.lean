@@ -14,7 +14,8 @@ public import ControlLib.Contraction.Norms.OneSidedLipschitz
 
 Positive right and left Perron eigenvectors give `ε`-optimal, and for irreducible matrices optimal,
 diagonally weighted ℓₚ norms of nonnegative matrices and log norms of Metzler matrices, with closed
-forms for `p = 1, 2, ∞`.
+forms for `p = 1, 2, ∞`.  For a Metzler matrix, the `ε`-optimal diagonally weighted ℓ₂ norm is
+stated as a Lyapunov inequality (`eventually_lyapunovInequality_diagonal_div`).
 -/
 
 @[expose] public section
@@ -29,31 +30,6 @@ open Filter Topology
 open VectorNorm (lpNorm weightedEuclidean weightedL1 weightedLinfty)
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-omit [Fintype n] in
-/-- A Metzler matrix has a nonnegative shift `M + γ • 1`. -/
-private lemma exists_add_smul_one_nonneg [Finite n] {M : Matrix n n ℝ} (hM : M.IsMetzler) :
-    ∃ γ : ℝ, ∀ i j, 0 ≤ (M + γ • (1 : Matrix n n ℝ)) i j := by
-  cases nonempty_fintype n
-  refine ⟨∑ k, |M k k|, fun i j => ?_⟩
-  by_cases hij : i = j
-  · subst hij
-    have := Finset.single_le_sum (f := fun k => |M k k|) (fun k _ => abs_nonneg _)
-      (Finset.mem_univ i)
-    simpa using (by linarith [neg_abs_le (M i i)] : 0 ≤ M i i + ∑ k, |M k k|)
-  · simpa [hij] using hM i j hij
-
-omit [Fintype n] [DecidableEq n] in
-/-- A nonnegative matrix is its own entrywise absolute value. -/
-private lemma IsNonnegative.map_abs_eq_self {A : Matrix n n ℝ} (hA : A.IsNonnegative) :
-    A.map (fun a => |a|) = A :=
-  ext fun i j => abs_of_nonneg (hA i j)
-
-omit [Fintype n] [DecidableEq n] in
-/-- For `δ ≥ 0` the matrix `δ 𝟙 𝟙ᵀ` is nonnegative. -/
-private lemma isNonnegative_smul_vecMulVec_one {δ : ℝ} (hδ : 0 ≤ δ) :
-    (δ • vecMulVec 1 1 : Matrix n n ℝ).IsNonnegative := fun i j => by
-  simpa [vecMulVec] using hδ
 
 open scoped Matrix.Norms.Operator in
 /-- **The spectral radius does not jump up**: for every `ε > 0`, `ρ(B + δ C) ≤ ρ(B) + ε` for all
@@ -209,7 +185,7 @@ private lemma logNorm_weighted_lpNorm_diagonal_le {M : Matrix n n ℝ} (hM : M.I
   rcases isEmpty_or_nonempty n with hn | hn
   · simp
   -- `B = M + γ I ≥ 0` has the eigenvectors `v`, `w` for `ρ(B) = α(M) + γ`
-  obtain ⟨γ, hγ⟩ := exists_add_smul_one_nonneg hM
+  obtain ⟨γ, hγ, -⟩ := exists_add_smul_one_nonneg hM
   have hρ := realSpectralRadius_add_smul_one hγ
   have hB := opNorm_weighted_lpNorm_diagonal_le hγ hv hw
     (by rw [hρ, add_mulVec, smul_mulVec, one_mulVec, hMv, add_smul])
@@ -338,7 +314,7 @@ theorem eventually_isLogEpsilonOptimal_weighted_lpNorm_diagonal {M : Matrix n n 
     rw [VectorNorm.IsLogEpsilonOptimal, VectorNorm.logNorm_of_isEmpty, spectralAbscissa_of_isEmpty]
     exact ⟨le_rfl, le_add_of_nonneg_right hε.le⟩
   -- `α(M + δ 𝟙𝟙ᵀ) = ρ(B + δ 𝟙𝟙ᵀ) - γ` for a nonnegative shift `B = M + γ I`
-  obtain ⟨γ, hγ⟩ := exists_add_smul_one_nonneg hM
+  obtain ⟨γ, hγ, -⟩ := exists_add_smul_one_nonneg hM
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
     (eventually_realSpectralRadius_add_smul_le (M + γ • 1) (vecMulVec 1 1) hε)]
     with δ (hδ : 0 < δ) hρδ v w hv hw hMv hwM hη
@@ -361,6 +337,71 @@ theorem eventually_isLogEpsilonOptimal_weighted_lpNorm_diagonal {M : Matrix n n 
         logNorm_weighted_lpNorm_diagonal_le (M := M + δ • vecMulVec 1 1)
           (fun i j hij => add_nonneg (hM i j hij) (hB i j)) hv hw hMv hwM p q hη
     _ ≤ M.spectralAbscissa + ε := hαδ
+
+section
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+open scoped MatrixOrder in
+/-- **A logarithmically `ε`-optimal diagonally weighted ℓ₂ norm for a Metzler matrix, as a
+Lyapunov inequality**: for a Metzler `Γ` and every `ε > 0`, for all small enough `δ > 0`, if `v`
+and `w` are positive right and left eigenvectors of `Γ + δ 𝟙 𝟙ᵀ` for its spectral abscissa, then
+`η = w ⊘ v` satisfies `Γᵀ [η] + [η] Γ ⪯ 2 (α(Γ) + ε) [η]`, that is,
+`μ_{2,[η]^{1/2}}(Γ) ≤ α(Γ) + ε`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 7.3.2. -/
+@[blueprint "ctds:eq:gain-matrix:step-ii"
+  (title := "Logarithmically $\\varepsilon$-optimal weights for a Metzler matrix")
+  (statement := /-- Let $\Gamma \in \mathbb{R}^{r \times r}$ be Metzler (\cref{def:isMetzler})
+    and $\varepsilon > 0$.  There is $\delta_0 > 0$ such that, for every
+    $\delta \in (0, \delta_0)$ and all $v, w \in \mathbb{R}^r_{>0}$ with
+    $(\Gamma + \delta \mathbb{1}_r \mathbb{1}_r^\top) v =
+    \alpha(\Gamma + \delta \mathbb{1}_r \mathbb{1}_r^\top) v$ and
+    $w^\top (\Gamma + \delta \mathbb{1}_r \mathbb{1}_r^\top) =
+    \alpha(\Gamma + \delta \mathbb{1}_r \mathbb{1}_r^\top) w^\top$
+    (\cref{ctds:sec:spectral:spectral-abscissa}), the weights $\eta := w \oslash v$ satisfy
+    \[
+      [\eta] \Gamma + \Gamma^\top [\eta] \preceq 2 \bigl(\alpha(\Gamma) + \varepsilon\bigr) [\eta],
+    \]
+    that is, $\mu_{2,[\eta]^{1/2}}(\Gamma) \le \alpha(\Gamma) + \varepsilon$
+    (\cref{thm:logNorm-weightedEuclidean-le-iff-lmi}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~7.3.2. -/)
+  (proof := /-- Take $\delta_0$ from
+    \cref{ctds:fact:optimal-norms-nonnegative:epsilon-optimal:metzler} with $p = q = 2$, and
+    let $\delta \in (0, \delta_0)$ and $v$, $w$ be as stated.  The weight of that lemma is
+    $\eta_\delta = (w_i^{1/2} / v_i^{1/2})_i = [\eta]^{1/2}$, so the norm
+    $\|\cdot\|_{2,[\eta_\delta]}$ is logarithmically $\varepsilon$-optimal for $\Gamma$; in
+    particular $\mu_{2,[\eta_\delta]}(\Gamma) \le \alpha(\Gamma) + \varepsilon$.  This norm is the
+    weighted Euclidean norm $\sqrt{x^\top [\eta] x}$
+    (\cref{lem:weightedEuclidean-diagonal-eq-weighted-lpNorm-two}), with $[\eta] \succ 0$ since
+    $\eta > 0$.  The weighted Euclidean log norm bound is the Lyapunov inequality
+    $\Gamma^\top [\eta] + [\eta] \Gamma \preceq 2 (\alpha(\Gamma) + \varepsilon) [\eta]$
+    (\cref{thm:logNorm-weightedEuclidean-le-iff-lmi}). -/)]
+theorem eventually_lyapunovInequality_diagonal_div {Γ : Matrix ι ι ℝ}
+    (hΓ : Γ.IsMetzler)
+    {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ v w : ι → ℝ, (∀ i, 0 < v i) → (∀ i, 0 < w i) →
+      (Γ + δ • vecMulVec 1 1) *ᵥ v = (Γ + δ • vecMulVec 1 1).spectralAbscissa • v →
+      w ᵥ* (Γ + δ • vecMulVec 1 1) = (Γ + δ • vecMulVec 1 1).spectralAbscissa • w →
+        Γᵀ * diagonal (fun i => w i / v i) + diagonal (fun i => w i / v i) * Γ ≤
+          (2 * (Γ.spectralAbscissa + ε)) • diagonal (fun i => w i / v i) := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · filter_upwards with δ v w _ _ _ _
+    exact (Subsingleton.elim _ _).le
+  filter_upwards [eventually_isLogEpsilonOptimal_weighted_lpNorm_diagonal hΓ 2 2 hε]
+    with δ hδ v w hv hw hΓv hwΓ
+  have hP : (diagonal fun i => w i / v i).PosDef :=
+    posDef_diagonal_iff.2 fun i => div_pos (hw i) (hv i)
+  -- `μ_{2,[η]^{1/2}}(Γ) ≤ α(Γ) + ε` for the `ε`-optimal weighted ℓ₂ norm, which is `√(xᵀ [η] x)`
+  refine (logNorm_weightedEuclidean_le_iff_lmi hP Γ _).1 ?_
+  rw [VectorNorm.weightedEuclidean_diagonal_eq_weighted_lpNorm_two hv hw hP
+    (VectorNorm.isUnit_diagonal_sqrt_div hv hw)]
+  exact (hδ v w hv hw hΓv hwΓ _).2
+
+end
 
 /-- **Optimal diagonally weighted ℓᵖ norms from positive Perron eigenvectors**: if `A ≥ 0` has
 positive right and left eigenvectors `v`, `w` for its spectral radius (for instance `A`
@@ -504,27 +545,6 @@ theorem opNorm_weightedLinfty_eq_realSpectralRadius {A : Matrix n n ℝ}
     field_simp [(hv i).ne']
   rw [opNorm_linfty_diagonal_eq_sup'_mulVec hv, h, Finset.sup'_const]
 
-/-- The weights `ηᵢ = wᵢ^{1/2} / vᵢ^{1/2}` of positive `v`, `w` form an invertible diagonal. -/
-private lemma isUnit_diagonal_sqrt_div {v w : n → ℝ} (hv : ∀ i, 0 < v i) (hw : ∀ i, 0 < w i) :
-    IsUnit (diagonal fun i => w i ^ ((2 : ENNReal)⁻¹).toReal / v i ^ ((2 : ENNReal)⁻¹).toReal) :=
-  isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i => (by
-    have := hv i; have := hw i; positivity : (0 : ℝ) < _).ne'.isUnit)
-
-/-- The weighted Euclidean norm of `[w ⊘ v]` is the ℓ² norm weighted by `[w ⊘ v]^½`. -/
-private lemma weightedEuclidean_diagonal_eq_weighted_lpNorm_two {v w : n → ℝ}
-    (hv : ∀ i, 0 < v i) (hw : ∀ i, 0 < w i) (hP : (diagonal fun i => w i / v i).PosDef)
-    (hη : IsUnit (diagonal fun i => w i ^ ((2 : ENNReal)⁻¹).toReal /
-      v i ^ ((2 : ENNReal)⁻¹).toReal)) :
-    weightedEuclidean hP = (lpNorm ℝ 2).weighted hη := by
-  ext x
-  rw [VectorNorm.weightedEuclidean_diagonal_apply, VectorNorm.weighted_apply,
-    VectorNorm.lpNorm_apply, EuclideanSpace.norm_eq]
-  refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
-  have hsq {a : ℝ} (ha : 0 ≤ a) : (a ^ ((2 : ENNReal)⁻¹).toReal) ^ 2 = a := by
-    simpa using Real.rpow_inv_natCast_pow ha (two_ne_zero (α := ℕ))
-  simp only [mulVec_diagonal, Real.norm_eq_abs, sq_abs, mul_pow, div_pow, hsq (hw i).le,
-    hsq (hv i).le]
-
 /-- **(3.51), ℓ²**: if `A ≥ 0` has positive right and left eigenvectors `v`, `w` for the spectral
 radius, then `‖A‖_{2,[w ⊘ v]^½} = ρ(A)`, the weighted Euclidean norm of `P = diagonal (w ⊘ v)`.
 
@@ -552,10 +572,10 @@ theorem opNorm_weightedEuclidean_diagonal_eq_realSpectralRadius {A : Matrix n n 
     (hAv : A *ᵥ v = A.realSpectralRadius • v) (hwA : w ᵥ* A = A.realSpectralRadius • w)
     (hP : (diagonal fun i => w i / v i).PosDef) :
     (weightedEuclidean hP).opNorm A = A.realSpectralRadius := by
-  have hη := isUnit_diagonal_sqrt_div hv hw
+  have hη := VectorNorm.isUnit_diagonal_sqrt_div hv hw
   have h := isOptimal_weighted_lpNorm_diagonal hA hv hw hAv hwA 2 2 hη
   rw [VectorNorm.isOptimal_iff_opNorm_eq] at h
-  rw [weightedEuclidean_diagonal_eq_weighted_lpNorm_two hv hw hP hη, h]
+  rw [VectorNorm.weightedEuclidean_diagonal_eq_weighted_lpNorm_two hv hw hP hη, h]
 
 /-- **(3.52), ℓ¹**: if `M` is Metzler and `w > 0` is a left eigenvector for the spectral abscissa,
 then `μ_{1,[w]}(M) = α(M)`.
@@ -648,8 +668,8 @@ theorem logNorm_weightedEuclidean_diagonal_eq_spectralAbscissa {M : Matrix n n �
     (hMv : M *ᵥ v = M.spectralAbscissa • v) (hwM : w ᵥ* M = M.spectralAbscissa • w)
     (hP : (diagonal fun i => w i / v i).PosDef) :
     (weightedEuclidean hP).logNorm M = M.spectralAbscissa := by
-  have hη := isUnit_diagonal_sqrt_div hv hw
-  rw [weightedEuclidean_diagonal_eq_weighted_lpNorm_two hv hw hP hη]
+  have hη := VectorNorm.isUnit_diagonal_sqrt_div hv hw
+  rw [VectorNorm.weightedEuclidean_diagonal_eq_weighted_lpNorm_two hv hw hP hη]
   exact isLogOptimal_weighted_lpNorm_diagonal hM hv hw hMv hwM 2 2 hη
 
 end Matrix

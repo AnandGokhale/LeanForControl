@@ -39,11 +39,17 @@ On a Banach space, `μ(A)` is also the right derivative of `h ↦ ‖e^{hA}‖` 
 In finite dimension it is the largest right derivative at `0` of `h ↦ ‖e^{hA} x‖` over unit
 vectors `x` (`logNorm_isGreatest_hasDerivWithinAt_norm_exp_smul_apply`).
 
+Along a curve, `norm_le_exp_mul_of_hasDerivWithinAt_of_logNorm_le` is Coppel's inequality: if
+`v̇ = J(t) v` on `[t₀, t₁]`, with a continuous derivative, and `μ(J(t)) ≤ -c`, then
+`‖v(t)‖ ≤ e^{-c(t - t₀)} ‖v(t₀)‖`.
+
 On a real inner product space the pairing is the inner product, so:
 
 * `logNorm_le_iff_inner_le` — `μ(A) ≤ c` iff `⟪A v, v⟫ ≤ c ‖v‖²` for all `v`;
 * `logNorm_isGreatest_inner` — in finite dimension, `μ(A)` is the largest eigenvalue of the
   symmetric part `(A + A*) / 2`, with `A*` the adjoint for that inner product.
+* `logNorm_neg_of_inner_symmetricPart_neg` — hence a negative definite symmetric part gives
+  `μ(A) < 0`.
 
 References: F. Bullo, *Contraction Theory for Dynamical Systems* (ed. 1.0, 2022), equation (2.22),
 Remark 2.9, Lemma 2.10 and Definition 2.17; A. V. Proskurnikov and F. Bullo, *Regular Pairings for
@@ -453,7 +459,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-- The log norm in `N` is the right derivative of `h ↦ ‖I + h A‖` at `0`, the induced norm. -/
 lemma hasDerivWithinAt_opNorm_one_add_smul (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
     HasDerivWithinAt (fun h : ℝ => N.opNorm (1 + h • A)) (N.logNorm A) (Ioi 0) 0 := by
-  simpa only [logNorm, opNorm, map_add, map_one, map_smul] using
+  simpa only [logNorm, opNorm_def, map_add, map_one, map_smul] using
     hasDerivWithinAt_norm_one_add_smul (N.toContinuousLinearMap A)
 
 /-- **The translation property of the matrix log norm**, `μ(A + γ I) = μ(A) + γ` in a norm `N` on
@@ -785,6 +791,54 @@ theorem hasDerivWithinAt_log_norm_exp_smul [CompleteSpace E] (A : E →L[ℝ] E)
 
 end Exponential
 
+/-! ### Growth along a curve -/
+
+section Curve
+
+open Real MeasureTheory
+
+/-- **Coppel's inequality along a curve**: if a curve `v` satisfies `v̇ = J(t) v` within
+`[t₀, t₁]`, with `J(t) v(t)` continuous, and `μ(J(t)) ≤ -c` on `[t₀, t₁)`, then
+`‖v(t)‖ ≤ e^{-c(t - t₀)} ‖v(t₀)‖` on `[t₀, t₁]`.  The operators `J(t)` need not depend
+continuously on `t`. -/
+@[blueprint "lem:norm-le-exp-mul-of-hasDerivWithinAt-of-logNorm-le"
+  (title := "Coppel's inequality along a curve")
+  (latexEnv := "lemma")
+  (statement := /-- Let $c \in \mathbb{R}$, $J : \mathbb{R} \to L(E)$, and let
+    $v : \mathbb{R} \to E$ have, at every $t \in [t_0, t_1]$, the derivative
+    $\dot v(t) = J(t)\, v(t)$ within $[t_0, t_1]$, with $t \mapsto J(t)\, v(t)$ continuous on
+    $[t_0, t_1]$.  If $\mu(J(t)) \le -c$ (\cref{def:logNorm}) for $t \in [t_0, t_1)$, then
+    \[ \|v(t)\| \le e^{-c (t - t_0)} \|v(t_0)\|, \qquad t \in [t_0, t_1]. \] -/)
+  (proof := /-- The derivative $\dot v$ is continuous, so $v$ is locally Lipschitz on
+    $[t_0, t_1]$ (\cref{lem:locallyLipschitzOn-of-hasDerivWithinAt}), hence Lipschitz on the
+    compact $[t_0, t_1]$ and absolutely continuous there.  At every $t \in (t_0, t_1)$, Lumer's
+    inequality (\cref{thm:regularPairing-pairing-le-logNorm}) gives
+    \[ \pair{J v}{v} \le \mu(J)\, \|v\|^2 \le -c \|v\|^2 . \]
+    The exponential bound from a pairing bound (\cref{thm:norm-le-exp-integral-of-pairing-le})
+    with $b = -c$ gives $\|v(t)\| \le e^{-c (t - t_0)} \|v(t_0)\|$ on $[t_0, t_1]$. -/)]
+theorem norm_le_exp_mul_of_hasDerivWithinAt_of_logNorm_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {v : ℝ → E} {J : ℝ → E →L[ℝ] E} {c t₀ t₁ : ℝ}
+    (hv : ∀ t ∈ Icc t₀ t₁, HasDerivWithinAt v (J t (v t)) (Icc t₀ t₁) t)
+    (hJv : ContinuousOn (fun t => J t (v t)) (Icc t₀ t₁))
+    (hJ : ∀ t ∈ Ico t₀ t₁, μ (J t) ≤ -c) :
+    ∀ t ∈ Icc t₀ t₁, ‖v t‖ ≤ exp (-c * (t - t₀)) * ‖v t₀‖ := by
+  intro t ht
+  -- the derivative `J v` is continuous, so `v` is Lipschitz, hence absolutely continuous, on
+  -- `[t₀, t₁]`
+  have hab : t₀ ≤ t₁ := ht.1.trans ht.2
+  obtain ⟨K, hK⟩ := ((locallyLipschitzOn_of_hasDerivWithinAt (convex_Icc t₀ t₁) hv hJv).mono
+    (uIcc_of_le hab).subset).exists_lipschitzOnWith_of_compact isCompact_uIcc
+  -- Lumer's inequality: `⟦J v; v⟧ ≤ μ(J) ‖v‖² ≤ -c ‖v‖²` on `(t₀, t₁)`; then the exponential
+  -- bound from a pairing bound, with `b = -c`
+  have h := (RegularPairing.ofNorm E).norm_le_exp_integral_of_pairing_le (b := fun _ => -c)
+    intervalIntegrable_const hK.absolutelyContinuousOnInterval
+    (ae_of_all _ fun r hr => (hv r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2))
+    (ae_of_all _ fun r hr => ((RegularPairing.ofNorm E).pairing_le_logNorm _ _).trans
+      (mul_le_mul_of_nonneg_right (hJ r (Ioo_subset_Ico_self hr)) (sq_nonneg _))) t ht
+  rwa [intervalIntegral.integral_const, smul_eq_mul, mul_comm (t - t₀)] at h
+
+end Curve
+
 /-! ### Inner product spaces -/
 
 section InnerProduct
@@ -857,5 +911,36 @@ theorem logNorm_isGreatest_inner [FiniteDimensional ℝ E] (A : E →L[ℝ] E) :
     rw [RegularPairing.ofInner_apply, ← hS]
     simpa only [ContinuousLinearMap.coe_coe, RCLike.re_to_real] using h
   exact ⟨le_antisymm (hub _ hev) hle ▸ hev, hub⟩
+
+/-- **A negative definite symmetric part gives a negative log norm**: on a nontrivial
+finite-dimensional real inner product space, if `⟪(A + A*) / 2 z, z⟫ < 0` for every `z ≠ 0`, then
+`μ(A) < 0`.  With the Euclidean norm on the plant state this is the plant condition `μ_z(A) < 0`
+of online feedback optimization.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remarks 7.10 (i). -/
+@[blueprint "ctds:cor:OFO:euclidean-plant"
+  (title := "Negative log norm from a negative symmetric part")
+  (latexEnv := "lemma")
+  (statement := /-- Let $Z$ be a nontrivial finite-dimensional real inner product space and
+    $A : Z \to Z$ linear, with adjoint $A^*$.  If the symmetric part of $A$ is negative definite,
+    $\langle \tfrac12 (A + A^*) z, z \rangle < 0$ for every $z \ne 0$, then $\mu(A) < 0$
+    (\cref{def:logNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remarks~7.10~(i). -/)
+  (proof := /-- On a finite-dimensional real inner product space, $\mu(A)$ is the largest
+    eigenvalue of the symmetric part $S = \tfrac12 (A + A^*)$; in particular it is an eigenvalue
+    of $S$.  For an eigenvector $v \ne 0$,
+    $\mu(A) \|v\|^2 = \langle S v, v \rangle < 0$, so $\mu(A) < 0$. -/)]
+theorem logNorm_neg_of_inner_symmetricPart_neg {Z : Type*} [NormedAddCommGroup Z]
+    [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z] [Nontrivial Z] {A : Z →L[ℝ] Z}
+    (hA : ∀ z ≠ 0, ⟪((2⁻¹ : ℝ) • (A + ContinuousLinearMap.adjoint A)) z, z⟫ < 0) :
+    μ A < 0 := by
+  -- `μ(A)` is an eigenvalue of the symmetric part; test `hA` on an eigenvector `v`
+  obtain ⟨v, hv⟩ := (logNorm_isGreatest_inner A).1.exists_hasEigenvector
+  have h := hA v hv.2
+  rw [← ContinuousLinearMap.coe_coe, hv.apply_eq_smul, real_inner_smul_left,
+    real_inner_self_eq_norm_sq] at h
+  exact neg_of_mul_neg_left h (by positivity)
 
 end InnerProduct

@@ -22,6 +22,7 @@ import ControlLib.Contraction.Norms.LipschitzAlmostEverywhere
 import ControlLib.Contraction.Norms.LogNorm
 import ControlLib.Contraction.Properties.Equilibrium
 import ControlLib.Contraction.Systems.ContractionBound
+import Mathlib.Analysis.Calculus.ImplicitContDiff
 
 /-!
 # Tracking of a moving equilibrium by a contracting system
@@ -38,6 +39,12 @@ curve `u` with values in `𝒰` and derivative `u'`:
 
 * `lipschitzOnWith_equilibrium_of_oneSidedLipschitz_le` — if `F(x, ·)` is `ℓ`-Lipschitz on `𝒰`
   and `c > 0`, the equilibrium map is `ℓ / c`-Lipschitz on `𝒰`;
+* `parametrized_infinitesimal_contraction` — on a finite-dimensional space, with `F(·, v)`
+  continuous and `F(x, ·)` `ℓ`-Lipschitz on the whole parameter space, the equilibrium map exists,
+  is unique and is `ℓ / c`-Lipschitz;
+* `contDiff_equilibrium_of_oneSidedLipschitz_le` — for a continuously differentiable family
+  `G : X → Z → Z` on a finite-dimensional `Z`, with `osL(G(x, ·)) ≤ -c` for every `x`, `c > 0`,
+  the equilibrium map `z⋆` (`G(x, z⋆(x)) = 0`) is continuously differentiable;
 * `ContinuousSystem.IsTrajectoryOn.diniDerivRight_norm_sub_equilibrium_le`,
   `ContinuousSystem.IsTrajectoryOn.norm_sub_equilibrium_le_exp_integral`,
   `ContinuousSystem.IsTrajectoryOn.limsup_norm_sub_equilibrium_le` — if the equilibrium map is
@@ -158,6 +165,131 @@ theorem lipschitzOnWith_equilibrium_of_oneSidedLipschitz_le
     positivity
   rw [div_mul_eq_mul_div, le_div_iff₀ (by exact_mod_cast hc)]
   nlinarith
+
+/-- **Parametrized infinitesimal contraction**: on a finite-dimensional space, if every map
+`F(·, v)` is continuous and one-sided Lipschitz with `-c`, `c > 0`, and every map `F(x, ·)` is
+`ℓ`-Lipschitz, there is a map `x⋆ : U → E` such that `x⋆(v)` is the unique zero of `F(·, v)` for
+every `v`, and `x⋆` is `ℓ / c`-Lipschitz.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E5.4. -/
+@[blueprint "ctds:ex:parametrized-contractions-ct"
+  (title := "Parametrized infinitesimal contraction")
+  (statement := /-- Let $E$ be finite-dimensional, $U$ a normed group, $c > 0$, and
+    $F : E \times U \to E$ such that
+    \begin{enumerate}
+    \item $F(\cdot, v)$ is continuous and $\operatorname{osL}\bigl(F(\cdot, v)\bigr) \le -c$
+      (\cref{def:oneSidedLipschitz}) for every $v \in U$;
+    \item $\|F(x, v) - F(x, w)\| \le \ell\, \|v - w\|$ for all $x \in E$ and $v, w \in U$.
+    \end{enumerate}
+    Then the parametrized equilibrium problem $F(x, v) = 0$ has a unique solution
+    $x^\star(v)$ for every $v \in U$, and the map $x^\star : U \to E$ is Lipschitz with constant
+    $\ell / c$:
+    \[ \|x^\star(v) - x^\star(w)\| \le \frac{\ell}{c} \|v - w\|, \qquad v, w \in U. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E5.4. -/)
+  (proof := /-- For each $v$, the field $F(\cdot, v)$ is continuous with
+    $\operatorname{osL} \le -c < 0$ on the whole space, so it has exactly one zero $x^\star(v)$
+    (\cref{ctds:thm:main-contractivity-result:ii:equilibrium:whole-space}).  The equilibrium map
+    $x^\star$ is $\ell / c$-Lipschitz by \cref{ctds:thm:equilibrium-tracking:i} with
+    $\mathcal{U} = U$. -/)]
+theorem parametrized_infinitesimal_contraction [FiniteDimensional ℝ E]
+    (hF : ∀ v, Continuous fun z => F z v)
+    (hosL : ∀ v, osL (fun z => F z v) ≤ ((-c : ℝ) : EReal))
+    (hc : 0 < c)
+    (hℓ : ∀ z, LipschitzWith ℓ (F z)) :
+    ∃ xstar : U → E, (∀ v z, F z v = 0 ↔ z = xstar v) ∧ LipschitzWith (ℓ / c) xstar := by
+  -- each contracting field `F(·, v)` has exactly one zero
+  have h : ∀ v, ∃ x, F x v = 0 ∧ ∀ y, F y v = 0 → y = x := fun v =>
+    existsUnique_eq_zero_of_oneSidedLipschitz_le (hF v) (hosL v) (by exact_mod_cast hc)
+  choose xs hxs huniq using h
+  -- the equilibrium map is `ℓ / c`-Lipschitz, by equilibrium tracking with `𝒰 = U`
+  exact ⟨xs, fun v z => ⟨fun h => huniq v z h, fun h => h ▸ hxs v⟩,
+    lipschitzOnWith_univ.1 (lipschitzOnWith_equilibrium_of_oneSidedLipschitz_le (𝒰 := univ)
+      (fun v _ => hosL v) hc (fun z => (hℓ z).lipschitzOnWith) (fun v _ => hxs v))⟩
+
+section ContDiff
+
+variable {X Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Z]
+  [NormedSpace ℝ Z] {G : X → Z → Z} {c_g : ℝ≥0}
+
+/-- **The equilibrium map is continuously differentiable**: on complete `X` and
+finite-dimensional `Z`, for `G` continuously differentiable with `osL(G(x, ·)) ≤ -c_g` for every
+`x`, `c_g > 0`, a map `z⋆ : X → Z` with `G(x, z⋆(x)) = 0` for every `x` is continuously
+differentiable.  (Such a map exists and is unique: each `G(x, ·)` has exactly one
+zero, `existsUnique_eq_zero_of_oneSidedLipschitz_le`.)
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 7.5.4. -/
+@[blueprint "ctds:eq:sc-system:zstar-contDiff"
+  (title := "The equilibrium map of a strongly contracting family is continuously differentiable")
+  (latexEnv := "lemma")
+  (statement := /-- Let $X$ be complete, $Z$ finite-dimensional, $c_g > 0$, and
+    $G : X \times Z \to Z$ continuously differentiable with
+    \begin{enumerate}
+    \item[(C1)] $\operatorname{osL}\bigl(G(x, \cdot)\bigr) \le -c_g$
+      (\cref{def:oneSidedLipschitz}) for every $x \in X$.
+    \end{enumerate}
+    Let $z^\star : X \to Z$ satisfy $G(x, z^\star(x)) = 0$ for every $x$.  Then $z^\star$ is
+    continuously differentiable.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Section~7.5.4. -/)
+  (proof := /-- \emph{Continuity.}  For $x, x' \in X$, the lower bound property of
+    $G(x', \cdot)$ (\cref{lem:mul-norm-sub-le-norm-sub-of-oneSidedLipschitz-le}) and
+    $G(x', z^\star(x')) = 0 = G(x, z^\star(x))$ give
+    \[ c_g \|z^\star(x) - z^\star(x')\| \le \|G(x', z^\star(x)) - G(x', z^\star(x'))\|
+      = \|G(x', z^\star(x)) - G(x, z^\star(x))\|, \]
+    which tends to $0$ as $x' \to x$ since $G$ is continuous.
+
+    \emph{Differentiability.}  Fix $x_0$ and let $u = (x_0, z^\star(x_0))$.  The partial
+    derivative $\partial_z G(u) = DG(u) \circ \iota_Z$ is the derivative of $G(x_0, \cdot)$ at
+    $z^\star(x_0)$, so by (C1) its log norm is at most $-c_g < 0$
+    (\cref{lem:logNorm-le-of-oneSidedLipschitz-le}), and it is invertible
+    (\cref{lem:isInvertible-of-logNorm-neg}); on the zero space every map is.  By the Implicit
+    Function Theorem, there is a map
+    $\psi$, continuously differentiable at $x_0$, such that near $u$ the equation
+    $G(x, z) = 0$ holds exactly when $z = \psi(x)$.  By continuity of $z^\star$, the point
+    $(x, z^\star(x))$ lies near $u$ when $x$ is near $x_0$, and $G(x, z^\star(x)) = 0$; so
+    $z^\star = \psi$ near $x_0$, and $z^\star$ is continuously differentiable at $x_0$. -/)]
+theorem contDiff_equilibrium_of_oneSidedLipschitz_le [CompleteSpace X] [FiniteDimensional ℝ Z]
+    {zstar : X → Z}
+    (hG : ContDiff ℝ 1 (Function.uncurry G))
+    (hosL : ∀ x, osL (G x) ≤ ((-c_g : ℝ) : EReal))
+    (hc : 0 < c_g)
+    (hzstar : ∀ x, G x (zstar x) = 0) :
+    ContDiff ℝ 1 zstar := by
+  have hdiff := hG.differentiable one_ne_zero
+  -- continuity: `c_g ‖z⋆(x') - z⋆(x)‖ ≤ ‖G(x', z⋆(x)) - G(x, z⋆(x))‖ → 0` as `x' → x`
+  have hcont : Continuous zstar := by
+    refine continuous_iff_continuousAt.2 fun x => ?_
+    rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+    have hGx : Continuous fun x' => G x' (zstar x) :=
+      hG.continuous.comp (continuous_id.prodMk continuous_const)
+    refine squeeze_zero (fun _ => norm_nonneg _) (fun x' => ?_)
+      (by simpa using ((hGx.tendsto x).sub_const (G x (zstar x))).norm.const_mul (c_g : ℝ)⁻¹)
+    rw [le_inv_mul_iff₀ (by exact_mod_cast hc)]
+    calc (c_g : ℝ) * ‖zstar x' - zstar x‖ ≤ ‖G x' (zstar x') - G x' (zstar x)‖ :=
+          mul_norm_sub_le_norm_sub_of_oneSidedLipschitz_le (hosL x') (mem_univ _) (mem_univ _)
+      _ = ‖G x' (zstar x) - G x (zstar x)‖ := by rw [hzstar, hzstar, zero_sub, norm_neg, sub_zero]
+  -- differentiability: near each `x₀`, `z⋆` is the implicit function of `G = 0`
+  refine contDiff_iff_contDiffAt.2 fun x₀ => ?_
+  have hcdf : ContDiffAt ℝ 1 (Function.uncurry G) (x₀, zstar x₀) := hG.contDiffAt
+  have hinv : (fderiv ℝ (Function.uncurry G) (x₀, zstar x₀) ∘L .inr ℝ X Z).IsInvertible := by
+    rw [← fderiv_eq_fderiv_uncurry_comp_inr (hdiff _)]
+    rcases subsingleton_or_nontrivial Z with hZ | hZ
+    · exact .of_inverse (g := 0) (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+    -- (C1) bounds the log norm of `∂_z G` by `-c_g < 0`
+    have hμ := (RegularPairing.ofNorm Z).logNorm_le_of_oneSidedLipschitz_le (hosL x₀) univ_mem
+      ((hG.comp (contDiff_prodMk_right x₀)).differentiable one_ne_zero (zstar x₀)).hasFDerivAt
+    exact isInvertible_of_logNorm_neg (hμ.trans_lt (neg_lt_zero.2 (by exact_mod_cast hc)))
+  -- `(x, z⋆(x))` is near `(x₀, z⋆(x₀))` for `x` near `x₀`, and solves `G(x, z) = 0`
+  have heq : zstar =ᶠ[nhds x₀] hcdf.implicitFunction one_ne_zero hinv := by
+    filter_upwards [((continuous_id.prodMk hcont).tendsto x₀).eventually
+      (hcdf.eventually_apply_eq_iff_implicitFunction one_ne_zero hinv)] with x hx
+    exact (hx.1 (by simp [hzstar])).symm
+  exact (hcdf.contDiffAt_implicitFunction one_ne_zero hinv).congr_of_eventuallyEq heq
+
+end ContDiff
 
 end EquilibriumMap
 
@@ -697,11 +829,9 @@ theorem continuousOn_vectorField_of_feedforward
     rw [← he, ← ContinuousLinearMap.ringInverse_eq_inverse]
     exact NormedRing.inverse_continuousAt e.toUnit
   · have hAq : fderiv ℝ (fun y => F y (u q.1)) q.2 = A q :=
-      (HasFDerivAt.comp (g := Function.uncurry F) q.2 (hD _ (hpW hq))
-        (hasFDerivAt_prodMk_left q.2 (u q.1))).fderiv
+      fderiv_eq_fderiv_uncurry_comp_inl (hD _ (hpW hq)).differentiableAt
     have hBq : fderiv ℝ (F q.2) (u q.1) = B q :=
-      (HasFDerivAt.comp (g := Function.uncurry F) (u q.1) (hD _ (hpW hq))
-        (hasFDerivAt_prodMk_right q.2 (u q.1))).fderiv
+      fderiv_eq_fderiv_uncurry_comp_inr (hD _ (hpW hq)).differentiableAt
     rw [Function.uncurry_apply_pair, vectorField_apply, hF q.1 hq.1, hAq, hBq]
 
 /-- **Exponential decay of the residual**: for the dynamics with feedforward prediction, under the
@@ -727,15 +857,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 5.
       = \partial_x F \bigl(F - (\partial_x F)^{-1} \partial_u F\, \dot u\bigr)
       + \partial_u F\, \dot u = \partial_x F\, v, \]
     $\partial_x F$ being invertible (as in the proof of
-    \cref{ctds:eq:feedforward-dynamics:continuous}).  The derivative $\dot v$ is continuous, so
-    $\|v\|$ is locally Lipschitz on $[0, t_1]$
-    (\cref{lem:locallyLipschitzOn-of-hasDerivWithinAt}).  At almost every $t$, by the curve norm
-    derivative formula (\cref{ctds:eq:upper-pairing-curve}), Lumer's inequality
-    (\cref{thm:regularPairing-pairing-le-logNorm}) and
-    $\mu(\partial_x F) \le -c$ (\cref{thm:oneSidedLipschitz-eq-iSup-logNorm}),
-    $\|v\|\, D^{+}\|v\| = \pair{\partial_x F\, v}{v} \le -c \|v\|^2$.  The exponential estimate
-    of the Promotion Lemma (\cref{ctds:lemma:promotion:iii}) with $a = -c$ and $b = 0$ gives
-    $\|v(t)\| \le e^{-c t} \|v(0)\|$ for $t \in [0, t_1)$, and at $t_1$ by continuity. -/)]
+    \cref{ctds:eq:feedforward-dynamics:continuous}).  The derivative $\dot v$ is continuous, and
+    $\mu(\partial_x F) \le -c$ by (B1) and the Jacobian test
+    (\cref{thm:oneSidedLipschitz-eq-iSup-logNorm}), so Coppel's inequality along a curve
+    (\cref{lem:norm-le-exp-mul-of-hasDerivWithinAt-of-logNorm-le}) gives
+    $\|v(t)\| \le e^{-c t} \|v(0)\|$ for $t \in [0, t_1]$. -/)]
 theorem IsTrajectoryOn.norm_residual_le_exp_of_feedforward
     (hF : ∀ t ≥ 0, ∀ z, s.F t z () =
       F z (u t) - (fderiv ℝ (fun y => F y (u t)) z).inverse (fderiv ℝ (F z) (u t) (u' t)))
@@ -753,10 +879,6 @@ theorem IsTrajectoryOn.norm_residual_le_exp_of_feedforward
   · intro t _
     rw [Subsingleton.elim (F (x t) (u t)) 0, norm_zero]
     positivity
-  intro t ht
-  rcases (ht.1.trans ht.2).eq_or_lt with ht₁ | ht₁
-  · obtain rfl : t = 0 := le_antisymm (ht₁ ▸ ht.2) ht.1
-    simp
   -- the vector field is continuous, so `x` is a classical solution on `[0, t₁]`
   have hg : ContinuousOn (fun τ => s.vectorField (fun _ => ()) τ (x τ)) (Icc 0 t₁) :=
     (continuousOn_vectorField_of_feedforward hF hW hW𝒰 hFW hosL hc hu hu' hu𝒰).comp
@@ -778,11 +900,9 @@ theorem IsTrajectoryOn.norm_residual_le_exp_of_feedforward
     intro r hr
     set D := fderiv ℝ (Function.uncurry F) (x r, u r)
     have hAeq : fderiv ℝ (fun y => F y (u r)) (x r) = A r :=
-      (HasFDerivAt.comp (g := Function.uncurry F) (x r) (hD _ (hW' r hr))
-        (hasFDerivAt_prodMk_left (x r) (u r))).fderiv
+      fderiv_eq_fderiv_uncurry_comp_inl (hD _ (hW' r hr)).differentiableAt
     have hBeq : fderiv ℝ (F (x r)) (u r) = D.comp (.inr ℝ E U) :=
-      (HasFDerivAt.comp (g := Function.uncurry F) (u r) (hD _ (hW' r hr))
-        (hasFDerivAt_prodMk_right (x r) (u r))).fderiv
+      fderiv_eq_fderiv_uncurry_comp_inr (hD _ (hW' r hr)).differentiableAt
     have hcancel : D (s.vectorField (fun _ => ()) r (x r), u' r) = A r (F (x r) (u r)) := by
       have hsplit : ∀ a b, D (a, b) = A r a + (D.comp (.inr ℝ E U)) b := fun a b => by
         simp [A, D, ← map_add]
@@ -794,34 +914,12 @@ theorem IsTrajectoryOn.norm_residual_le_exp_of_feedforward
     rw [← hcancel]
     exact HasFDerivAt.comp_hasDerivWithinAt (l := Function.uncurry F) r (hD _ (hW' r hr))
       ((hxd r hr).prodMk ((hu r hr.1).mono Icc_subset_Ici_self))
-  -- this derivative is continuous, so `‖v‖` is locally Lipschitz on `[0, t₁]`
-  have hm : LocallyLipschitzOn (Icc 0 t₁) fun r => ‖F (x r) (u r)‖ :=
-    (locallyLipschitzOn_of_hasDerivWithinAt (convex_Icc 0 t₁) hvd
-      ((((hFW.continuousOn_fderiv_of_isOpen hW le_rfl).comp hxu hW').clm_comp
-        continuousOn_const).clm_apply (hFW.continuousOn.comp hxu hW'))).norm
-  -- `‖v‖ D⁺‖v‖ = ⟦∂ₓF v; v⟧ ≤ -c ‖v‖²` on `[0, t₁)`, by Lumer's inequality and `μ(∂ₓF) ≤ -c`
-  have hle : ∀ r ∈ Ico (0 : ℝ) t₁, ((‖F (x r) (u r)‖ : ℝ) : EReal) *
-      D⁺ (fun r => ‖F (x r) (u r)‖) r ≤
-        ((-c * ‖F (x r) (u r)‖ ^ 2 + 0 * ‖F (x r) (u r)‖ : ℝ) : EReal) := by
-    intro r hr
-    refine (RegularPairing.norm_mul_diniDerivRight_norm_eq (x := fun r => F (x r) (u r))
-      ((hvd r (Ico_subset_Icc_self hr)).mono_of_mem_nhdsWithin (mem_of_superset
-        (Ioo_mem_nhdsGT hr.2) fun z hz => ⟨hr.1.trans hz.1.le, hz.2.le⟩))).trans_le
-      (EReal.coe_le_coe_iff.2 ?_)
-    rw [zero_mul, add_zero]
-    exact ((RegularPairing.ofNorm E).pairing_le_logNorm _ _).trans (mul_le_mul_of_nonneg_right
-      (logNorm_fderiv_comp_inl_le hW hW𝒰 hFW hosL (hu𝒰 hr.1) (x r)) (sq_nonneg _))
-  -- the exponential estimate of the Promotion Lemma on `[0, t₁)`, then at `t₁` by continuity
-  have hbound : ∀ τ ∈ Ico 0 t₁, ‖F (x τ) (u τ)‖ ≤ Real.exp (-c * τ) * ‖F (x 0) (u 0)‖ :=
-    fun τ hτ => by
-      simpa using (hm.mono Ico_subset_Icc_self).le_exp_mul_add_integral_of_ae_mul_diniDerivRight_le
-        (a := -c) (b := fun _ => 0) (fun _ _ => norm_nonneg _) continuousOn_const
-        (fun _ _ => le_rfl) (MeasureTheory.ae_of_all _ hle) τ hτ
-  rw [← closure_Ico ht₁.ne] at ht
-  refine le_on_closure hbound ?_ ?_ ht
-  · rw [closure_Ico ht₁.ne]
-    exact hm.continuousOn
-  · exact (by fun_prop : Continuous fun τ => Real.exp (-c * τ) * ‖F (x 0) (u 0)‖).continuousOn
+  -- this derivative is continuous and `μ(∂ₓF) ≤ -c`: Coppel's inequality along the residual
+  intro t ht
+  simpa using norm_le_exp_mul_of_hasDerivWithinAt_of_logNorm_le hvd
+    ((((hFW.continuousOn_fderiv_of_isOpen hW le_rfl).comp hxu hW').clm_comp
+      continuousOn_const).clm_apply (hFW.continuousOn.comp hxu hW'))
+    (fun r hr => logNorm_fderiv_comp_inl_le hW hW𝒰 hFW hosL (hu𝒰 hr.1) (x r)) t ht
 
 /-- **Exponential tracking**: for the dynamics with feedforward prediction, under the hypotheses
 of `continuousOn_vectorField_of_feedforward` and with an equilibrium map `x⋆`

@@ -23,7 +23,8 @@ public import Architect
   dimension, and a norm differentiable away from `0` has exactly one regular pairing.
 * `hasDerivWithinAt_norm_sq` — along a curve, the right derivative of `‖x(t)‖²` is `2 ⟦ẋ; x⟧` for
   the regular pairing of the norm; `norm_mul_diniDerivRight_norm_eq` — the same in the form
-  `‖x(t)‖ D⁺‖x(t)‖ = ⟦ẋ; x⟧`.
+  `‖x(t)‖ D⁺‖x(t)‖ = ⟦ẋ; x⟧`, and `diniDerivRight_norm_le_of_pairing_le` — so a bound
+  `⟦ẋ; x⟧ ≤ B ‖x‖` at a time with `x(t) ≠ 0` gives `D⁺‖x(t)‖ ≤ B`.
 * `hasDerivAt_norm_sq` — the curve norm derivative formula: wherever `‖x(t)‖²` is differentiable,
   its derivative is `2 ⟦ẋ; x⟧`, for every regular pairing; `ae_diniDerivRight_norm_sq_eq` — so
   along a locally Lipschitz curve in finite dimension it holds at almost every time.
@@ -230,6 +231,32 @@ theorem norm_mul_diniDerivRight_norm_eq {x : ℝ → E} {v : E} {t : ℝ}
   rw [diniDerivRight_of_hasDerivWithinAt (hasDerivWithinAt_Ioi_iff_Ici.1 hd), ← EReal.coe_mul]
   congr 1
   field_simp
+
+/-- **A pairing bound bounds the Dini derivative of the norm**: if the curve `w` has right
+derivative `v` at `t`, `w(t) ≠ 0` and `⟦v; w(t)⟧ ≤ B ‖w(t)‖` for the regular pairing of the norm,
+then `D⁺‖w(t)‖ ≤ B`. -/
+@[blueprint "lem:diniDerivRight-norm-le-of-pairing-le"
+  (title := "A pairing bound bounds the Dini derivative of the norm")
+  (latexEnv := "lemma")
+  (statement := /-- If a curve $w : \mathbb{R} \to X$ has right derivative $v$ at $t$,
+    $w(t) \ne 0$ and $\pair{v}{w(t)}_+ \le B \|w(t)\|$, where $\pair{\cdot}{\cdot}_+$ is the
+    regular pairing of the norm (\cref{def:regularPairing-ofNorm}), then the upper right Dini
+    derivative (\cref{def:diniDerivRight}) of $\|w\|$ satisfies $D^{+}\|w(t)\| \le B$. -/)
+  (proof := /-- By \cref{ctds:eq:upper-pairing-curve},
+    $\|w(t)\| \, D^{+}\|w(t)\| = \pair{v}{w(t)}_+ \le B \|w(t)\|$; divide by
+    $\|w(t)\| > 0$. -/)]
+theorem diniDerivRight_norm_le_of_pairing_le {w : ℝ → E} {v : E} {t B : ℝ}
+    (hw : HasDerivWithinAt w v (Ioi t) t)
+    (hpos : 0 < ‖w t‖)
+    (hv : ⟦v; w t⟧ ≤ B * ‖w t‖) :
+    D⁺ (fun τ => ‖w τ‖) t ≤ (B : EReal) :=
+  -- `‖w‖ D⁺‖w‖ = ⟦ẇ; w⟧`; divide by `‖w‖ > 0`
+  calc D⁺ (fun τ => ‖w τ‖) t
+      = ((‖w t‖⁻¹ : ℝ) : EReal) * ((‖w t‖ : EReal) * D⁺ (fun τ => ‖w τ‖) t) := by
+        rw [← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hpos.ne', EReal.coe_one, one_mul]
+    _ = ((‖w t‖⁻¹ * ⟦v; w t⟧ : ℝ) : EReal) := by
+        rw [norm_mul_diniDerivRight_norm_eq hw, EReal.coe_mul]
+    _ ≤ (B : EReal) := EReal.coe_le_coe_iff.2 ((inv_mul_le_iff₀ hpos).2 (by linarith))
 
 /-- **The curve norm derivative formula**: for every regular pairing, wherever `‖x(t)‖²` is
 differentiable its derivative is `2 ⟦ẋ(t); x(t)⟧`. -/

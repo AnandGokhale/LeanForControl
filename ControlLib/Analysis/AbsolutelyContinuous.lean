@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuo
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 public import Architect
+import Mathlib.Analysis.Convex.Measure
 
 /-!
 # Absolutely continuous curves
@@ -35,7 +36,8 @@ hypotheses are stated on the open interval `Ioo a b`, the weakest form.
   `absolutelyContinuousOnInterval_of_sub_eq_integral` is the form for a curve given by an integral.
 * `ae_hasDerivAt_of_sub_eq_integral` — such a curve has derivative `g t` at almost every `t`;
   `ae_mem_interior_imp_of_forall_Icc_subset` passes such a statement from the segments inside a
-  set to its interior.
+  set to its interior, and `Set.OrdConnected.ae_mem_interior` says that almost every point of an
+  interval is interior.
 * `HasDerivAt.abs_le_norm_of_norm` — the derivative of `t ↦ ‖f t‖` is at most `‖f'‖` in absolute
   value.
 * `AbsolutelyContinuousOnInterval.sub_le_integral_of_deriv_le` — an almost-everywhere bound on the
@@ -303,6 +305,23 @@ theorem ae_mem_interior_imp_of_forall_Icc_subset {p : ℝ → Prop} {I : Set ℝ
   refine ht q r (hq₂.trans hr₁) (fun τ hτ => hball ?_) ⟨hq₂, hr₁⟩
   rw [Metric.mem_ball, Real.dist_eq, abs_lt]
   constructor <;> linarith [hτ.1, hτ.2]
+
+/-- **Almost every point of an interval is interior**: for an order-connected `I ⊆ ℝ`, almost
+every point of `I` lies in the interior of `I`. -/
+@[blueprint "lem:ordConnected-ae-mem-interior"
+  (title := "Almost every point of an interval is interior")
+  (latexEnv := "lemma")
+  (statement := /-- Let $I \subseteq \mathbb{R}$ be an interval.  Then almost every point of $I$
+    lies in the interior of $I$. -/)
+  (proof := /-- An interval is convex, so its frontier has Lebesgue measure zero; a point of $I$
+    outside the frontier is interior. -/)]
+theorem Set.OrdConnected.ae_mem_interior {I : Set ℝ}
+    (hI : I.OrdConnected) :
+    ∀ᵐ t, t ∈ I → t ∈ interior I := by
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Convex.addHaar_frontier volume hI.convex)]
+    with t ht htI
+  by_contra hint
+  exact ht ⟨subset_closure htI, hint⟩
 
 /-! ## The derivative of the norm of a curve -/
 

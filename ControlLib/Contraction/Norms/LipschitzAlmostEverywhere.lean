@@ -584,10 +584,9 @@ equation (4.69b). -/
     $\pair{F(x) - F(y)}{v} \le c \|v\|^2$.  Pass to the boundary of $C$ through
     $x_\varepsilon, y_\varepsilon$, removing the factor $1 - \varepsilon$ from the second argument
     by homogeneity.  Lower bound: at a differentiability point $x$ of the interior (almost every
-    point, by \cref{lem:locallyLipschitzOn-ae-differentiableWithinAt}),
-    $\pair{DF(x) v}{v} = \lim_{h \to 0^+} \pair{(F(x + h v) - F(x))/h}{v}
-    \le \operatorname{osL}(F) \|v\|^2$, and the converse of Lumer's inequality
-    (\cref{thm:regularPairing-logNorm-le}) gives $\mu(DF(x)) \le \operatorname{osL}(F)$. -/)]
+    point, by \cref{lem:locallyLipschitzOn-ae-differentiableWithinAt}), $C$ is a neighbourhood of
+    $x$, so $\mu(DF(x)) \le \operatorname{osL}(F)$
+    (\cref{lem:logNorm-le-of-oneSidedLipschitz-le}). -/)]
 theorem RegularPairing.oneSidedLipschitz_eq_essSup_logNorm [Nontrivial E] (p : RegularPairing E)
     (hCc : Convex ℝ C)
     (hCi : (interior C).Nonempty)
@@ -630,22 +629,15 @@ theorem RegularPairing.oneSidedLipschitz_eq_essSup_logNorm [Nontrivial E] (p : R
           p.smul_right _ h1t.le, norm_smul, Real.norm_of_nonneg h1t.le] at h
         exact le_of_mul_le_mul_left (h.trans_eq (by ring)) h1t
     rwa [sub_zero, one_mul] at h
-  · -- lower bound: at a differentiability point `z` of the interior, `⟦DF(z) v; v⟧` is the limit
-    -- of `⟦(F (z + t v) - F z) / t; v⟧ ≤ b ‖v‖²` as `t → 0⁺`; Rademacher's theorem
-    have hb' := (p.oneSidedLipschitz_le_iff b).1 hb.le
+  · -- lower bound: at a differentiability point `z` of the interior (almost every point, by
+    -- Rademacher's theorem), `osL F on C < b` bounds `μ(DF(z)) ≤ b`
     refine essSup_le_of_ae_le _ ?_
     filter_upwards [ae_restrict_of_ae
         ((hF.mono interior_subset).ae_differentiableWithinAt_of_mem (ν := ν)),
       ae_restrict_mem measurableSet_interior] with z hd hz
-    have hz' := isOpen_interior.mem_nhds hz
-    refine EReal.coe_le_coe_iff.2 (p.logNorm_le fun v =>
-      ((hd hz).differentiableAt hz').hasFDerivAt.apply_le_of_increment_le hz'
-        (p.continuous_left v)
-        (fun a ha u => p.smul_left a ha u v) v fun t ht hmem => ?_)
-    have h := hb' _ (interior_subset hmem) z (interior_subset hz)
-    rw [show z + t • v - z = t • v by abel, p.smul_right t ht.le, norm_smul,
-      Real.norm_of_nonneg ht.le] at h
-    exact le_of_mul_le_mul_left (h.trans_eq (by ring)) ht
+    exact EReal.coe_le_coe_iff.2 (p.logNorm_le_of_oneSidedLipschitz_le hb.le
+      (mem_interior_iff_mem_nhds.1 hz)
+      ((hd hz).differentiableAt (isOpen_interior.mem_nhds hz)).hasFDerivAt)
 
 end Jacobian
 

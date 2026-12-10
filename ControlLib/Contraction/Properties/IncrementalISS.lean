@@ -18,6 +18,7 @@ public import Architect
 import ControlLib.ODEs.GronwallBellman
 import Mathlib.Algebra.Order.Field.GeomSum
 import ControlLib.Analysis.Integrals
+import ControlLib.Analysis.SpecialFunctions.Exp
 
 /-!
 # Incremental input-to-state stability of contracting systems
@@ -89,30 +90,6 @@ section Metric
 variable {E U Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [MetricSpace U] {s : ContinuousSystem E U Y} {𝒰 : Set U} {c : ℝ} {ℓ : ℝ≥0}
   {x y : ℝ → E} {ux uy : ℝ → U} {t₀ T : ℝ}
-
-omit [CompleteSpace E] in
-/-- The chain of inequalities of incremental ISS: subadditivity of the pairing through
-`F(t, y, v)`, the one-sided Lipschitz bound of `F(t, ·, v)` and Cauchy–Schwarz with the Lipschitz
-bound of `F(t, y, ·)` give
-`⟦F(t, x, v) - F(t, y, w); x - y⟧ ≤ -c ‖x - y‖² + ℓ d(v, w) ‖x - y‖`. -/
-private lemma pairing_sub_le_of_input {t : ℝ} {x y : E} {v w : U}
-    (hosL : osL (fun z => s.F t z v) ≤ ((-c : ℝ) : EReal))
-    (hℓ : LipschitzOnWith ℓ (fun v => s.F t y v) 𝒰)
-    (hv : v ∈ 𝒰)
-    (hw : w ∈ 𝒰) :
-    ⟦s.F t x v - s.F t y w; x - y⟧ ≤ -c * ‖x - y‖ ^ 2 + ℓ * dist v w * ‖x - y‖ :=
-  calc ⟦s.F t x v - s.F t y w; x - y⟧
-      = ⟦(s.F t x v - s.F t y v) + (s.F t y v - s.F t y w); x - y⟧ := by
-        rw [sub_add_sub_cancel]
-    _ ≤ ⟦s.F t x v - s.F t y v; x - y⟧ + ⟦s.F t y v - s.F t y w; x - y⟧ :=
-        (RegularPairing.ofNorm E).add_left_le _ _ _
-    _ ≤ -c * ‖x - y‖ ^ 2 + ‖s.F t y v - s.F t y w‖ * ‖x - y‖ :=
-        add_le_add ((RegularPairing.ofNorm E).pairing_le_of_oneSidedLipschitz_le hosL
-          (mem_univ _) (mem_univ _)) ((RegularPairing.ofNorm E).le_norm_mul_norm _ _)
-    _ ≤ -c * ‖x - y‖ ^ 2 + ℓ * dist v w * ‖x - y‖ := by
-        gcongr
-        rw [← dist_eq_norm]
-        exact hℓ.dist_le_mul _ hv _ hw
 
 /-- **Incremental input-to-state stability**: if `F` is continuous, every map `F(t, ·, v)`,
 `t ≥ 0`, `v ∈ 𝒰`, is one-sided Lipschitz with `-c`, and every map `F(t, x, ·)` is `ℓ`-Lipschitz on
@@ -198,8 +175,13 @@ theorem IsTrajectoryOn.diniDerivRight_norm_sub_le_of_input
     (hcurve t ht).mono_of_mem_nhdsWithin (mem_of_superset (Ioo_mem_nhdsGT ht.2)
       fun r hr => ⟨ht.1.trans hr.1.le, hr.2⟩)
   -- `‖x - y‖ D⁺‖x - y‖ = ⟦F(t, x, ux) - F(t, y, uy); x - y⟧`, then the chain of inequalities
-  exact (RegularPairing.norm_mul_diniDerivRight_norm_eq hδ).trans_le (EReal.coe_le_coe_iff.2
-    (pairing_sub_le_of_input (hosL t h0 (ux t) (hux𝒰 ht)) (hℓ t h0 (y t)) (hux𝒰 ht) (huy𝒰 ht)))
+  refine (RegularPairing.norm_mul_diniDerivRight_norm_eq hδ).trans_le (EReal.coe_le_coe_iff.2
+    (((RegularPairing.ofNorm E).pairing_sub_le_of_oneSidedLipschitz_le
+      (g := fun z => s.F t z (uy t)) (hosL t h0 _ (hux𝒰 ht)) (mem_univ _) (mem_univ _)).trans ?_))
+  -- (B2) at the state `y(t)`
+  gcongr
+  rw [← dist_eq_norm]
+  exact (hℓ t h0 (y t)).dist_le_mul _ (hux𝒰 ht) _ (huy𝒰 ht)
 
 /-- **The convolution bound**: under the hypotheses of the differential inequality,
 `‖x(t) - y(t)‖ ≤ e^{-c(t-t₀)} ‖x(t₀) - y(t₀)‖ + ℓ ∫_{t₀}^t e^{-c(t-τ)} d(ux(τ), uy(τ)) dτ`.
@@ -289,12 +271,6 @@ theorem IsTrajectoryOn.norm_sub_le_exp_sup_input {β t : ℝ}
       Real.exp (-c * (t - t₀)) * ‖x t₀ - y t₀‖ + ℓ / c * (1 - Real.exp (-c * (t - t₀))) * β := by
   refine (hx.norm_sub_le_exp_integral_input hF hosL hℓ ht₀ hux huy hux𝒰 huy𝒰 hy t ht).trans
     (add_le_add le_rfl ?_)
-  -- `τ ↦ e^{-c(t - τ)} / c` is a primitive of `e^{-c(t - τ)}`
-  have hprim : ∀ τ, HasDerivAt (fun τ => Real.exp (-c * (t - τ)) / c)
-      (Real.exp (-c * (t - τ))) τ := fun τ => by
-    refine ((((hasDerivAt_id τ).const_sub t).const_mul (-c)).exp.div_const c).congr_deriv ?_
-    simp only [id]
-    field_simp
   calc (ℓ : ℝ) * ∫ τ in t₀..t, Real.exp (-c * (t - τ)) * dist (ux τ) (uy τ)
       ≤ ℓ * ∫ τ in t₀..t, Real.exp (-c * (t - τ)) * β := by
         refine mul_le_mul_of_nonneg_left (intervalIntegral.integral_mono_on ht.1 ?_
@@ -304,9 +280,11 @@ theorem IsTrajectoryOn.norm_sub_le_exp_sup_input {β t : ℝ}
           ((continuous_dist.comp_continuousOn (hux.prodMk huy)).mono
             (Icc_subset_Ico_right ht.2))).intervalIntegrable_of_Icc ht.1
     _ = ℓ / c * (1 - Real.exp (-c * (t - t₀))) * β := by
-        rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (fun τ _ => hprim τ) ((by fun_prop : Continuous fun τ => Real.exp (-c * (t - τ)))
-          |>.intervalIntegrable _ _), sub_self, mul_zero, Real.exp_zero]
+        -- the convolution kernel `Φ(c, 0, t - t₀) = (1 - e^{-c(t - t₀)}) / c`
+        have hk := Real.integral_exp_mul_exp_eq_expConvolutionKernel c 0 t₀ t
+        rw [Real.expConvolutionKernel, ite_eq_right hc.ne'] at hk
+        simp only [neg_zero, zero_mul, Real.exp_zero, mul_one, sub_zero] at hk
+        rw [intervalIntegral.integral_mul_const, hk]
         field_simp
 
 /-- **Exponentially decaying disturbances**: if `d(ux(t), uy(t)) ≤ H e^{-h(t-t₀)}` with `h ≠ c`,
@@ -348,17 +326,6 @@ theorem IsTrajectoryOn.norm_sub_le_exp_exponential_input {H h : ℝ}
   intro t ht
   refine (hx.norm_sub_le_exp_integral_input hF hosL hℓ ht₀ hux huy hux𝒰 huy𝒰 hy t ht).trans
     (add_le_add le_rfl ?_)
-  have hch : c - h ≠ 0 := sub_ne_zero.2 hh.symm
-  -- a primitive of `H e^{-c(t - τ)} e^{-h(τ - t₀)}`
-  have hprim : ∀ τ, HasDerivAt
-      (fun τ => H * (Real.exp (-c * (t - τ)) * Real.exp (-h * (τ - t₀))) / (c - h))
-      (Real.exp (-c * (t - τ)) * (H * Real.exp (-h * (τ - t₀)))) τ := fun τ => by
-    refine (((((hasDerivAt_id τ).const_sub t).const_mul (-c)).exp.mul
-      (((hasDerivAt_id τ).sub_const t₀).const_mul (-h)).exp).const_mul H).div_const (c - h)
-      |>.congr_deriv ?_
-    simp only [id]
-    field_simp
-    ring
   calc (ℓ : ℝ) * ∫ τ in t₀..t, Real.exp (-c * (t - τ)) * dist (ux τ) (uy τ)
       ≤ ℓ * ∫ τ in t₀..t, Real.exp (-c * (t - τ)) * (H * Real.exp (-h * (τ - t₀))) := by
         refine mul_le_mul_of_nonneg_left (intervalIntegral.integral_mono_on ht.1 ?_
@@ -369,12 +336,14 @@ theorem IsTrajectoryOn.norm_sub_le_exp_exponential_input {H h : ℝ}
         exact ((by fun_prop : Continuous fun τ => Real.exp (-c * (t - τ))).continuousOn.mul
           ((continuous_dist.comp_continuousOn (hux.prodMk huy)).mono
             (Icc_subset_Ico_right ht.2))).intervalIntegrable_of_Icc ht.1
+    _ = ℓ * H * ∫ τ in t₀..t, Real.exp (-c * (t - τ)) * Real.exp (-h * (τ - t₀)) := by
+        rw [mul_assoc, ← intervalIntegral.integral_const_mul H]
+        congr 1
+        exact intervalIntegral.integral_congr fun τ _ => by ring
+    -- the convolution kernel `Φ(c, h, t - t₀)`, with `h ≠ c`
     _ = ℓ * H * ((Real.exp (-h * (t - t₀)) - Real.exp (-c * (t - t₀))) / (c - h)) := by
-        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun τ _ => hprim τ)
-          ((by fun_prop : Continuous fun τ =>
-            Real.exp (-c * (t - τ)) * (H * Real.exp (-h * (τ - t₀)))).intervalIntegrable _ _),
-          sub_self, mul_zero, Real.exp_zero, sub_self, mul_zero, Real.exp_zero]
-        field_simp
+        rw [Real.integral_exp_mul_exp_eq_expConvolutionKernel, Real.expConvolutionKernel,
+          ite_eq_right hh.symm]
 
 /-- **Exponentially decaying disturbances, resonant case**: if
 `d(ux(t), uy(t)) ≤ H e^{-c(t-t₀)}`, then
@@ -423,14 +392,14 @@ theorem IsTrajectoryOn.norm_sub_le_exp_exponential_input_resonant {H : ℝ}
         exact ((by fun_prop : Continuous fun τ => Real.exp (-c * (t - τ))).continuousOn.mul
           ((continuous_dist.comp_continuousOn (hux.prodMk huy)).mono
             (Icc_subset_Ico_right ht.2))).intervalIntegrable_of_Icc ht.1
-    -- the integrand is the constant `H e^{-c(t - t₀)}`
-    _ = ℓ * ∫ _ in t₀..t, H * Real.exp (-c * (t - t₀)) := by
+    _ = ℓ * H * ∫ τ in t₀..t, Real.exp (-c * (t - τ)) * Real.exp (-c * (τ - t₀)) := by
+        rw [mul_assoc, ← intervalIntegral.integral_const_mul H]
         congr 1
-        refine intervalIntegral.integral_congr fun τ _ => ?_
-        rw [mul_left_comm, ← Real.exp_add]
-        ring_nf
+        exact intervalIntegral.integral_congr fun τ _ => by ring
+    -- the resonant convolution kernel `Φ(c, c, t - t₀) = (t - t₀) e^{-c(t - t₀)}`
     _ = ℓ * H * (t - t₀) * Real.exp (-c * (t - t₀)) := by
-        rw [intervalIntegral.integral_const, smul_eq_mul]
+        rw [Real.integral_exp_mul_exp_eq_expConvolutionKernel, Real.expConvolutionKernel,
+          ite_eq_left rfl]
         ring
 
 end Metric
@@ -508,8 +477,12 @@ theorem exponentiallyIncrementallyInputToStateStableWith_of_oneSidedLipschitz
     have hchain : ‖x r - y r‖ * deriv (fun r => ‖x r - y r‖) r ≤
         -c * ‖x r - y r‖ ^ 2 + ℓ * M * ‖x r - y r‖ := by
       rw [hpair]
-      refine (pairing_sub_le_of_input (hosL r h0 (ux r) (hux r hr₁)) (hℓ r h0 (y r)) (hux r hr₁)
-        (huy r hr₁)).trans ?_
+      refine ((RegularPairing.ofNorm E).pairing_sub_le_of_oneSidedLipschitz_le
+        (g := fun z => s.F r z (uy r)) (hosL r h0 _ (hux r hr₁)) (mem_univ _) (mem_univ _)).trans ?_
+      -- (B2) at the state `y(r)`, then `‖ux - uy‖ ≤ M`
+      gcongr
+      rw [← dist_eq_norm]
+      refine ((hℓ r h0 (y r)).dist_le_mul _ (hux r hr₁) _ (huy r hr₁)).trans ?_
       rw [dist_eq_norm]
       gcongr
       exact hM r (Ioo_subset_Icc_self hr)

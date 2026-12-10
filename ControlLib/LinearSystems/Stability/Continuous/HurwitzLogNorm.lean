@@ -20,7 +20,8 @@ weighted Euclidean norm `weightedEuclidean hP` (`√(xᵀ P x)`, `P ≻ 0`):
 * `Matrix.isHurwitzWithRate_iff_exists_logNorm_weightedEuclidean_lt` — more generally, every
   eigenvalue of `A` has real part `< b` iff its log norm in `√(xᵀ P x)` is `< b` for some `P ≻ 0`.
 * `Matrix.isHurwitz_iff_spectralAbscissa_neg` — `A` is Hurwitz iff its spectral abscissa is
-  negative.
+  negative; `Matrix.isHurwitzWithRate_iff_spectralAbscissa_lt` — `A` is Hurwitz with rate `c` iff
+  `α(A) < -c`.
 * `Matrix.isHurwitz_of_logNorm_neg` — a negative log norm in any norm makes `A` Hurwitz.
 * `Matrix.logNorm_euclidean_neg_of_mem_convexHull` — on a polytope of Hurwitz matrices closed under
   transposition, the Euclidean log norm is negative.
@@ -125,6 +126,23 @@ theorem isHurwitz_iff_spectralAbscissa_neg [Nonempty n] (A : Matrix n n ℝ) :
   · -- every eigenvalue has real part at most `α(A)`
     exact (re_le_spectralAbscissa A
       ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv⟩)).trans_lt hα
+
+/-- **A decay rate is a bound on the spectral abscissa**: for `n ≥ 1`, `A` is Hurwitz with rate `c`
+if and only if `α(A) < -c`.  The case `c = 0` is `isHurwitz_iff_spectralAbscissa_neg`. -/
+@[blueprint "thm:isHurwitzWithRate-iff-spectralAbscissa-lt"
+  (title := "Hurwitz with a decay rate through the spectral abscissa")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with $n \ge 1$ and $c \in \mathbb{R}$, $A$
+    is Hurwitz with decay rate $c$ (\cref{def:stability-isHurwitzWithRate}) if and only if its
+    spectral abscissa (\cref{ctds:sec:spectral:spectral-abscissa}) satisfies $\alpha(A) < -c$. -/)
+  (proof := /-- $A$ is Hurwitz with decay rate $c$ if and only if $A + c I$ is Hurwitz
+    (\cref{thm:isHurwitzWithRate-iff-spectral-shift}), that is, if and only if
+    $\alpha(A + c I) < 0$ (\cref{ctds:sec:spectral:isHurwitz-iff}).  Since
+    $\alpha(A + c I) = \alpha(A) + c$ (\cref{lem:spectralAbscissa-add-smul-one}), this says
+    $\alpha(A) < -c$. -/)]
+theorem isHurwitzWithRate_iff_spectralAbscissa_lt [Nonempty n] (c : ℝ) (A : Matrix n n ℝ) :
+    LinearSystems.IsHurwitzWithRate c A ↔ A.spectralAbscissa < -c := by
+  rw [LinearSystems.isHurwitzWithRate_iff_add_smul_one, isHurwitz_iff_spectralAbscissa_neg,
+    spectralAbscissa_add_smul_one, lt_neg_iff_add_neg]
 
 /-- **A matrix with negative log norm is Hurwitz**, in any norm on `ℝⁿ`.
 

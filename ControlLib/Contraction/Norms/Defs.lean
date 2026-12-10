@@ -37,7 +37,10 @@ one-sided Lipschitz constant for it, `oneSidedLipschitz` (notation `osL F on C`;
 The last section, "Norms as data", is the norm API: a norm is a value `N : VectorNorm 𝕜 V`,
 `WithVectorNorm N` is `V` carrying it, and `lpNorm 𝕜 p`, `N.weighted hR`, `N.toContinuousLinearMap`,
 `N.opNorm`, `N.logNorm` and `N.lipschitzConstant` are defined once for every norm, as is the
-property `N.IsMonotone` of a norm on `𝕜ⁿ`.  The named weighted norms of `ℝⁿ` (`weightedEuclidean`,
+property `N.IsMonotone` of a norm on `𝕜ⁿ`.  The norm of a matrix induced by two norms,
+`VectorNorm.opNormFromTo`, comes with its basic bounds (`le_opNormFromTo`,
+`opNormFromTo_le_bound`) and its value `|b₁₁|` on `1 × 1` matrices between absolute values
+(`opNormFromTo_eq_abs`).  The named weighted norms of `ℝⁿ` (`weightedEuclidean`,
 `weightedL1`, `weightedLinfty`) are in `WeightedNorm.lean`.
 
 ## Regular pairings
@@ -485,14 +488,148 @@ noncomputable def toContinuousLinearMap (N : VectorNorm 𝕜 (n → 𝕜)) :
     (x : WithVectorNorm N) : N.toContinuousLinearMap A x = WithVectorNorm.of N (A *ᵥ x.vec) :=
   rfl
 
-/-- **The induced norm** of a matrix in the norm `N`. -/
+/-- **The norm of a matrix induced by two norms**, `‖B‖_{N₁→N₂}`: for `B ∈ 𝕜^{k×m}`, the
+operator norm of `y ↦ B y` from `𝕜ᵐ` carrying `N₁` to `𝕜ᵏ` carrying `N₂`, that is
+`sup {N₂ (B y) | N₁ y = 1}`.  With `N₁ = N₂ = N` it is the induced norm `N.opNorm`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (7.3). -/
+@[blueprint "ctds:eq:j-to-i-induced-norm"
+  (title := "Norm induced by two norms")
+  (statement := /-- Given norms $N_1$ on $\mathbb{K}^m$ and $N_2$ on $\mathbb{K}^k$
+    (\cref{def:vectorNorm}), the norm of $B \in \mathbb{K}^{k \times m}$ induced by $N_1$ and
+    $N_2$ is the operator norm of $y \mapsto B y$ from $\mathbb{K}^m$ carrying $N_1$ to
+    $\mathbb{K}^k$ carrying $N_2$ (\cref{def:withVectorNorm}):
+    \[ \|B\|_{N_1 \to N_2} = \sup \{ N_2(B y) : y \in \mathbb{K}^m,\ N_1(y) = 1 \}, \]
+    which is $0$ for $m = 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(7.3). -/)]
+noncomputable def opNormFromTo {m k : Type*} [Fintype m] [DecidableEq m]
+    (N₁ : VectorNorm 𝕜 (m → 𝕜)) (N₂ : VectorNorm 𝕜 (k → 𝕜)) (B : Matrix k m 𝕜) : ℝ :=
+  ‖LinearMap.toContinuousLinearMap ((WithVectorNorm.equiv N₂).toLinearMap ∘ₗ B.toLin' ∘ₗ
+    (WithVectorNorm.equiv N₁).symm.toLinearMap)‖
+
+/-- **The norm induced by two norms is a maximum over the unit sphere**: for `m` nonempty,
+`‖B‖_{N₁→N₂} = max {N₂ (B y) | N₁ y = 1}`, and the maximum is attained.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (7.3). -/
+@[blueprint "ctds:eq:j-to-i-induced-norm:max"
+  (title := "The norm induced by two norms as a maximum")
+  (statement := /-- Given norms $N_1$ on $\mathbb{K}^m$, $m \ge 1$, and $N_2$ on $\mathbb{K}^k$
+    (\cref{def:vectorNorm}) and $B \in \mathbb{K}^{k \times m}$, the norm induced by $N_1$ and
+    $N_2$ (\cref{ctds:eq:j-to-i-induced-norm}) is
+    \[ \|B\|_{N_1 \to N_2} = \max \{ N_2(B y) : y \in \mathbb{K}^m \text{ s.t. } N_1(y) = 1 \}, \]
+    a maximum that is attained.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(7.3). -/)
+  (proof := /-- The operator norm of $y \mapsto B y$ is the supremum of $N_2(B y)$ over the unit
+    sphere $\{y : N_1(y) = 1\}$ of $\mathbb{K}^m$ carrying $N_1$; it is an upper bound by
+    \cref{lem:vectorNorm-le-opNormFromTo}.  In finite dimension that sphere is compact, and it is
+    nonempty since $m \ge 1$.  The function $y \mapsto N_2(B y)$ is a seminorm on the
+    finite-dimensional $\mathbb{K}^m$, hence continuous, so it attains its supremum on the
+    sphere. -/)]
+theorem isGreatest_opNormFromTo {m k : Type*} [Fintype m] [DecidableEq m] [Nonempty m]
+    (N₁ : VectorNorm 𝕜 (m → 𝕜)) (N₂ : VectorNorm 𝕜 (k → 𝕜)) (B : Matrix k m 𝕜) :
+    IsGreatest ((fun y => N₂ (B *ᵥ y)) '' {y | N₁ y = 1}) (opNormFromTo N₁ N₂ B) := by
+  -- the unit sphere of `N₁` is that of `𝕜ᵐ` carrying `N₁`
+  have hS : {y | N₁ y = 1} = WithVectorNorm.vec '' Metric.sphere (0 : WithVectorNorm N₁) 1 := by
+    ext y
+    exact ⟨fun hy => ⟨WithVectorNorm.of N₁ y, by simpa using hy, rfl⟩,
+      by rintro ⟨x, hx, rfl⟩; simpa [WithVectorNorm.norm_def] using hx⟩
+  -- `opNormFromTo` is the operator norm of `T : y ↦ B y`, with `‖T y‖ = N₂ (B y)`
+  obtain ⟨T, hT, hTx⟩ : ∃ T : WithVectorNorm N₁ →L[𝕜] WithVectorNorm N₂,
+      opNormFromTo N₁ N₂ B = ‖T‖ ∧ ∀ x, N₂ (B *ᵥ x.vec) = ‖T x‖ := ⟨_, rfl, fun _ => rfl⟩
+  have := FiniteDimensional.proper_rclike 𝕜 (WithVectorNorm N₁)
+  rw [hS, Set.image_image, hT, ← T.sSup_sphere_eq_norm]
+  simp_rw [hTx]
+  exact ((isCompact_sphere 0 1).image T.continuous.norm).isGreatest_sSup
+    ((Set.nonempty_coe_sort.1 (NormedSpace.sphere_nonempty_rclike 𝕜 zero_le_one)).image _)
+
+/-- The norm induced by two norms is nonnegative. -/
+@[blueprint "lem:vectorNorm-opNormFromTo-nonneg"
+  (title := "The norm induced by two norms is nonnegative")
+  (latexEnv := "lemma")
+  (statement := /-- For norms $N_1$ on $\mathbb{K}^m$ and $N_2$ on $\mathbb{K}^k$ and
+    $B \in \mathbb{K}^{k \times m}$, $\|B\|_{N_1 \to N_2} \ge 0$
+    (\cref{ctds:eq:j-to-i-induced-norm}). -/)
+  (proof := /-- It is the norm of an operator. -/)]
+theorem opNormFromTo_nonneg {m k : Type*} [Fintype m] [DecidableEq m]
+    (N₁ : VectorNorm 𝕜 (m → 𝕜)) (N₂ : VectorNorm 𝕜 (k → 𝕜)) (B : Matrix k m 𝕜) :
+    0 ≤ opNormFromTo N₁ N₂ B :=
+  norm_nonneg _
+
+/-- The norm induced by two norms bounds the matrix: `N₂ (B y) ≤ ‖B‖_{N₁→N₂} N₁ y`. -/
+@[blueprint "lem:vectorNorm-le-opNormFromTo"
+  (title := "The norm induced by two norms bounds the matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For norms $N_1$ on $\mathbb{K}^m$ and $N_2$ on $\mathbb{K}^k$,
+    $B \in \mathbb{K}^{k \times m}$ and $y \in \mathbb{K}^m$,
+    $N_2(B y) \le \|B\|_{N_1 \to N_2} \, N_1(y)$ (\cref{ctds:eq:j-to-i-induced-norm}). -/)
+  (proof := /-- The bound of an operator by its operator norm, at $y$ in $\mathbb{K}^m$ carrying
+    $N_1$; the image $B y$ carries $N_2$. -/)]
+theorem le_opNormFromTo {m k : Type*} [Fintype m] [DecidableEq m]
+    (N₁ : VectorNorm 𝕜 (m → 𝕜)) (N₂ : VectorNorm 𝕜 (k → 𝕜)) (B : Matrix k m 𝕜) (y : m → 𝕜) :
+    N₂ (B *ᵥ y) ≤ opNormFromTo N₁ N₂ B * N₁ y := by
+  -- `opNormFromTo` is the operator norm of `T : y ↦ B y`, with `‖T y‖ = N₂ (B y)`
+  obtain ⟨T, hT, hTx⟩ : ∃ T : WithVectorNorm N₁ →L[𝕜] WithVectorNorm N₂,
+      opNormFromTo N₁ N₂ B = ‖T‖ ∧ ∀ x, N₂ (B *ᵥ x.vec) = ‖T x‖ := ⟨_, rfl, fun _ => rfl⟩
+  rw [hT, hTx (WithVectorNorm.of N₁ y)]
+  exact T.le_opNorm (WithVectorNorm.of N₁ y)
+
+/-- If `N₂ (B y) ≤ C N₁ y` for all `y`, with `C ≥ 0`, then `‖B‖_{N₁→N₂} ≤ C`. -/
+@[blueprint "lem:vectorNorm-opNormFromTo-le-bound"
+  (title := "Upper bound on the norm induced by two norms")
+  (latexEnv := "lemma")
+  (statement := /-- For norms $N_1$ on $\mathbb{K}^m$ and $N_2$ on $\mathbb{K}^k$,
+    $B \in \mathbb{K}^{k \times m}$ and $C \ge 0$, if $N_2(B y) \le C \, N_1(y)$ for all
+    $y \in \mathbb{K}^m$, then $\|B\|_{N_1 \to N_2} \le C$
+    (\cref{ctds:eq:j-to-i-induced-norm}). -/)
+  (proof := /-- The operator norm is the least nonnegative bound: apply this to
+    $y \mapsto B y$ from $\mathbb{K}^m$ carrying $N_1$ to $\mathbb{K}^k$ carrying $N_2$. -/)]
+theorem opNormFromTo_le_bound {m k : Type*} [Fintype m] [DecidableEq m]
+    (N₁ : VectorNorm 𝕜 (m → 𝕜)) (N₂ : VectorNorm 𝕜 (k → 𝕜)) (B : Matrix k m 𝕜) {C : ℝ}
+    (hC : 0 ≤ C)
+    (h : ∀ y, N₂ (B *ᵥ y) ≤ C * N₁ y) :
+    opNormFromTo N₁ N₂ B ≤ C :=
+  ContinuousLinearMap.opNorm_le_bound _ hC fun y => h y.vec
+
+/-- **The norm of a `1 × 1` matrix between absolute values**: with the norms `|·|` on `ℝ¹`,
+`‖B‖_{N₁→N₂} = |B₀₀|`, the absolute value of the one entry. -/
+@[blueprint "lem:vectorNorm-opNormFromTo-eq-abs"
+  (title := "The norm of a 1 by 1 matrix between absolute values")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N_1$ and $N_2$ be norms on $\mathbb{R}^1$ (\cref{def:vectorNorm}) with
+    $N_1(y) = N_2(y) = |y_1|$.  For $B = (b_{11}) \in \mathbb{R}^{1 \times 1}$,
+    $\|B\|_{N_1 \to N_2} = |b_{11}|$ (\cref{ctds:eq:j-to-i-induced-norm}). -/)
+  (proof := /-- For every $y$, $N_2(B y) = |b_{11} y_1| = |b_{11}|\, N_1(y)$.  So $|b_{11}|$ is a
+    bound (\cref{lem:vectorNorm-opNormFromTo-le-bound}), and it is attained at $y = 1$
+    (\cref{lem:vectorNorm-le-opNormFromTo}). -/)]
+theorem opNormFromTo_eq_abs {N₁ N₂ : VectorNorm ℝ (Fin 1 → ℝ)}
+    (h₁ : ∀ y, N₁ y = |y 0|)
+    (h₂ : ∀ y, N₂ y = |y 0|)
+    (B : Matrix (Fin 1) (Fin 1) ℝ) :
+    opNormFromTo N₁ N₂ B = |B 0 0| := by
+  have hB : ∀ y : Fin 1 → ℝ, N₂ (B *ᵥ y) = |B 0 0| * N₁ y := fun y => by
+    rw [h₁, h₂, ← abs_mul]
+    simp [mulVec, dotProduct]
+  refine le_antisymm (opNormFromTo_le_bound _ _ _ (abs_nonneg _) fun y => (hB y).le) ?_
+  have := le_opNormFromTo N₁ N₂ B 1
+  rwa [hB, h₁, Pi.one_apply, abs_one, mul_one, mul_one] at this
+
+/-- **The induced norm** of a matrix in the norm `N`: the norm induced by `N` and `N`. -/
 @[blueprint "def:vectorNorm-opNorm"
   (title := "Induced norm")
   (statement := /-- The induced norm of $A \in \mathbb{K}^{n \times n}$ in a norm $N$: the
     operator norm of $x \mapsto A x$ on $\mathbb{K}^n$ carrying $N$
     (\cref{def:vectorNorm-toContinuousLinearMap}). -/)]
 noncomputable def opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) : ℝ :=
-  ‖N.toContinuousLinearMap A‖
+  opNormFromTo N N A
+
+/-- The induced norm is the operator norm of the matrix as an operator on `𝕜ⁿ` carrying `N`. -/
+lemma opNorm_def (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) :
+    N.opNorm A = ‖N.toContinuousLinearMap A‖ :=
+  rfl
 
 /-- The induced norm is nonnegative. -/
 lemma opNorm_nonneg (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) : 0 ≤ N.opNorm A :=
@@ -501,7 +638,7 @@ lemma opNorm_nonneg (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) : 0
 /-- The induced norm of the identity matrix is `1`. -/
 @[simp]
 lemma opNorm_one [Nonempty n] (N : VectorNorm 𝕜 (n → 𝕜)) : N.opNorm 1 = 1 := by
-  rw [opNorm, map_one, norm_one]
+  rw [opNorm_def, map_one, norm_one]
 
 /-- The induced norm bounds the matrix: `N (A x) ≤ ‖A‖ N x`. -/
 lemma le_opNorm (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) (x : n → 𝕜) :
@@ -521,18 +658,18 @@ lemma opNorm_le_iff (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) {b 
 /-- The induced norm is absolutely homogeneous: `‖c A‖ = |c| ‖A‖`. -/
 lemma opNorm_smul (N : VectorNorm 𝕜 (n → 𝕜)) (c : 𝕜) (A : Matrix n n 𝕜) :
     N.opNorm (c • A) = ‖c‖ * N.opNorm A := by
-  rw [opNorm, opNorm, map_smul, norm_smul]
+  rw [opNorm_def, opNorm_def, map_smul, norm_smul]
 
 /-- The triangle inequality for the induced norm. -/
 lemma opNorm_add_le (N : VectorNorm 𝕜 (n → 𝕜)) (A B : Matrix n n 𝕜) :
     N.opNorm (A + B) ≤ N.opNorm A + N.opNorm B := by
-  rw [opNorm, opNorm, opNorm, map_add]
+  rw [opNorm_def, opNorm_def, opNorm_def, map_add]
   exact norm_add_le _ _
 
 /-- The induced norm is submultiplicative. -/
 lemma opNorm_mul_le (N : VectorNorm 𝕜 (n → 𝕜)) (A B : Matrix n n 𝕜) :
     N.opNorm (A * B) ≤ N.opNorm A * N.opNorm B := by
-  rw [opNorm, opNorm, opNorm, map_mul]
+  rw [opNorm_def, opNorm_def, opNorm_def, map_mul]
   exact norm_mul_le _ _
 
 /-- The induced norm of a power is at most the power of the induced norm. -/
@@ -540,7 +677,7 @@ lemma opNorm_pow_le (N : VectorNorm 𝕜 (n → 𝕜)) (A : Matrix n n 𝕜) (k 
     N.opNorm (A ^ k) ≤ N.opNorm A ^ k := by
   induction k with
   | zero =>
-    rw [pow_zero, pow_zero, opNorm, map_one]
+    rw [pow_zero, pow_zero, opNorm_def, map_one]
     exact ContinuousLinearMap.norm_id_le
   | succ k ih =>
     rw [pow_succ, pow_succ]
@@ -563,7 +700,7 @@ noncomputable def logNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) 
 /-- The log norm in `N` is the right derivative at `0` of `h ↦ ‖I + h A‖`, the induced norm. -/
 lemma logNorm_eq_derivWithin (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
     N.logNorm A = derivWithin (fun h : ℝ => N.opNorm (1 + h • A)) (Set.Ioi 0) 0 := by
-  simp only [logNorm, _root_.logNorm, opNorm, map_add, map_one, map_smul]
+  simp only [logNorm, _root_.logNorm, opNorm_def, map_add, map_one, map_smul]
 
 /-- On `ℝ⁰` every log norm is `0`. -/
 @[simp] lemma logNorm_of_isEmpty [IsEmpty n] (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :

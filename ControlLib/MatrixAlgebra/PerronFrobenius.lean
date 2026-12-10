@@ -862,6 +862,40 @@ theorem perron_frobenius_eigenspace_transpose
   refine ⟨w, hw, ?_⟩
   rwa [realSpectralRadius_transpose] at h
 
+/-- **A positive matrix has a positive Perron eigenvector**: a positive right eigenvector for its
+spectral radius, as it is irreducible. -/
+@[blueprint "lem:isPositive-exists-pos-perron-eigenvector"
+  (title := "Positive Perron eigenvector of a positive matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $B \in \mathbb{R}^{n \times n}$ be positive.  Then there is
+    $v \in \mathbb{R}^n_{>0}$ with $B v = \rho(B) v$. -/)
+  (proof := /-- $B$ is nonnegative and $(B^1)_{ij} > 0$ for all $i, j$, so $B$ is irreducible.
+    The eigenspace of $B$ for $\rho(B)$ is spanned by a positive vector $v$
+    (\cref{ctds:thm:pf:iv}), an eigenvector. -/)]
+theorem IsPositive.exists_pos_perron_eigenvector {B : Matrix ι ι ℝ} (hB : B.IsPositive) :
+    ∃ v : ι → ℝ, (∀ i, 0 < v i) ∧ B *ᵥ v = B.realSpectralRadius • v := by
+  obtain ⟨v, hv, hvB⟩ := perron_frobenius_eigenspace
+    ((isIrreducible_iff_exists_pow_pos fun i j => (hB i j).le).2
+      fun i j => ⟨1, one_pos, by simpa using hB i j⟩)
+  have hBv := hvB.ge (Submodule.mem_span_singleton_self v)
+  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hBv
+  exact ⟨v, hv, hBv⟩
+
+/-- **A positive matrix has a positive left Perron eigenvector**: a positive left eigenvector for
+its spectral radius. -/
+@[blueprint "lem:isPositive-exists-pos-perron-eigenvector:left"
+  (title := "Positive left Perron eigenvector of a positive matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $B \in \mathbb{R}^{n \times n}$ be positive.  Then there is
+    $w \in \mathbb{R}^n_{>0}$ with $w^\top B = \rho(B) w^\top$. -/)
+  (proof := /-- $B^\top$ is positive with $\rho(B^\top) = \rho(B)$; apply
+    \cref{lem:isPositive-exists-pos-perron-eigenvector} to $B^\top$. -/)]
+theorem IsPositive.exists_pos_perron_left_eigenvector {B : Matrix ι ι ℝ} (hB : B.IsPositive) :
+    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧ w ᵥ* B = B.realSpectralRadius • w := by
+  obtain ⟨w, hw, hBw⟩ := IsPositive.exists_pos_perron_eigenvector (B := Bᵀ) fun i j => hB j i
+  rw [realSpectralRadius_transpose, mulVec_transpose] at hBw
+  exact ⟨w, hw, hBw⟩
+
 /-- **Perron–Frobenius Theorem**, positivity: the spectral radius of a nonempty irreducible
 nonnegative matrix is positive.
 
@@ -1030,13 +1064,6 @@ section Metzler
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
 
-/-- The complex spectrum of a shift `M + γ • 1` is that of `M` shifted by `γ`. -/
-private lemma spectrum_complexify_add_smul_one (γ : ℝ) :
-    spectrum ℂ (M + γ • (1 : Matrix ι ι ℝ)).complexify =
-      (· + (γ : ℂ)) '' spectrum ℂ M.complexify := by
-  rw [← Set.add_singleton, spectrum.add_singleton_eq, Algebra.algebraMap_eq_smul_one]
-  simp
-
 /-- A real eigenpair of a real matrix is a complex eigenvalue of its complexification. -/
 private lemma ofReal_mem_spectrum_complexify {A : Matrix ι ι ℝ} {μ : ℝ} {v : ι → ℝ}
     (hv : v ≠ 0) (hAv : A *ᵥ v = μ • v) :
@@ -1068,7 +1095,7 @@ its spectral radius is `α(M) + γ`. -/
 theorem realSpectralRadius_add_smul_one [Nonempty ι] {γ : ℝ}
     (hM : ∀ i j, 0 ≤ (M + γ • (1 : Matrix ι ι ℝ)) i j) :
     (M + γ • (1 : Matrix ι ι ℝ)).realSpectralRadius = M.spectralAbscissa + γ := by
-  have hσ := spectrum_complexify_add_smul_one (M := M) γ
+  have hσ := spectrum_complexify_add_smul_one M γ
   -- `ρ(M + γ I)` is a real eigenvalue of `M + γ I` (Perron--Frobenius), so `ρ(M + γ I) - γ` is
   -- an eigenvalue `ν₀` of `M`
   obtain ⟨v, hv, hSv⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1
@@ -1085,21 +1112,6 @@ theorem realSpectralRadius_add_smul_one [Nonempty ι] {γ : ℝ}
     have := Complex.re_le_norm (ν + γ)
     simp only [Complex.add_re, Complex.ofReal_re] at this
     linarith
-
-omit [Fintype ι] in
-/-- A Metzler matrix has a nonnegative shift `M + γ • 1` with positive diagonal. -/
-private lemma exists_add_smul_one_nonneg [Finite ι] (hM : M.IsMetzler) :
-    ∃ γ : ℝ, (∀ i j, 0 ≤ (M + γ • (1 : Matrix ι ι ℝ)) i j) ∧
-      ∀ i, 0 < (M + γ • (1 : Matrix ι ι ℝ)) i i := by
-  cases nonempty_fintype ι
-  have hdiag : ∀ i, 0 < M i i + (∑ k, |M k k| + 1) := fun i => by
-    have := Finset.single_le_sum (f := fun k => |M k k|) (fun k _ => abs_nonneg _)
-      (Finset.mem_univ i)
-    linarith [neg_abs_le (M i i)]
-  refine ⟨∑ k, |M k k| + 1, fun i j => ?_, fun i => by simpa using hdiag i⟩
-  by_cases hij : i = j
-  · subst hij; simpa using (hdiag i).le
-  · simpa [hij] using hM i j hij
 
 /-- **Perron–Frobenius Theorem for Metzler matrices**, dominant eigenvalue: the spectral
 abscissa `α(M)` of a nonempty Metzler matrix is an eigenvalue.  So `α(M)` is a real eigenvalue
@@ -1292,6 +1304,69 @@ theorem perron_frobenius_metzler_eigenspace_transpose
     exact hM.transpose
   rw [← spectralAbscissa_transpose]
   exact perron_frobenius_metzler_eigenspace hMT
+
+/-- **Positive dominant eigenvector of a Metzler matrix plus `δ 𝟙 𝟙ᵀ`**: for a Metzler `M` and
+`δ > 0`, `M + δ 𝟙 𝟙ᵀ` has a positive right eigenvector for its spectral abscissa. -/
+@[blueprint "lem:isMetzler-exists-pos-eigenvector-add-smul-vecMulVec-one"
+  (title := "Positive dominant eigenvector of a Metzler matrix plus
+    $\\delta \\mathbb{1} \\mathbb{1}^\\top$")
+  (latexEnv := "lemma")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}),
+    $\delta > 0$, and $M_\delta = M + \delta \mathbb{1}_n \mathbb{1}_n^\top$.  There is
+    $v \in \mathbb{R}^n_{>0}$ with $M_\delta v = \alpha(M_\delta) v$
+    (\cref{ctds:sec:spectral:spectral-abscissa}). -/)
+  (proof := /-- For $n = 0$ any $v$ will do.  Otherwise the off-diagonal entries of $M_\delta$ are
+    $m_{ij} + \delta > 0$, so $M_\delta$ is Metzler, and some shift $M_\delta + \gamma I_n$ has
+    positive diagonal entries (\cref{lem:exists-add-smul-one-nonneg}); its off-diagonal entries
+    are those of $M_\delta$, so it is positive.  It has a positive eigenvector $v$ for its
+    spectral radius (\cref{lem:isPositive-exists-pos-perron-eigenvector}), which is
+    $\alpha(M_\delta) + \gamma$ (\cref{lem:realSpectralRadius-add-smul-one}); subtracting
+    $\gamma v$ gives $M_\delta v = \alpha(M_\delta) v$. -/)]
+theorem IsMetzler.exists_pos_eigenvector_add_smul_vecMulVec_one (hM : M.IsMetzler) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ∃ v : ι → ℝ, (∀ i, 0 < v i) ∧
+      (M + δ • vecMulVec 1 1) *ᵥ v = (M + δ • vecMulVec 1 1).spectralAbscissa • v := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact ⟨0, isEmptyElim, Subsingleton.elim _ _⟩
+  set Mδ := M + δ • vecMulVec 1 1
+  -- the off-diagonal entries `mᵢⱼ + δ` of `Mδ` are positive
+  have hoff : ∀ i j, i ≠ j → 0 < Mδ i j := fun i j hij => by
+    simpa [Mδ, vecMulVec_apply] using add_pos_of_nonneg_of_pos (hM i j hij) hδ
+  -- so a shift `Mδ + γ I` with positive diagonal is positive
+  obtain ⟨γ, -, hdiag⟩ := exists_add_smul_one_nonneg fun i j hij => (hoff i j hij).le
+  have hpos : (Mδ + γ • 1).IsPositive := fun i j => by
+    by_cases hij : i = j
+    · subst hij
+      exact hdiag i
+    · simpa [hij] using hoff i j hij
+  -- its positive Perron eigenvector, for `ρ(Mδ + γ I) = α(Mδ) + γ`
+  obtain ⟨v, hv, hBv⟩ := hpos.exists_pos_perron_eigenvector
+  rw [realSpectralRadius_add_smul_one fun i j => (hpos i j).le] at hBv
+  exact ⟨v, hv, (mulVec_add_smul_one_eq_smul_iff _ _ _ _).1 hBv⟩
+
+/-- **Positive dominant left eigenvector of a Metzler matrix plus `δ 𝟙 𝟙ᵀ`**: for a Metzler `M`
+and `δ > 0`, `M + δ 𝟙 𝟙ᵀ` has a positive left eigenvector for its spectral abscissa. -/
+@[blueprint "lem:isMetzler-exists-pos-eigenvector-add-smul-vecMulVec-one:left"
+  (title := "Positive dominant left eigenvector of a Metzler matrix plus
+    $\\delta \\mathbb{1} \\mathbb{1}^\\top$")
+  (latexEnv := "lemma")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}),
+    $\delta > 0$, and $M_\delta = M + \delta \mathbb{1}_n \mathbb{1}_n^\top$.  There is
+    $w \in \mathbb{R}^n_{>0}$ with $w^\top M_\delta = \alpha(M_\delta) w^\top$
+    (\cref{ctds:sec:spectral:spectral-abscissa}). -/)
+  (proof := /-- $M^\top$ is Metzler and $M^\top + \delta \mathbb{1}_n \mathbb{1}_n^\top =
+    M_\delta^\top$, which has the spectral abscissa of $M_\delta$; apply
+    \cref{lem:isMetzler-exists-pos-eigenvector-add-smul-vecMulVec-one} to $M^\top$. -/)]
+theorem IsMetzler.exists_pos_left_eigenvector_add_smul_vecMulVec_one (hM : M.IsMetzler)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧
+      w ᵥ* (M + δ • vecMulVec 1 1) = (M + δ • vecMulVec 1 1).spectralAbscissa • w := by
+  obtain ⟨w, hw, hMw⟩ := IsMetzler.exists_pos_eigenvector_add_smul_vecMulVec_one
+    (M := Mᵀ) (fun i j hij => hM j i (Ne.symm hij)) hδ
+  rw [show Mᵀ + δ • vecMulVec 1 1 = (M + δ • vecMulVec 1 1)ᵀ by
+    rw [transpose_add, transpose_smul, transpose_vecMulVec], spectralAbscissa_transpose,
+    mulVec_transpose] at hMw
+  exact ⟨w, hw, hMw⟩
 
 /-- **Perron–Frobenius Theorem for Metzler matrices**, strict dominance: for a Metzler matrix
 whose off-diagonal part is irreducible, every complex eigenvalue `ν ≠ α(M)` satisfies
@@ -1637,7 +1712,7 @@ theorem spectralAbscissa_le_spectralAbscissa_metzlerMajorant (A : Matrix ι ι �
     _ ≤ ‖ν + γ‖ - γ := by gcongr; exact Complex.re_le_norm _
     _ ≤ (A + γ • 1).realSpectralRadius - γ := by
         gcongr
-        exact norm_le_realSpectralRadius _ (spectrum_complexify_add_smul_one (M := A) γ ▸
+        exact norm_le_realSpectralRadius _ (spectrum_complexify_add_smul_one A γ ▸
           Set.mem_image_of_mem (· + (γ : ℂ)) hν)
     _ ≤ ((A + γ • 1).map fun a => |a|).realSpectralRadius - γ := by
         gcongr
@@ -1674,7 +1749,7 @@ theorem spectralAbscissa_metzlerMajorant_le_spectralAbscissa_add (A : Matrix ι 
   obtain ⟨γ, hγ, -⟩ := exists_add_smul_one_nonneg (isMetzler_metzlerMajorant A)
   -- `|A|_M + γ I` is nonnegative, so it is its own absolute value
   have habs : (metzlerMajorant A + γ • 1).map (fun a => |a|) = metzlerMajorant A + γ • 1 :=
-    ext fun i j => abs_of_nonneg (hγ i j)
+    hγ.map_abs_eq_self
   have hρ := realSpectralRadius_map_abs_le_realSpectralRadius_add (metzlerMajorant A + γ • 1) hB
   rw [habs, add_right_comm, realSpectralRadius_add_smul_one hγ,
     realSpectralRadius_add_smul_one fun i j => by

@@ -37,6 +37,9 @@ public import ControlLib.Comparison.DecaySystem
 public import ControlLib.Comparison.Massera
 public import ControlLib.Comparison.PositiveDefiniteBounds
 public import ControlLib.Comparison.SaturatedDecay
+public import ControlLib.Contraction.Interconnection.Network
+public import ControlLib.Contraction.Interconnection.SensitivityConditioning
+public import ControlLib.Contraction.Interconnection.TwoTimescale
 public import ControlLib.Contraction.Nonexpansive.AffineAveraging
 public import ControlLib.Contraction.Nonexpansive.Convergence
 public import ControlLib.Contraction.Nonexpansive.Dichotomy
@@ -45,6 +48,7 @@ public import ControlLib.Contraction.Nonexpansive.Geometry
 public import ControlLib.Contraction.Nonexpansive.Monotonicity
 public import ControlLib.Contraction.Nonexpansive.RadialModulus
 public import ControlLib.Contraction.Norms.ComplexNorms
+public import ControlLib.Contraction.Norms.CompositeNorm
 public import ControlLib.Contraction.Norms.CurveNormDerivative
 public import ControlLib.Contraction.Norms.Defs
 public import ControlLib.Contraction.Norms.LipschitzAlmostEverywhere
@@ -68,6 +72,7 @@ public import ControlLib.Contraction.Systems.ContractionBound
 public import ControlLib.Contraction.Systems.Defs
 public import ControlLib.Examples.FixedPoint
 public import ControlLib.Examples.HilbertMetric
+public import ControlLib.Examples.Interconnection
 public import ControlLib.Examples.Lipschitz
 public import ControlLib.Examples.Nonexpansive
 public import ControlLib.Examples.NonlinearSystems

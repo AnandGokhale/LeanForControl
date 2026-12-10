@@ -1732,12 +1732,6 @@ theorem RegularPairing.oneSidedLipschitzVec_weightedL1_biochemical {k₀ k₁ k�
   · rw [hcol 0 h0V, EReal.coe_le_coe_iff]
     exact le_of_eq (by simp only [Pi.zero_apply]; congr 1 <;> ring)
 
-/-- The ℓ₁ norm of `ℝ²` is the weighted ℓ₁ norm with the weight `(1, 1)`. -/
-private lemma lpNorm_one_eq_weightedL1 (h1 : ∀ i, (0 : ℝ) < ![1, 1] i) :
-    (lpNorm ℝ 1 : VectorNorm ℝ (Fin 2 → ℝ)) = weightedL1 h1 := by
-  ext x
-  simp [PiLp.norm_eq_of_L1, Fin.sum_univ_two]
-
 -- In the unweighted ℓ₁ norm the column sums of the Jacobian are `-k₀` and `0`, so
 -- `osL₁(f) = 0` on `V`, for every regular pairing.
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 4.24(ii).
@@ -1747,12 +1741,11 @@ example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ : 0 < k₀) (hk₁ : 0 < k₁) 
         (fun z => ![-k₀ * z 0 + k₁ * z 1 - k₂ * (yₘₐₓ - z 1) * z 0,
           -k₁ * z 1 + k₂ * (yₘₐₓ - z 1) * z 0]) = 0 := by
   -- the ℓ₁ norm is the weighted one with `q = 1`, where the constant is `max {-k₀, 0} = 0`
-  have h1 : ∀ i, (0 : ℝ) < ![1, 1] i := fun i => by fin_cases i <;> simp
   revert p
-  rw [lpNorm_one_eq_weightedL1 h1]
+  rw [← weightedL1_one]
   intro p
   simpa [hk₀.le] using RegularPairing.oneSidedLipschitzVec_weightedL1_biochemical (k₀ := k₀)
-    hk₁ hk₂ hyₘₐₓ le_rfl h1 rfl p 0
+    hk₁ hk₂ hyₘₐₓ le_rfl _ (by ext i; fin_cases i <;> rfl) p 0
 
 -- In the unweighted ℓ₁ norm the network is infinitesimally nonexpansive on `V`, under every
 -- input: the input cancels from increments.
@@ -1771,9 +1764,9 @@ example {k₀ k₁ k₂ yₘₐₓ : ℝ} (hk₀ : 0 < k₀) (hk₁ : 0 < k₁) 
     -k₁ * z 1 + k₂ * (yₘₐₓ - z 1) * z 0]) hF]
   -- at every time, the ℓ₁ constant is the weighted one with `q = 1`, `max {-k₀, 0} = 0`
   refine Eventually.of_forall fun t => ?_
-  have h1 : ∀ i, (0 : ℝ) < ![1, 1] i := fun i => by fin_cases i <;> simp
-  rw [← RegularPairing.ofNorm_oneSidedLipschitzVec, lpNorm_one_eq_weightedL1 h1,
-    RegularPairing.oneSidedLipschitzVec_weightedL1_biochemical hk₁ hk₂ hyₘₐₓ le_rfl h1 rfl _ (u t)]
+  rw [← RegularPairing.ofNorm_oneSidedLipschitzVec, ← weightedL1_one,
+    RegularPairing.oneSidedLipschitzVec_weightedL1_biochemical hk₁ hk₂ hyₘₐₓ le_rfl _
+      (by ext i; fin_cases i <;> rfl) _ (u t)]
   simp [hk₀.le]
 
 -- The Jacobian scaled by the weight `(1, q)`: with `a(y) = k₂ (yₘₐₓ - y)` and `b(x) = k₁ + k₂ x`,
