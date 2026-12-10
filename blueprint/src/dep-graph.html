@@ -99,6 +99,14 @@
   div.dep-modal-content { position: relative; max-width: 720px; max-height: 82vh; margin: 0 auto; padding: 1rem 1.4rem 0.9rem; border-radius: 8px; }
   .dep-modal-breadcrumb { font: 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0969da; margin-bottom: 4px; }
   .node.search-match ellipse, .node.search-match polygon { stroke: #d97706 !important; stroke-width: 4px !important; }
+  #node-actions {
+    position: absolute; z-index: 25; display: none; gap: 4px; padding: 4px; background: #fff;
+    border: 1px solid #d0d7de; border-radius: 6px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    font: 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #node-actions button { padding: 3px 8px; border: 1px solid #d0d7de; border-radius: 4px; background: #f6f8fa; color: #24292f; cursor: pointer; font: inherit; }
+  #node-actions button:hover { background: #eaeef2; }
+  #node-actions button.on { background: #ddf4ff; border-color: #54aeff; }
   /* Hover highlight: colors come from CONFIG.highlight via --dep-prereq / --dep-dependent */
   #graph svg.dep-focus g.node, #graph svg.dep-focus g.edge { opacity: 0.12; }
   #graph svg.dep-focus g.dep-self, #graph svg.dep-focus g.dep-anc, #graph svg.dep-focus g.dep-desc { opacity: 1; }
@@ -133,6 +141,7 @@
   <button id="zoom-in-btn" type="button" title="Zoom in">+</button>
   <button id="zoom-out-btn" type="button" title="Zoom out">&minus;</button>
   <button id="reset-zoom-btn" type="button" title="Fit graph to view">Reset view</button>
+  <button id="exit-focus-btn" type="button" title="Back to the chapter/section view" style="display: none">&larr; Exit focus</button>
   <span id="dep-stats"></span>
 </div>
 
@@ -143,6 +152,11 @@
     <div id="legend-body" class="legend-body"></div>
   </div>
   <div id="dep-loading">Laying out graph&hellip;</div>
+  <div id="node-actions">
+    <button type="button" data-act="pin" title="Keep this highlight after the mouse leaves (Escape to clear)">Pin</button>
+    <button type="button" data-act="up" title="Show only this node and everything it depends on">Prerequisites</button>
+    <button type="button" data-act="down" title="Show only this node and everything that depends on it">Dependents</button>
+  </div>
   <div id="graph"></div>
   <div id="statements">
 {%- for thm in graph.nodes | sort(attribute='id') %}
@@ -311,6 +325,19 @@
     if (chObj.nodeCount > 0) CLEAN_CHAPTERS.push(chObj);
   }
 
+  // Whole-blueprint adjacency, for the focused "prerequisites / dependents of X" views
+  const UP = new Map(), DOWN = new Map();
+  for (const e of DOT_EDGES) {
+    if (!UP.has(e.dst)) UP.set(e.dst, []);
+    if (!DOWN.has(e.src)) DOWN.set(e.src, []);
+    UP.get(e.dst).push(e.src); DOWN.get(e.src).push(e.dst);
+  }
+  function reach(start, adj) { // start plus every node reachable through adj
+    const seen = new Set([start]), stack = [start];
+    while (stack.length) for (const n of adj.get(stack.pop()) || []) if (!seen.has(n)) { seen.add(n); stack.push(n); }
+    return seen;
+  }
+
   const GROUP_ORDER = new Map(); // chapter/section id -> document order
   CLEAN_CHAPTERS.forEach(ch => { GROUP_ORDER.set(ch.id, GROUP_ORDER.size); ch.sections.forEach(s => GROUP_ORDER.set(s.id, GROUP_ORDER.size)); });
 
@@ -381,6 +408,8 @@
   const chapterSelect = $id("chapter-select"), sectionSelect = $id("section-select"), statusSelect = $id("status-select");
   const clusterToggle = $id("cluster-toggle"), externalToggle = $id("external-toggle"), titlesToggle = $id("titles-toggle"), searchInput = $id("search-input");
   const hasChapters = CLEAN_CHAPTERS.length > 1 && ALL_IDS.length > 0;
+  let focusView = null; // { id, dir: "up" | "down" } while showing one node's prerequisites/dependents
+  let pinnedId = null;  // node whose highlight stays after the mouse leaves
 
   function wrapLabel(text) {
     const words = text.split(/\s+/), lines = [];
@@ -450,15 +479,18 @@
     if (ALL_IDS.length === 0) { statsEl.textContent = ""; return RAW_DOT; }
     const chId = hasChapters ? chapterSelect.value : "ALL";
     const secId = hasChapters ? sectionSelect.value : "ALL";
-    if (hasChapters && chId === "OVERVIEW") return buildOverviewDot();
+    if (!focusView && hasChapters && chId === "OVERVIEW") return buildOverviewDot();
 
-    const isFull = !hasChapters || chId === "ALL";
+    // Focus view: the node plus everything it depends on (up) or everything depending on it (down),
+    // across all chapters, grouped by section; chapter/section/status filters do not apply.
+    const isFull = !focusView && (!hasChapters || chId === "ALL");
     const useClusters = hasChapters && clusterToggle.checked;
-    const includeExt = hasChapters && externalToggle.checked && !isFull;
+    const includeExt = !focusView && hasChapters && externalToggle.checked && !isFull;
     const stMode = statusSelect.value;
 
-    const primary = new Set();
-    for (const id of ALL_IDS) {
+    let primary = new Set();
+    if (focusView) primary = reach(focusView.id, focusView.dir === "up" ? UP : DOWN);
+    else for (const id of ALL_IDS) {
       if (stMode !== "ALL" && (stMode === "READY" ? nodeStatus(id) !== "ready" : nodeStatus(id) === "formalized")) continue;
       if (isFull) { primary.add(id); continue; }
       const loc = NODE_LOC[id];
@@ -533,9 +565,12 @@
       lines.push('  "' + escDot(e.src) + '" -> "' + escDot(e.dst) + '"' + (attrs.length ? " [" + attrs.join(", ") + "]" : "") + ";");
     }
     lines.push("}");
-    statsEl.textContent = primary.size + " nodes" + (external.size ? " (+" + external.size + " external)" : "") + " \u00b7 " + activeEdges.length + " edges";
+    statsEl.textContent = (focusView ? (focusView.dir === "up" ? "Prerequisites of " : "Dependents of ") + nodeName(focusView.id) + ": " : "")
+      + primary.size + " nodes" + (external.size ? " (+" + external.size + " external)" : "") + " \u00b7 " + activeEdges.length + " edges";
     return lines.join("\n");
   }
+
+  const nodeName = id => cleanTex(NODE_TITLES[id]) || smartId(id);
 
   // === 7. Rendering, SVG view cache, dynamic zoom cap, search, and modals ===
   const svgCache = new Map();
@@ -589,6 +624,7 @@
 
   // Wheel, trackpad pinch (a wheel event with ctrlKey) and Ctrl+wheel zoom the graph, never the page.
   function configureZoom(zb) {
+    zb.on("zoom.actions", hideActions); // the action bar would drift away from its node
     zb.filter(() => d3.event.type === "wheel" || !d3.event.button)
       .wheelDelta(() => {
         const e = d3.event, unit = e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002;
@@ -613,6 +649,10 @@
 
   // Hover a node: keep it, everything it depends on and everything depending on it (transitively) at
   // full opacity and fade the rest. Adjacency is read from the rendered SVG (edge titles are "src->dst").
+  // A pinned node's highlight comes back whenever no other node is hovered.
+  const actionsEl = $id("node-actions");
+  let hl = null, actionId = null, hideTimer = null; // hl: { show(id), restore() } for the current SVG
+
   function wireHighlight(svg) {
     const up = new Map(), down = new Map(), edges = [];
     const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
@@ -621,14 +661,10 @@
       if (!s || !d || s.startsWith("__") || d.startsWith("__")) return; // skip invisible layout edges
       edges.push({ el, s, d }); push(down, s, d); push(up, d, s);
     });
-    const reach = (start, adj) => {
-      const seen = new Set([start]), stack = [start];
-      while (stack.length) for (const n of adj.get(stack.pop()) || []) if (!seen.has(n)) { seen.add(n); stack.push(n); }
-      return seen;
-    };
     const nodes = d3.select(svg).selectAll("g.node"), nid = el => el.querySelector("title").textContent.trim();
-    nodes.on("mouseenter.hl", function () {
-      const id = nid(this), anc = reach(id, up), desc = reach(id, down);
+    const ids = new Set(nodes.nodes().map(nid));
+    const show = id => {
+      const anc = reach(id, up), desc = reach(id, down);
       svg.classList.add("dep-focus");
       nodes.each(function () {
         const n = nid(this);
@@ -640,14 +676,59 @@
         e.el.classList.toggle("dep-anc", anc.has(e.s) && anc.has(e.d));
         e.el.classList.toggle("dep-desc", desc.has(e.s) && desc.has(e.d));
       });
-    }).on("mouseleave.hl", () => svg.classList.remove("dep-focus"));
+    };
+    const restore = () => { if (pinnedId && ids.has(pinnedId)) show(pinnedId); else svg.classList.remove("dep-focus"); };
+    hl = { show, restore };
+    nodes.on("mouseenter.hl", function () {
+      const id = nid(this);
+      if (id.startsWith("__")) return;
+      show(id); showActions(this, id);
+    }).on("mouseleave.hl", scheduleHide);
+    restore();
   }
 
+  // Small floating bar next to the hovered node: Pin / Prerequisites / Dependents.
+  function showActions(nodeEl, id) {
+    clearTimeout(hideTimer);
+    actionId = id;
+    const r = nodeEl.getBoundingClientRect(), c = graphEl.getBoundingClientRect(), isNode = !!DOT_NODES[id];
+    actionsEl.querySelector('[data-act="pin"]').textContent = pinnedId === id ? "Unpin" : "Pin";
+    actionsEl.querySelector('[data-act="pin"]').classList.toggle("on", pinnedId === id);
+    actionsEl.querySelectorAll('[data-act="up"], [data-act="down"]').forEach(b => { b.style.display = isNode ? "" : "none"; });
+    actionsEl.style.display = "flex";
+    const left = Math.min(r.right - c.left + 6, c.width - actionsEl.offsetWidth - 4);
+    actionsEl.style.left = Math.max(4, left) + "px";
+    actionsEl.style.top = Math.max(4, r.top - c.top - actionsEl.offsetHeight - 4) + "px";
+  }
+  function hideActions() { clearTimeout(hideTimer); actionsEl.style.display = "none"; actionId = null; }
+  function scheduleHide() { // leave time to move the mouse from the node onto the bar
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { hideActions(); if (hl) hl.restore(); }, 300);
+  }
+  actionsEl.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+  actionsEl.addEventListener("mouseleave", scheduleHide);
+  actionsEl.addEventListener("click", e => {
+    const act = e.target.getAttribute("data-act"), id = actionId;
+    if (!act || !id) return;
+    if (act === "pin") {
+      pinnedId = pinnedId === id ? null : id;
+      e.target.textContent = pinnedId === id ? "Unpin" : "Pin";
+      e.target.classList.toggle("on", pinnedId === id);
+      return;
+    }
+    focusView = { id, dir: act }; pinnedId = id;
+    hideActions(); renderGraph();
+  });
+
+  function exitFocus() { focusView = null; renderGraph(); }
+
   function currentViewKey() {
-    return [chapterSelect.value, sectionSelect.value, statusSelect.value, clusterToggle.checked, externalToggle.checked, titlesToggle.checked].join("|");
+    return [focusView ? "focus:" + focusView.dir + ":" + focusView.id : "", chapterSelect.value, sectionSelect.value, statusSelect.value, clusterToggle.checked, externalToggle.checked, titlesToggle.checked].join("|");
   }
 
   function renderGraph() {
+    hideActions();
+    $id("exit-focus-btn").style.display = focusView ? "" : "none";
     const key = currentViewKey();
     const w = graphEl.clientWidth || 1000, h = graphEl.clientHeight || 650;
     const cached = svgCache.get(key);
@@ -715,8 +796,10 @@
     chapterSelect.value = CONFIG.defaultView;
   }
 
-  chapterSelect.addEventListener("change", () => { populateSections(); renderGraph(); });
-  [sectionSelect, statusSelect, clusterToggle, externalToggle, titlesToggle].forEach(el => el.addEventListener("change", renderGraph));
+  chapterSelect.addEventListener("change", () => { focusView = null; populateSections(); renderGraph(); });
+  [sectionSelect, statusSelect, externalToggle].forEach(el => el.addEventListener("change", () => { focusView = null; renderGraph(); }));
+  [clusterToggle, titlesToggle].forEach(el => el.addEventListener("change", renderGraph));
+  $id("exit-focus-btn").addEventListener("click", exitFocus);
   searchInput.addEventListener("input", () => applySearch(false));
   searchInput.addEventListener("keydown", e => { if (e.key === "Enter") applySearch(true); });
   $id("reset-zoom-btn").addEventListener("click", () => { if (activeZoom) d3.select(activeZoom.svg).transition().duration(250).call(activeZoom.zb.transform, activeZoom.initialTransform); });
@@ -725,7 +808,11 @@
   $id("legend_title").addEventListener("click", () => { $id("legend_arrow").textContent = $id("Legend").classList.toggle("open") ? "\u25b4" : "\u25be"; });
   document.querySelectorAll(".dep-closebtn").forEach(btn => btn.addEventListener("click", closeModals));
   document.querySelectorAll("#statements > .dep-modal-container").forEach(c => c.addEventListener("click", e => { if (e.target === c) closeModals(); }));
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModals(); });
+  document.addEventListener("keydown", e => { // Escape: close the open statement, otherwise clear the pin
+    if (e.key !== "Escape") return;
+    if ($id("statements").style.display === "block") closeModals();
+    else { pinnedId = null; hideActions(); if (hl) hl.restore(); }
+  });
   // Stop the browser from zooming/scrolling the page over the graph (also at d3's zoom limits and for Safari pinch).
   graphEl.addEventListener("wheel", e => e.preventDefault(), { passive: false });
   ["gesturestart", "gesturechange"].forEach(t => graphEl.addEventListener(t, e => e.preventDefault()));
