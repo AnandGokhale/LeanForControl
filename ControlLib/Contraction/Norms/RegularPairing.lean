@@ -26,9 +26,9 @@ pairing read along a linear isometry.
 * `RegularPairing.ofNorm` — the regular pairing of the norm, on every normed space: the right
   derivative of the norm, `⟦x; y⟧ = ‖y‖ · d⁺/dh ‖y + h x‖ |_{h = 0}`.
 * `oneSidedLipschitz` (notation `osL F on C`) — the one-sided Lipschitz constant for `ofNorm`,
-  `(ofNorm E).oneSidedLipschitz C F`; `VectorNorm.oneSidedLipschitz` — the same for a map of `ℝⁿ`
-  in a norm `N`; `RegularPairing.oneSidedLipschitzVec` — for a map of `ℝⁿ` and a regular pairing
-  `p` of `ℝⁿ` carrying `N`, `p.oneSidedLipschitzVec C F`.
+  `(ofNorm E).oneSidedLipschitz C F`; `VectorNorm.oneSidedLipschitz` — the same for a map of a real
+  vector space in a norm `N`; `RegularPairing.oneSidedLipschitzVec` — for a map of `ℝⁿ` and a
+  regular pairing `p` of `ℝⁿ` carrying `N`, `p.oneSidedLipschitzVec C F`.
 * `RegularPairing.comap` — a regular pairing read through a linear isometry `e`,
   `⟦x; y⟧ = ⟦e x; e y⟧`; with the isometries of the norm API (`WithVectorNorm`), it carries a
   pairing of one space to the space carrying an isometric norm.
@@ -310,15 +310,16 @@ end OneSidedLipschitz
 
 namespace VectorNorm
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-/-- **The one-sided Lipschitz constant** on `C` of a map `F` of `ℝⁿ`, in the norm `N`. -/
+/-- **The one-sided Lipschitz constant** on `C` of a map `F` of a real vector space `V`, in the
+norm `N`: the one-sided Lipschitz constant of `F` read on `V` carrying `N`. -/
 @[blueprint "def:vectorNorm-oneSidedLipschitz"
   (title := "One-sided Lipschitz constant in a norm")
   (statement := /-- The one-sided Lipschitz constant (\cref{def:oneSidedLipschitz}) of
-    $F : \mathbb{R}^n \to \mathbb{R}^n$ on $C$, in a norm $N$. -/)]
-noncomputable def oneSidedLipschitz (N : VectorNorm ℝ (n → ℝ)) (C : Set (n → ℝ))
-    (F : (n → ℝ) → n → ℝ) : EReal :=
+    $F : V \to V$ on $C$, for a real vector space $V$ and a norm $N$ on $V$, read on $V$ carrying
+    $N$ (\cref{def:withVectorNorm}). -/)]
+noncomputable def oneSidedLipschitz (N : VectorNorm ℝ V) (C : Set V) (F : V → V) : EReal :=
   _root_.oneSidedLipschitz (WithVectorNorm.equiv N '' C)
     fun x => WithVectorNorm.equiv N (F x.vec)
 

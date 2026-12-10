@@ -15,6 +15,7 @@ public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 public import ControlLib.MatrixAlgebra.Complexify
+public import ControlLib.MatrixAlgebra.Metzler
 public import ControlLib.MatrixAlgebra.Spectrum
 
 public import Architect
@@ -24,7 +25,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 # The matrix exponential as an algebraic object
 
 Facts about the matrix exponential `exp A` that mention only `A` — no trajectories, no
-initial time, no system semantics. The file has four parts:
+initial time, no system semantics. The file has five parts:
 
 * **Complexification** — `complexification_exp`: entrywise complexification commutes with
   `exp`, the bridge that carries spectral facts (which live over `ℂ`) back to a real matrix.
@@ -38,6 +39,9 @@ initial time, no system semantics. The file has four parts:
   of `exp A` over `ℂ` is `exp μ` for an eigenvalue `μ` of `A`; hence
   `spectralRadius_exp_complexify_lt_one`, the spectral radius of `exp A` is `< 1` when every
   eigenvalue of `A` has negative real part.
+* **Nonnegativity** (`section Nonnegative`) — `IsNonnegative.exp`: the exponential of a
+  nonnegative matrix is nonnegative; `IsMetzler.isNonnegative_exp_smul`: `e^{Mt} ≥ 0` for a
+  Metzler `M` and `t ≥ 0`.
 
 The Hurwitz predicate itself lives downstream in `LinearSystems`; hypotheses here are spelled
 out on eigenpairs instead.
@@ -496,5 +500,57 @@ lemma spectralRadius_exp_complexify_lt_one {X : Type*} [Fintype X] [DecidableEq 
     exact_mod_cast hz1
 
 end
+
+/-! ## Nonnegativity of the exponential -/
+
+section Nonnegative
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+/-- The exponential of a nonnegative matrix is nonnegative. -/
+@[blueprint "lem:isNonnegative-exp"
+  (title := "Exponential of a nonnegative matrix")
+  (latexEnv := "lemma")
+  (statement := /-- If $M \in \mathbb{R}^{n \times n}$ is nonnegative
+    (\cref{def:isNonnegative}), then so is $e^{M}$. -/)
+  (proof := /-- Every power $M^k$ is nonnegative, being a product of nonnegative matrices, so
+    every partial sum $\sum_{k \le N} M^k / k!$ of the exponential series is nonnegative.  The
+    partial sums converge to $e^{M}$, and the nonnegative matrices form a closed set. -/)]
+theorem IsNonnegative.exp {M : Matrix X X ℝ}
+    (hM : M.IsNonnegative) :
+    (NormedSpace.exp M).IsNonnegative := by
+  intro i j
+  -- The `(i, j)` entries of the exponential series are nonnegative and sum to `(e^{M})ᵢⱼ`.
+  have hsum := Pi.hasSum.mp (Pi.hasSum.mp (exp_series_hasSum_exp' (𝕂 := ℝ) M) i) j
+  exact hsum.nonneg fun k => mul_nonneg (by positivity) (pow_apply_nonneg hM k i j)
+
+/-- The exponential `e^{Mt}` of a Metzler matrix `M` is nonnegative for every `t ≥ 0`. -/
+@[blueprint "lem:isMetzler-isNonnegative-exp-smul"
+  (title := "Exponential of a Metzler matrix")
+  (latexEnv := "lemma")
+  (statement := /-- If $M \in \mathbb{R}^{n \times n}$ is Metzler (\cref{def:isMetzler}), then
+    $e^{Mt}$ is nonnegative (\cref{def:isNonnegative}) for every $t \ge 0$. -/)
+  (proof := /-- Choose $\gamma$ with $M + \gamma I_n$ nonnegative
+    (\cref{lem:exists-add-smul-one-nonneg}).  The
+    matrices $t(M + \gamma I_n)$ and $-t\gamma I_n$ commute, so
+    $e^{Mt} = e^{-\gamma t}\, e^{(M + \gamma I_n) t}$.  The second factor is nonnegative by
+    \cref{lem:isNonnegative-exp}, as $t(M + \gamma I_n)$ is nonnegative for $t \ge 0$, and
+    $e^{-\gamma t} > 0$. -/)]
+theorem IsMetzler.isNonnegative_exp_smul {M : Matrix X X ℝ} {t : ℝ}
+    (hM : M.IsMetzler)
+    (ht : 0 ≤ t) :
+    (NormedSpace.exp (t • M)).IsNonnegative := by
+  obtain ⟨γ, hγ, -⟩ := exists_add_smul_one_nonneg hM
+  have hsplit : t • M = t • (M + γ • 1) + algebraMap ℝ (Matrix X X ℝ) (-(t * γ)) := by
+    rw [Algebra.algebraMap_eq_smul_one, smul_add, smul_smul]
+    module
+  rw [hsplit, Matrix.exp_add_of_commute _ _ (Algebra.commute_algebraMap_right _ _),
+    algebraMap_eq_diagonal, exp_diagonal]
+  intro i j
+  rw [mul_diagonal, Pi.coe_exp, ← Real.exp_eq_exp_ℝ]
+  exact mul_nonneg (IsNonnegative.exp (fun i j => mul_nonneg ht (hγ i j)) i j)
+    (Real.exp_pos _).le
+
+end Nonnegative
 
 end Matrix

@@ -24,7 +24,7 @@ public import Architect
 
 Bounds on the linearization error `f x - f x₀ - Df(x₀)(x - x₀)` beyond Mathlib's pointwise
 little-o (`HasFDerivAt.isLittleO`): uniform over a compact set for a `C¹` map, and quadratic for a
-Lipschitz derivative.  Also the partial derivative of a function of `(t, x)` in `x`, and the
+Lipschitz derivative.  Also the partial derivatives of a function of two variables, and the
 derivative of a map read in other coordinates (`HasFDerivAt.conj`), and the smoothness of the
 gradient (`ContDiff.gradient`).
 -/
@@ -162,16 +162,38 @@ end Conj
 
 section Partial
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
+variable {E₁ E₂ F : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup E₂]
+  [NormedSpace ℝ E₂] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **The partial derivative in the state** of a function `V(t, x)` differentiable jointly at
-`(t, x)` is its joint derivative restricted to state directions `(0, v)`. -/
-theorem fderiv_eq_fderiv_uncurry_comp_inr {V : ℝ → E → F} {t : ℝ} {x : E}
+/-- **The partial derivative in the second argument** of a function `V(t, x)` differentiable
+jointly at `(t, x)` is its joint derivative restricted to the directions `(0, v)`. -/
+@[blueprint "lem:fderiv-eq-fderiv-uncurry-comp-inr"
+  (title := "Partial derivative in the second argument")
+  (statement := /-- Let $V : E_1 \times E_2 \to F$ be differentiable at $(t, x)$.  Then
+    the derivative of $V(t, \cdot)$ at $x$ is $DV(t, x) \circ \iota_2$, where
+    $\iota_2 v = (0, v)$ is the inclusion of $E_2$ into $E_1 \times E_2$. -/)
+  (proof := /-- $V(t, \cdot)$ is $V$ composed with $x \mapsto (t, x)$, whose derivative is
+    $\iota_2$; apply the chain rule. -/)]
+theorem fderiv_eq_fderiv_uncurry_comp_inr {V : E₁ → E₂ → F} {t : E₁} {x : E₂}
     (h : DifferentiableAt ℝ (Function.uncurry V) (t, x)) :
     fderiv ℝ (V t) x = (fderiv ℝ (Function.uncurry V) (t, x)).comp
-      (ContinuousLinearMap.inr ℝ ℝ E) :=
-  (h.hasFDerivAt.comp x ((hasFDerivAt_const t x).prodMk (hasFDerivAt_id x))).fderiv
+      (ContinuousLinearMap.inr ℝ E₁ E₂) :=
+  (h.hasFDerivAt.comp x (hasFDerivAt_prodMk_right t x)).fderiv
+
+/-- **The partial derivative in the first argument** of a function `V(t, x)` differentiable
+jointly at `(t, x)` is its joint derivative restricted to the directions `(s, 0)`. -/
+@[blueprint "lem:fderiv-eq-fderiv-uncurry-comp-inl"
+  (title := "Partial derivative in the first argument")
+  (statement := /-- Let $V : E_1 \times E_2 \to F$ be differentiable at $(t, x)$.  Then
+    the derivative of $V(\cdot, x)$ at $t$ is $DV(t, x) \circ \iota_1$, where
+    $\iota_1 s = (s, 0)$ is the inclusion of $E_1$ into $E_1 \times E_2$. -/)
+  (proof := /-- $V(\cdot, x)$ is $V$ composed with $t \mapsto (t, x)$, whose derivative is
+    $\iota_1$; apply the chain rule. -/)]
+theorem fderiv_eq_fderiv_uncurry_comp_inl {V : E₁ → E₂ → F} {t : E₁} {x : E₂}
+    (h : DifferentiableAt ℝ (Function.uncurry V) (t, x)) :
+    fderiv ℝ (fun t => V t x) t = (fderiv ℝ (Function.uncurry V) (t, x)).comp
+      (ContinuousLinearMap.inl ℝ E₁ E₂) :=
+  (h.hasFDerivAt.comp (f := fun t => (t, x)) t (hasFDerivAt_prodMk_left t x)).fderiv
 
 end Partial
 

@@ -12,18 +12,19 @@ import ControlLib.Analysis.ConvexAnalysis.CocoerciveGradient
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
-# `Analysis.ConvexAnalysis.StrongConvex` — gradients of strongly convex functions
+# `Analysis.ConvexAnalysis.StrongConvex` — the interpolation inequality
 
-The gradient of a differentiable `ν`-strongly convex function is `ν`-strongly monotone, and, when
-it is also `ℓ`-Lipschitz, it satisfies the interpolation inequality
+The gradient of a differentiable `ν`-strongly convex function with `ℓ`-Lipschitz gradient
+satisfies the interpolation inequality
 
     ‖∇E(x) - ∇E(y)‖² + νℓ ‖x - y‖² ≤ (ν + ℓ) ⟪∇E(x) - ∇E(y), x - y⟫.
 
-Both follow from the convex case applied to `E - (ν/2)‖·‖²`, whose gradient is `∇E - ν id`: the
-first-order inequality `ConvexOn.add_inner_gradient_le` and the Baillon–Haddad theorem
-`ConvexOn.cocoercive_gradient_of_inner_le`.
+It follows from the Baillon–Haddad theorem `ConvexOn.cocoercive_gradient_of_inner_le` applied to
+`E - (ν/2)‖·‖²`, whose gradient is `∇E - ν id`.  Strong monotonicity of the gradient
+(Lemma 8.1 (iv)) is `StrongConvexOn.mul_norm_sub_sq_le_inner_gradient_sub` in
+`Subdifferential.lean`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.1 and Remark 8.3.
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 8.3.
 -/
 
 @[expose] public section
@@ -45,40 +46,6 @@ private theorem hasGradientAt_sub_half_mul_norm_sq {E : X → ℝ} (ν : ℝ) (h
   change ⟪∇ E z, v⟫ - ν / 2 * (2 * ⟪z, v⟫) = ⟪∇ E z - ν • z, v⟫
   rw [inner_sub_left, real_inner_smul_left]
   ring
-
-/-- **Strong monotonicity of the gradient.**  The gradient of a differentiable `ν`-strongly convex
-function is `ν`-strongly monotone: `ν ‖x - y‖² ≤ ⟪∇E x - ∇E y, x - y⟫`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.1 (iv). -/
-@[blueprint "ctds:lemma:convexity+Demidovich:one-sided-Lipschitz"
-  (title := "Strong monotonicity of the gradient of a strongly convex function")
-  (latexEnv := "lemma")
-  (statement := /-- Let $X$ be a real Hilbert space, $\nu \in \mathbb{R}$, and let
-    $E : X \to \mathbb{R}$ be differentiable and $\nu$-strongly convex.  Then
-    \[ \nu \|x - y\|^2 \le \langle \nabla E(x) - \nabla E(y), x - y \rangle
-      \qquad \text{for all } x, y \in X. \]
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Lemma~8.1 (iv). -/)]
-theorem StrongConvexOn.mul_norm_sq_le_inner_gradient_sub {E : X → ℝ} {ν : ℝ}
-    (hE : StrongConvexOn Set.univ ν E) (hd : Differentiable ℝ E) (x y : X) :
-    ν * ‖x - y‖ ^ 2 ≤ ⟪∇ E x - ∇ E y, x - y⟫ := by
-  -- first-order inequality for the convex function `E - (ν/2)‖·‖²`, at `(x, y)` and `(y, x)`
-  have hconv := strongConvexOn_iff_convex.1 hE
-  have hG := hasGradientAt_sub_half_mul_norm_sq ν hd
-  have h₁ := hconv.add_inner_gradient_le (Set.mem_univ x) (hG x).differentiableAt
-    (Set.mem_univ y)
-  have h₂ := hconv.add_inner_gradient_le (Set.mem_univ y) (hG y).differentiableAt
-    (Set.mem_univ x)
-  rw [(hG x).gradient] at h₁
-  rw [(hG y).gradient] at h₂
-  -- the two gradient terms add up to `ν ‖x - y‖² - ⟪∇E x - ∇E y, x - y⟫`
-  have e : ⟪∇ E x - ν • x, y - x⟫ + ⟪∇ E y - ν • y, x - y⟫ =
-      ν * ‖x - y‖ ^ 2 - ⟪∇ E x - ∇ E y, x - y⟫ := by
-    rw [← neg_sub x y, inner_neg_right, neg_add_eq_sub, ← inner_sub_left,
-      show ∇ E y - ν • y - (∇ E x - ν • x) = ν • (x - y) - (∇ E x - ∇ E y) by module,
-      inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
-  linarith
 
 /-- **Interpolation inequality.**  If `E` is differentiable and `ν`-strongly convex with
 `ℓ`-Lipschitz gradient and `ν < ℓ`, then

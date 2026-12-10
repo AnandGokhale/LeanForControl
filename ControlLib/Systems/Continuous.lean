@@ -561,6 +561,51 @@ lemma IsTrajectoryOn.comp_add_of_mapsTo
     rw [mem_neg_vadd_set_iff, vadd_eq_add, add_comm]
     exact hJ ht
 
+/-- **Time rescaling.**  Let `ε > 0`.  If the field of `s'` under `u'` at time `t` is `ε` times the
+field of `s` under `u` at time `ε t`, then rescaling time in a trajectory of `s` under `u` gives a
+trajectory of `s'` under `u'`: `t ↦ x(ε t)`, on the times `t` with `ε t ∈ I`.  For a time-invariant
+field: if `x` solves `ẋ = F(x)`, then `t ↦ x(ε t)` solves `ẋ = ε F(x)`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-comp-mul-of-vectorField-eq"
+  (title := "Time rescaling of a trajectory")
+  (latexEnv := "lemma")
+  (statement := /-- Let $s$, $s'$ be systems with vector fields $F$, $F'$, inputs $u$, $u'$,
+    $\varepsilon > 0$, and
+    $F'(t, x, u'(t)) = \varepsilon\,F(\varepsilon t, x, u(\varepsilon t))$ for all $t$ and $x$.
+    If $x$ is a trajectory of $s$ under $u$ on $I$ (\cref{def:continuousSystem-isTrajectoryOn}),
+    then $t \mapsto x(\varepsilon t)$ is a trajectory of $s'$ under $u'$ on
+    $\{t : \varepsilon t \in I\}$.  In particular, if $x$ solves $\dot x = F(x)$ on $I$, then
+    $t \mapsto x(\varepsilon t)$ solves $\dot x = \varepsilon F(x)$ on
+    $\{t : \varepsilon t \in I\}$. -/)
+  (proof := /-- Let $a \le b$ with $[a, b] \subseteq \{t : \varepsilon t \in I\}$; as
+    $\varepsilon > 0$, $[\varepsilon a, \varepsilon b] \subseteq I$.  Substitute
+    $\tau = \varepsilon \sigma$:
+    \[ x(\varepsilon b) - x(\varepsilon a)
+      = \int_{\varepsilon a}^{\varepsilon b} F(\tau, x(\tau), u(\tau))\,d\tau
+      = \int_a^b \varepsilon\,F(\varepsilon \sigma, x(\varepsilon \sigma), u(\varepsilon \sigma))
+        \,d\sigma, \]
+    whose integrand is the field of $s'$ under $u'$ along $t \mapsto x(\varepsilon t)$.  The same
+    substitution carries integrability on $[\varepsilon a, \varepsilon b]$ to integrability on
+    $[a, b]$. -/)]
+lemma IsTrajectoryOn.comp_mul_of_vectorField_eq {U' Y' : Type*} {s' : ContinuousSystem E U' Y'}
+    {u' : ℝ → U'} {ε : ℝ}
+    (hε : 0 < ε)
+    (hF : ∀ t, s'.vectorField u' t = ε • s.vectorField u (ε * t))
+    (h : s.IsTrajectoryOn u x I) :
+    s'.IsTrajectoryOn u' (fun t => x (ε * t)) ((fun t => ε * t) ⁻¹' I) := by
+  intro a b hab hJ
+  obtain ⟨h_int, h_eq⟩ := h (ε * a) (ε * b) (mul_le_mul_of_nonneg_left hab hε.le) fun τ hτ => by
+    have := hJ (show τ / ε ∈ Icc a b from
+      ⟨(le_div_iff₀' hε).2 hτ.1, (div_le_iff₀' hε).2 hτ.2⟩)
+    rwa [mem_preimage, mul_div_cancel₀ _ hε.ne'] at this
+  -- the field of `s'` at `σ` is `ε` times the field of `s` at `ε σ`
+  have h_fun : (fun σ => s'.vectorField u' σ (x (ε * σ))) =
+      fun σ => ε • s.vectorField u (ε * σ) (x (ε * σ)) := funext fun σ => by rw [hF]; rfl
+  rw [h_fun, intervalIntegral.integral_smul,
+    intervalIntegral.smul_integral_comp_mul_left (fun τ => s.vectorField u τ (x τ))]
+  refine ⟨?_, h_eq⟩
+  have h_int' := IntervalIntegrable.smul (h_int.comp_mul_left (c := ε)) ε
+  rwa [mul_div_cancel_left₀ _ hε.ne', mul_div_cancel_left₀ _ hε.ne'] at h_int'
+
 /-- **Change of coordinates.**  An affine map `x ↦ c + e x`, with `e` linear and continuous, that
 carries the field of `s` under `u` to the field of `s'` under `u'` carries the trajectories of `s`
 to trajectories of `s'`. -/

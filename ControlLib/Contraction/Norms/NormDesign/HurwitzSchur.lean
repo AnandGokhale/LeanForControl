@@ -148,13 +148,6 @@ private lemma logNorm_weightedEuclidean_neg_iff_posDef [Nonempty n] {P : Matrix 
     rw [← hμ]
     linarith
 
-/-- A diagonally weighted Euclidean norm is monotonic. -/
-private lemma isMonotone_weightedEuclidean_diagonal {η : n → ℝ} (hη : (diagonal η).PosDef) :
-    (weightedEuclidean hη).IsMonotone := fun v w hvw => by
-  simp only [VectorNorm.weightedEuclidean_diagonal_apply]
-  exact Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
-    (sq_le_sq.2 (hvw i)) (posDef_diagonal_iff.1 hη i).le)
-
 /-- **Majorant Hurwitz implies Hurwitz diagonally stable.**
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.25(i). -/
@@ -189,7 +182,8 @@ theorem IsMajorantHurwitz.isHurwitzDiagonallyStable {A : Matrix n n ℝ}
   have hP : (diagonal p).PosDef := PosDef.diagonal hp
   -- `μ(A) ≤ μ(⌈A⌉) < 0` in the monotonic norm `√(xᵀ [p] x)`
   refine ⟨p, hp, (logNorm_weightedEuclidean_neg_iff_posDef hP A).1 ?_⟩
-  exact (logNorm_le_logNorm_metzlerMajorant (isMonotone_weightedEuclidean_diagonal hP) A).trans_lt
+  exact (logNorm_le_logNorm_metzlerMajorant
+    (VectorNorm.isMonotone_weightedEuclidean_diagonal hP) A).trans_lt
     ((logNorm_weightedEuclidean_neg_iff_posDef hP _).2 hneg)
 
 /-- **Hurwitz diagonally stable implies totally Hurwitz.**
@@ -258,20 +252,6 @@ theorem IsTotallyHurwitz.isHurwitz {A : Matrix n n ℝ}
     IsHurwitz A := fun μ _ hv hAv =>
   (eigenpair_submatrix_univ hv hAv).elim (hA Finset.univ μ _)
 
-/-- **A positive matrix has positive Perron eigenvectors**: positive right and left eigenvectors
-for its spectral radius, as it is irreducible. -/
-private lemma IsPositive.exists_pos_perron_eigenvectors {B : Matrix n n ℝ} (hB : B.IsPositive) :
-    ∃ v w : n → ℝ, (∀ i, 0 < v i) ∧ (∀ i, 0 < w i) ∧
-      B *ᵥ v = B.realSpectralRadius • v ∧ w ᵥ* B = B.realSpectralRadius • w := by
-  have hirr : B.IsIrreducible := (isIrreducible_iff_exists_pow_pos fun i j => (hB i j).le).2
-    fun i j => ⟨1, one_pos, by simpa using hB i j⟩
-  obtain ⟨v, hv, hvB⟩ := perron_frobenius_eigenspace hirr
-  obtain ⟨w, hw, hwB⟩ := perron_frobenius_eigenspace_transpose hirr
-  have hBv := hvB.ge (Submodule.mem_span_singleton_self v)
-  have hBw := hwB.ge (Submodule.mem_span_singleton_self w)
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hBv hBw
-  exact ⟨v, w, hv, hw, hBv, by rwa [← mulVec_transpose]⟩
-
 /-- **Majorant Schur implies Schur diagonally stable.**
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.5.4. -/
@@ -311,7 +291,8 @@ theorem IsMajorantSchur.isSchurDiagonallyStable {A : Matrix n n ℝ}
     simp only [vecMulVec_one, Matrix.add_apply, map_apply, Matrix.smul_apply, replicateCol_apply,
       Pi.one_apply, smul_eq_mul, mul_one]
     positivity
-  obtain ⟨v, w, hv, hw, hBv, hwB⟩ := hB.exists_pos_perron_eigenvectors
+  obtain ⟨v, hv, hBv⟩ := hB.exists_pos_perron_eigenvector
+  obtain ⟨w, hw, hwB⟩ := hB.exists_pos_perron_left_eigenvector
   set η : n → ℝ := fun i => w i ^ ((2 : ENNReal)⁻¹).toReal / v i ^ ((2 : ENNReal)⁻¹).toReal
   have hη : ∀ i, 0 < η i := fun i =>
     div_pos (Real.rpow_pos_of_pos (hw i) _) (Real.rpow_pos_of_pos (hv i) _)
@@ -409,20 +390,6 @@ private lemma bddBelow_range_logNorm {ι : Sort*} (N : ι → VectorNorm ℝ (n 
     (A : Matrix n n ℝ) :
     BddBelow (Set.range fun i => (N i).logNorm A) :=
   ⟨A.spectralAbscissa, by rintro _ ⟨i, rfl⟩; exact spectralAbscissa_le_logNorm _ A⟩
-
-/-- Shifting `A` by `-c I` with `c > α(A)` gives a Hurwitz matrix. -/
-private lemma isHurwitz_add_smul_one_of_spectralAbscissa_lt (A : Matrix n n ℝ) {c : ℝ}
-    (hc : A.spectralAbscissa < c) :
-    IsHurwitz (A + (-c) • 1) :=
-  (isHurwitzWithRate_iff_add_smul_one _ A).1 fun _ v hv hAv => by
-    have := re_le_spectralAbscissa A ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv⟩)
-    linarith
-
-omit [Fintype n] in
-/-- A shift of the Metzler majorant is Metzler. -/
-private lemma isMetzler_metzlerMajorant_add_smul_one (A : Matrix n n ℝ) (c : ℝ) :
-    (metzlerMajorant A + c • 1).IsMetzler :=
-  fun i j hij => by simp [hij]
 
 /-- Relabelling the indices by `e` preserves the log norm, read in the relabelled norm. -/
 private lemma logNorm_comap_funCongrLeft {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
@@ -629,11 +596,14 @@ theorem iInf_logNorm_weightedEuclidean_diagonal_le_spectralAbscissa_metzlerMajor
   -- `⌈A⌉ - c I` is Metzler and Hurwitz, so it has a diagonal Lyapunov matrix `[η]`
   obtain ⟨η, hη, hlyap⟩ :=
     (isMetzler_metzlerMajorant_add_smul_one A (-c)).isHurwitz_iff_exists_pos_diagonal_lyapunov.1
-      (isHurwitz_add_smul_one_of_spectralAbscissa_lt _ (lt_add_of_pos_right _ hε))
+      ((isHurwitz_iff_spectralAbscissa_neg _).2 (by
+        rw [spectralAbscissa_add_smul_one, ← sub_eq_add_neg, sub_neg]
+        exact lt_add_of_pos_right _ hε))
   have hηP : (diagonal η).PosDef := posDef_diagonal_iff.2 hη
   refine (ciInf_le (bddBelow_range_logNorm
     (fun η : {η : n → ℝ // (diagonal η).PosDef} => weightedEuclidean η.2) A) ⟨η, hηP⟩).trans <|
-    (logNorm_le_logNorm_metzlerMajorant (isMonotone_weightedEuclidean_diagonal hηP) A).trans ?_
+    (logNorm_le_logNorm_metzlerMajorant
+      (VectorNorm.isMonotone_weightedEuclidean_diagonal hηP) A).trans ?_
   -- `⌈A⌉ᵀ [η] + [η] ⌈A⌉ - 2 c [η]` is the negative definite `(⌈A⌉ - c I)ᵀ [η] + [η] (⌈A⌉ - c I)`
   rw [logNorm_weightedEuclidean_le_iff_lmi, Matrix.le_iff]
   convert hlyap.posSemidef using 1
@@ -679,7 +649,9 @@ theorem spectralAbscissa_metzlerMajorant_eq_iInf_logNorm_weightedL1 (A : Matrix 
   -- `⌈A⌉ - c I` is Metzler and Hurwitz, so `ηᵀ (⌈A⌉ - c I) < 0` for some `η > 0`
   obtain ⟨η, hη, hηA⟩ :=
     (isMetzler_metzlerMajorant_add_smul_one A (-c)).isHurwitz_iff_exists_pos_vecMul_neg.1
-      (isHurwitz_add_smul_one_of_spectralAbscissa_lt _ (lt_add_of_pos_right _ hε))
+      ((isHurwitz_iff_spectralAbscissa_neg _).2 (by
+        rw [spectralAbscissa_add_smul_one, ← sub_eq_add_neg, sub_neg]
+        exact lt_add_of_pos_right _ hε))
   refine (ciInf_le (bddBelow_range_logNorm
     (fun η : {η : n → ℝ // ∀ i, 0 < η i} => weightedL1 η.2) A) ⟨η, hη⟩).trans <|
     (logNorm_l1_diagonal_le_iff hη A c).2 fun j => ?_
@@ -721,7 +693,9 @@ theorem spectralAbscissa_metzlerMajorant_eq_iInf_logNorm_weightedLinfty (A : Mat
   -- `⌈A⌉ - c I` is Metzler and Hurwitz, so `(⌈A⌉ - c I) η < 0` for some `η > 0`
   obtain ⟨η, hη, hAη⟩ :=
     (isMetzler_metzlerMajorant_add_smul_one A (-c)).isHurwitz_iff_exists_pos_mulVec_neg.1
-      (isHurwitz_add_smul_one_of_spectralAbscissa_lt _ (lt_add_of_pos_right _ hε))
+      ((isHurwitz_iff_spectralAbscissa_neg _).2 (by
+        rw [spectralAbscissa_add_smul_one, ← sub_eq_add_neg, sub_neg]
+        exact lt_add_of_pos_right _ hε))
   refine (ciInf_le (bddBelow_range_logNorm
     (fun η : {η : n → ℝ // ∀ i, 0 < η i} => weightedLinfty η.2) A) ⟨η, hη⟩).trans <|
     (logNorm_linfty_diagonal_le_iff hη A c).2 fun i => ?_
@@ -811,11 +785,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
     (\cref{ctds:thm:Hurwitz-Metzler:iv}).  For some $\delta > 0$ the Metzler matrix
     $M_\delta = \lceil A \rceil + \delta \mathbb{1}_n \mathbb{1}_n^\top$ still has
     $M_\delta \xi < 0$, so it is Hurwitz and $\alpha(M_\delta) < 0$
-    (\cref{ctds:sec:spectral:isHurwitz-iff}).  For $\gamma$ large, $M_\delta + \gamma I_n$ is
-    positive, so its Perron eigenvectors (\cref{ctds:thm:pf:iv}, \cref{ctds:thm:pf:iv:left})
-    for $\rho(M_\delta + \gamma I_n) = \alpha(M_\delta) + \gamma$
-    (\cref{lem:realSpectralRadius-add-smul-one}) are positive $v$, $w$ with
-    $M_\delta v = \alpha(M_\delta) v$ and $w^\top M_\delta = \alpha(M_\delta) w^\top$.  With $q$
+    (\cref{ctds:sec:spectral:isHurwitz-iff}).  It has positive right and left eigenvectors $v$,
+    $w$ for its spectral abscissa, $M_\delta v = \alpha(M_\delta) v$ and
+    $w^\top M_\delta = \alpha(M_\delta) w^\top$
+    (\cref{lem:isMetzler-exists-pos-eigenvector-add-smul-vecMulVec-one},
+    \cref{lem:isMetzler-exists-pos-eigenvector-add-smul-vecMulVec-one:left}).  With $q$
     the conjugate exponent of $p$ and $\eta = (w_i^{1/p} / v_i^{1/q})_i$, the norm
     $\|\cdot\|_{p,[\eta]}$ is monotonic
     (\cref{ctds:sec:properties-norms:weighted-lpNorm-diagonal-monotone}), so
@@ -840,32 +814,14 @@ theorem isMajorantHurwitz_iff_exists_logNorm_weighted_lpNorm_neg [Nonempty n]
   obtain ⟨δ, hδξ, hδ : 0 < δ⟩ :=
     ((hev.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi 0))).exists
   set Mδ := M + δ • vecMulVec 1 1
-  have hJ : (δ • vecMulVec 1 1 : Matrix n n ℝ).IsPositive := fun i j => by
-    simpa [vecMulVec] using hδ
+  have hJ := isNonnegative_smul_vecMulVec_one (n := n) hδ.le
   -- so the Metzler matrix `Mδ` is Hurwitz
-  have hMδ : Mδ.IsMetzler := fun i j hij => add_nonneg (hM i j hij) (hJ i j).le
+  have hMδ : Mδ.IsMetzler := fun i j hij => add_nonneg (hM i j hij) (hJ i j)
   have hαδ : Mδ.spectralAbscissa < 0 := (isHurwitz_iff_spectralAbscissa_neg Mδ).1
     (hMδ.isHurwitz_iff_exists_pos_mulVec_neg.2 ⟨ξ, hξ, hδξ⟩)
-  -- `Mδ` has positive right and left eigenvectors `v`, `w` for `α(Mδ)`: for
-  -- `γ = 1 + ∑ᵢ |(Mδ)ᵢᵢ|`, `Mδ + γ I` is positive, and its Perron eigenvectors for
-  -- `ρ(Mδ + γ I) = α(Mδ) + γ` are positive
-  obtain ⟨v, w, hv, hw, hMv, hwM⟩ : ∃ v w : n → ℝ, (∀ i, 0 < v i) ∧ (∀ i, 0 < w i) ∧
-      Mδ *ᵥ v = Mδ.spectralAbscissa • v ∧ w ᵥ* Mδ = Mδ.spectralAbscissa • w := by
-    set γ := 1 + ∑ i, |Mδ i i|
-    have hpos : (Mδ + γ • 1).IsPositive := fun i j => by
-      rw [Matrix.add_apply, Matrix.smul_apply]
-      by_cases hij : i = j
-      · subst hij
-        have := Finset.single_le_sum (fun k _ => abs_nonneg (Mδ k k)) (Finset.mem_univ i)
-        rw [one_apply_eq, smul_eq_mul, mul_one]
-        linarith [neg_abs_le (Mδ i i)]
-      · rw [one_apply_ne hij, smul_zero, add_zero]
-        exact add_pos_of_nonneg_of_pos (hM i j hij) (hJ i j)
-    obtain ⟨v, w, hv, hw, hBv, hwB⟩ := hpos.exists_pos_perron_eigenvectors
-    rw [realSpectralRadius_add_smul_one fun i j => (hpos i j).le] at hBv hwB
-    rw [vecMul_add, vecMul_smul, vecMul_one] at hwB
-    exact ⟨v, w, hv, hw, (mulVec_add_smul_one_eq_smul_iff _ _ _ _).1 hBv,
-      add_right_cancel (hwB.trans (add_smul _ _ _))⟩
+  -- `Mδ` has positive right and left eigenvectors `v`, `w` for `α(Mδ)`
+  obtain ⟨v, hv, hMv⟩ := hM.exists_pos_eigenvector_add_smul_vecMulVec_one hδ
+  obtain ⟨w, hw, hwM⟩ := hM.exists_pos_left_eigenvector_add_smul_vecMulVec_one hδ
   -- the weight `ηᵢ = wᵢ^{1/p} / vᵢ^{1/q}`, `q` the conjugate exponent of `p`
   have hη : ∀ i, 0 < w i ^ (p⁻¹).toReal / v i ^ ((ENNReal.conjExponent p)⁻¹).toReal :=
     fun i => div_pos (Real.rpow_pos_of_pos (hw i) _) (Real.rpow_pos_of_pos (hv i) _)
@@ -875,7 +831,7 @@ theorem isMajorantHurwitz_iff_exists_logNorm_weighted_lpNorm_neg [Nonempty n]
   calc ((lpNorm ℝ p).weighted hηunit).logNorm M
       ≤ ((lpNorm ℝ p).weighted hηunit).logNorm Mδ :=
         logNorm_metzlerMajorant_le_logNorm_add
-          (VectorNorm.isMonotone_weighted_lpNorm_diagonal p hηunit) A fun i j => (hJ i j).le
+          (VectorNorm.isMonotone_weighted_lpNorm_diagonal p hηunit) A hJ
     _ = Mδ.spectralAbscissa := isLogOptimal_weighted_lpNorm_diagonal hMδ hv hw hMv hwM p _ hηunit
     _ < 0 := hαδ
 

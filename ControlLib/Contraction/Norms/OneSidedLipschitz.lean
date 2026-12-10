@@ -8,6 +8,7 @@ module
 public import ControlLib.Contraction.Norms.Lp
 public import ControlLib.Contraction.Norms.LpPairings
 public import ControlLib.Analysis.FrechetDerivative
+public import ControlLib.Analysis.ConvexAnalysis.Subdifferential
 public import Mathlib.Basic.Real.Sign
 public import Architect
 
@@ -22,7 +23,10 @@ extends the log norm from linear to nonlinear maps,
   `RegularPairing.oneSidedLipschitz_le_iff` — the same for `p.oneSidedLipschitz C F` and a chosen
   regular pairing `p`; `RegularPairing.pairing_le_of_oneSidedLipschitz_le` — a bound on `osL F on C`
   holds for every regular pairing; `oneSidedLipschitz_le_iff_inner` — on an inner product space,
-  the pairing is `⟪·,·⟫`.
+  the pairing is `⟪·,·⟫`; `StrongConvexOn.oneSidedLipschitz_neg_gradient_le` — the negative
+  gradient of a `ν`-strongly convex function has `osL ≤ -ν`.
+* `RegularPairing.pairing_sub_le_of_oneSidedLipschitz_le` — for `osL f on C ≤ -c` and any map
+  `g`, `⟦f x - g y; x - y⟧ ≤ -c ‖x - y‖² + ‖f y - g y‖ ‖x - y‖` on `C`.
 * `RegularPairing.oneSidedLipschitz_mem_Icc_lipschitzConstant` — `-Lip(F) ≤ osL(F) ≤ Lip(F)`;
   `LipschitzOnWith.oneSidedLipschitz_le` — a `K`-Lipschitz map has `osL(F) ≤ K`.
 * Affine maps: `Lip(x ↦ A x + d) = ‖A‖`, `osL(x ↦ A x + d) = μ(A)`; `c • id` is the case
@@ -33,7 +37,9 @@ extends the log norm from linear to nonlinear maps,
   (`RegularPairing.oneSidedLipschitz_eq_iSup_logNorm`); on an open convex set, for `F` merely
   differentiable, `osL F on C = sup_{x ∈ C} μ(DF(x))` (`oneSidedLipschitz_eq_iSup_logNorm`), so
   `osL F on C ≤ b` iff `μ(DF(x)) ≤ b` on `C` (`oneSidedLipschitz_le_iff_logNorm_le`), and every
-  regular pairing gives the same condition (`RegularPairing.logNorm_fderiv_le_iff`).
+  regular pairing gives the same condition (`RegularPairing.logNorm_fderiv_le_iff`).  Pointwise,
+  `osL F on C ≤ b` bounds `μ(DF(x)) ≤ b` at every point `x` of the interior of `C` where `F` is
+  differentiable (`RegularPairing.logNorm_le_of_oneSidedLipschitz_le`).
 * Properties, as for the log norm: positive homogeneity, subadditivity, translation, the lower
   bound `‖F x - F y‖ ≥ max {-osL(F), -osL(-F)} ‖x - y‖`, the norm of difference, and, when
   `osL < 0`, injectivity with a Lipschitz inverse.
@@ -168,6 +174,34 @@ theorem RegularPairing.pairing_le_of_oneSidedLipschitz_le (p : RegularPairing E)
     (h : osL F on C ≤ b) {x y : E} (hx : x ∈ C) (hy : y ∈ C) :
     ⟦F x - F y; x - y⟧_p ≤ b * ‖x - y‖ ^ 2 :=
   (p.le_ofNorm _ _).trans ((_root_.oneSidedLipschitz_le_iff b).1 h x hx y hy)
+
+/-- **Splitting the pairing through `f y`**: if `osL f on C ≤ -c`, then
+`⟦f x - g y; x - y⟧_p ≤ -c ‖x - y‖² + ‖f y - g y‖ ‖x - y‖` for all `x, y ∈ C` and every map `g`,
+for every regular pairing `p` of the norm. -/
+@[blueprint "thm:regularPairing-pairing-sub-le-of-oneSidedLipschitz-le"
+  (title := "Splitting the pairing of two maps")
+  (statement := /-- Let $f, g : E \to E$ with $\operatorname{osL}(f) \le -c$ on $C$
+    (\cref{def:oneSidedLipschitz}).  Then, for every regular pairing
+    (\cref{def:regularPairing}) and all $x, y \in C$,
+    \[ \pair{f(x) - g(y)}{x - y} \le -c\, \|x - y\|^2 + \|f(y) - g(y)\|\, \|x - y\|. \] -/)
+  (proof := /-- Write $f(x) - g(y) = (f(x) - f(y)) + (f(y) - g(y))$.  By subadditivity of the
+    pairing in its first argument, the pairing is at most
+    $\pair{f(x) - f(y)}{x - y} + \pair{f(y) - g(y)}{x - y}$.  The first term is at most
+    $-c \|x - y\|^2$ (\cref{thm:regularPairing-pairing-le-of-oneSidedLipschitz-le}); the second
+    is at most $\|f(y) - g(y)\| \|x - y\|$, by the Cauchy--Schwarz inequality of the
+    pairing. -/)]
+theorem RegularPairing.pairing_sub_le_of_oneSidedLipschitz_le (p : RegularPairing E)
+    {f g : E → E} {c : ℝ}
+    (hf : osL f on C ≤ ((-c : ℝ) : EReal))
+    {x y : E}
+    (hx : x ∈ C)
+    (hy : y ∈ C) :
+    ⟦f x - g y; x - y⟧_p ≤ -c * ‖x - y‖ ^ 2 + ‖f y - g y‖ * ‖x - y‖ :=
+  calc ⟦f x - g y; x - y⟧_p
+      = ⟦(f x - f y) + (f y - g y); x - y⟧_p := by rw [sub_add_sub_cancel]
+    _ ≤ ⟦f x - f y; x - y⟧_p + ⟦f y - g y; x - y⟧_p := p.add_left_le _ _ _
+    _ ≤ -c * ‖x - y‖ ^ 2 + ‖f y - g y‖ * ‖x - y‖ :=
+        add_le_add (p.pairing_le_of_oneSidedLipschitz_le hf hx hy) (p.le_norm_mul_norm _ _)
 
 /-- **`osL` of an affine map is the log norm**: `osL(x ↦ A x + d) = μ(A)`. -/
 @[blueprint "thm:oneSidedLipschitz-affine"
@@ -509,6 +543,38 @@ section Jacobian
 
 variable [Nontrivial E] {DF : E → E →L[ℝ] E}
 
+/-- **A one-sided Lipschitz bound bounds the log norm of the Jacobian**: for a regular pairing, if
+the one-sided Lipschitz constant of `F` on `C` is at most `b`, `C` is a neighbourhood of `x` and `F`
+has derivative `A` at `x`, then `μ(A) ≤ b`. -/
+@[blueprint "lem:logNorm-le-of-oneSidedLipschitz-le"
+  (title := "A one-sided Lipschitz bound bounds the log norm of the Jacobian")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be nontrivial, $\pair{\cdot}{\cdot}$ a regular pairing
+    (\cref{def:regularPairing}) and $C$ a neighbourhood of $x$.  If
+    $\operatorname{osL}(F) \le b$ on $C$ for this pairing (\cref{ctds:eq:osLip}) and $F$ has
+    derivative $A$ at $x$, then $\mu(A) \le b$ (\cref{def:logNorm}). -/)
+  (proof := /-- Fix $v \in E$.  For small $h > 0$ the point $x + h v$ lies in $C$, and the bound
+    on $\operatorname{osL}(F)$ (\cref{thm:regularPairing-oneSidedLipschitz-le-iff}) at the pair
+    $x + h v$, $x$, with homogeneity of the pairing in both arguments, gives
+    \[ \pair{\tfrac{1}{h} \bigl(F(x + h v) - F(x)\bigr)}{v} \le b \|v\|^2 . \]
+    As $h \to 0^+$ the quotient tends to $A v$, and the pairing is continuous in its first argument
+    (\cref{lem:regularPairing-continuous-left}), so $\pair{A v}{v} \le b \|v\|^2$
+    (\cref{lem:hasFDerivAt-apply-le-of-increment-le}).  This holds for every $v$, and the converse
+    of Lumer's inequality (\cref{thm:regularPairing-logNorm-le}) gives $\mu(A) \le b$. -/)]
+theorem RegularPairing.logNorm_le_of_oneSidedLipschitz_le (p : RegularPairing E) {x : E}
+    {A : E →L[ℝ] E} {b : ℝ}
+    (hosL : p.oneSidedLipschitz C F ≤ b)
+    (hC : C ∈ 𝓝 x)
+    (hF : HasFDerivAt F A x) :
+    μ A ≤ b := by
+  -- `⟦A v; v⟧` is the limit of `⟦(F (x + t v) - F x) / t; v⟧ ≤ b ‖v‖²` as `t → 0⁺`
+  refine p.logNorm_le fun v => hF.apply_le_of_increment_le hC (p.continuous_left v)
+    (fun a ha u => p.smul_left a ha u v) v fun t ht hmem => ?_
+  have hb := (p.oneSidedLipschitz_le_iff b).1 hosL _ hmem x (mem_of_mem_nhds hC)
+  rw [show x + t • v - x = t • v by abel, p.smul_right t ht.le, norm_smul,
+    Real.norm_of_nonneg ht.le] at hb
+  exact le_of_mul_le_mul_left (hb.trans_eq (by ring)) ht
+
 /-- **The Jacobian test for any pairing**: on an open convex set, for `F` differentiable on `C`,
 `μ(DF(x)) ≤ b` on `C` iff `⟦F x - F y; x - y⟧ ≤ b ‖x - y‖²` on `C`, for every regular pairing of
 the norm.  So the increment condition does not depend on the pairing. -/
@@ -528,13 +594,10 @@ the norm.  So the increment condition does not depend on the pairing. -/
     one step at a time: subadditivity replaces the inequality for the integral, and the mean value
     inequality replaces integration.  It uses neither completeness of $E$ nor continuity of $DF$.
 
-    ($\Leftarrow$) Fix $x \in C$ and $v \in E$.  Since $C$ is open, $x + h v \in C$ for small
-    $h > 0$, and the hypothesis at the pair $x + h v$, $x$, with homogeneity of the pairing in
-    both arguments, gives
-    \[ \pair{\tfrac{1}{h} \bigl(F(x + h v) - F(x)\bigr)}{v} \le b \|v\|^2 . \]
-    As $h \to 0^+$ the quotient tends to $DF(x) v$, so $\pair{DF(x) v}{v} \le b \|v\|^2$ for every
-    $v$, and the converse of Lumer's inequality (\cref{thm:regularPairing-logNorm-le}) gives
-    $\mu(DF(x)) \le b$. -/)]
+    ($\Leftarrow$) The hypothesis says $\operatorname{osL}(F) \le b$ on $C$ for the pairing
+    (\cref{thm:regularPairing-oneSidedLipschitz-le-iff}), and $C$ is a neighbourhood of each of its
+    points since it is open; so $\mu(DF(x)) \le b$ at every $x \in C$
+    (\cref{lem:logNorm-le-of-oneSidedLipschitz-le}). -/)]
 theorem RegularPairing.logNorm_fderiv_le_iff (p : RegularPairing E) (hCo : IsOpen C)
     (hCc : Convex ℝ C) (hF : ∀ x ∈ C, HasFDerivAt F (DF x) x)
     (b : ℝ) :
@@ -543,15 +606,9 @@ theorem RegularPairing.logNorm_fderiv_le_iff (p : RegularPairing E) (hCo : IsOpe
   · intro hb x hx
     exact p.pairing_le_of_logNorm_le_of_continuousWithinAt hCc (fun z hz _ => hF z hz)
       (hF x hx).continuousAt.continuousWithinAt (fun z hz _ => hb z hz) x hx
-  · -- `⟦DF x v; v⟧` is the limit of `⟦(F (x + t v) - F x) / t; v⟧ ≤ b ‖v‖²` as `t → 0⁺`
-    intro hb x hx
-    refine p.logNorm_le fun v => (hF x hx).apply_le_of_increment_le (hCo.mem_nhds hx)
-      (p.continuous_left v)
-      (fun a ha u => p.smul_left a ha u v) v fun t ht hmem => ?_
-    have hb' := hb _ hmem x hx
-    rw [show x + t • v - x = t • v by abel, p.smul_right t ht.le, norm_smul,
-      Real.norm_of_nonneg ht.le] at hb'
-    exact le_of_mul_le_mul_left (hb'.trans_eq (by ring)) ht
+  · intro hb x hx
+    exact p.logNorm_le_of_oneSidedLipschitz_le ((p.oneSidedLipschitz_le_iff b).2 hb)
+      (hCo.mem_nhds hx) (hF x hx)
 
 /-- **The Jacobian test**: on an open convex set, for `F` differentiable on `C`,
 `osL F on C = sup_{x ∈ C} μ(DF(x))`. -/
@@ -1109,6 +1166,27 @@ theorem oneSidedLipschitz_le_iff_inner (b : ℝ) :
     osL F on C ≤ b ↔ ∀ x ∈ C, ∀ y ∈ C, ⟪F x - F y, x - y⟫ ≤ b * ‖x - y‖ ^ 2 := by
   simp only [oneSidedLipschitz_le_iff, RegularPairing.normPairing_eq_inner]
 
+open scoped Gradient in
+/-- **The negative gradient of a strongly convex function is strongly contracting**: if `f` is
+`ν`-strongly convex on `C` and differentiable at every point of `C`, then
+`osL(-∇f) ≤ -ν` on `C`. -/
+@[blueprint "thm:strongConvexOn-oneSidedLipschitz-neg-gradient-le"
+  (title := "One-sided Lipschitz bound of a strongly convex negative gradient")
+  (statement := /-- Let $E$ be a real Hilbert space and $f$ strongly convex with parameter
+    $\nu$ on a convex set $C \subseteq E$ and differentiable at every point of $C$.  Then
+    $\operatorname{osL}(-\nabla f) \le -\nu$ on $C$ (\cref{def:oneSidedLipschitz}). -/)
+  (proof := /-- By \cref{thm:oneSidedLipschitz-le-iff-inner} the claim is
+    $\langle -\nabla f(x) + \nabla f(y), x - y \rangle \le -\nu \|x - y\|^2$ for
+    $x, y \in C$, which is the strong monotonicity of the gradient
+    (\cref{thm:strongConvexOn-mul-norm-sub-sq-le-inner-gradient-sub}). -/)]
+theorem StrongConvexOn.oneSidedLipschitz_neg_gradient_le [CompleteSpace E] {f : E → ℝ} {ν : ℝ}
+    (hf : StrongConvexOn C ν f)
+    (hd : ∀ x ∈ C, DifferentiableAt ℝ f x) :
+    osL (fun x => -∇ f x) on C ≤ ((-ν : ℝ) : EReal) := by
+  refine (oneSidedLipschitz_le_iff_inner (-ν)).2 fun x hx y hy => ?_
+  rw [neg_sub_neg, ← neg_sub, inner_neg_left]
+  linarith [hf.mul_norm_sub_sq_le_inner_gradient_sub (hd x hx) (hd y hy) hx hy]
+
 end Inner
 
 /-! ### Maps of `ℝⁿ` -/
@@ -1301,7 +1379,7 @@ theorem lipschitzConstant_mulVec_add (N : VectorNorm ℝ (n → ℝ)) (A : Matri
     (d : n → ℝ) :
     N.lipschitzConstant univ (fun x => A *ᵥ x + d) = ENNReal.ofReal (N.opNorm A) := by
   rw [VectorNorm.lipschitzConstant, image_univ_of_surjective (WithVectorNorm.equiv N).surjective,
-    VectorNorm.opNorm, ← lipschitzConstant_affine]
+    VectorNorm.opNorm_def, ← lipschitzConstant_affine]
   rfl
 
 /-- **`osL` in a norm of `ℝⁿ` through any pairing**: on an open convex set, for `F` differentiable

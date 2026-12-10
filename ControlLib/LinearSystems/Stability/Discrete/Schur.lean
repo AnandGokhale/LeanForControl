@@ -28,6 +28,9 @@ discrete-time counterpart of `LinearSystems.Stability.Continuous.Hurwitz`, with 
   per block of `m` steps spreads to a geometric rate.
 * `isSchur_of_tendsto_pow` — conversely, if `Aᵏ → 0` then `A` is Schur: an eigenvector with
   `|μ| ≥ 1` would have `‖Aᵏ v‖ = |μ|ᵏ ‖v‖ ≥ ‖v‖`.
+* `isSchur_fin_two_iff`, `isSchur_fin_two_iff_of_isNonnegative` — the `2 × 2` Schur test by
+  trace and determinant, and its form for nonnegative matrices.
+* `Matrix.exists_norm_pow_le_of_realSpectralRadius_lt` — `‖Aᵐ‖ ≤ k qᵐ` for every `q > ρ(A)`.
 
 Norms are the `L∞` operator norm, as on the continuous side.
 
@@ -247,6 +250,149 @@ theorem isSchur_iff_exists_norm_pow_le :
 
 end Matrices
 
+/-! ## The `2 × 2` Schur test
+
+A real `2 × 2` matrix is Schur exactly when three inequalities in its trace and determinant hold;
+for a nonnegative matrix two inequalities in the entries suffice. -/
+
+section TwoByTwo
+
+/-- **The `2 × 2` Schur test**: a real `2 × 2` matrix `A` is Schur if and only if
+`1 - tr A + det A > 0`, `1 + tr A + det A > 0` and `det A < 1`.  For `A = !![a, b; c, d]`
+these are `(1 - a)(1 - d) > b c`, `(1 + a)(1 + d) > b c` and `a d - b c < 1`
+(`Matrix.det_fin_two_of`, `Matrix.trace_fin_two_of`).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.2 (i). -/
+@[blueprint "ctds:ex:2x2-Schur:i"
+  (title := "Schur test for $2 \\times 2$ matrices")
+  (statement := /-- A matrix $A \in \mathbb{R}^{2 \times 2}$ is Schur
+    (\cref{def:stability-isSchur}) if and only if
+    \[
+      1 - \operatorname{tr}(A) + \det(A) > 0, \quad 1 + \operatorname{tr}(A) + \det(A) > 0
+      \quad\text{and}\quad 1 - \det(A) > 0;
+    \]
+    for $A = \begin{bmatrix} a & b \\ c & d \end{bmatrix}$ these read $(1 - a)(1 - d) > bc$,
+    $(1 + a)(1 + d) > bc$ and $1 > ad - bc$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.2~(i). -/)
+  (proof := /-- The eigenvalues $\lambda_1, \lambda_2$ of $A$, the roots of its characteristic
+    polynomial $s^2 - \operatorname{tr}(A) s + \det(A)$ counted with multiplicity
+    (these roots are exactly the eigenvalues, \cref{lem:exists-eigenpair-fin-two-iff}), satisfy
+    \[
+      1 - \operatorname{tr}(A) + \det(A) = (1 - \lambda_1)(1 - \lambda_2), \quad
+      1 + \operatorname{tr}(A) + \det(A) = (1 + \lambda_1)(1 + \lambda_2), \quad
+      1 - \det(A) = 1 - \lambda_1 \lambda_2.
+    \]
+    If they are real, the first two products are positive if and only if both eigenvalues lie
+    in $(-1, 1)$, both exceed $1$, or both are below $-1$; in the last two cases
+    $\lambda_1 \lambda_2 > 1$, so with the third inequality the conditions hold if and only if
+    both lie in $(-1, 1)$.  Otherwise $\lambda_2 = \overline{\lambda_1} \notin \mathbb{R}$: the
+    first two products are $|1 \mp \lambda_1|^2 > 0$, and $1 - \det(A) = 1 - |\lambda_1|^2$ is
+    positive if and only if $|\lambda_1| = |\lambda_2| < 1$. -/)]
+theorem isSchur_fin_two_iff (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    IsSchur A ↔ 0 < 1 - A.trace + A.det ∧ 0 < 1 + A.trace + A.det ∧ A.det < 1 := by
+  -- `A` is Schur when every root of `s² - t s + D` lies in the open unit disc
+  have hroot : IsSchur A ↔ ∀ μ : ℂ, μ ^ 2 - A.trace * μ + A.det = 0 → ‖μ‖ < 1 :=
+    ⟨fun h μ hμ => by
+      obtain ⟨v, hv, hAv⟩ := (exists_eigenpair_fin_two_iff A μ).2 hμ
+      exact h μ v hv hAv,
+    fun h μ v hv hAv => h μ ((exists_eigenpair_fin_two_iff A μ).1 ⟨v, hv, hAv⟩)⟩
+  rw [hroot]
+  set t := A.trace
+  set D := A.det
+  constructor
+  · intro h
+    rcases le_or_gt 0 (t ^ 2 - 4 * D) with hΔ | hΔ
+    · -- two real roots `λ₁,₂ = (t ± √(t² - 4D)) / 2` in `(-1, 1)`, with `λ₁ + λ₂ = t` and
+      -- `λ₁ λ₂ = D`
+      have hs := Real.sq_sqrt hΔ
+      set s := √(t ^ 2 - 4 * D)
+      have h₁ := h ((t + s) / 2 : ℝ) (by
+        exact_mod_cast (by linear_combination hs / 4 :
+          ((t + s) / 2) ^ 2 - t * ((t + s) / 2) + D = 0))
+      have h₂ := h ((t - s) / 2 : ℝ) (by
+        exact_mod_cast (by linear_combination hs / 4 :
+          ((t - s) / 2) ^ 2 - t * ((t - s) / 2) + D = 0))
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_lt] at h₁ h₂
+      refine ⟨by nlinarith, by nlinarith, by nlinarith⟩
+    · -- a conjugate pair `t / 2 ± i √(4D - t²) / 2`, of modulus `√D`
+      have hw := Real.sq_sqrt (by linarith : 0 ≤ 4 * D - t ^ 2)
+      set w := √(4 * D - t ^ 2)
+      have hμ := h ⟨t / 2, w / 2⟩ <| Complex.ext
+        (by simp only [sq, Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
+              Complex.ofReal_im, zero_mul, sub_zero, Complex.zero_re]
+            linear_combination -hw / 4)
+        (by simp only [sq, Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.ofReal_re,
+              Complex.ofReal_im, zero_mul, add_zero, Complex.zero_im]
+            ring)
+      rw [← sq_lt_one_iff₀ (norm_nonneg _), Complex.sq_norm, Complex.normSq_mk] at hμ
+      refine ⟨by nlinarith, by nlinarith, by nlinarith⟩
+  · rintro ⟨h₁, h₂, hD⟩ μ hμ
+    have hre : μ.re * μ.re - μ.im * μ.im - t * μ.re + D = 0 := by
+      simpa [sq] using congrArg Complex.re hμ
+    have him : μ.re * μ.im + μ.im * μ.re - t * μ.im = 0 := by
+      simpa [sq] using congrArg Complex.im hμ
+    rw [← sq_lt_one_iff₀ (norm_nonneg _), Complex.sq_norm, Complex.normSq_apply]
+    rcases eq_or_ne μ.im 0 with hy | hy
+    · -- a real root `x`; the other root is `t - x`, and `x (t - x) = D`
+      rw [hy] at hre ⊢
+      set x := μ.re
+      have hprod : (1 - t + D) * (1 + t + D) = (1 - x ^ 2) * (1 - (t - x) ^ 2) := by
+        rw [show D = x * (t - x) by linear_combination hre]
+        ring
+      have hpos := hprod ▸ mul_pos h₁ h₂
+      by_contra! hx
+      -- both roots lie outside `[-1, 1]`, so `D² > 1`, while `-1 < D < 1`
+      have hy2 : 1 < (t - x) ^ 2 := by nlinarith
+      have hD2 : 1 < D ^ 2 := by
+        rw [show D = x * (t - x) by linear_combination hre, mul_pow]
+        nlinarith
+      nlinarith
+    · -- a non-real root has `Re μ = t / 2` and `|μ|² = D`
+      have hx : μ.im * (2 * μ.re - t) = 0 := by linear_combination him
+      have hx' := (mul_eq_zero.1 hx).resolve_left hy
+      nlinarith
+
+/-- **The `2 × 2` Schur test for nonnegative matrices**: a nonnegative matrix `!![a, b; c, d]`
+is Schur if and only if `(1 - a)(1 - d) > b c` and `a + d < 2`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.2 (ii). -/
+@[blueprint "ctds:ex:2x2-Schur:ii"
+  (title := "Schur test for $2 \\times 2$ nonnegative matrices")
+  (statement := /-- Let $A = \begin{bmatrix} a & b \\ c & d \end{bmatrix} \in
+    \mathbb{R}^{2 \times 2}$ be nonnegative (\cref{def:isNonnegative}).  Then $A$ is Schur
+    (\cref{def:stability-isSchur}) if and only if
+    \[
+      (1 - a)(1 - d) > bc \quad\text{and}\quad a + d < 2.
+    \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.2~(ii). -/)
+  (proof := /-- Note $1 - \operatorname{tr}(A) + \det(A) = (1 - a)(1 - d) - bc$ and
+    $1 + \operatorname{tr}(A) + \det(A) = (1 + a)(1 + d) - bc$.  If $A$ is Schur,
+    \cref{ctds:ex:2x2-Schur:i} gives $(1 - a)(1 - d) > bc$ and
+    $a + d = \operatorname{tr}(A) < 1 + \det(A) < 2$.  Conversely, $bc \ge 0$ forces
+    $(1 - a)(1 - d) > 0$, and $a + d < 2$ excludes $a, d \ge 1$, so $0 \le a, d < 1$.  Then
+    $\det(A) = ad - bc \le ad < 1$, and $(1 + a)(1 + d) - (1 - a)(1 - d) = 2(a + d) \ge 0$ gives
+    $(1 + a)(1 + d) > bc$; \cref{ctds:ex:2x2-Schur:i} applies. -/)]
+theorem isSchur_fin_two_iff_of_isNonnegative {a b c d : ℝ}
+    (hA : IsNonnegative !![a, b; c, d]) :
+    IsSchur !![a, b; c, d] ↔ b * c < (1 - a) * (1 - d) ∧ a + d < 2 := by
+  have ha : 0 ≤ a := by simpa using hA 0 0
+  have hb : 0 ≤ b := by simpa using hA 0 1
+  have hc : 0 ≤ c := by simpa using hA 1 0
+  have hd : 0 ≤ d := by simpa using hA 1 1
+  rw [isSchur_fin_two_iff, det_fin_two_of, trace_fin_two_of]
+  refine ⟨fun ⟨h₁, _, hdet⟩ => ⟨by linarith, by linarith⟩, fun ⟨h₁, h₂⟩ => ?_⟩
+  have hbc := mul_nonneg hb hc
+  -- `(1 - a)(1 - d) > 0` and `a + d < 2` give `a, d < 1`
+  have ha1 : a < 1 := by by_contra! h; nlinarith
+  have hd1 : d < 1 := by by_contra! h; nlinarith
+  refine ⟨by linarith, by nlinarith, by nlinarith⟩
+
+end TwoByTwo
+
 end LinearSystems
 
 namespace Matrix
@@ -304,5 +450,46 @@ theorem isSchur_of_opNorm_lt_one (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n 
   fun _ v hv hAv =>
   ((norm_le_realSpectralRadius A ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv⟩)).trans
     (realSpectralRadius_le_opNorm N A)).trans_lt hA
+
+open scoped Matrix.Norms.Operator in
+/-- **Geometric bound on the powers at any rate above the spectral radius**: for every
+`q > ρ(A)` there is `k` with `‖Aᵐ‖ ≤ k qᵐ` for all `m`, in the `L∞` operator norm. -/
+@[blueprint "thm:exists-norm-pow-le-of-realSpectralRadius-lt"
+  (title := "Geometric bound on matrix powers above the spectral radius")
+  (statement := /-- Let $A \in \mathbb{R}^{n \times n}$ and $q > \rho(A)$
+    (\cref{ctds:sec:spectral:spectral-radius}).  Then there is $k$ with
+    \[
+      \|A^{m}\|_{\infty} \le k\, q^{m}, \qquad \forall\, m \in \mathbb{N}.
+    \] -/)
+  (proof := /-- As $\rho(A) \ge 0$, $q > 0$.  Every eigenpair $(\mu, v)$ of $q^{-1} A$ gives the
+    eigenpair $(q\mu, v)$ of $A$, so $|q\mu| \le \rho(A) < q$ and $|\mu| < 1$: $q^{-1} A$ is
+    Schur (\cref{def:stability-isSchur}).  By \cref{thm:isSchur-exists-norm-pow-le} there are
+    $C > 0$ and $0 \le \rho < 1$ with $\|(q^{-1} A)^{m}\| \le C \rho^{m} \le C$, so
+    $\|A^{m}\| = q^{m} \|(q^{-1} A)^{m}\| \le C q^{m}$. -/)]
+theorem exists_norm_pow_le_of_realSpectralRadius_lt (A : Matrix n n ℝ) {q : ℝ}
+    (hq : A.realSpectralRadius < q) :
+    ∃ k : ℝ, ∀ m : ℕ, ‖A ^ m‖ ≤ k * q ^ m := by
+  have hq0 : 0 < q := A.realSpectralRadius_nonneg.trans_lt hq
+  -- `q⁻¹ A` is Schur: an eigenpair `(μ, v)` of it gives the eigenpair `(q μ, v)` of `A`
+  have hS : LinearSystems.IsSchur (q⁻¹ • A) := by
+    intro μ v hv hAv
+    rw [complexify_smul, smul_mulVec] at hAv
+    have hAv' : A.complexify *ᵥ v = ((q : ℂ) * μ) • v := by
+      calc A.complexify *ᵥ v = (q : ℂ) • ((q⁻¹ : ℝ) : ℂ) • A.complexify *ᵥ v := by
+            rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ hq0.ne', Complex.ofReal_one,
+              one_smul]
+        _ = ((q : ℂ) * μ) • v := by rw [hAv, smul_smul]
+    have hqμ := (norm_le_realSpectralRadius A
+      ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv'⟩)).trans_lt hq
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hq0.le] at hqμ
+    exact (mul_lt_iff_lt_one_right hq0).1 hqμ
+  obtain ⟨C, hC, ρ, hρ0, hρ1, hbd⟩ := hS.exists_norm_pow_le
+  refine ⟨C, fun m => ?_⟩
+  calc ‖A ^ m‖ = ‖(q • (q⁻¹ • A)) ^ m‖ := by rw [smul_smul, mul_inv_cancel₀ hq0.ne', one_smul]
+    _ = q ^ m * ‖(q⁻¹ • A) ^ m‖ := by
+        rw [smul_pow, norm_smul, norm_pow, Real.norm_of_nonneg hq0.le]
+    _ ≤ q ^ m * (C * ρ ^ m) := by gcongr; exact hbd m
+    _ ≤ q ^ m * C := by gcongr; exact mul_le_of_le_one_right hC.le (pow_le_one₀ hρ0 hρ1.le)
+    _ = C * q ^ m := mul_comm _ _
 
 end Matrix

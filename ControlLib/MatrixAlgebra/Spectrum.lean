@@ -9,6 +9,7 @@ public import ControlLib.Contraction.Norms.Defs
 public import ControlLib.Analysis.Norm
 public import ControlLib.MatrixAlgebra.Complexify
 public import ControlLib.MatrixAlgebra.Metzler
+public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.Algebra.Order.Star.Real
@@ -34,13 +35,17 @@ The second part is about real spectra.  A real matrix `S` is *symmetrizable*
 to the symmetric matrix `P^{-½} (S P) P^{-½}`, so its spectrum is real; symmetric matrices are the
 case `P = I`.  `Matrix.lambdaMax` and `Matrix.lambdaMin` are defined for every real matrix as its
 largest and smallest real eigenvalue; on symmetrizable matrices they are the largest and smallest
-eigenvalue.
+eigenvalue, and a symmetric `S` satisfies `λ_min(S) I ≤ S ≤ λ_max(S) I` in the Loewner order.
+On positive semidefinite matrices both are nonnegative, and on positive definite ones `λ_min` is
+positive.
 
 The third part defines, for every real square matrix, the spectral radius
 `Matrix.realSpectralRadius A = max {‖ν‖ | ν ∈ σ(A)}` and the spectral abscissa
 `Matrix.spectralAbscissa A = max {Re ν | ν ∈ σ(A)}`, real numbers taken over the complex spectrum
 `spectrum ℂ A.complexify` (both are `0` for the empty matrix).  Mathlib's `spectralRadius` takes
-values in `ℝ≥0∞`; `ofReal_realSpectralRadius` relates the two.
+values in `ℝ≥0∞`; `ofReal_realSpectralRadius` relates the two.  A shift `A + γ I` shifts the
+spectrum and the spectral abscissa by `γ`.  A `2 × 2` matrix with real eigenvalues
+(`tr(A)² - 4 det(A) ≥ 0`) has `α(A) = (tr(A) + √(tr(A)² - 4 det(A))) / 2`.
 
 The fourth part compares the spectrum with norms (the bridges `IsHurwitz ↔ α(A) < 0` and
 `IsSchur ↔ ρ(A) < 1` are in `HurwitzLogNorm.lean` and `Schur.lean`, which import this file).  For
@@ -143,6 +148,32 @@ lemma mem_spectrum_iff_exists_eigenpair {K : Type*} [Field K]
     rw [Module.End.mem_eigenspace_iff]
     simpa [Matrix.toLin'_apply'] using hv
 
+/-- The eigenvalues of a real `2 × 2` matrix are the roots of its characteristic polynomial
+`s² - tr(A) s + det(A)`. -/
+@[blueprint "lem:exists-eigenpair-fin-two-iff"
+  (title := "Eigenvalues of a $2 \\times 2$ matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{2 \times 2}$ and $\mu \in \mathbb{C}$, there is
+    $v \in \mathbb{C}^{2}$, $v \ne 0$, with $Av = \mu v$ if and only if
+    \[
+      \mu^{2} - \operatorname{tr}(A)\,\mu + \det(A) = 0.
+    \] -/)
+  (proof := /-- By \cref{lem:mem-spectrum-iff-exists-eigenpair}, such a $v$ exists if and only if
+    $\mu I - A$ is singular, that is, $\det(\mu I - A) = 0$.  For
+    $A = \begin{bmatrix} a & b \\ c & d \end{bmatrix}$,
+    $\det(\mu I - A) = (\mu - a)(\mu - d) - bc = \mu^{2} - (a + d)\mu + (ad - bc)$. -/)]
+lemma exists_eigenpair_fin_two_iff (A : Matrix (Fin 2) (Fin 2) ℝ) (μ : ℂ) :
+    (∃ v : Fin 2 → ℂ, v ≠ 0 ∧ A.complexify *ᵥ v = μ • v) ↔
+      μ ^ 2 - A.trace * μ + A.det = 0 := by
+  rw [← mem_spectrum_iff_exists_eigenpair, spectrum.mem_iff, isUnit_iff_isUnit_det,
+    isUnit_iff_ne_zero, not_not, Algebra.algebraMap_eq_smul_one, det_fin_two, trace_fin_two,
+    det_fin_two]
+  simp only [Fin.isValue, Matrix.sub_apply, Matrix.smul_apply, one_apply_eq, smul_eq_mul,
+    mul_one, complexify_apply, ne_eq, zero_ne_one, not_false_eq_true, one_apply_ne, mul_zero,
+    zero_sub, one_ne_zero, mul_neg, neg_mul, neg_neg, Complex.ofReal_add, Complex.ofReal_sub,
+    Complex.ofReal_mul]
+  constructor <;> intro h <;> linear_combination h
+
 end Eigenpair
 
 section RealSpectrum
@@ -192,6 +223,105 @@ at most `c`. -/
 theorem lambdaMax_le_iff {S : Matrix n n ℝ} (hS : (spectrum ℝ S).Nonempty) {c : ℝ} :
     S.lambdaMax ≤ c ↔ ∀ μ ∈ spectrum ℝ S, μ ≤ c :=
   csSup_le_iff S.finite_real_spectrum.bddAbove hS
+
+/-- `λ_min(S)`: the smallest real eigenvalue of `S`, the infimum of its real spectrum (`0` if it
+has none).  For a symmetrizable `S` the spectrum is real, and this is its smallest eigenvalue. -/
+@[blueprint "def:lambdaMin"
+  (title := "Smallest eigenvalue")
+  (statement := /-- For $S \in \mathbb{R}^{n \times n}$, $\lambda_{\min}(S)$ is the smallest real
+    eigenvalue of $S$.  For a symmetrizable $S$ (\cref{def:isPosDefSymmetrizable}) every
+    eigenvalue is real, and $\lambda_{\min}(S)$ is its smallest eigenvalue. -/)]
+noncomputable def lambdaMin (S : Matrix n n ℝ) : ℝ :=
+  sInf (spectrum ℝ S)
+
+/-- The largest eigenvalue of a positive semidefinite matrix is nonnegative. -/
+@[blueprint "lem:lambdaMax-nonneg"
+  (title := "The largest eigenvalue of a positive semidefinite matrix is nonnegative")
+  (latexEnv := "lemma")
+  (statement := /-- For a positive semidefinite $S \in \mathbb{R}^{n \times n}$,
+    $\lambda_{\max}(S) \ge 0$ (\cref{def:lambdaMax}). -/)
+  (proof := /-- The spectrum of a positive semidefinite matrix is nonnegative. -/)]
+theorem lambdaMax_nonneg {S : Matrix n n ℝ}
+    (hS : S.PosSemidef) :
+    0 ≤ lambdaMax S :=
+  Real.sSup_nonneg fun _ hμ => (posSemidef_iff_isHermitian_and_spectrum_nonneg.mp hS).2 hμ
+
+/-- The smallest eigenvalue of a positive semidefinite matrix is nonnegative. -/
+@[blueprint "lem:lambdaMin-nonneg"
+  (title := "The smallest eigenvalue of a positive semidefinite matrix is nonnegative")
+  (latexEnv := "lemma")
+  (statement := /-- For a positive semidefinite $S \in \mathbb{R}^{n \times n}$,
+    $\lambda_{\min}(S) \ge 0$ (\cref{def:lambdaMin}). -/)
+  (proof := /-- The spectrum of a positive semidefinite matrix is nonnegative. -/)]
+theorem lambdaMin_nonneg {S : Matrix n n ℝ}
+    (hS : S.PosSemidef) :
+    0 ≤ lambdaMin S :=
+  Real.sInf_nonneg fun _ hμ => (posSemidef_iff_isHermitian_and_spectrum_nonneg.mp hS).2 hμ
+
+open scoped MatrixOrder in
+/-- The smallest eigenvalue of a positive definite matrix is positive. -/
+@[blueprint "lem:lambdaMin-pos"
+  (title := "The smallest eigenvalue of a positive definite matrix is positive")
+  (latexEnv := "lemma")
+  (statement := /-- For a positive definite $S \in \mathbb{R}^{n \times n}$, $n \ge 1$,
+    $\lambda_{\min}(S) > 0$ (\cref{def:lambdaMin}). -/)
+  (proof := /-- The spectrum is finite and nonempty, so its infimum is an eigenvalue, and the
+    eigenvalues of a positive definite matrix are positive. -/)]
+theorem lambdaMin_pos [Nonempty n] {S : Matrix n n ℝ}
+    (hS : S.PosDef) :
+    0 < lambdaMin S :=
+  hS.isStrictlyPositive.spectrum_pos <| Set.Nonempty.csInf_mem
+    ⟨_, hS.isHermitian.eigenvalues_mem_spectrum_real (Classical.arbitrary n)⟩
+    S.finite_real_spectrum
+
+open scoped MatrixOrder in
+/-- A symmetric matrix lies below its largest eigenvalue: `S ≤ λ_max(S) I` in the Loewner
+order. -/
+@[blueprint "lem:le-lambdaMax-smul-one"
+  (title := "A symmetric matrix lies below its largest eigenvalue")
+  (latexEnv := "lemma")
+  (statement := /-- For a symmetric $S \in \mathbb{R}^{n \times n}$,
+    $S \preceq \lambda_{\max}(S) I_n$ (\cref{def:lambdaMax}). -/)
+  (proof := /-- For a symmetric matrix, $S \preceq c I_n$ if and only if every eigenvalue of $S$
+    is at most $c$, and every eigenvalue is at most $\lambda_{\max}(S)$. -/)]
+theorem le_lambdaMax_smul_one {S : Matrix n n ℝ}
+    (hS : S.IsHermitian) :
+    S ≤ lambdaMax S • 1 := by
+  rw [← Algebra.algebraMap_eq_smul_one, le_algebraMap_iff_spectrum_le hS.isSelfAdjoint]
+  exact fun μ hμ => S.le_lambdaMax hμ
+
+open scoped MatrixOrder in
+/-- A symmetric matrix lies below every upper bound of its largest eigenvalue:
+`λ_max(S) ≤ c` gives `S ≤ c I` in the Loewner order. -/
+@[blueprint "lem:le-smul-one-of-lambdaMax-le"
+  (title := "Upper bounds of the largest eigenvalue")
+  (latexEnv := "lemma")
+  (statement := /-- For a symmetric $S \in \mathbb{R}^{n \times n}$ and $c \in \mathbb{R}$ with
+    $\lambda_{\max}(S) \le c$ (\cref{def:lambdaMax}), $S \preceq c I_n$. -/)
+  (proof := /-- $S \preceq \lambda_{\max}(S) I_n \preceq c I_n$
+    (\cref{lem:le-lambdaMax-smul-one}). -/)]
+theorem le_smul_one_of_lambdaMax_le {S : Matrix n n ℝ} {c : ℝ}
+    (hS : S.IsHermitian)
+    (h : lambdaMax S ≤ c) :
+    S ≤ c • 1 :=
+  (le_lambdaMax_smul_one hS).trans (smul_le_smul_of_nonneg_right h zero_le_one)
+
+open scoped MatrixOrder in
+/-- A symmetric matrix lies above its smallest eigenvalue: `λ_min(S) I ≤ S` in the Loewner
+order. -/
+@[blueprint "lem:lambdaMin-smul-one-le"
+  (title := "A symmetric matrix lies above its smallest eigenvalue")
+  (latexEnv := "lemma")
+  (statement := /-- For a symmetric $S \in \mathbb{R}^{n \times n}$,
+    $\lambda_{\min}(S) I_n \preceq S$ (\cref{def:lambdaMin}). -/)
+  (proof := /-- For a symmetric matrix, $c I_n \preceq S$ if and only if every eigenvalue of $S$
+    is at least $c$, and every eigenvalue is at least $\lambda_{\min}(S)$, the infimum of the
+    finite spectrum. -/)]
+theorem lambdaMin_smul_one_le {S : Matrix n n ℝ}
+    (hS : S.IsHermitian) :
+    lambdaMin S • 1 ≤ S := by
+  rw [← Algebra.algebraMap_eq_smul_one, algebraMap_le_iff_le_spectrum hS.isSelfAdjoint]
+  exact fun μ hμ => csInf_le S.finite_real_spectrum.bddBelow hμ
 
 end RealSpectrum
 
@@ -332,6 +462,118 @@ theorem spectralAbscissa_le_iff [Nonempty n] (A : Matrix n n ℝ) {c : ℝ} :
     ((spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A.complexify).image _)).trans
     Set.forall_mem_image
 
+/-- **The spectral abscissa of a `2 × 2` matrix with real eigenvalues**: if
+`tr(A)² - 4 det(A) ≥ 0`, then `α(A) = (tr(A) + √(tr(A)² - 4 det(A))) / 2`, the larger root of
+`s² - tr(A) s + det(A)`. -/
+@[blueprint "lem:spectralAbscissa-fin-two-of-discrim-nonneg"
+  (title := "Spectral abscissa of a $2 \\times 2$ matrix with real eigenvalues")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A \in \mathbb{R}^{2 \times 2}$ with
+    $\operatorname{tr}(A)^{2} - 4\det(A) \ge 0$.  Then
+    \[
+      \alpha(A) = \frac{\operatorname{tr}(A) + \sqrt{\operatorname{tr}(A)^{2} - 4\det(A)}}{2}
+    \]
+    (\cref{ctds:sec:spectral:spectral-abscissa}). -/)
+  (proof := /-- By \cref{lem:exists-eigenpair-fin-two-iff} the eigenvalues of $A$ are the roots
+    of $s^{2} - \operatorname{tr}(A) s + \det(A)$.  With $\Delta = \operatorname{tr}(A)^{2} -
+    4\det(A) \ge 0$ these are the real numbers
+    $\bigl(\operatorname{tr}(A) \pm \sqrt{\Delta}\bigr)/2$, so every eigenvalue has real part at
+    most $\bigl(\operatorname{tr}(A) + \sqrt{\Delta}\bigr)/2$, which is itself an
+    eigenvalue. -/)]
+theorem spectralAbscissa_fin_two_of_discrim_nonneg (A : Matrix (Fin 2) (Fin 2) ℝ)
+    (hΔ : 0 ≤ A.trace ^ 2 - 4 * A.det) :
+    A.spectralAbscissa = (A.trace + √(A.trace ^ 2 - 4 * A.det)) / 2 := by
+  have hs : ((√(A.trace ^ 2 - 4 * A.det) : ℝ) : ℂ) ^ 2 = (A.trace : ℂ) ^ 2 - 4 * A.det := by
+    exact_mod_cast Real.sq_sqrt hΔ
+  have hs0 := Real.sqrt_nonneg (A.trace ^ 2 - 4 * A.det)
+  set s := √(A.trace ^ 2 - 4 * A.det)
+  have hroot (μ : ℂ) : μ ∈ spectrum ℂ A.complexify ↔ μ ^ 2 - A.trace * μ + A.det = 0 :=
+    (mem_spectrum_iff_exists_eigenpair _ μ).trans (exists_eigenpair_fin_two_iff A μ)
+  refine le_antisymm ((spectralAbscissa_le_iff A).2 fun μ hμ => ?_) ?_
+  · -- `μ² - t μ + D = (μ - λ₁) (μ - λ₂)` with `λ₁ = (t + s) / 2`, `λ₂ = (t - s) / 2`
+    have : (μ - ((A.trace + s) / 2 : ℝ)) * (μ - ((A.trace - s) / 2 : ℝ)) = 0 := by
+      push_cast
+      linear_combination (hroot μ).1 hμ - hs / 4
+    rcases mul_eq_zero.1 this with h | h <;>
+      linarith [(congrArg Complex.re (sub_eq_zero.1 h)).trans (Complex.ofReal_re _)]
+  · have := re_le_spectralAbscissa A ((hroot ((A.trace + s) / 2 : ℝ)).2 (by
+      push_cast
+      linear_combination hs / 4))
+    rwa [Complex.ofReal_re] at this
+
+/-- **The spectral abscissa of a block-triangular matrix** is the largest spectral abscissa of its
+diagonal blocks: if `A` is block triangular for `b : n → α`, then `α(A) = max_a α(A_{aa})` over the
+blocks `A_{aa} = A.toSquareBlock b a`. -/
+@[blueprint "lem:blockTriangular-spectralAbscissa"
+  (title := "Spectral abscissa of a block-triangular matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A \in \mathbb{R}^{n \times n}$, $n \ge 1$, be block triangular for a
+    map $b$ from the indices to a linearly ordered set: $A_{ij} = 0$ whenever $b(j) < b(i)$.  For
+    each value $a$ of $b$ let $A_{aa}$ be the diagonal block of the indices $i$ with $b(i) = a$.
+    Then the spectral abscissa (\cref{ctds:sec:spectral:spectral-abscissa}) is
+    \[ \alpha(A) = \max_{a} \alpha(A_{aa}). \] -/)
+  (proof := /-- The characteristic polynomial of a block-triangular matrix is the product of the
+    characteristic polynomials of its diagonal blocks, and this holds for the complexification
+    too.  So the complex eigenvalues of $A$ are exactly the eigenvalues of its diagonal blocks,
+    and the largest real part over all of them is the largest of the blockwise maxima. -/)]
+theorem BlockTriangular.spectralAbscissa_eq_sup' [Nonempty n] {α : Type*} [LinearOrder α]
+    {A : Matrix n n ℝ}
+    {b : n → α}
+    (hA : A.BlockTriangular b) :
+    A.spectralAbscissa = (Finset.univ.image b).sup' (Finset.univ_nonempty.image b)
+      fun a => (A.toSquareBlock b a).spectralAbscissa := by
+  -- the eigenvalues of `A` are those of its diagonal blocks, by the factorization of `charpoly`
+  have hspec (ν : ℂ) : ν ∈ spectrum ℂ A.complexify ↔
+      ∃ a ∈ Finset.univ.image b, ν ∈ spectrum ℂ (A.toSquareBlock b a).complexify := by
+    rw [mem_spectrum_iff_isRoot_charpoly, complexify, (hA.map (algebraMap ℝ ℂ)).charpoly,
+      Polynomial.IsRoot, Polynomial.eval_prod, Finset.prod_eq_zero_iff]
+    simp only [mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot]
+    rfl
+  refine le_antisymm ((spectralAbscissa_le_iff _).2 fun ν hν => ?_)
+    (Finset.sup'_le _ _ fun a ha => ?_)
+  · obtain ⟨a, ha, hνa⟩ := (hspec ν).1 hν
+    exact (re_le_spectralAbscissa _ hνa).trans (Finset.le_sup' (f := fun a =>
+      (A.toSquareBlock b a).spectralAbscissa) ha)
+  · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 ha
+    have : Nonempty {j // b j = b i} := ⟨⟨i, rfl⟩⟩
+    exact (spectralAbscissa_le_iff _).2 fun ν hν =>
+      re_le_spectralAbscissa _ ((hspec ν).2 ⟨b i, ha, hν⟩)
+
+/-- **The spectrum of a shift**: the complex spectrum of `A + γ I` is that of `A` shifted by
+`γ`. -/
+@[blueprint "lem:spectrum-complexify-add-smul-one"
+  (title := "The spectrum of a shifted matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ and $\gamma \in \mathbb{R}$,
+    $\sigma(A + \gamma I_n) = \{\nu + \gamma : \nu \in \sigma(A)\} \subseteq \mathbb{C}$. -/)
+  (proof := /-- In the algebra of complex matrices, $A + \gamma I_n$ is $A$ plus the scalar
+    $\gamma$, and adding a scalar translates the spectrum. -/)]
+theorem spectrum_complexify_add_smul_one (A : Matrix n n ℝ) (γ : ℝ) :
+    spectrum ℂ (A + γ • (1 : Matrix n n ℝ)).complexify =
+      (· + (γ : ℂ)) '' spectrum ℂ A.complexify := by
+  rw [← Set.add_singleton, spectrum.add_singleton_eq, Algebra.algebraMap_eq_smul_one]
+  simp
+
+/-- **The spectral abscissa of a shift**: `α(A + γ I) = α(A) + γ` for a nonempty matrix. -/
+@[blueprint "lem:spectralAbscissa-add-smul-one"
+  (title := "The spectral abscissa of a shifted matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $n \ge 1$, and $\gamma \in \mathbb{R}$,
+    $\alpha(A + \gamma I_n) = \alpha(A) + \gamma$
+    (\cref{ctds:sec:spectral:spectral-abscissa}). -/)
+  (proof := /-- The eigenvalues of $A + \gamma I_n$ are the $\nu + \gamma$, $\nu \in \sigma(A)$
+    (\cref{lem:spectrum-complexify-add-smul-one}), with real parts
+    $\operatorname{Re}(\nu) + \gamma$.  The spectrum is finite and nonempty, so the maximum of
+    these real parts is $\alpha(A) + \gamma$. -/)]
+theorem spectralAbscissa_add_smul_one [Nonempty n] (A : Matrix n n ℝ) (γ : ℝ) :
+    (A + γ • (1 : Matrix n n ℝ)).spectralAbscissa = A.spectralAbscissa + γ := by
+  have hσ := spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A.complexify
+  rw [spectralAbscissa, spectrum_complexify_add_smul_one, Set.image_image]
+  simp only [Complex.add_re, Complex.ofReal_re]
+  rw [← Set.image_image (· + γ) Complex.re]
+  exact ((OrderIso.addRight γ).map_csSup' (hσ.image _)
+    ((finite_spectrum _).image _).bddAbove).symm
+
 end SpectralRadius
 
 end Matrix
@@ -443,9 +685,21 @@ theorem opNorm_eq_sup'_norm_of_isDiag [Nonempty n] {N : VectorNorm 𝕜 (n → �
     · simp
     · simp [hij]
 
-/-- In a monotonic norm, an entrywise bound `‖A i j‖ ≤ B i j` by a real matrix bounds the induced
-norm: `‖A‖ ≤ ‖B‖`.  For every `x`, `|A x| ≤ B |x|` entrywise, and `‖x‖ = ‖|x|‖`. -/
-private lemma opNorm_le_of_norm_le {N : VectorNorm 𝕜 (n → 𝕜)} (hN : N.IsMonotone)
+/-- **Entrywise domination bounds the induced norm**: in a monotonic norm, an entrywise bound
+`‖A i j‖ ≤ B i j` by a real matrix gives `‖A‖ ≤ ‖B‖`.  For every `x`, `|A x| ≤ B |x|` entrywise,
+and `‖x‖ = ‖|x|‖`. -/
+@[blueprint "lem:opNorm-le-of-norm-le"
+  (title := "Entrywise domination bounds the induced norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a monotonic norm on $\mathbb{K}^n$
+    (\cref{ctds:fact:weighted-norm:monotonic}), $A \in \mathbb{K}^{n \times n}$ and
+    $B \in \mathbb{R}^{n \times n}$ with $|a_{ij}| \le b_{ij}$ for all $i, j$.  Then the induced
+    norms (\cref{def:vectorNorm-opNorm}) satisfy $\|A\| \le \|B\|$, with $B$ read as a matrix
+    over $\mathbb{K}$. -/)
+  (proof := /-- Let $|x|$ be the vector of the moduli of the entries of $x$; a monotonic norm
+    gives $\||x|\| = \|x\|$.  Entrywise $|(A x)_i| \le \sum_j |a_{ij}| |x_j| \le (B |x|)_i$, so
+    $\|A x\| \le \|B |x|\| \le \|B\| \, \||x|\| = \|B\| \, \|x\|$. -/)]
+theorem opNorm_le_of_norm_le {N : VectorNorm 𝕜 (n → 𝕜)} (hN : N.IsMonotone)
     {A : Matrix n n 𝕜} {B : Matrix n n ℝ} (h : ∀ i j, ‖A i j‖ ≤ B i j) :
     N.opNorm A ≤ N.opNorm (B.map (algebraMap ℝ 𝕜)) := by
   refine N.opNorm_le_bound A (N.opNorm_nonneg _) fun x => ?_
@@ -656,7 +910,7 @@ theorem spectralAbscissa_le_logNorm (N : VectorNorm ℝ (n → ℝ)) (A : Matrix
             exact (mulVec_add_smul_one_eq_smul_iff _ _ _ _).2
               (smul_mulVec_of_mulVec_eq_smul hv _)⟩)
       _ ≤ N.opNorm (1 + h • A) := realSpectralRadius_le_opNorm N _
-  rw [VectorNorm.opNorm, map_add, map_one, map_smul] at h1
+  rw [VectorNorm.opNorm_def, map_add, map_one, map_smul] at h1
   rw [slope_def_field, sub_zero, le_div_iff₀ hh, zero_smul, add_zero, norm_one]
   linarith
 
@@ -913,20 +1167,42 @@ theorem opNorm_map_abs_le_opNorm_add {N : VectorNorm ℝ (n → ℝ)} (hN : N.Is
   simpa using VectorNorm.opNorm_map_norm_le_opNorm_add hN A hB
 
 open Filter Topology in
-/-- If `‖I + h A‖ ≤ ‖I + h B‖` for all small `h > 0`, then `μ(A) ≤ μ(B)`: the two log norms are
-the right derivatives at `h = 0` of the two sides, which agree there. -/
-private lemma logNorm_le_logNorm_of_eventually_opNorm_le {N : VectorNorm ℝ (n → ℝ)}
-    {A B : Matrix n n ℝ}
-    (hAB : ∀ᶠ h in 𝓝[>] (0 : ℝ), N.opNorm (1 + h • A) ≤ N.opNorm (1 + h • B)) :
-    N.logNorm A ≤ N.logNorm B := by
-  have hslope (C : Matrix n n ℝ) := (hasDerivWithinAt_iff_tendsto_slope' (by simp)).1
-    (hasDerivWithinAt_norm_add_smul (N.toContinuousLinearMap C) 1)
-  refine le_of_tendsto_of_tendsto (hslope A) (hslope B) ?_
+/-- **Comparison of log norms through the induced norm**: for norms `N₁` on `ℝⁿ`, `n ≥ 1`, and
+`N₂` on `ℝᵐ`, if `‖I_n + h A‖₁ ≤ ‖I_m + h B‖₂` for all small `h > 0`, then `μ₁(A) ≤ μ₂(B)`.  The
+two log norms are the right derivatives at `h = 0` of the two sides, and `‖I_m‖₂ ≤ 1 = ‖I_n‖₁`.
+For `N₁ = N₂` no nonemptiness is needed: on `ℝ⁰` both log norms are `0`. -/
+@[blueprint "lem:logNorm-le-logNorm-of-eventually-opNorm-le"
+  (title := "Comparison of log norms through the induced norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N_1$ be a norm on $\mathbb{R}^n$, $n \ge 1$, and $N_2$ a norm on
+    $\mathbb{R}^m$, and let $A \in \mathbb{R}^{n \times n}$ and $B \in \mathbb{R}^{m \times m}$
+    satisfy $\|I_n + h A\|_{N_1} \le \|I_m + h B\|_{N_2}$ for all sufficiently small $h > 0$, in
+    the induced norms (\cref{def:vectorNorm-opNorm}).  Then the log norms
+    (\cref{def:vectorNorm-logNorm}) satisfy $\mu_{N_1}(A) \le \mu_{N_2}(B)$. -/)
+  (proof := /-- Each log norm is the right derivative at $0$ of $h \mapsto \|I + h C\|$
+    (\cref{def:vectorNorm-logNorm}), so $(\|I_n + h A\|_{N_1} - \|I_n\|_{N_1}) / h \to
+    \mu_{N_1}(A)$ and $(\|I_m + h B\|_{N_2} - \|I_m\|_{N_2}) / h \to \mu_{N_2}(B)$ as
+    $h \to 0^+$.  Here $\|I_n\|_{N_1} = 1$ since $n \ge 1$, and $\|I_m\|_{N_2} \le 1$ (it is $0$
+    for $m = 0$).  So for all small $h > 0$,
+    $(\|I_n + h A\|_{N_1} - \|I_n\|_{N_1}) / h \le
+    (\|I_m + h B\|_{N_2} - \|I_m\|_{N_2}) / h$, and the limits are ordered the same way. -/)]
+theorem logNorm_le_logNorm_of_eventually_opNorm_le [Nonempty n]
+    {m : Type*} [Fintype m] [DecidableEq m]
+    {N₁ : VectorNorm ℝ (n → ℝ)} {N₂ : VectorNorm ℝ (m → ℝ)}
+    {A : Matrix n n ℝ} {B : Matrix m m ℝ}
+    (hAB : ∀ᶠ h in 𝓝[>] (0 : ℝ), N₁.opNorm (1 + h • A) ≤ N₂.opNorm (1 + h • B)) :
+    N₁.logNorm A ≤ N₂.logNorm B := by
+  refine le_of_tendsto_of_tendsto
+    ((hasDerivWithinAt_iff_tendsto_slope' (by simp)).1
+      (hasDerivWithinAt_norm_add_smul (N₁.toContinuousLinearMap A) 1))
+    ((hasDerivWithinAt_iff_tendsto_slope' (by simp)).1
+      (hasDerivWithinAt_norm_add_smul (N₂.toContinuousLinearMap B) 1)) ?_
   filter_upwards [self_mem_nhdsWithin, hAB] with h hh hle
-  simp only [slope_def_field, sub_zero, zero_smul, add_zero]
+  simp only [slope_def_field, sub_zero, zero_smul, add_zero, norm_one]
   gcongr
   · exact le_of_lt hh
-  · simpa [VectorNorm.opNorm] using hle
+  · simpa [VectorNorm.opNorm_def] using hle
+  · exact ContinuousLinearMap.norm_id_le
 
 omit [Fintype n] in
 open Filter Topology in
@@ -962,8 +1238,10 @@ equation (3.40b). -/
     $h \to 0^+$. -/)]
 theorem logNorm_le_logNorm_metzlerMajorant {N : VectorNorm ℝ (n → ℝ)} (hN : N.IsMonotone)
     (A : Matrix n n ℝ) :
-    N.logNorm A ≤ N.logNorm (metzlerMajorant A) :=
-  logNorm_le_logNorm_of_eventually_opNorm_le ((eventually_map_abs_one_add_smul A).mono
+    N.logNorm A ≤ N.logNorm (metzlerMajorant A) := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  exact logNorm_le_logNorm_of_eventually_opNorm_le ((eventually_map_abs_one_add_smul A).mono
     fun _ hh => hh ▸ opNorm_le_opNorm_map_abs hN _)
 
 /-- **In a monotonic norm, adding a nonnegative matrix to the Metzler majorant does not decrease
@@ -989,6 +1267,8 @@ equation (3.40b). -/
 theorem logNorm_metzlerMajorant_le_logNorm_add {N : VectorNorm ℝ (n → ℝ)} (hN : N.IsMonotone)
     (A : Matrix n n ℝ) {B : Matrix n n ℝ} (hB : B.IsNonnegative) :
     N.logNorm (metzlerMajorant A) ≤ N.logNorm (metzlerMajorant A + B) := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
   refine logNorm_le_logNorm_of_eventually_opNorm_le ?_
   filter_upwards [eventually_map_abs_one_add_smul A, self_mem_nhdsWithin] with h hh hpos
   have := opNorm_map_abs_le_opNorm_add hN (1 + h • A) (B := h • B)

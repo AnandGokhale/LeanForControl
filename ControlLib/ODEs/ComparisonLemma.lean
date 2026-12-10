@@ -15,7 +15,10 @@ public import Mathlib.Topology.Order.IntermediateValue
 public import Mathlib.Topology.ContinuousOn
 public import ControlLib.Analysis.Continuity
 public import ControlLib.Analysis.AbsolutelyContinuous
+public import ControlLib.MatrixAlgebra.Metzler
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Architect
+import ControlLib.MatrixAlgebra.Exponential
 import ControlLib.ODEs.PicardLindelof
 
 /-!
@@ -54,6 +57,11 @@ The comparison lemma for scalar ODEs: if `u` is an exact solution of `u̇ = f(t,
   form implies the other: this one asks more of `v` (absolute continuity) and less of the
   inequality (almost everywhere, classical derivative) and of `f` (a one-sided Lipschitz bound
   along the two curves, no continuity).
+* `cooperative_comparison` and its half-line form — the
+  comparison lemma for cooperative linear systems: `M` Metzler and `ẋ ≤ M x + u` componentwise
+  almost everywhere give `x(t) ≤ e^{M(t - t₀)} x(t₀) + ∫_{t₀}^t e^{M(t - s)} u(s) ds`.  Its
+  discrete twin, `Matrix.IsNonnegative.le_pow_mulVec_of_succ_le_mulVec`, is matrix algebra and
+  lives in `MatrixAlgebra/Metzler.lean`.
 
 `comparison_claim_1` is a private step of the proof of `comparison_lemma`.
 -/
@@ -761,3 +769,144 @@ theorem AbsolutelyContinuousOnInterval.comparison_lemma {f : ℝ → ℝ → ℝ
     linarith [hfs hmem (sub_pos.1 hvu), hvs hmem, hus hmem]
   simp only [id, mul_one, Pi.sub_apply]
   nlinarith [mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos (-L * (s - a))).le h_rate]
+
+/-! ## The comparison lemma for cooperative linear systems -/
+
+section Cooperative
+
+open Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Comparison lemma for cooperative linear systems, time-invariant case**: let `M` be Metzler,
+`u` continuous on `[t₀, T)` and `x` locally Lipschitz on `[t₀, T)` with `ẋ ≤ M x + u`
+componentwise at almost every `t ∈ [t₀, T)`.  Then, componentwise,
+`x(t) ≤ e^{M(t - t₀)} x(t₀) + ∫_{t₀}^t e^{M(t - s)} u(s) ds` on `[t₀, T)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.32 (iii). -/
+@[blueprint "ctds:ex:comparison-lemma-linear:iii"
+  (title := "Comparison lemma for cooperative linear systems: time-invariant case")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}), let
+    $t_0 < T$, let $u : [t_0, T) \to \mathbb{R}^n$ be continuous and
+    $x : [t_0, T) \to \mathbb{R}^n$ locally Lipschitz, with
+    \[ \dot x(t) \le M x(t) + u(t) \]
+    componentwise at almost every $t \in [t_0, T)$.  Then, componentwise,
+    \[ x(t) \le e^{M(t - t_0)}\, x(t_0) + \int_{t_0}^t e^{M(t - s)}\, u(s)\,\mathrm{d}s,
+      \qquad t \in [t_0, T). \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.32~(iii). -/)
+  (proof := /-- At $t = t_0$ both sides equal $x(t_0)$.  Fix $t \in (t_0, T)$; on $[t_0, t]$ the
+    function $x$ is Lipschitz, hence absolutely continuous and differentiable almost everywhere.
+    So is $w(s) = e^{M(t - s)} x(s)$, and at almost every $s \in [t_0, t]$
+    \[ \dot w(s) = e^{M(t - s)} \bigl(\dot x(s) - M x(s)\bigr) \le e^{M(t - s)}\, u(s), \]
+    because $e^{M(t - s)}$ is nonnegative for $s \le t$
+    (\cref{lem:isMetzler-isNonnegative-exp-smul}) and multiplication by a nonnegative matrix
+    preserves the componentwise order.  Integrating over $[t_0, t]$ (fundamental theorem of
+    calculus for absolutely continuous functions),
+    \[ x(t) - e^{M(t - t_0)} x(t_0) = w(t) - w(t_0) = \int_{t_0}^t \dot w(s)\,\mathrm{d}s
+      \le \int_{t_0}^t e^{M(t - s)}\, u(s)\,\mathrm{d}s. \] -/)]
+theorem cooperative_comparison {M : Matrix n n ℝ}
+    {x u : ℝ → n → ℝ} {t₀ T : ℝ}
+    (hM : M.IsMetzler)
+    (hx : LocallyLipschitzOn (Ico t₀ T) x)
+    (hu : ContinuousOn u (Ico t₀ T))
+    (hle : ∀ᵐ t, t ∈ Ico t₀ T → deriv x t ≤ M *ᵥ x t + u t) :
+    ∀ t ∈ Ico t₀ T, x t ≤ NormedSpace.exp ((t - t₀) • M) *ᵥ x t₀ +
+      ∫ s in t₀..t, NormedSpace.exp ((t - s) • M) *ᵥ u s := by
+  intro t ht
+  have hsub : uIcc t₀ t ⊆ Ico t₀ T := uIcc_of_le ht.1 ▸ Icc_subset_Ico_right ht.2
+  -- `E(s) = e^{M(t - s)}`, whose entries have derivative `-(E(s) M)ᵢₖ`.
+  set E : ℝ → Matrix n n ℝ := fun s => NormedSpace.exp ((t - s) • M) with hE
+  have hE' : ∀ s i k, HasDerivAt (fun s => E s i k) (-(E s * M) i k) s := fun s i k => by
+    have h : HasDerivAt E ((-1 : ℝ) • (E s * M)) s := by
+      -- any norm on matrices will do: the derivative does not depend on it
+      open scoped Matrix.Norms.Operator in
+      exact HasDerivAt.scomp s
+        (hasDerivAt_exp_smul_const (𝕂 := ℝ) M (t - s)) ((hasDerivAt_id' s).const_sub t)
+    simpa using hasDerivAt_pi.1 (hasDerivAt_pi.1 h i) k
+  have hEc : Continuous E := continuous_pi fun i => continuous_pi fun k =>
+    continuous_iff_continuousAt.2 fun s => (hE' s i k).continuousAt
+  -- On `[t₀, t]` the entries of `E` and the components of `x` are absolutely continuous.
+  have hEac : ∀ i k, AbsolutelyContinuousOnInterval (fun s => E s i k) t₀ t := fun i k => by
+    obtain ⟨K, hK⟩ := ((locallyLipschitzOn_of_hasDerivWithinAt convex_univ
+      (fun s _ => (hE' s i k).hasDerivWithinAt)
+      ((hEc.matrix_mul continuous_const).matrix_elem i k).neg.continuousOn).mono
+        (subset_univ (uIcc t₀ t))).exists_lipschitzOnWith_of_compact isCompact_uIcc
+    exact hK.absolutelyContinuousOnInterval
+  obtain ⟨K, hK⟩ := (hx.mono hsub).exists_lipschitzOnWith_of_compact isCompact_uIcc
+  have hxac : ∀ k, AbsolutelyContinuousOnInterval (fun s => x s k) t₀ t := fun k =>
+    ((LipschitzWith.eval k).comp_lipschitzOnWith hK).absolutelyContinuousOnInterval
+  have hEu : ContinuousOn (fun s => E s *ᵥ u s) (uIcc t₀ t) := continuousOn_pi.2 fun i => by
+    simpa [mulVec, dotProduct] using continuousOn_finsetSum Finset.univ fun j _ =>
+      (hEc.matrix_elem i j).continuousOn.mul ((continuous_apply j).comp_continuousOn (hu.mono hsub))
+  intro i
+  -- `v(s) = (E(s) x(s))ᵢ` is absolutely continuous on `[t₀, t]` ...
+  have hv : AbsolutelyContinuousOnInterval (fun s => (E s *ᵥ x s) i) t₀ t := by
+    have := Finset.sum_induction (s := Finset.univ) (fun j s => E s i j * x s j)
+      (fun f => AbsolutelyContinuousOnInterval f t₀ t)
+      (fun _ _ => AbsolutelyContinuousOnInterval.add)
+      (LipschitzWith.const (0 : ℝ)).lipschitzOnWith.absolutelyContinuousOnInterval
+      fun j _ => (hEac i j).mul (hxac j)
+    simpa [Finset.sum_fn, mulVec, dotProduct] using this
+  -- ... and at almost every `s ∈ (t₀, t)`, as `E(s) ≥ 0` for `s ≤ t`,
+  -- `v̇(s) = (E(s) (ẋ(s) - M x(s)))ᵢ ≤ (E(s) u(s))ᵢ`.
+  have hv' : ∀ᵐ s, s ∈ Ioo t₀ t → deriv (fun s => (E s *ᵥ x s) i) s ≤ (E s *ᵥ u s) i := by
+    filter_upwards [hle, ae_all_iff.2 fun k => (hxac k).ae_differentiableAt] with s hles hxs hs
+    have hx' : HasDerivAt x (deriv x s) s := (differentiableAt_pi.2 fun k =>
+      hxs k (Icc_subset_uIcc (Ioo_subset_Icc_self hs))).hasDerivAt
+    have hd : HasDerivAt (fun s => (E s *ᵥ x s) i) ((E s *ᵥ (deriv x s - M *ᵥ x s)) i) s := by
+      convert HasDerivAt.fun_sum (u := Finset.univ) fun j _ =>
+        (hE' s i j).mul (hasDerivAt_pi.1 hx' j) using 1
+      · ext r
+        simp [mulVec, dotProduct]
+      · rw [mulVec_sub, mulVec_mulVec, Pi.sub_apply]
+        simp only [mulVec, dotProduct, neg_mul, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+        ring
+    rw [hd.deriv]
+    exact (hM.isNonnegative_exp_smul (sub_nonneg.2 hs.2.le)).mulVec_mono
+      (sub_le_iff_le_add'.2 (hles ⟨hs.1.le, hs.2.trans ht.2⟩)) i
+  -- Integrate over `[t₀, t]`: `v(t) = xᵢ(t)` as `E(t) = 1`, and the `i`-th component of the
+  -- integral is the integral of the `i`-th components.
+  have key := hv.sub_le_integral_of_deriv_le (g := fun s => (E s *ᵥ u s) i) ht.1
+    ((continuous_apply i).comp_continuousOn hEu).intervalIntegrable hv'
+  simp only [hE, sub_self, zero_smul, NormedSpace.exp_zero, one_mulVec] at key
+  have hint := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : n => ℝ) i)
+    |>.intervalIntegral_comp_comm (hEu.intervalIntegrable (μ := volume))
+  simp only [ContinuousLinearMap.proj_apply] at hint
+  rw [Pi.add_apply, ← hint]
+  linarith
+
+/-- **Comparison lemma for cooperative linear systems, time-invariant case, on a half-line**: let
+`M` be Metzler, `u` continuous on `[t₀, ∞)` and `x` locally Lipschitz on `[t₀, ∞)` with
+`ẋ ≤ M x + u` componentwise at almost every `t ≥ t₀`.  Then, componentwise,
+`x(t) ≤ e^{M(t - t₀)} x(t₀) + ∫_{t₀}^t e^{M(t - s)} u(s) ds` for `t ≥ t₀`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E3.32 (iii). -/
+@[blueprint "ctds:ex:comparison-lemma-linear:iii:half-line"
+  (title := "Comparison lemma for cooperative linear systems on a half-line")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler (\cref{def:isMetzler}), let
+    $u : [t_0, \infty) \to \mathbb{R}^n$ be continuous and
+    $x : [t_0, \infty) \to \mathbb{R}^n$ locally Lipschitz, with
+    \[ \dot x(t) \le M x(t) + u(t) \]
+    componentwise at almost every $t \ge t_0$.  Then, componentwise,
+    \[ x(t) \le e^{M(t - t_0)}\, x(t_0) + \int_{t_0}^t e^{M(t - s)}\, u(s)\,\mathrm{d}s,
+      \qquad t \ge t_0. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Exercise~E3.32~(iii). -/)
+  (proof := /-- Given $t \ge t_0$, apply \cref{ctds:ex:comparison-lemma-linear:iii} on
+    $[t_0, t + 1)$. -/)]
+theorem cooperative_comparison_Ici {M : Matrix n n ℝ}
+    {x u : ℝ → n → ℝ} {t₀ : ℝ}
+    (hM : M.IsMetzler)
+    (hx : LocallyLipschitzOn (Ici t₀) x)
+    (hu : ContinuousOn u (Ici t₀))
+    (hle : ∀ᵐ t, t ∈ Ici t₀ → deriv x t ≤ M *ᵥ x t + u t) :
+    ∀ t ∈ Ici t₀, x t ≤ NormedSpace.exp ((t - t₀) • M) *ᵥ x t₀ +
+      ∫ s in t₀..t, NormedSpace.exp ((t - s) • M) *ᵥ u s := by
+  intro t ht
+  exact cooperative_comparison (T := t + 1) hM (hx.mono Ico_subset_Ici_self)
+    (hu.mono Ico_subset_Ici_self) (hle.mono fun _ hs hmem => hs hmem.1) t ⟨ht, lt_add_one t⟩
+
+end Cooperative
