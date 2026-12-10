@@ -171,8 +171,10 @@
     fastLayoutThreshold: 300,     // enable fast Graphviz flags above this node count
     maxZoomMultiplier: 4,         // allow zooming up to Nx natural font size
     minZoom: 0.2,
+    leafStaggerLevels: 3,         // spread leaf nodes over N ranks (like Graphviz unflatten -l) to use vertical space
+    externalsPerRow: 8,           // wrap external prerequisites into rows of N above the graph
     clusterStyle: { color: "#b6d7c4", fillcolor: "#f4faf6", fontcolor: "#1f2328" },
-    externalStyle: { color: "#8c959f", fillcolor: "#f6f8fa", fontcolor: "#57606a", boxColor: "#d0d7de", boxFill: "#f8f9fa" },
+    externalStyle: { color: "#8c959f", fillcolor: "#f6f8fa", fontcolor: "#57606a" },
     overviewStyle: { color: "#1a7f37", fillcolor: "#eaf7ee" },
     formalizedFills: { "#1cac78": true, "#9cec8b": true, "#b0eca3": true }
   };
@@ -299,6 +301,9 @@
     if (introSec.nodeCount > 0) chObj.sections.unshift(introSec);
     if (chObj.nodeCount > 0) CLEAN_CHAPTERS.push(chObj);
   }
+
+  const GROUP_ORDER = new Map(); // chapter/section id -> document order
+  CLEAN_CHAPTERS.forEach(ch => { GROUP_ORDER.set(ch.id, GROUP_ORDER.size); ch.sections.forEach(s => GROUP_ORDER.set(s.id, GROUP_ORDER.size)); });
 
   function nodeStatus(id) {
     const d = DOT_NODES[id];
@@ -432,7 +437,7 @@
     if (hasChapters && chId === "OVERVIEW") return buildOverviewDot();
 
     const isFull = !hasChapters || chId === "ALL";
-    const useClusters = hasChapters && clusterToggle.checked && !isFull;
+    const useClusters = hasChapters && clusterToggle.checked;
     const includeExt = hasChapters && externalToggle.checked && !isFull;
     const stMode = statusSelect.value;
 
@@ -453,28 +458,29 @@
 
     const fast = (primary.size + external.size > CONFIG.fastLayoutThreshold) ? " splines=polyline; nslimit=2; mclimit=0.2;" : "";
     const lines = [
-      'digraph "" { bgcolor="transparent"; compound=true; ranksep=0.55; nodesep=0.35;' + fast,
+      // newrank: rank globally so the invisible rank-shaping edges below also act across clusters
+      'digraph "" { bgcolor="transparent"; compound=true; newrank=true; ranksep=0.55; nodesep=0.35;' + fast,
       '  node [penwidth=1.8, fontname="Helvetica", fontsize=11]; edge [arrowhead=vee, color="#57606a"];'
     ];
 
     if (useClusters) {
       const groups = new Map();
-      for (const id of primary) {
-        const loc = NODE_LOC[id], k = loc ? loc.sectionId : "other";
-        if (!groups.has(k)) groups.set(k, { title: loc ? loc.sectionTitle : "Other", ids: [] });
+      for (const id of primary) { // full graph: one cluster per chapter; otherwise per section
+        const loc = NODE_LOC[id], k = loc ? (isFull ? loc.chapterId : loc.sectionId) : "other";
+        if (!groups.has(k)) groups.set(k, { title: loc ? (isFull ? loc.chapterTitle : loc.sectionTitle) : "Other", ids: [] });
         groups.get(k).ids.push(id);
       }
       const cs = CONFIG.clusterStyle;
+      // Clusters in document order (chapters, then their sections).
+      const order = k => GROUP_ORDER.has(k) ? GROUP_ORDER.get(k) : Infinity;
+      const keys = [...groups.keys()].sort((a, b) => order(a) - order(b));
+      // External prerequisites stay outside any box so each one can sit right above the nodes that use it
+      // (a shared box forces long detours); the invisible edges below keep them all above the clusters.
+      external.forEach(id => lines.push(nodeDotLine(id, true)));
       let idx = 0;
-      for (const grp of groups.values()) {
+      for (const grp of keys.map(k => groups.get(k))) {
         lines.push("  subgraph cluster_" + (++idx) + ' { label="' + escDot(grp.title) + '"; style="rounded,filled"; color="' + cs.color + '"; fillcolor="' + cs.fillcolor + '"; fontname="Helvetica-Bold"; fontsize=13; fontcolor="' + cs.fontcolor + '";');
         grp.ids.forEach(id => lines.push(nodeDotLine(id, false)));
-        lines.push("  }");
-      }
-      if (external.size > 0) {
-        const ex = CONFIG.externalStyle;
-        lines.push('  subgraph cluster_external { label="External prerequisites"; style="rounded,dashed,filled"; color="' + ex.boxColor + '"; fillcolor="' + ex.boxFill + '"; fontname="Helvetica-Bold"; fontsize=12; fontcolor="' + ex.fontcolor + '";');
-        external.forEach(id => lines.push(nodeDotLine(id, true)));
         lines.push("  }");
       }
     } else {
@@ -482,10 +488,32 @@
       external.forEach(id => lines.push(nodeDotLine(id, true)));
     }
 
+    // Rank shaping with invisible edges (weight=0, so they constrain ranks without pulling nodes sideways):
+    // external prerequisites sit in rows of CONFIG.externalsPerRow above a "gate" that every primary root
+    // hangs below, and leaves are staggered over CONFIG.leafStaggerLevels ranks instead of one wide row.
+    const inv = (s, t, minlen) => '  "' + s + '" -> "' + escDot(t) + '" [style=invis, weight=0' + (minlen > 1 ? ", minlen=" + minlen : "") + "];";
+    const hasOut = new Set(activeEdges.map(e => e.src));
+    if (external.size > 0) {
+      lines.push('  "__top" [style=invis, width=0, height=0, label=""]; "__gate" [style=invis, width=0, height=0, label=""];');
+      const rows = Math.ceil(external.size / CONFIG.externalsPerRow);
+      [...external].forEach((id, i) => {
+        const row = i % rows; // row r: exactly r+1 ranks below __top and rows-r ranks above __gate
+        lines.push(inv("__top", id, row + 1), '  "' + escDot(id) + '" -> "__gate" [style=invis, weight=0, minlen=' + (rows - row) + "];");
+      });
+      const primaryIn = new Set(activeEdges.filter(e => !e.isExt).map(e => e.dst));
+      primary.forEach(id => { if (!primaryIn.has(id)) lines.push(inv("__gate", id, 1)); });
+    }
+    const leafLevel = new Map();
     for (const e of activeEdges) {
-      const attrs = [];
+      if (hasOut.has(e.dst) || leafLevel.has(e.dst)) continue;
+      leafLevel.set(e.dst, leafLevel.size % CONFIG.leafStaggerLevels);
+    }
+
+    for (const e of activeEdges) {
+      const attrs = [], lvl = leafLevel.get(e.dst);
       if (e.style === "dashed") attrs.push("style=dashed");
       if (e.isExt) attrs.push('color="#adb5bd"');
+      if (lvl) attrs.push("minlen=" + (lvl + 1));
       lines.push('  "' + escDot(e.src) + '" -> "' + escDot(e.dst) + '"' + (attrs.length ? " [" + attrs.join(", ") + "]" : "") + ";");
     }
     lines.push("}");
