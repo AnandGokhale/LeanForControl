@@ -42,7 +42,7 @@ extends the log norm from linear to nonlinear maps,
   differentiable (`RegularPairing.logNorm_le_of_oneSidedLipschitz_le`).
 * Properties, as for the log norm: positive homogeneity, subadditivity, translation, the lower
   bound `‖F x - F y‖ ≥ max {-osL(F), -osL(-F)} ‖x - y‖`, the perturbation property, and, when
-  `osL < 0`, injectivity with a Lipschitz inverse.
+  `min {osL(F), osL(-F)} < 0`, injectivity with a Lipschitz inverse.
 * `norm_sub_le_exp_integral_of_oneSidedLipschitz` — two absolutely continuous curves driven by a
   field one-sided Lipschitz with `b(t)` satisfy `‖x(t) - y(t)‖ ≤ exp (∫ b) ‖x(t₀) - y(t₀)‖`.
 * Maps of `ℝⁿ` with Jacobian matrix `J`, in a norm `N : VectorNorm ℝ (n → ℝ)`:
@@ -1033,12 +1033,6 @@ theorem RegularPairing.oneSidedLipschitz_le_add_lipschitzConstant (p : RegularPa
     _ ≤ p.oneSidedLipschitz C G + ((Lip (F - G) on C : ℝ≥0∞) : EReal) :=
         add_le_add le_rfl (p.oneSidedLipschitz_mem_Icc_lipschitzConstant hC).2
 
-/-- **Negation of a minimum in `EReal`**: `-min a b = max (-a) (-b)`. -/
-theorem EReal.neg_min_eq_max_neg (a b : EReal) : -min a b = -a ⊔ -b := by
-  rcases le_total a b with hab | hab
-  · rw [min_eq_left hab, max_eq_left (EReal.neg_le_neg_iff.2 hab)]
-  · rw [min_eq_right hab, max_eq_right (EReal.neg_le_neg_iff.2 hab)]
-
 /-- **Uniform monotonicity, injectivity**: a map with `min (osL F) (osL (-F)) < 0` on `C`, that
 is, with `osL(F) < 0` or `osL(-F) < 0`, is injective on `C`.
 
@@ -1065,7 +1059,10 @@ theorem RegularPairing.injOn_of_min_oneSidedLipschitz_neg (p : RegularPairing E)
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
   -- the lower bound property: `0 < max (-osL F) (-osL (-F)) ‖x - y‖ ≤ ‖F x - F y‖ = 0`
   have hlow := p.oneSidedLipschitz_lower_bound (F := F) hx hy
-  rw [hxy, sub_self, norm_zero, EReal.coe_zero, ← EReal.neg_min_eq_max_neg] at hlow
+  have hm : -p.oneSidedLipschitz C F ⊔ -p.oneSidedLipschitz C (-F) =
+      -min (p.oneSidedLipschitz C F) (p.oneSidedLipschitz C (-F)) :=
+    EReal.neg_strictAnti.antitone.map_min.symm
+  rw [hxy, sub_self, norm_zero, EReal.coe_zero, hm] at hlow
   exact (EReal.mul_pos (EReal.neg_pos.2 h) (EReal.coe_pos.2 hr)).not_ge hlow
 
 /-- **Uniform monotonicity, Lipschitz inverse**: if `min (osL F) (osL (-F)) < 0` on `C`, the
@@ -1123,59 +1120,13 @@ theorem RegularPairing.lipschitzConstant_invFunOn_le_of_min (p : RegularPairing 
   rw [hinv hx, hinv hy, Real.coe_toNNReal _ (div_nonneg_of_nonpos (by norm_num) hl0.le),
     dist_eq_norm, dist_eq_norm]
   have hlow := p.oneSidedLipschitz_lower_bound (F := F) hx hy
-  rw [← EReal.neg_min_eq_max_neg, hl, ← EReal.coe_neg, ← EReal.coe_mul,
+  have hm : -p.oneSidedLipschitz C F ⊔ -p.oneSidedLipschitz C (-F) =
+      -min (p.oneSidedLipschitz C F) (p.oneSidedLipschitz C (-F)) :=
+    EReal.neg_strictAnti.antitone.map_min.symm
+  rw [hm, hl, ← EReal.coe_neg, ← EReal.coe_mul,
     EReal.coe_le_coe_iff] at hlow
   rw [neg_div, ← div_neg, div_mul_eq_mul_div, one_mul, le_div_iff₀ (neg_pos.2 hl0)]
   linarith
-
-/-- **Injectivity, contracting case**: a map with `osL(F) < 0` on `C` is injective on `C`;
-the case `osL(F) < 0` of `RegularPairing.injOn_of_min_oneSidedLipschitz_neg`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (OL6). -/
-theorem RegularPairing.injOn_of_oneSidedLipschitz_neg (p : RegularPairing E)
-    (h : p.oneSidedLipschitz C F < 0) :
-    InjOn F C :=
-  p.injOn_of_min_oneSidedLipschitz_neg (min_lt_of_left_lt h)
-
-/-- **Lipschitz inverse, contracting case**: if `osL(F) < 0` on `C`, the inverse of `F` from
-`F(C)` to `C` satisfies `Lip(F⁻¹) ≤ -1 / osL(F)`; compare
-`RegularPairing.lipschitzConstant_invFunOn_le_of_min`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.7 (OL6). -/
-theorem RegularPairing.lipschitzConstant_invFunOn_le (p : RegularPairing E)
-    (h : p.oneSidedLipschitz C F < 0) :
-    ((Lip (Function.invFunOn F C) on (F '' C) : ℝ≥0∞) : EReal) ≤ -1 / p.oneSidedLipschitz C F := by
-  rcases C.subsingleton_or_nontrivial with hC | hC
-  · -- fewer than two points: `osL(F) = -∞`, and `F(C)` has fewer than two points, so
-    -- `Lip(F⁻¹) = 0 = -1 / osL(F)`
-    have hbot : p.oneSidedLipschitz C F = ⊥ :=
-      le_bot_iff.1 (p.oneSidedLipschitz_le_of_forall fun x hx y hy hxy => absurd (hC hx hy) hxy)
-    rw [hbot, lipschitzConstant_eq_zero_iff.2 fun u hu v hv => by rw [hC.image F hu hv]]
-    simp
-  -- two points or more: `osL(F) = l` is a negative real
-  have hbot : p.oneSidedLipschitz C F ≠ ⊥ := by
-    obtain ⟨x, hx, y, hy, hxy⟩ := hC
-    exact ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (p.le_oneSidedLipschitz hx hy hxy)
-  set l := (p.oneSidedLipschitz C F).toReal
-  have hl : p.oneSidedLipschitz C F = l :=
-    (EReal.coe_toReal (h.trans EReal.zero_lt_top).ne hbot).symm
-  have hl0 : l < 0 := EReal.coe_lt_coe_iff.1 (hl ▸ h)
-  rw [hl, ← EReal.coe_one, ← EReal.coe_neg, ← EReal.coe_div,
-    ← max_eq_left (div_nonneg_of_nonpos (by norm_num) hl0.le), ← EReal.coe_ennreal_ofReal,
-    EReal.coe_ennreal_le_coe_ennreal_iff, ENNReal.ofReal, lipschitzConstant_le_iff]
-  -- for `u = F x` and `v = F y`, the lower bound gives `-l ‖x - y‖ ≤ ‖F x - F y‖`
-  refine LipschitzOnWith.of_dist_le_mul ?_
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-  have hinv := (p.injOn_of_oneSidedLipschitz_neg h).leftInvOn_invFunOn
-  rw [hinv hx, hinv hy, Real.coe_toNNReal _ (div_nonneg_of_nonpos (by norm_num) hl0.le),
-    dist_eq_norm, dist_eq_norm]
-  have hlow := (mul_le_mul_of_nonneg_right le_sup_left (EReal.coe_nonneg.2 (norm_nonneg _))).trans
-    (p.oneSidedLipschitz_lower_bound (F := F) hx hy)
-  rw [hl, ← EReal.coe_neg, ← EReal.coe_mul, EReal.coe_le_coe_iff] at hlow
-  rw [neg_div, ← div_neg, div_mul_eq_mul_div, one_mul, le_div_iff₀ (neg_pos.2 hl0)]
-  linarith
-
-/-! #### Curves driven by a one-sided Lipschitz map -/
 
 /-- **The distance between curves of a one-sided Lipschitz field**: if `v t` is one-sided
 Lipschitz with `b(t)` on `C` for almost every `t`, two absolutely continuous curves, in `C` at

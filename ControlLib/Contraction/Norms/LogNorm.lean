@@ -31,8 +31,8 @@ perturbation property `μ(A) ≤ μ(B) + ‖A - B‖`, and the product property
 (`logNorm_conj`) and the one-sided Lipschitz constant (`oneSidedLipschitz_conj`).  It is convex,
 so on a polytope of operators it is at most its largest value at a vertex
 (`logNorm_le_sup'_of_mem_convexHull`), and `μ(A) < 0` bounds the inverse, `‖A⁻¹‖ ≤ -1/μ(A)`
-(`opNorm_symm_le_of_logNorm_neg`); for a matrix, `μ(A) < 0` also makes `A` invertible
-(`VectorNorm.isUnit_of_logNorm_neg`, `VectorNorm.opNorm_inv_le_of_logNorm_neg`).
+(`opNorm_symm_le_of_logNorm_neg`); for a matrix, `min {μ(A), μ(-A)} < 0` makes `A` invertible
+(`VectorNorm.isUnit_of_min_logNorm_neg`, `VectorNorm.opNorm_inv_le_of_min_logNorm_neg`).
 
 On a Banach space, `μ(A)` is also the right derivative of `h ↦ ‖e^{hA}‖` at `0`
 (`hasDerivWithinAt_norm_exp_smul`) and of `h ↦ log ‖e^{hA}‖` (`hasDerivWithinAt_log_norm_exp_smul`).
@@ -358,17 +358,11 @@ theorem logNorm_le_logNorm_add_norm_sub (A B : E →L[ℝ] E) : μ A ≤ μ B + 
   linarith [logNorm_le_norm (A - B)]
 
 /-- **The log norm is `1`-Lipschitz**, `|μ(A) - μ(B)| ≤ ‖A - B‖`: the perturbation property
-`logNorm_le_logNorm_add_norm_sub` applied with `A` and `B` in both orders.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN5) and the
-remarks after it. -/
+`logNorm_le_logNorm_add_norm_sub` applied with `A` and `B` in both orders. -/
 @[blueprint "lem:abs-logNorm-sub-logNorm-le"
   (title := "Two-sided perturbation bound for the log norm")
   (latexEnv := "lemma")
-  (statement := /-- $|\mu(A) - \mu(B)| \le \|A - B\|$ (\cref{def:logNorm}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
-    (LN5) and the remarks after it. -/)
+  (statement := /-- $|\mu(A) - \mu(B)| \le \|A - B\|$ (\cref{def:logNorm}). -/)
   (proof := /-- Apply \cref{ctds:eq:lognorm:difference-norm} to $(A, B)$ and to $(B, A)$,
     using $\|B - A\| = \|A - B\|$. -/)]
 theorem abs_logNorm_sub_logNorm_le (A B : E →L[ℝ] E) :
@@ -431,16 +425,28 @@ theorem neg_logNorm_mul_norm_le (A : E →L[ℝ] E) (x : E) : -logNorm A * ‖x�
 lemma neg_logNorm_neg_mul_norm_le (A : E →L[ℝ] E) (x : E) : -μ (-A) * ‖x‖ ≤ ‖A x‖ := by
   simpa using neg_logNorm_mul_norm_le (-A) x
 
-/-- **The lower bound property of the log norm** in the form of the book,
-`‖A x‖ ≥ max {-μ(A), -μ(-A)} ‖x‖ = -min {μ(A), μ(-A)} ‖x‖`. -/
-lemma neg_min_logNorm_mul_norm_le (A : E →L[ℝ] E) (x : E) :
+/-- **The lower bound property of the log norm**, `‖A x‖ ≥ max {-μ(A), -μ(-A)} ‖x‖`, written as
+`-min {μ(A), μ(-A)} ‖x‖ ≤ ‖A x‖`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 3.3 (LN4). -/
+@[blueprint "ctds:eq:lognorm:product"
+  (title := "Lower bound property of the log norm")
+  (latexEnv := "lemma")
+  (statement := /-- $\|A x\| \ge \max\{-\mu(A), -\mu(-A)\} \|x\|$ for all $x$
+    (\cref{def:logNorm}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~3.3
+    (LN4). -/)
+  (proof := /-- Apply \cref{lem:neg-logNorm-mul-norm-le} to $A$ and to $-A$, using
+    $\|(-A) x\| = \|A x\|$. -/)]
+theorem neg_min_logNorm_mul_norm_le (A : E →L[ℝ] E) (x : E) :
     -min (μ A) (μ (-A)) * ‖x‖ ≤ ‖A x‖ := by
   rcases min_choice (μ A) (μ (-A)) with h | h <;> rw [h]
   · exact neg_logNorm_mul_norm_le A x
   · exact neg_logNorm_neg_mul_norm_le A x
 
 /-- **An operator with negative log norm is invertible**: on a finite-dimensional space, if
-`μ(A) < 0`, then `A` is invertible.  The operator form of `VectorNorm.isUnit_of_logNorm_neg`. -/
+`μ(A) < 0`, then `A` is invertible.  The operator form of `VectorNorm.isUnit_of_min_logNorm_neg`. -/
 @[blueprint "lem:isInvertible-of-logNorm-neg"
   (title := "An operator with negative log norm is invertible")
   (latexEnv := "lemma")
@@ -479,9 +485,16 @@ theorem opNorm_symm_le_of_logNorm_neg (A : E ≃L[ℝ] E) (hA : μ (A : E →L[�
   rw [ContinuousLinearEquiv.coe_coe, div_mul_eq_mul_div, le_div_iff_of_neg hA]
   linarith
 
-/-- **Uniform monotonicity, inverse bound**: if `A` is invertible and `min {μ(A), μ(-A)} < 0`,
-then `‖A⁻¹‖ ≤ -1 / min {μ(A), μ(-A)}`.  The case `μ(A) < 0` is
+/-- **Inverse bound from the log norms of `A` and `-A`**: if `A` is invertible and
+`min {μ(A), μ(-A)} < 0`, then `‖A⁻¹‖ ≤ -1 / min {μ(A), μ(-A)}`.  The case `μ(A) < 0` is
 `opNorm_symm_le_of_logNorm_neg`. -/
+@[blueprint "lem:opNorm-symm-le-of-min-logNorm-neg"
+  (title := "Inverse bound from the log norms of A and -A")
+  (latexEnv := "lemma")
+  (statement := /-- If $A$ is invertible and $\min\{\mu(A), \mu(-A)\} < 0$
+    (\cref{def:logNorm}), then $\|A^{-1}\| \le -1/\min\{\mu(A), \mu(-A)\}$. -/)
+  (proof := /-- The lower bound property (\cref{ctds:eq:lognorm:product}) at $x = A^{-1} y$
+    gives $-\min\{\mu(A), \mu(-A)\} \|A^{-1} y\| \le \|y\|$. -/)]
 theorem opNorm_symm_le_of_min_logNorm_neg (A : E ≃L[ℝ] E)
     (hA : min (μ (A : E →L[ℝ] E)) (μ (-(A : E →L[ℝ] E))) < 0) :
     ‖(A.symm : E →L[ℝ] E)‖ ≤ -1 / min (μ (A : E →L[ℝ] E)) (μ (-(A : E →L[ℝ] E))) := by
@@ -496,8 +509,17 @@ namespace VectorNorm
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The log norm of `-A` in `N` is the log norm of the operator `-A`. -/
-lemma logNorm_neg_eq (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
+/-- **The log norm of `-A`**: in a norm `N` on `ℝⁿ`, `μ(-A)` is the log norm of the operator
+`-A`. -/
+@[blueprint "lem:vectorNorm-logNorm-neg-eq"
+  (title := "Log norm of the negative of a matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For a norm $N$ on $\mathbb{R}^n$ and $A \in \mathbb{R}^{n \times n}$, the log
+    norm of $-A$ in $N$ (\cref{def:vectorNorm-logNorm}) is the log norm of the operator
+    $x \mapsto -A x$ on $\mathbb{R}^n$ carrying $N$
+    (\cref{def:vectorNorm-toContinuousLinearMap}). -/)
+  (proof := /-- The map from matrices to operators is linear, so it sends $-A$ to $-A$. -/)]
+theorem logNorm_neg_eq (N : VectorNorm ℝ (n → ℝ)) (A : Matrix n n ℝ) :
     N.logNorm (-A) = μ (-N.toContinuousLinearMap A) := by
   rw [VectorNorm.logNorm, map_neg]
 
@@ -551,12 +573,6 @@ theorem isUnit_of_min_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n
   exact sub_eq_zero.1 ((map_eq_zero_iff_eq_zero N).1 (le_antisymm
     (nonpos_of_mul_nonpos_right h (neg_pos.2 hA)) (apply_nonneg N _)))
 
-/-- **A matrix with negative log norm is invertible**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`, then
-`A` is invertible.  The case `μ(A) < 0` of `VectorNorm.isUnit_of_min_logNorm_neg`. -/
-theorem isUnit_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
-    (hA : N.logNorm A < 0) : IsUnit A :=
-  N.isUnit_of_min_logNorm_neg (min_lt_of_left_lt hA)
-
 /-- **The uniform monotonicity property of the log norm**: if `min {μ(A), μ(-A)} < 0` in a norm
 `N` on `ℝⁿ`, the inverse of `A`, which exists by `isUnit_of_min_logNorm_neg`, satisfies
 `‖A⁻¹‖ ≤ -1 / min {μ(A), μ(-A)}`.
@@ -585,19 +601,6 @@ theorem opNorm_inv_le_of_min_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : M
   have hdet := (Matrix.isUnit_iff_isUnit_det A).1 (isUnit_of_min_logNorm_neg N hA)
   rw [logNorm_neg_eq] at hA ⊢
   exact opNorm_symm_le_of_min_logNorm_neg (.equivOfInverse' (N.toContinuousLinearMap A)
-    (N.toContinuousLinearMap A⁻¹)
-    (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.mul_nonsing_inv _ hdet, map_one]; rfl)
-    (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.nonsing_inv_mul _ hdet, map_one]; rfl))
-    hA
-
-/-- **Uniform monotonicity, contracting case**: if `μ(A) < 0` in a norm `N` on `ℝⁿ`, the inverse
-of `A`, which exists by `isUnit_of_logNorm_neg`, satisfies `‖A⁻¹‖ ≤ -1 / μ(A)`.  Compare
-`VectorNorm.opNorm_inv_le_of_min_logNorm_neg`. -/
-theorem opNorm_inv_le_of_logNorm_neg (N : VectorNorm ℝ (n → ℝ)) {A : Matrix n n ℝ}
-    (hA : N.logNorm A < 0) : N.opNorm A⁻¹ ≤ -1 / N.logNorm A := by
-  -- `x ↦ A x` is invertible, with inverse `x ↦ A⁻¹ x`
-  have hdet := (Matrix.isUnit_iff_isUnit_det A).1 (isUnit_of_logNorm_neg N hA)
-  exact opNorm_symm_le_of_logNorm_neg (.equivOfInverse' (N.toContinuousLinearMap A)
     (N.toContinuousLinearMap A⁻¹)
     (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.mul_nonsing_inv _ hdet, map_one]; rfl)
     (by rw [← ContinuousLinearMap.mul_def, ← map_mul, Matrix.nonsing_inv_mul _ hdet, map_one]; rfl))
