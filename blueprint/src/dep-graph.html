@@ -99,6 +99,7 @@
   div.dep-modal-content { position: relative; max-width: 720px; max-height: 82vh; margin: 0 auto; padding: 1rem 1.4rem 0.9rem; border-radius: 8px; }
   .dep-modal-breadcrumb { font: 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0969da; margin-bottom: 4px; }
   .node.search-match ellipse, .node.search-match polygon { stroke: #d97706 !important; stroke-width: 4px !important; }
+  div.dep-modal-content a.dep-ref { color: #0969da; text-decoration: underline dotted; cursor: pointer; }
   #dep-modal-focus { display: none; }
   .dep-modal-content #dep-modal-focus {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eaeef2;
@@ -252,7 +253,7 @@
     infty: "\u221e", omega: "\u03c9", alpha: "\u03b1", beta: "\u03b2", gamma: "\u03b3",
     delta: "\u03b4", epsilon: "\u03b5", varepsilon: "\u03b5", phi: "\u03c6", varphi: "\u03c6",
     lambda: "\u03bb", Lambda: "\u039b", mu: "\u03bc", ell: "\u2113", circ: "\u2218",
-    le: "\u2264", ge: "\u2265", ne: "\u2260", max: "max"
+    le: "\u2264", ge: "\u2265", ne: "\u2260", times: "\u00d7", max: "max"
   };
   const BB_MAP = { R: "\u211d", C: "\u2102", N: "\u2115", Z: "\u2124", "1": "1" };
   const SUB_MAP = { "1": "\u2081", "2": "\u2082", p: "\u209a", n: "\u2099", "\u221e": "\u221e" };
@@ -265,10 +266,11 @@
       .replace(/--/g, "\u2013")
       .replace(/\\`\{?e\}?/g, "\u00e8").replace(/\\'\{?e\}?/g, "\u00e9")
       .replace(/\\`\{?a\}?/g, "\u00e0").replace(/\\"\{?o\}?/g, "\u00f6").replace(/\\"\{?u\}?/g, "\u00fc")
-      .replace(/\\mathbb\{([RCNZ1])\}/g, (_, k) => BB_MAP[k] || k)
-      .replace(/\\dot(?:\{([^}]*)\}|\s+([A-Za-z]))/g, (_, a, b) => (a || b) + "\u0307")
+      .replace(/\\mathbb(?:\s*\{([RCNZ1])\}|\s+([RCNZ1]))/g, (_, a, b) => BB_MAP[a || b])
+      .replace(/\^\{?\\top\}?/g, "\u1d40")
+      .replace(/\\dot(?:\s*\{([^}]*)\}|\s+([A-Za-z]))/g, (_, a, b) => (a || b) + "\u0307")
       .replace(/\\sqrt\{([^}]*)\}/g, "\u221a($1)")
-      .replace(/\\(?:mathcal|mathsf|emph|texttt|text|mathrm)(?:\{([^}]*)\}|\s+([A-Za-z]))/g, (_, a, b) => a || b)
+      .replace(/\\(?:mathcal|mathsf|emph|texttt|text|mathrm)(?:\s*\{([^}]*)\}|\s+([A-Za-z]))/g, (_, a, b) => a || b)
       .replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (m, k) => (k in TEX_MAP ? TEX_MAP[k] : m))
       .replace(/\^n\b/g, "\u207f").replace(/\^T\b/g, "\u1d40")
       .replace(/_\{?([12pn\u221e])\}?/g, (_, k) => SUB_MAP[k] || ("_" + k))
@@ -819,6 +821,20 @@
   document.querySelectorAll(".dep-modal-breadcrumb").forEach(el => {
     const loc = NODE_LOC[el.getAttribute("data-node-id")];
     if (loc) el.textContent = loc.chapterTitle + "  \u203a  " + loc.sectionTitle;
+  });
+  // Cross-references inside statements ("definition 587", linking to a chapter page): show the referenced
+  // result's human title instead (number kept as tooltip), and open its statement here when clicked.
+  const refTarget = a => { const h = a.getAttribute("href") || "", i = h.indexOf("#"); return i >= 0 ? decodeURIComponent(h.slice(i + 1)) : ""; };
+  document.querySelectorAll("#statements .thm_thmcontent a[href*='#']").forEach(a => {
+    const t = refTarget(a);
+    if (!DOT_NODES[t]) return;
+    a.title = a.textContent.trim();
+    if (NODE_TITLES[t]) a.textContent = cleanTex(NODE_TITLES[t]);
+    a.classList.add("dep-ref");
+  });
+  $id("statements").addEventListener("click", e => {
+    const a = e.target.closest("a.dep-ref");
+    if (a) { e.preventDefault(); openModal(refTarget(a)); }
   });
   if (totalUnproved > 0) $id("status-wrap").classList.add("visible");
   if (!hasChapters) {
