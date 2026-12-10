@@ -626,6 +626,140 @@ theorem lure_metric_iff_vertices
     rw [hΔ]
     exact hvert d hd (x₁ - x₂)
 
+/-- The increment of `f(x) = -x + ψ(Kx)` paired with `Δx` is `-ΔxᵀΔx + ΔψᵀΔx`. -/
+private theorem lureSkew_field_sub_dotProduct
+    (K : Matrix (Fin n) (Fin n) ℝ)
+    (ψ : Fin n → ℝ → ℝ)
+    (x₁ x₂ : Fin n → ℝ) :
+    (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₁ -
+        lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₂) ⬝ᵥ (x₁ - x₂) =
+      -((x₁ - x₂) ⬝ᵥ (x₁ - x₂)) +
+        (fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i)) ⬝ᵥ (x₁ - x₂) := by
+  have e : lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₁ -
+      lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₂ =
+      -(x₁ - x₂) + fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i) := by
+    funext i
+    simp only [lureField, LinearMap.neg_apply, LinearMap.id_apply, Matrix.mulVecLin_apply,
+      Pi.sub_apply, Pi.add_apply, Pi.neg_apply]
+    ring
+  rw [e, add_dotProduct, neg_dotProduct]
+
+/-- The gain bound `([d]Kx)ᵀx ≤ (b + 1) xᵀx`, for every gain `d ∈ [0,1]ⁿ`, bounds every
+off-diagonal block: `‖K_{S,Sᶜ}‖₂ ≤ 2(b + 1)`.  The vertex `d = 1_S` at `x = ‖w‖₂ v + ‖v‖₂ w`
+gives the block bound at `(v, w)`. -/
+private theorem offBlockNormLe_of_gain_bound
+    {K : Matrix (Fin n) (Fin n) ℝ} {b : ℝ}
+    (hn : 0 < n)
+    (hK : Kᵀ = -K)
+    (hgain : ∀ d : Fin n → ℝ, (∀ i, 0 ≤ d i ∧ d i ≤ 1) → ∀ x : Fin n → ℝ,
+      (fun i ↦ d i * (K *ᵥ x) i) ⬝ᵥ x ≤ (b + 1) * (x ⬝ᵥ x))
+    (S : Finset (Fin n)) :
+    OffBlockNormLe K S (2 * (b + 1)) := by
+  have hskew := dotProduct_mulVec_self_of_skew hK
+  -- a vector of Euclidean norm zero vanishes
+  have hzero : ∀ u : Fin n → ℝ, lpNorm ℝ 2 u = 0 → u = 0 := fun u h0 ↦
+    dotProduct_self_eq_zero.1 (by rw [← lpNorm_two_sq_eq_dotProduct, h0]; ring)
+  -- the gain `d = 0` gives `b + 1 ≥ 0`, since `n ≥ 1`
+  have hb : 0 ≤ b + 1 := by
+    simpa using hgain 0 (fun _ ↦ ⟨le_rfl, zero_le_one⟩) (Pi.single ⟨0, hn⟩ 1)
+  refine ⟨by linarith, fun v w hv hw ↦ ?_⟩
+  -- the vertex `d = 1_S`
+  obtain ⟨d, hd1, hd0⟩ : ∃ d : Fin n → ℝ, (∀ i, i ∈ S → d i = 1) ∧ (∀ i, i ∉ S → d i = 0) :=
+    ⟨fun i ↦ if i ∈ S then 1 else 0, fun i hi ↦ by simp [hi], fun i hi ↦ by simp [hi]⟩
+  have hd : ∀ i, 0 ≤ d i ∧ d i ≤ 1 := fun i ↦ by
+    by_cases hi : i ∈ S <;> simp [hd1 i, hd0 i, hi]
+  -- `[d](αv + βw) = αv`, since `v` lives on `S` and `w` on `Sᶜ`
+  have hpair : ∀ (y : Fin n → ℝ) (α β : ℝ),
+      (fun i ↦ d i * y i) ⬝ᵥ (α • v + β • w) = α * (v ⬝ᵥ y) := by
+    intro y α β
+    simp only [dotProduct, Finset.mul_sum, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases hi : i ∈ S
+    · rw [hd1 i hi, hw i hi]
+      ring
+    · rw [hd0 i hi, hv i hi]
+      ring
+  have hvw : v ⬝ᵥ w = 0 := dotProduct_eq_zero_of_disjoint hv hw
+  -- the vertex inequality at `x = αv + βw`: `αβ vᵀKw ≤ (b+1)(α² vᵀv + β² wᵀw)`
+  have hquad : ∀ α β : ℝ, α * β * (v ⬝ᵥ (K *ᵥ w)) ≤
+      (b + 1) * (α ^ 2 * (v ⬝ᵥ v) + β ^ 2 * (w ⬝ᵥ w)) := by
+    intro α β
+    have e1 : v ⬝ᵥ (K *ᵥ (α • v + β • w)) = β * (v ⬝ᵥ (K *ᵥ w)) := by
+      simp only [mulVec_add, mulVec_smul, dotProduct_add, dotProduct_smul, smul_eq_mul]
+      linear_combination α * hskew v
+    have e2 : (α • v + β • w) ⬝ᵥ (α • v + β • w) =
+        α ^ 2 * (v ⬝ᵥ v) + β ^ 2 * (w ⬝ᵥ w) := by
+      simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul,
+        smul_eq_mul, dotProduct_comm w v]
+      linear_combination (2 * α * β) * hvw
+    have h := hgain d hd (α • v + β • w)
+    rw [hpair (K *ᵥ (α • v + β • w)) α β, e1, e2] at h
+    linarith
+  -- the choice `α = ‖w‖₂`, `β = ‖v‖₂`
+  have h := hquad (lpNorm ℝ 2 w) (lpNorm ℝ 2 v)
+  rw [← lpNorm_two_sq_eq_dotProduct v, ← lpNorm_two_sq_eq_dotProduct w] at h
+  rcases (mul_nonneg (lpNorm_two_nonneg v) (lpNorm_two_nonneg w)).eq_or_lt with h0 | hpos
+  · -- one of the two vectors vanishes
+    rw [← h0, mul_zero]
+    rcases mul_eq_zero.1 h0.symm with hv0 | hw0
+    · rw [hzero v hv0, zero_dotProduct]
+    · rw [hzero w hw0, mulVec_zero, dotProduct_zero]
+  · -- divide by `‖v‖₂ ‖w‖₂ > 0`
+    by_contra hc
+    push Not at hc
+    nlinarith [mul_pos hpos (sub_pos.2 hc)]
+
+/-- Conversely, the block bounds `‖K_{S,Sᶜ}‖₂ ≤ 2(b + 1)` give the gain bound
+`([d]Kv)ᵀv ≤ (b + 1) vᵀv` for every gain `d ∈ [0,1]ⁿ`.  The worst vertex is the indicator of
+`S = {i : (Kv)ᵢ vᵢ > 0}`. -/
+private theorem gain_bound_of_offBlockNormLe
+    {K : Matrix (Fin n) (Fin n) ℝ} {b : ℝ}
+    (hK : Kᵀ = -K)
+    (H : ∀ S : Finset (Fin n), OffBlockNormLe K S (2 * (b + 1)))
+    {d : Fin n → ℝ}
+    (hd : ∀ i, 0 ≤ d i ∧ d i ≤ 1)
+    (v : Fin n → ℝ) :
+    (fun i ↦ d i * (K *ᵥ v) i) ⬝ᵥ v ≤ (b + 1) * (v ⬝ᵥ v) := by
+  have hskew := dotProduct_mulVec_self_of_skew hK
+  have hb : 0 ≤ b + 1 := by linarith [(H ∅).1]
+  -- the worst vertex: `S` collects the indices with `(Kv)ᵢ vᵢ > 0`
+  obtain ⟨S, hS⟩ : ∃ S : Finset (Fin n), ∀ i, i ∈ S ↔ 0 < (K *ᵥ v) i * v i :=
+    ⟨Finset.filter (fun i ↦ 0 < (K *ᵥ v) i * v i) Finset.univ, fun i ↦ by simp⟩
+  -- split `v = p + q` with `p` supported on `S` and `q` on `Sᶜ`
+  obtain ⟨p, hp1, hp0⟩ : ∃ p : Fin n → ℝ,
+      (∀ i, i ∈ S → p i = v i) ∧ (∀ i, i ∉ S → p i = 0) :=
+    ⟨fun i ↦ if i ∈ S then v i else 0, fun i hi ↦ by simp [hi], fun i hi ↦ by simp [hi]⟩
+  obtain ⟨q, hq⟩ : ∃ q : Fin n → ℝ, q = v - p := ⟨_, rfl⟩
+  have hq0 : ∀ i, i ∈ S → q i = 0 := fun i hi ↦ by
+    rw [hq, Pi.sub_apply, hp1 i hi, sub_self]
+  have hvpq : v = p + q := by rw [hq]; abel
+  have hpq : p ⬝ᵥ q = 0 := dotProduct_eq_zero_of_disjoint hp0 hq0
+  have hvv : v ⬝ᵥ v = p ⬝ᵥ p + q ⬝ᵥ q := by
+    rw [hvpq]
+    simp only [add_dotProduct, dotProduct_add, dotProduct_comm q p]
+    linear_combination 2 * hpq
+  -- termwise: `dᵢ (Kv)ᵢ vᵢ ≤ max((Kv)ᵢ vᵢ, 0) = pᵢ (Kv)ᵢ`
+  have hsum : (fun i ↦ d i * (K *ᵥ v) i) ⬝ᵥ v ≤ p ⬝ᵥ (K *ᵥ v) := by
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    change d i * (K *ᵥ v) i * v i ≤ p i * (K *ᵥ v) i
+    by_cases hi : i ∈ S
+    · have hc : 0 < (K *ᵥ v) i * v i := (hS i).1 hi
+      rw [hp1 i hi]
+      nlinarith [mul_nonneg (sub_nonneg.2 (hd i).2) hc.le]
+    · have hc : (K *ᵥ v) i * v i ≤ 0 := not_lt.1 fun h ↦ hi ((hS i).2 h)
+      rw [hp0 i hi, zero_mul]
+      nlinarith [mul_nonneg (hd i).1 (sub_nonneg.2 hc)]
+  -- `pᵀKv = pᵀKq`, by skew-symmetry
+  have hpK : p ⬝ᵥ (K *ᵥ v) = p ⬝ᵥ (K *ᵥ q) := by
+    rw [hvpq, mulVec_add, dotProduct_add, hskew p, zero_add]
+  -- the bound on the block `K_{S,Sᶜ}`
+  have hblk := (H S).2 p q hp0 hq0
+  -- `2‖p‖₂‖q‖₂ ≤ ‖p‖₂² + ‖q‖₂² = ‖v‖₂²`
+  have hamgm : 2 * (b + 1) * (lpNorm ℝ 2 p * lpNorm ℝ 2 q) ≤ (b + 1) * (v ⬝ᵥ v) := by
+    rw [hvv, ← lpNorm_two_sq_eq_dotProduct p, ← lpNorm_two_sq_eq_dotProduct q]
+    nlinarith [mul_nonneg hb (sq_nonneg (lpNorm ℝ 2 p - lpNorm ℝ 2 q))]
+  linarith
+
 /-- Skew-symmetric feedback: for `Kᵀ = -K`, every field `x ↦ -x + ψ(Kx)` with elementwise
 `(0, 1)` slope-restricted `ψ` has Euclidean one-sided Lipschitz constant at most `b` if and
 only if `‖K_{S,Sᶜ}‖₂ ≤ 2(b + 1)` for every `S ⊆ {1, …, n}`.  For each `b` this is the
@@ -658,137 +792,27 @@ theorem lureSkew_osL_le_iff
       ∀ S : Finset (Fin n), OffBlockNormLe K S (2 * (b + 1)) := by
   -- the Euclidean one-sided Lipschitz bound as an inner-product inequality
   simp only [VectorNorm.oneSidedLipschitz_lpNorm_two_le_iff]
-  have hskew := dotProduct_mulVec_self_of_skew hK
-  -- a vector of Euclidean norm zero vanishes
-  have hzero : ∀ u : Fin n → ℝ, lpNorm ℝ 2 u = 0 → u = 0 := fun u h0 ↦
-    dotProduct_self_eq_zero.1 (by rw [← lpNorm_two_sq_eq_dotProduct, h0]; ring)
-  -- the increment of `f(x) = -x + ψ(Kx)` paired with `Δx` is `-ΔxᵀΔx + ΔψᵀΔx`
-  have hfield : ∀ (ψ : Fin n → ℝ → ℝ) (x₁ x₂ : Fin n → ℝ),
-      (lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₁ -
-          lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₂) ⬝ᵥ (x₁ - x₂) =
-        -((x₁ - x₂) ⬝ᵥ (x₁ - x₂)) +
-          (fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i)) ⬝ᵥ (x₁ - x₂) := by
-    intro ψ x₁ x₂
-    have e : lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₁ -
-        lureField (-LinearMap.id) LinearMap.id K.mulVecLin ψ x₂ =
-        -(x₁ - x₂) + fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i) := by
-      funext i
-      simp only [lureField, LinearMap.neg_apply, LinearMap.id_apply, Matrix.mulVecLin_apply,
-        Pi.sub_apply, Pi.add_apply, Pi.neg_apply]
-      ring
-    rw [e, add_dotProduct, neg_dotProduct]
+  -- both sides are equivalent to the gain bound `([d]Kx)ᵀx ≤ (b + 1) xᵀx`, `d ∈ [0,1]ⁿ`
   constructor
-  · intro H
-    -- the linear member `ψᵢ(t) = dᵢ t`, `d ∈ [0,1]ⁿ`, tested at `x₁ = x`, `x₂ = 0`:
-    -- `([d]Kx)ᵀx ≤ (b + 1) xᵀx`
-    have hmid : ∀ d : Fin n → ℝ, (∀ i, 0 ≤ d i ∧ d i ≤ 1) → ∀ x : Fin n → ℝ,
-        (fun i ↦ d i * (K *ᵥ x) i) ⬝ᵥ x ≤ (b + 1) * (x ⬝ᵥ x) := by
-      intro d hd x
-      have h := H (fun i t ↦ d i * t) (fun i ↦ slopeRestricted_const_mul (hd i)) x 0
-      rw [hfield, lpNorm_two_sq_eq_dotProduct] at h
-      simp only [mulVec_zero, Pi.zero_apply, mul_zero, sub_zero] at h
-      linarith
-    -- the member `ψ = 0` (`d = 0`) gives `b + 1 ≥ 0`, since `n ≥ 1`
-    have hb : 0 ≤ b + 1 := by
-      simpa using hmid 0 (fun _ ↦ ⟨le_rfl, zero_le_one⟩) (Pi.single ⟨0, hn⟩ 1)
-    intro S
-    refine ⟨by linarith, fun v w hv hw ↦ ?_⟩
-    -- the vertex `d = 1_S`
-    obtain ⟨d, hd1, hd0⟩ : ∃ d : Fin n → ℝ, (∀ i, i ∈ S → d i = 1) ∧ (∀ i, i ∉ S → d i = 0) :=
-      ⟨fun i ↦ if i ∈ S then 1 else 0, fun i hi ↦ by simp [hi], fun i hi ↦ by simp [hi]⟩
-    have hd : ∀ i, 0 ≤ d i ∧ d i ≤ 1 := fun i ↦ by
-      by_cases hi : i ∈ S <;> simp [hd1 i, hd0 i, hi]
-    -- `[d](αv + βw) = αv`, since `v` lives on `S` and `w` on `Sᶜ`
-    have hpair : ∀ (y : Fin n → ℝ) (α β : ℝ),
-        (fun i ↦ d i * y i) ⬝ᵥ (α • v + β • w) = α * (v ⬝ᵥ y) := by
-      intro y α β
-      simp only [dotProduct, Finset.mul_sum, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      by_cases hi : i ∈ S
-      · rw [hd1 i hi, hw i hi]
-        ring
-      · rw [hd0 i hi, hv i hi]
-        ring
-    have hvw : v ⬝ᵥ w = 0 := dotProduct_eq_zero_of_disjoint hv hw
-    -- the vertex inequality at `x = αv + βw`: `αβ vᵀKw ≤ (b+1)(α² vᵀv + β² wᵀw)`
-    have hquad : ∀ α β : ℝ, α * β * (v ⬝ᵥ (K *ᵥ w)) ≤
-        (b + 1) * (α ^ 2 * (v ⬝ᵥ v) + β ^ 2 * (w ⬝ᵥ w)) := by
-      intro α β
-      have e1 : v ⬝ᵥ (K *ᵥ (α • v + β • w)) = β * (v ⬝ᵥ (K *ᵥ w)) := by
-        simp only [mulVec_add, mulVec_smul, dotProduct_add, dotProduct_smul, smul_eq_mul]
-        linear_combination α * hskew v
-      have e2 : (α • v + β • w) ⬝ᵥ (α • v + β • w) =
-          α ^ 2 * (v ⬝ᵥ v) + β ^ 2 * (w ⬝ᵥ w) := by
-        simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul,
-          smul_eq_mul, dotProduct_comm w v]
-        linear_combination (2 * α * β) * hvw
-      have h := hmid d hd (α • v + β • w)
-      rw [hpair (K *ᵥ (α • v + β • w)) α β, e1, e2] at h
-      linarith
-    -- the choice `α = ‖w‖₂`, `β = ‖v‖₂`
-    have h := hquad (lpNorm ℝ 2 w) (lpNorm ℝ 2 v)
-    rw [← lpNorm_two_sq_eq_dotProduct v, ← lpNorm_two_sq_eq_dotProduct w] at h
-    rcases (mul_nonneg (lpNorm_two_nonneg v) (lpNorm_two_nonneg w)).eq_or_lt with h0 | hpos
-    · -- one of the two vectors vanishes
-      rw [← h0, mul_zero]
-      rcases mul_eq_zero.1 h0.symm with hv0 | hw0
-      · rw [hzero v hv0, zero_dotProduct]
-      · rw [hzero w hw0, mulVec_zero, dotProduct_zero]
-    · -- divide by `‖v‖₂ ‖w‖₂ > 0`
-      by_contra hc
-      push Not at hc
-      nlinarith [mul_pos hpos (sub_pos.2 hc)]
-  · intro H ψ hψ x₁ x₂
-    have hb : 0 ≤ b + 1 := by linarith [(H ∅).1]
-    -- the increment of `ψ` is a diagonal gain `d ∈ [0,1]ⁿ`
+  · -- the linear member `ψᵢ(t) = dᵢ t` of the class, tested at `x₁ = x`, `x₂ = 0`
+    intro H
+    refine offBlockNormLe_of_gain_bound hn hK fun d hd x ↦ ?_
+    have h := H (fun i t ↦ d i * t) (fun i ↦ slopeRestricted_const_mul (hd i)) x 0
+    rw [lureSkew_field_sub_dotProduct, lpNorm_two_sq_eq_dotProduct] at h
+    simp only [mulVec_zero, Pi.zero_apply, mul_zero, sub_zero] at h
+    linarith
+  · -- the increment of `ψ` is a diagonal gain `d ∈ [0,1]ⁿ`
+    intro H ψ hψ x₁ x₂
     obtain ⟨d, hd, hinc⟩ :=
       exists_diagonal_increment (zero_le_one : (0 : ℝ) ≤ 1) hψ (K *ᵥ x₁) (K *ᵥ x₂)
-    obtain ⟨v, hv⟩ : ∃ v : Fin n → ℝ, v = x₁ - x₂ := ⟨_, rfl⟩
-    have hcomp : ∀ i, ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i) = d i * (K *ᵥ v) i := by
-      intro i
+    have hcomp : (fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i)) =
+        fun i ↦ d i * (K *ᵥ (x₁ - x₂)) i := by
+      funext i
       have hi := congrFun hinc i
-      rw [mulVec_diagonal, ← mulVec_sub, ← hv] at hi
+      rw [mulVec_diagonal, ← mulVec_sub] at hi
       exact hi
-    rw [hfield, lpNorm_two_sq_eq_dotProduct, ← hv]
-    -- the worst vertex: `S` collects the indices with `(Kv)ᵢ vᵢ > 0`
-    obtain ⟨S, hS⟩ : ∃ S : Finset (Fin n), ∀ i, i ∈ S ↔ 0 < (K *ᵥ v) i * v i :=
-      ⟨Finset.filter (fun i ↦ 0 < (K *ᵥ v) i * v i) Finset.univ, fun i ↦ by simp⟩
-    -- split `v = p + q` with `p` supported on `S` and `q` on `Sᶜ`
-    obtain ⟨p, hp1, hp0⟩ : ∃ p : Fin n → ℝ,
-        (∀ i, i ∈ S → p i = v i) ∧ (∀ i, i ∉ S → p i = 0) :=
-      ⟨fun i ↦ if i ∈ S then v i else 0, fun i hi ↦ by simp [hi], fun i hi ↦ by simp [hi]⟩
-    obtain ⟨q, hq⟩ : ∃ q : Fin n → ℝ, q = v - p := ⟨_, rfl⟩
-    have hq0 : ∀ i, i ∈ S → q i = 0 := fun i hi ↦ by
-      rw [hq, Pi.sub_apply, hp1 i hi, sub_self]
-    have hvpq : v = p + q := by rw [hq]; abel
-    have hpq : p ⬝ᵥ q = 0 := dotProduct_eq_zero_of_disjoint hp0 hq0
-    have hvv : v ⬝ᵥ v = p ⬝ᵥ p + q ⬝ᵥ q := by
-      rw [hvpq]
-      simp only [add_dotProduct, dotProduct_add, dotProduct_comm q p]
-      linear_combination 2 * hpq
-    -- termwise: `dᵢ (Kv)ᵢ vᵢ ≤ max((Kv)ᵢ vᵢ, 0) = pᵢ (Kv)ᵢ`
-    have hsum : (fun i ↦ ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i)) ⬝ᵥ v ≤ p ⬝ᵥ (K *ᵥ v) := by
-      change ∑ i, (ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i)) * v i ≤ ∑ i, p i * (K *ᵥ v) i
-      refine Finset.sum_le_sum fun i _ ↦ ?_
-      change (ψ i ((K *ᵥ x₁) i) - ψ i ((K *ᵥ x₂) i)) * v i ≤ p i * (K *ᵥ v) i
-      rw [hcomp i]
-      by_cases hi : i ∈ S
-      · have hc : 0 < (K *ᵥ v) i * v i := (hS i).1 hi
-        rw [hp1 i hi]
-        nlinarith [mul_nonneg (sub_nonneg.2 (hd i).2) hc.le]
-      · have hc : (K *ᵥ v) i * v i ≤ 0 := not_lt.1 fun h ↦ hi ((hS i).2 h)
-        rw [hp0 i hi, zero_mul]
-        nlinarith [mul_nonneg (hd i).1 (sub_nonneg.2 hc)]
-    -- `pᵀKv = pᵀKq`, by skew-symmetry
-    have hpK : p ⬝ᵥ (K *ᵥ v) = p ⬝ᵥ (K *ᵥ q) := by
-      rw [hvpq, mulVec_add, dotProduct_add, hskew p, zero_add]
-    -- the bound on the block `K_{S,Sᶜ}`
-    have hblk := (H S).2 p q hp0 hq0
-    -- `2‖p‖₂‖q‖₂ ≤ ‖p‖₂² + ‖q‖₂² = ‖v‖₂²`
-    have hamgm : 2 * (b + 1) * (lpNorm ℝ 2 p * lpNorm ℝ 2 q) ≤ (b + 1) * (v ⬝ᵥ v) := by
-      rw [hvv, ← lpNorm_two_sq_eq_dotProduct p, ← lpNorm_two_sq_eq_dotProduct q]
-      nlinarith [mul_nonneg hb (sq_nonneg (lpNorm ℝ 2 p - lpNorm ℝ 2 q))]
-    linarith
+    rw [lureSkew_field_sub_dotProduct, lpNorm_two_sq_eq_dotProduct, hcomp]
+    linarith [gain_bound_of_offBlockNormLe hK H hd (x₁ - x₂)]
 
 /-- Skew-symmetric feedback: the class is strongly infinitesimally contracting in the
 Euclidean norm, with a common rate `c > 0`, if and only if `max_S ‖K_{S,Sᶜ}‖₂ < 2`.

@@ -145,6 +145,197 @@ private theorem wgLMI_form_nonpos
   rw [star_trivial, neg_mulVec, dotProduct_neg, dotProduct_wgLMI_mulVec hP] at h
   linarith
 
+/-- The constraint `f₂(b, a) = (a - νb)ᵀ(a - ℓb)` of the certificate, expanded. -/
+private theorem dotProduct_sub_smul_sub_smul (ν ℓ : ℝ) (b a : Fin n → ℝ) :
+    (a - ν • b) ⬝ᵥ (a - ℓ • b) = a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) := by
+  simp only [sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+    dotProduct_comm b a]
+  ring
+
+/-- The form of the certificate matrix at `b` is `f₁(b, Qb)`, where
+`f₁(b, a) = 2c bᵀPb + 2 bᵀPFa`. -/
+private theorem dotProduct_certificate_mulVec
+    {P F Q : Matrix (Fin n) (Fin n) ℝ}
+    (hP : P.IsSymm)
+    (hQ : Q.IsSymm)
+    (c : ℝ)
+    (b : Fin n → ℝ) :
+    b ⬝ᵥ ((P * F * Q + Q * Fᵀ * P + (2 * c) • P) *ᵥ b) =
+      2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ (Q *ᵥ b)))) := by
+  have e : b ⬝ᵥ (Q *ᵥ (Fᵀ *ᵥ (P *ᵥ b))) = b ⬝ᵥ (P *ᵥ (F *ᵥ (Q *ᵥ b))) := by
+    rw [hQ.dotProduct_mulVec_comm, dotProduct_comm, dotProduct_transpose_mulVec_mulVec hP]
+  simp only [add_mulVec, smul_mulVec, ← mulVec_mulVec, dotProduct_add, dotProduct_smul,
+    smul_eq_mul, e]
+  ring
+
+/-- The certificate as an implication of scalar quadratic inequalities:
+`f₂(b, a) ≤ 0` implies `f₁(b, a) ≤ 0`.  Such an `a` is `Qb` for an admissible `Q`. -/
+private theorem CertifiesAbsoluteRate.form_nonpos
+    {P F : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c : ℝ}
+    (hP : P.IsSymm)
+    (hνℓ : ν < ℓ)
+    (hcert : CertifiesAbsoluteRate P F ν ℓ c)
+    {b a : Fin n → ℝ}
+    (hf : a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) ≤ 0) :
+    2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) ≤ 0 := by
+  rw [← dotProduct_sub_smul_sub_smul] at hf
+  obtain ⟨Q, hQs, hQ1, hQ2, rfl⟩ := (exists_symm_mulVec_iff hνℓ _ _).2 hf
+  have h := (hcert Q hQs hQ1 hQ2).dotProduct_mulVec_nonneg b
+  rw [star_trivial, neg_mulVec, dotProduct_neg, dotProduct_certificate_mulVec hP hQs] at h
+  linarith
+
+/-- Conversely, the scalar implication `f₂(b, a) ≤ 0 → f₁(b, a) ≤ 0` gives the certificate. -/
+private theorem certifiesAbsoluteRate_of_form_nonpos
+    {P F : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c : ℝ}
+    (hP : P.IsSymm)
+    (hνℓ : ν < ℓ)
+    (h : ∀ b a : Fin n → ℝ, a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) ≤ 0 →
+      2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) ≤ 0) :
+    CertifiesAbsoluteRate P F ν ℓ c := by
+  intro Q hQs hQ1 hQ2
+  refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_of_isSymm ?_) fun b ↦ ?_
+  · simp only [IsSymm, transpose_neg, transpose_add, transpose_mul, transpose_smul,
+      transpose_transpose, hP.eq, hQs.eq, Matrix.mul_assoc]
+    abel
+  -- `a = Qb` satisfies the constraint `f₂(b, a) ≤ 0`
+  have hf := (exists_symm_mulVec_iff hνℓ (Q *ᵥ b) b).1 ⟨Q, hQs, hQ1, hQ2, rfl⟩
+  rw [dotProduct_sub_smul_sub_smul] at hf
+  rw [star_trivial, neg_mulVec, dotProduct_neg, dotProduct_certificate_mulVec hP hQs]
+  linarith [h b (Q *ᵥ b) hf]
+
+/-- The S-Lemma step of Proposition 9.26: if `f₂(b, a) ≤ 0` implies `f₁(b, a) ≤ 0`, then the
+LMI holds with `k = 4c/(ℓ+ν)`, `κ = (ℓ-ν)²/(ℓ+ν)²` and some `τ > 0`. -/
+private theorem exists_wgLMI_of_form_nonpos
+    {P F : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c k κ : ℝ}
+    (hνℓ : ν < ℓ)
+    (hF : F ≠ 0)
+    (hP : P.PosDef)
+    (hd : 0 < ℓ + ν)
+    (hk : k * (ℓ + ν) = 4 * c)
+    (hκ : κ * (ℓ + ν) ^ 2 = (ℓ - ν) ^ 2)
+    (himp : ∀ b a : Fin n → ℝ, a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) ≤ 0 →
+      2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) ≤ 0) :
+    ∃ τ > (0 : ℝ), (-(fromBlocks (P * F + Fᵀ * P + k • P + (τ * κ) • 1)
+      (P * F) (Fᵀ * P) (-(τ • 1)))).PosSemidef := by
+  have hPs : P.IsSymm := hP.isHermitian.isSymm
+  -- the matrices of `f₁` and `f₂` on stacked vectors `[b; a]`
+  obtain ⟨N, hNdef⟩ : ∃ N : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ,
+      N = fromBlocks ((2 * c) • P) (P * F) (Fᵀ * P) 0 := ⟨_, rfl⟩
+  obtain ⟨Q₂, hQ₂def⟩ : ∃ Q₂ : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ,
+      Q₂ = fromBlocks ((ν * ℓ) • (1 : Matrix (Fin n) (Fin n) ℝ))
+        ((-((ℓ + ν) / 2)) • (1 : Matrix (Fin n) (Fin n) ℝ))
+        ((-((ℓ + ν) / 2)) • (1 : Matrix (Fin n) (Fin n) ℝ)) 1 := ⟨_, rfl⟩
+  have hQ₂form : ∀ b a : Fin n → ℝ, Sum.elim b a ⬝ᵥ (Q₂ *ᵥ Sum.elim b a) =
+      a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) := by
+    intro b a
+    rw [hQ₂def, dotProduct_fromBlocks_mulVec]
+    simp only [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
+    rw [dotProduct_comm b a]
+    ring
+  have hNform : ∀ b a : Fin n → ℝ, Sum.elim b a ⬝ᵥ (N *ᵥ Sum.elim b a) =
+      2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) := by
+    intro b a
+    rw [hNdef, dotProduct_fromBlocks_mulVec]
+    simp only [smul_mulVec, zero_mulVec, dotProduct_smul, dotProduct_zero, smul_eq_mul,
+      add_zero, ← mulVec_mulVec]
+    rw [dotProduct_transpose_mulVec_mulVec hPs a b]
+    ring
+  -- the implication on stacked vectors
+  have himp' : ∀ z : Fin n ⊕ Fin n → ℝ, z ⬝ᵥ (Q₂ *ᵥ z) ≤ 0 → z ⬝ᵥ (N *ᵥ z) ≤ 0 := by
+    intro z hz
+    rw [← Sum.elim_comp_inl_inr z, hQ₂form] at hz
+    rw [← Sum.elim_comp_inl_inr z, hNform]
+    exact himp _ _ hz
+  -- strict feasibility: `f₂(b, (ℓ+ν)/2 b) < 0` for a nonzero `b`, here a nonzero row of `F`
+  obtain ⟨i, hi⟩ : ∃ i, F i ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hF (funext h)
+  have hS : ∃ z : Fin n ⊕ Fin n → ℝ, z ⬝ᵥ (Q₂ *ᵥ z) < 0 := by
+    refine ⟨Sum.elim (F i) (((ℓ + ν) / 2) • F i), ?_⟩
+    rw [hQ₂form]
+    simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul]
+    nlinarith [mul_pos (pow_pos (sub_pos.2 hνℓ) 2) (dotProduct_self_pos_real hi)]
+  -- the S-Lemma: `N ⪯ λ Q₂` for some `λ ≥ 0`
+  have hNs : N.IsSymm := by
+    rw [hNdef]
+    exact IsSymm.fromBlocks (hPs.smul _) (by rw [transpose_mul, hPs.eq]) (by simp [IsSymm])
+  have hQ₂s : Q₂.IsSymm := by
+    rw [hQ₂def]
+    exact IsSymm.fromBlocks (isSymm_one.smul _) (by rw [transpose_smul, transpose_one])
+      isSymm_one
+  obtain ⟨lam, hlam, hpsd⟩ := (sLemma_forms hNs hQ₂s hS).1 himp'
+  -- `λ = 0` would force `PF = 0`, hence `F = 0`
+  have hlampos : 0 < lam := by
+    refine lt_of_le_of_ne hlam ?_
+    rintro rfl
+    rw [zero_smul, zero_sub, hNdef, fromBlocks_neg, neg_zero] at hpsd
+    have hPF : P * F = 0 := neg_eq_zero.1 (eq_zero_of_posSemidef_fromBlocks_zero hpsd)
+    refine hF (eq_zero_of_posDef_of_form_nonpos hP fun v ↦ ?_)
+    rw [mulVec_mulVec, hPF, zero_mulVec, dotProduct_zero]
+  -- the S-Lemma inequality `f₁ ≤ λ f₂` at `(b, a) = (2x, (ℓ+ν)(x + y))`
+  have hchg : ∀ x y : Fin n → ℝ,
+      4 * (ℓ + ν) * (x ⬝ᵥ (P *ᵥ (F *ᵥ x))) + 8 * c * (x ⬝ᵥ (P *ᵥ x)) +
+          4 * (ℓ + ν) * (x ⬝ᵥ (P *ᵥ (F *ᵥ y))) ≤
+        lam * ((ℓ + ν) ^ 2 * (y ⬝ᵥ y) - (ℓ - ν) ^ 2 * (x ⬝ᵥ x)) := by
+    intro x y
+    have h := hpsd.dotProduct_mulVec_nonneg (Sum.elim ((2 : ℝ) • x) ((ℓ + ν) • (x + y)))
+    rw [star_trivial, sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul,
+      hQ₂form, hNform] at h
+    simp only [mulVec_smul, mulVec_add, dotProduct_smul, smul_dotProduct, dotProduct_add,
+      add_dotProduct, smul_eq_mul, dotProduct_comm y x] at h
+    linarith
+  -- with `τ = λ(ℓ+ν)/2` this is `2(ℓ+ν)` times the LMI form at `(x, y)`
+  have hreal : ∀ A₁ A₂ A₃ A₄ A₅ : ℝ,
+      4 * (ℓ + ν) * A₁ + 8 * c * A₂ + 4 * (ℓ + ν) * A₄ ≤
+        lam * ((ℓ + ν) ^ 2 * A₅ - (ℓ - ν) ^ 2 * A₃) →
+      2 * A₁ + k * A₂ + lam * (ℓ + ν) / 2 * κ * A₃ + 2 * A₄ - lam * (ℓ + ν) / 2 * A₅ ≤ 0 := by
+    intro A₁ A₂ A₃ A₄ A₅ h
+    have e : 2 * (ℓ + ν) * (2 * A₁ + k * A₂ + lam * (ℓ + ν) / 2 * κ * A₃ + 2 * A₄ -
+          lam * (ℓ + ν) / 2 * A₅) =
+        4 * (ℓ + ν) * A₁ + 8 * c * A₂ + 4 * (ℓ + ν) * A₄ -
+          lam * ((ℓ + ν) ^ 2 * A₅ - (ℓ - ν) ^ 2 * A₃) := by
+      linear_combination 2 * A₂ * hk + lam * A₃ * hκ
+    by_contra hc
+    push Not at hc
+    linarith [mul_pos (mul_pos two_pos hd) hc]
+  refine ⟨lam * (ℓ + ν) / 2, div_pos (mul_pos hlampos hd) two_pos,
+    PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_of_isSymm (IsSymm.fromBlocks ?_
+      (by rw [transpose_mul, hPs.eq]) (isSymm_one.smul _).neg).neg) fun v ↦ ?_⟩
+  · simp only [IsSymm, transpose_add, transpose_mul, transpose_smul, transpose_transpose,
+      transpose_one, hPs.eq]
+    abel
+  rw [← Sum.elim_comp_inl_inr v, star_trivial, neg_mulVec, dotProduct_neg,
+    dotProduct_wgLMI_mulVec hPs]
+  linarith [hreal _ _ _ _ _ (hchg (v ∘ Sum.inl) (v ∘ Sum.inr))]
+
+/-- The converse step of Proposition 9.26: the LMI with `τ > 0` gives the implication
+`f₂(b, a) ≤ 0 → f₁(b, a) ≤ 0`, through the LMI form at `((ℓ+ν)b, 2a - (ℓ+ν)b)`. -/
+private theorem form_nonpos_of_wgLMI
+    {P F : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c k κ τ : ℝ}
+    (hP : P.IsSymm)
+    (hd : 0 < ℓ + ν)
+    (hk : k * (ℓ + ν) = 4 * c)
+    (hκ : κ * (ℓ + ν) ^ 2 = (ℓ - ν) ^ 2)
+    (hτ : 0 < τ)
+    (hLMI : (-(fromBlocks (P * F + Fᵀ * P + k • P + (τ * κ) • 1)
+      (P * F) (Fᵀ * P) (-(τ • 1)))).PosSemidef)
+    (b a : Fin n → ℝ)
+    (hf : a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) ≤ 0) :
+    2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) ≤ 0 := by
+  have h := wgLMI_form_nonpos hP hLMI ((ℓ + ν) • b) ((2 : ℝ) • a - (ℓ + ν) • b)
+  simp only [mulVec_smul, mulVec_sub, dotProduct_smul, smul_dotProduct, dotProduct_sub,
+    sub_dotProduct, smul_eq_mul, dotProduct_comm b a] at h
+  have hk' : k * ((ℓ + ν) ^ 2 * (b ⬝ᵥ (P *ᵥ b))) =
+      4 * c * ((ℓ + ν) * (b ⬝ᵥ (P *ᵥ b))) := by
+    linear_combination (ℓ + ν) * (b ⬝ᵥ (P *ᵥ b)) * hk
+  have hκ' : τ * κ * ((ℓ + ν) ^ 2 * (b ⬝ᵥ b)) = τ * ((ℓ - ν) ^ 2 * (b ⬝ᵥ b)) := by
+    linear_combination τ * (b ⬝ᵥ b) * hκ
+  have hτf := mul_nonpos_of_nonneg_of_nonpos hτ.le hf
+  by_contra hc
+  push Not at hc
+  linarith [mul_pos hd hc]
+
 /-- Exact certificate for weighted gradient dynamics: for `F ≠ 0`, `P ≻ 0` and
 `0 < ν < ℓ`, `P` certifies the absolute rate `c` if and only if, for some `τ > 0`,
 `[PF + FᵀP + (4c/(ℓ+ν)) P + τ ((ℓ-ν)²/(ℓ+ν)²) Iₙ, PF; FᵀP, -τIₙ] ⪯ 0`.
@@ -176,152 +367,18 @@ theorem certifiesAbsoluteRate_iff_lmi
           (P * F) (Fᵀ * P) (-(τ • 1)))).PosSemidef := by
   have hPs : P.IsSymm := hP.isHermitian.isSymm
   have hd : 0 < ℓ + ν := by linarith
-  -- name the two scalar coefficients `k = 4c/(ℓ+ν)` and `κ = (ℓ-ν)²/(ℓ+ν)²`
-  obtain ⟨k, hkdef⟩ : ∃ k : ℝ, k = 4 * c / (ℓ + ν) := ⟨_, rfl⟩
-  obtain ⟨κ, hκdef⟩ : ∃ κ : ℝ, κ = (ℓ - ν) ^ 2 / (ℓ + ν) ^ 2 := ⟨_, rfl⟩
-  rw [← hkdef, ← hκdef]
-  have hk : k * (ℓ + ν) = 4 * c := (eq_div_iff hd.ne').1 hkdef
-  have hκ : κ * (ℓ + ν) ^ 2 = (ℓ - ν) ^ 2 := (eq_div_iff (pow_ne_zero 2 hd.ne')).1 hκdef
-  -- the constraint `f₂(b, a) = (a - νb)ᵀ(a - ℓb)`, expanded
-  have hf₂ : ∀ b a : Fin n → ℝ, (a - ν • b) ⬝ᵥ (a - ℓ • b) =
-      a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) := by
-    intro b a
-    simp only [sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul,
-      dotProduct_comm b a]
-    ring
-  -- the certificate form: `bᵀ(PFQ + QFᵀP + 2cP)b = 2c bᵀPb + 2 bᵀPF(Qb) = f₁(b, Qb)`
-  have hQform : ∀ Q : Matrix (Fin n) (Fin n) ℝ, Q.IsSymm → ∀ b : Fin n → ℝ,
-      b ⬝ᵥ ((P * F * Q + Q * Fᵀ * P + (2 * c) • P) *ᵥ b) =
-        2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ (Q *ᵥ b)))) := by
-    intro Q hQs b
-    simp only [add_mulVec, smul_mulVec, ← mulVec_mulVec, dotProduct_add, dotProduct_smul,
-      smul_eq_mul]
-    have e : b ⬝ᵥ (Q *ᵥ (Fᵀ *ᵥ (P *ᵥ b))) = b ⬝ᵥ (P *ᵥ (F *ᵥ (Q *ᵥ b))) := by
-      rw [hQs.dotProduct_mulVec_comm, dotProduct_comm, dotProduct_transpose_mulVec_mulVec hPs]
-    rw [e]
-    ring
-  -- the matrices of `f₁` and `f₂` on stacked vectors `[b; a]`
-  obtain ⟨N, hNdef⟩ : ∃ N : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ,
-      N = fromBlocks ((2 * c) • P) (P * F) (Fᵀ * P) 0 := ⟨_, rfl⟩
-  obtain ⟨Q₂, hQ₂def⟩ : ∃ Q₂ : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ,
-      Q₂ = fromBlocks ((ν * ℓ) • (1 : Matrix (Fin n) (Fin n) ℝ))
-        ((-((ℓ + ν) / 2)) • (1 : Matrix (Fin n) (Fin n) ℝ))
-        ((-((ℓ + ν) / 2)) • (1 : Matrix (Fin n) (Fin n) ℝ)) 1 := ⟨_, rfl⟩
-  have hQ₂form : ∀ b a : Fin n → ℝ, Sum.elim b a ⬝ᵥ (Q₂ *ᵥ Sum.elim b a) =
-      a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) := by
-    intro b a
-    rw [hQ₂def, dotProduct_fromBlocks_mulVec]
-    simp only [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
-    rw [dotProduct_comm b a]
-    ring
-  have hNform : ∀ b a : Fin n → ℝ, Sum.elim b a ⬝ᵥ (N *ᵥ Sum.elim b a) =
-      2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) := by
-    intro b a
-    rw [hNdef, dotProduct_fromBlocks_mulVec]
-    simp only [smul_mulVec, zero_mulVec, dotProduct_smul, dotProduct_zero, smul_eq_mul,
-      add_zero, ← mulVec_mulVec]
-    rw [dotProduct_transpose_mulVec_mulVec hPs a b]
-    ring
-  constructor
-  · intro hcert
-    -- the certificate says: `f₂(b, a) ≤ 0` implies `f₁(b, a) ≤ 0`, since then `a = Qb`
-    have himp : ∀ z : Fin n ⊕ Fin n → ℝ, z ⬝ᵥ (Q₂ *ᵥ z) ≤ 0 → z ⬝ᵥ (N *ᵥ z) ≤ 0 := by
-      intro z hz
-      rw [← Sum.elim_comp_inl_inr z, hQ₂form, ← hf₂] at hz
-      rw [← Sum.elim_comp_inl_inr z, hNform]
-      obtain ⟨Q, hQs, hQ1, hQ2, he⟩ := (exists_symm_mulVec_iff hνℓ _ _).2 hz
-      have h := (hcert Q hQs hQ1 hQ2).dotProduct_mulVec_nonneg (z ∘ Sum.inl)
-      rw [star_trivial, neg_mulVec, dotProduct_neg, hQform Q hQs, ← he] at h
-      linarith
-    -- strict feasibility: `f₂(b, (ℓ+ν)/2 b) < 0` for a nonzero `b`, here a nonzero row of `F`
-    obtain ⟨i, hi⟩ : ∃ i, F i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hF (funext h)
-    have hS : ∃ z : Fin n ⊕ Fin n → ℝ, z ⬝ᵥ (Q₂ *ᵥ z) < 0 := by
-      refine ⟨Sum.elim (F i) (((ℓ + ν) / 2) • F i), ?_⟩
-      rw [hQ₂form]
-      simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul]
-      nlinarith [mul_pos (pow_pos (sub_pos.2 hνℓ) 2) (dotProduct_self_pos_real hi)]
-    -- the S-Lemma: `N ⪯ λ Q₂` for some `λ ≥ 0`
-    have hNs : N.IsSymm := by
-      rw [hNdef]
-      exact IsSymm.fromBlocks (hPs.smul _) (by rw [transpose_mul, hPs.eq]) (by simp [IsSymm])
-    have hQ₂s : Q₂.IsSymm := by
-      rw [hQ₂def]
-      exact IsSymm.fromBlocks (isSymm_one.smul _) (by rw [transpose_smul, transpose_one])
-        isSymm_one
-    obtain ⟨lam, hlam, hpsd⟩ := (sLemma_forms hNs hQ₂s hS).1 himp
-    -- `λ = 0` would force `PF = 0`, hence `F = 0`
-    have hlampos : 0 < lam := by
-      refine lt_of_le_of_ne hlam ?_
-      rintro rfl
-      rw [zero_smul, zero_sub, hNdef, fromBlocks_neg, neg_zero] at hpsd
-      have hPF : P * F = 0 := neg_eq_zero.1 (eq_zero_of_posSemidef_fromBlocks_zero hpsd)
-      refine hF (eq_zero_of_posDef_of_form_nonpos hP fun v ↦ ?_)
-      rw [mulVec_mulVec, hPF, zero_mulVec, dotProduct_zero]
-    -- the S-Lemma inequality `f₁ ≤ λ f₂` at `(b, a) = (2x, (ℓ+ν)(x + y))`
-    have hchg : ∀ x y : Fin n → ℝ,
-        4 * (ℓ + ν) * (x ⬝ᵥ (P *ᵥ (F *ᵥ x))) + 8 * c * (x ⬝ᵥ (P *ᵥ x)) +
-            4 * (ℓ + ν) * (x ⬝ᵥ (P *ᵥ (F *ᵥ y))) ≤
-          lam * ((ℓ + ν) ^ 2 * (y ⬝ᵥ y) - (ℓ - ν) ^ 2 * (x ⬝ᵥ x)) := by
-      intro x y
-      have h := hpsd.dotProduct_mulVec_nonneg (Sum.elim ((2 : ℝ) • x) ((ℓ + ν) • (x + y)))
-      rw [star_trivial, sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul,
-        hQ₂form, hNform] at h
-      simp only [mulVec_smul, mulVec_add, dotProduct_smul, smul_dotProduct, dotProduct_add,
-        add_dotProduct, smul_eq_mul, dotProduct_comm y x] at h
-      linarith
-    -- with `τ = λ(ℓ+ν)/2` this is `2(ℓ+ν)` times the LMI form at `(x, y)`
-    have hreal : ∀ A₁ A₂ A₃ A₄ A₅ : ℝ,
-        4 * (ℓ + ν) * A₁ + 8 * c * A₂ + 4 * (ℓ + ν) * A₄ ≤
-          lam * ((ℓ + ν) ^ 2 * A₅ - (ℓ - ν) ^ 2 * A₃) →
-        2 * A₁ + k * A₂ + lam * (ℓ + ν) / 2 * κ * A₃ + 2 * A₄ - lam * (ℓ + ν) / 2 * A₅ ≤ 0 := by
-      intro A₁ A₂ A₃ A₄ A₅ h
-      have e : 2 * (ℓ + ν) * (2 * A₁ + k * A₂ + lam * (ℓ + ν) / 2 * κ * A₃ + 2 * A₄ -
-            lam * (ℓ + ν) / 2 * A₅) =
-          4 * (ℓ + ν) * A₁ + 8 * c * A₂ + 4 * (ℓ + ν) * A₄ -
-            lam * ((ℓ + ν) ^ 2 * A₅ - (ℓ - ν) ^ 2 * A₃) := by
-        linear_combination 2 * A₂ * hk + lam * A₃ * hκ
-      by_contra hc
-      push Not at hc
-      linarith [mul_pos (mul_pos two_pos hd) hc]
-    refine ⟨lam * (ℓ + ν) / 2, div_pos (mul_pos hlampos hd) two_pos,
-      PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_of_isSymm (IsSymm.fromBlocks ?_
-        (by rw [transpose_mul, hPs.eq]) (isSymm_one.smul _).neg).neg) fun v ↦ ?_⟩
-    · simp only [IsSymm, transpose_add, transpose_mul, transpose_smul, transpose_transpose,
-        transpose_one, hPs.eq]
-      abel
-    rw [← Sum.elim_comp_inl_inr v, star_trivial, neg_mulVec, dotProduct_neg,
-      dotProduct_wgLMI_mulVec hPs]
-    linarith [hreal _ _ _ _ _ (hchg (v ∘ Sum.inl) (v ∘ Sum.inr))]
-  · rintro ⟨τ, hτ, hLMI⟩ Q hQs hQ1 hQ2
-    -- at `(x, y) = ((ℓ+ν)b, 2a - (ℓ+ν)b)` the LMI reads `2(ℓ+ν) f₁(b, a) ≤ 4τ f₂(b, a)`
-    have hrev : ∀ b a : Fin n → ℝ,
-        a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) ≤ 0 →
-        2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) ≤ 0 := by
-      intro b a hf
-      have h := wgLMI_form_nonpos hPs hLMI ((ℓ + ν) • b) ((2 : ℝ) • a - (ℓ + ν) • b)
-      simp only [mulVec_smul, mulVec_sub, dotProduct_smul, smul_dotProduct, dotProduct_sub,
-        sub_dotProduct, smul_eq_mul, dotProduct_comm b a] at h
-      have hk' : k * ((ℓ + ν) ^ 2 * (b ⬝ᵥ (P *ᵥ b))) =
-          4 * c * ((ℓ + ν) * (b ⬝ᵥ (P *ᵥ b))) := by
-        linear_combination (ℓ + ν) * (b ⬝ᵥ (P *ᵥ b)) * hk
-      have hκ' : τ * κ * ((ℓ + ν) ^ 2 * (b ⬝ᵥ b)) = τ * ((ℓ - ν) ^ 2 * (b ⬝ᵥ b)) := by
-        linear_combination τ * (b ⬝ᵥ b) * hκ
-      have hτf := mul_nonpos_of_nonneg_of_nonpos hτ.le hf
-      by_contra hc
-      push Not at hc
-      linarith [mul_pos hd hc]
-    refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_of_isSymm ?_) fun b ↦ ?_
-    · simp only [IsSymm, transpose_neg, transpose_add, transpose_mul, transpose_smul,
-        transpose_transpose, hPs.eq, hQs.eq, Matrix.mul_assoc]
-      abel
-    -- `a = Qb` satisfies the constraint `f₂(b, a) ≤ 0`
-    have hf := (exists_symm_mulVec_iff hνℓ (Q *ᵥ b) b).1 ⟨Q, hQs, hQ1, hQ2, rfl⟩
-    rw [hf₂] at hf
-    rw [star_trivial, neg_mulVec, dotProduct_neg, hQform Q hQs b]
-    linarith [hrev b (Q *ᵥ b) hf]
+  -- the two scalar coefficients `k = 4c/(ℓ+ν)` and `κ = (ℓ-ν)²/(ℓ+ν)²`
+  have hk : 4 * c / (ℓ + ν) * (ℓ + ν) = 4 * c := div_mul_cancel₀ _ hd.ne'
+  have hκ : (ℓ - ν) ^ 2 / (ℓ + ν) ^ 2 * (ℓ + ν) ^ 2 = (ℓ - ν) ^ 2 :=
+    div_mul_cancel₀ _ (pow_ne_zero 2 hd.ne')
+  -- both sides are equivalent to `∀ b a, f₂(b, a) ≤ 0 → f₁(b, a) ≤ 0`
+  calc CertifiesAbsoluteRate P F ν ℓ c
+      ↔ ∀ b a : Fin n → ℝ, a ⬝ᵥ a - (ℓ + ν) * (a ⬝ᵥ b) + ν * ℓ * (b ⬝ᵥ b) ≤ 0 →
+          2 * c * (b ⬝ᵥ (P *ᵥ b)) + 2 * (b ⬝ᵥ (P *ᵥ (F *ᵥ a))) ≤ 0 :=
+        ⟨fun hcert _ _ ↦ hcert.form_nonpos hPs hνℓ, certifiesAbsoluteRate_of_form_nonpos hPs hνℓ⟩
+    _ ↔ _ :=
+        ⟨exists_wgLMI_of_form_nonpos hνℓ hF hP hd hk hκ,
+          fun ⟨_, hτ, hLMI⟩ ↦ form_nonpos_of_wgLMI hPs hd hk hκ hτ hLMI⟩
 
 /-- The certificate at the test matrix `Q = νIₙ`: `-(ν(PF + FᵀP) + 2cP) ⪰ 0`. -/
 private theorem CertifiesAbsoluteRate.posSemidef_smul_one
@@ -333,6 +390,123 @@ private theorem CertifiesAbsoluteRate.posSemidef_smul_one
     (by rw [← sub_smul]; exact PosSemidef.one.smul (sub_nonneg.2 hνℓ))
   rwa [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul,
     ← smul_add] at h
+
+/-- The real and imaginary parts `u`, `v` of an eigenvector `z = u + iv` of the real matrix `F`
+for the eigenvalue `μ`: one of them is nonzero, and `Fu = Re μ u - Im μ v`,
+`Fv = Re μ v + Im μ u`. -/
+private theorem exists_re_im_of_eigen
+    {F : Matrix (Fin n) (Fin n) ℝ} {μ : ℂ} {z : Fin n → ℂ}
+    (hz : z ≠ 0)
+    (hμ : F.map Complex.ofReal *ᵥ z = μ • z) :
+    ∃ u v : Fin n → ℝ, (u ≠ 0 ∨ v ≠ 0) ∧ F *ᵥ u = μ.re • u - μ.im • v ∧
+      F *ᵥ v = μ.re • v + μ.im • u := by
+  refine ⟨fun i ↦ (z i).re, fun i ↦ (z i).im, ?_, ?_, ?_⟩
+  · by_contra hc
+    push Not at hc
+    exact hz (funext fun i ↦ Complex.ext (congrFun hc.1 i) (congrFun hc.2 i))
+  · funext i
+    have h := congrArg Complex.re (congrFun hμ i)
+    simpa only [mulVec, dotProduct, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
+      Complex.re_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
+      sub_zero, Pi.sub_apply] using h
+  · funext i
+    have h := congrArg Complex.im (congrFun hμ i)
+    simpa only [mulVec, dotProduct, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
+      Complex.im_sum, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
+      add_zero, Pi.add_apply] using h
+
+/-- The eigenvalue bound for `F = 0`: then `μ = 0`, and the certificate at `Q = νIₙ` gives
+`c ≤ 0`. -/
+private theorem eigenvalue_bound_of_eq_zero
+    {P : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c : ℝ}
+    (hνℓ : ν < ℓ)
+    (hP : P.PosDef)
+    (hcert : CertifiesAbsoluteRate P 0 ν ℓ c)
+    {μ : ℂ} {z : Fin n → ℂ}
+    (hz : z ≠ 0)
+    (hμ : (0 : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal *ᵥ z = μ • z)
+    {w : Fin n → ℝ}
+    (hw : w ≠ 0) :
+    2 * c ≤ (ℓ + ν) * (-μ.re) - (ℓ - ν) * ‖μ‖ := by
+  have hμ0 : μ = 0 := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hz
+    have h := congrFun hμ i
+    rw [show ((0 : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal *ᵥ z) i = 0 by
+        simp [mulVec, dotProduct], Pi.smul_apply, smul_eq_mul] at h
+    exact (mul_eq_zero.1 h.symm).resolve_right hi
+  have h := (hcert.posSemidef_smul_one hνℓ.le).dotProduct_mulVec_nonneg w
+  simp only [star_trivial, Matrix.mul_zero, Matrix.zero_mul, transpose_zero, add_zero,
+    smul_zero, zero_add, neg_mulVec, smul_mulVec, dotProduct_neg, dotProduct_smul,
+    smul_eq_mul] at h
+  have hPw : 0 < w ⬝ᵥ (P *ᵥ w) := by simpa only [star_trivial] using hP.dotProduct_mulVec_pos hw
+  rw [hμ0, Complex.zero_re, norm_zero]
+  nlinarith
+
+/-- The eigenvalue bound from the LMI of Proposition 9.26, in scalar form: with `α = z* P z > 0`,
+`N = z* z > 0` and `t = α / (τ N)`, the LMI at the complex vector `(z, t μ̄ z)` and a completion
+of the square give `2c ≤ (ℓ+ν)(-Re μ) - (ℓ-ν)|μ|`. -/
+private theorem eigenvalue_bound_of_wgLMI
+    {P F : Matrix (Fin n) (Fin n) ℝ} {ν ℓ c k κ τ : ℝ}
+    (hP : P.PosDef)
+    (hd : 0 < ℓ + ν)
+    (hk : k * (ℓ + ν) = 4 * c)
+    (hκ : κ * (ℓ + ν) ^ 2 = (ℓ - ν) ^ 2)
+    (hτ : 0 < τ)
+    (hLMI : (-(fromBlocks (P * F + Fᵀ * P + k • P + (τ * κ) • 1)
+      (P * F) (Fᵀ * P) (-(τ • 1)))).PosSemidef)
+    {μ : ℂ} {u v : Fin n → ℝ}
+    (hcase : u ≠ 0 ∨ v ≠ 0)
+    (hFu : F *ᵥ u = μ.re • u - μ.im • v)
+    (hFv : F *ᵥ v = μ.re • v + μ.im • u) :
+    2 * c ≤ (ℓ + ν) * (-μ.re) - (ℓ - ν) * ‖μ‖ := by
+  have hPs : P.IsSymm := hP.isHermitian.isSymm
+  have hPnn : ∀ w : Fin n → ℝ, 0 ≤ w ⬝ᵥ (P *ᵥ w) := fun w ↦ by
+    simpa only [star_trivial] using hP.posSemidef.dotProduct_mulVec_nonneg w
+  have hPpos : ∀ w : Fin n → ℝ, w ≠ 0 → 0 < w ⬝ᵥ (P *ᵥ w) := fun w hw ↦ by
+    simpa only [star_trivial] using hP.dotProduct_mulVec_pos hw
+  -- `α = z* P z > 0` and `N = z* z > 0`
+  obtain ⟨α, hαdef⟩ : ∃ α : ℝ, α = u ⬝ᵥ (P *ᵥ u) + v ⬝ᵥ (P *ᵥ v) := ⟨_, rfl⟩
+  obtain ⟨N, hNdef⟩ : ∃ N : ℝ, N = u ⬝ᵥ u + v ⬝ᵥ v := ⟨_, rfl⟩
+  have hα : 0 < α := by
+    rcases hcase with h | h
+    · linarith [hPpos u h, hPnn v]
+    · linarith [hPpos v h, hPnn u]
+  have hN : 0 < N := by
+    rcases hcase with h | h
+    · linarith [dotProduct_self_pos_real h, dotProduct_self_nonneg_real v]
+    · linarith [dotProduct_self_pos_real h, dotProduct_self_nonneg_real u]
+  have hnorm : ‖μ‖ ^ 2 = μ.re ^ 2 + μ.im ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    ring
+  -- the scalar `t = z* P z / (τ z* z)` of the textbook (there `p`, with `z* z = 1`)
+  obtain ⟨t, ht⟩ : ∃ t : ℝ, t * (τ * N) = α :=
+    ⟨α * (τ * N)⁻¹, by rw [mul_assoc, inv_mul_cancel₀ (mul_pos hτ hN).ne', mul_one]⟩
+  -- the sum of the LMI at the real and imaginary parts of the complex vector `(z, t μ̄ z)`
+  -- is the Hermitian form of the LMI at `(z, t μ̄ z)`
+  have h1 := wgLMI_form_nonpos hPs hLMI u (t • (μ.re • u + μ.im • v))
+  have h2 := wgLMI_form_nonpos hPs hLMI v (t • (μ.re • v - μ.im • u))
+  simp only [mulVec_smul, mulVec_add, mulVec_sub, hFu, hFv, dotProduct_smul, smul_dotProduct,
+    dotProduct_add, add_dotProduct, dotProduct_sub, sub_dotProduct, smul_eq_mul,
+    hPs.dotProduct_mulVec_comm (x := v) (y := u), dotProduct_comm v u] at h1 h2
+  have main : (2 * μ.re + k) * α + τ * κ * N + 2 * t * (μ.re ^ 2 + μ.im ^ 2) * α -
+      τ * t ^ 2 * (μ.re ^ 2 + μ.im ^ 2) * N ≤ 0 := by
+    rw [hαdef, hNdef]
+    linarith
+  -- completing the square: `κ + |μ|² t² ≥ 2 ((ℓ-ν)/(ℓ+ν)) |μ| t`
+  have hid : (ℓ + ν) ^ 2 * ((2 * μ.re + k) * α + τ * κ * N +
+        2 * t * (μ.re ^ 2 + μ.im ^ 2) * α - τ * t ^ 2 * (μ.re ^ 2 + μ.im ^ 2) * N) =
+      2 * (ℓ + ν) * α * (2 * c + (ℓ + ν) * μ.re + (ℓ - ν) * ‖μ‖) +
+        τ * N * (ℓ - ν - (ℓ + ν) * t * ‖μ‖) ^ 2 := by
+    linear_combination (ℓ + ν) * α * hk + τ * N * hκ +
+      (2 * (ℓ - ν) * (ℓ + ν) * ‖μ‖ - 2 * (ℓ + ν) ^ 2 * t * (μ.re ^ 2 + μ.im ^ 2)) * ht -
+      τ * N * (ℓ + ν) ^ 2 * t ^ 2 * hnorm
+  have hsq : 0 ≤ τ * N * (ℓ - ν - (ℓ + ν) * t * ‖μ‖) ^ 2 :=
+    mul_nonneg (mul_pos hτ hN).le (sq_nonneg _)
+  have hle := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg (ℓ + ν)) main
+  by_contra hc
+  push Not at hc
+  have hG : 0 < 2 * c + (ℓ + ν) * μ.re + (ℓ - ν) * ‖μ‖ := by linarith
+  linarith [mul_pos (mul_pos (mul_pos two_pos hd) hα) hG]
 
 /-- Eigenvalue bound: if `P ≻ 0` certifies the absolute rate `c`, then every complex
 eigenvalue `μ` of `F` satisfies `2c ≤ (ℓ + ν)(-Re μ) - (ℓ - ν)|μ|`.  No `F ≠ 0` is needed.
@@ -360,100 +534,16 @@ theorem certifiesAbsoluteRate_eigenvalue_bound
     (hμ : F.map Complex.ofReal *ᵥ z = μ • z) :
     2 * c ≤ (ℓ + ν) * (-μ.re) - (ℓ - ν) * ‖μ‖ := by
   -- real and imaginary parts `u`, `v` of the eigenvector `z = u + iv`, one of them nonzero
-  obtain ⟨u, hu⟩ : ∃ u : Fin n → ℝ, ∀ i, u i = (z i).re := ⟨fun i ↦ (z i).re, fun _ ↦ rfl⟩
-  obtain ⟨v, hv⟩ : ∃ v : Fin n → ℝ, ∀ i, v i = (z i).im := ⟨fun i ↦ (z i).im, fun _ ↦ rfl⟩
-  have hcase : u ≠ 0 ∨ v ≠ 0 := by
-    by_contra hc
-    push Not at hc
-    refine hz (funext fun i ↦ Complex.ext ?_ ?_)
-    · simpa [hc.1] using (hu i).symm
-    · simpa [hc.2] using (hv i).symm
-  have hPnn : ∀ w : Fin n → ℝ, 0 ≤ w ⬝ᵥ (P *ᵥ w) := fun w ↦ by
-    simpa only [star_trivial] using hP.posSemidef.dotProduct_mulVec_nonneg w
-  have hPpos : ∀ w : Fin n → ℝ, w ≠ 0 → 0 < w ⬝ᵥ (P *ᵥ w) := fun w hw ↦ by
-    simpa only [star_trivial] using hP.dotProduct_mulVec_pos hw
-  rcases eq_or_ne F 0 with hF | hF
-  · -- degenerate case `F = 0`: then `μ = 0`, and the certificate at `Q = νIₙ` gives `c ≤ 0`
-    have hμ0 : μ = 0 := by
-      obtain ⟨i, hi⟩ := Function.ne_iff.1 hz
-      have h := congrFun hμ i
-      rw [show (F.map Complex.ofReal *ᵥ z) i = 0 by simp [hF, mulVec, dotProduct],
-        Pi.smul_apply, smul_eq_mul] at h
-      exact (mul_eq_zero.1 h.symm).resolve_right hi
+  obtain ⟨u, v, hcase, hFu, hFv⟩ := exists_re_im_of_eigen hz hμ
+  rcases eq_or_ne F 0 with rfl | hF
+  · -- degenerate case `F = 0`
     obtain ⟨w, hw⟩ : ∃ w : Fin n → ℝ, w ≠ 0 := hcase.elim (⟨u, ·⟩) (⟨v, ·⟩)
-    have h := (hcert.posSemidef_smul_one hνℓ.le).dotProduct_mulVec_nonneg w
-    simp only [hF, star_trivial, Matrix.mul_zero, Matrix.zero_mul, transpose_zero, add_zero,
-      smul_zero, zero_add, neg_mulVec, smul_mulVec, dotProduct_neg, dotProduct_smul,
-      smul_eq_mul] at h
-    rw [hμ0, Complex.zero_re, norm_zero]
-    nlinarith [hPpos w hw]
+    exact eigenvalue_bound_of_eq_zero hνℓ hP hcert hz hμ hw
   · -- `F ≠ 0`: the LMI of Proposition 9.26, with some `τ > 0`
-    obtain ⟨τ, hτ, hLMI⟩ := (certifiesAbsoluteRate_iff_lmi hν hνℓ hF hP).1 hcert
-    have hPs : P.IsSymm := hP.isHermitian.isSymm
     have hd : 0 < ℓ + ν := by linarith
-    obtain ⟨k, hkdef⟩ : ∃ k : ℝ, k = 4 * c / (ℓ + ν) := ⟨_, rfl⟩
-    obtain ⟨κ, hκdef⟩ : ∃ κ : ℝ, κ = (ℓ - ν) ^ 2 / (ℓ + ν) ^ 2 := ⟨_, rfl⟩
-    rw [← hkdef, ← hκdef] at hLMI
-    have hk : k * (ℓ + ν) = 4 * c := (eq_div_iff hd.ne').1 hkdef
-    have hκ : κ * (ℓ + ν) ^ 2 = (ℓ - ν) ^ 2 := (eq_div_iff (pow_ne_zero 2 hd.ne')).1 hκdef
-    -- the eigen-equation `Fz = μz` in real terms
-    have hFu : F *ᵥ u = μ.re • u - μ.im • v := by
-      funext i
-      have h := congrArg Complex.re (congrFun hμ i)
-      simp only [mulVec, dotProduct, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
-        Complex.re_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
-        sub_zero, ← hu, ← hv] at h
-      exact h
-    have hFv : F *ᵥ v = μ.re • v + μ.im • u := by
-      funext i
-      have h := congrArg Complex.im (congrFun hμ i)
-      simp only [mulVec, dotProduct, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
-        Complex.im_sum, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
-        add_zero, ← hu, ← hv] at h
-      exact h
-    -- `α = z* P z > 0` and `N = z* z > 0`
-    obtain ⟨α, hαdef⟩ : ∃ α : ℝ, α = u ⬝ᵥ (P *ᵥ u) + v ⬝ᵥ (P *ᵥ v) := ⟨_, rfl⟩
-    obtain ⟨N, hNdef⟩ : ∃ N : ℝ, N = u ⬝ᵥ u + v ⬝ᵥ v := ⟨_, rfl⟩
-    have hα : 0 < α := by
-      rcases hcase with h | h
-      · linarith [hPpos u h, hPnn v]
-      · linarith [hPpos v h, hPnn u]
-    have hN : 0 < N := by
-      rcases hcase with h | h
-      · linarith [dotProduct_self_pos_real h, dotProduct_self_nonneg_real v]
-      · linarith [dotProduct_self_pos_real h, dotProduct_self_nonneg_real u]
-    have hnorm : ‖μ‖ ^ 2 = μ.re ^ 2 + μ.im ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]
-      ring
-    -- the scalar `t = z* P z / (τ z* z)` of the textbook (there `p`, with `z* z = 1`)
-    obtain ⟨t, ht⟩ : ∃ t : ℝ, t * (τ * N) = α :=
-      ⟨α * (τ * N)⁻¹, by rw [mul_assoc, inv_mul_cancel₀ (mul_pos hτ hN).ne', mul_one]⟩
-    -- the sum of the LMI at the real and imaginary parts of the complex vector `(z, t μ̄ z)`
-    -- is the Hermitian form of the LMI at `(z, t μ̄ z)`
-    have h1 := wgLMI_form_nonpos hPs hLMI u (t • (μ.re • u + μ.im • v))
-    have h2 := wgLMI_form_nonpos hPs hLMI v (t • (μ.re • v - μ.im • u))
-    simp only [mulVec_smul, mulVec_add, mulVec_sub, hFu, hFv, dotProduct_smul, smul_dotProduct,
-      dotProduct_add, add_dotProduct, dotProduct_sub, sub_dotProduct, smul_eq_mul,
-      hPs.dotProduct_mulVec_comm (x := v) (y := u), dotProduct_comm v u] at h1 h2
-    have main : (2 * μ.re + k) * α + τ * κ * N + 2 * t * (μ.re ^ 2 + μ.im ^ 2) * α -
-        τ * t ^ 2 * (μ.re ^ 2 + μ.im ^ 2) * N ≤ 0 := by
-      rw [hαdef, hNdef]
-      linarith
-    -- completing the square: `κ + |μ|² t² ≥ 2 ((ℓ-ν)/(ℓ+ν)) |μ| t`
-    have hid : (ℓ + ν) ^ 2 * ((2 * μ.re + k) * α + τ * κ * N +
-          2 * t * (μ.re ^ 2 + μ.im ^ 2) * α - τ * t ^ 2 * (μ.re ^ 2 + μ.im ^ 2) * N) =
-        2 * (ℓ + ν) * α * (2 * c + (ℓ + ν) * μ.re + (ℓ - ν) * ‖μ‖) +
-          τ * N * (ℓ - ν - (ℓ + ν) * t * ‖μ‖) ^ 2 := by
-      linear_combination (ℓ + ν) * α * hk + τ * N * hκ +
-        (2 * (ℓ - ν) * (ℓ + ν) * ‖μ‖ - 2 * (ℓ + ν) ^ 2 * t * (μ.re ^ 2 + μ.im ^ 2)) * ht -
-        τ * N * (ℓ + ν) ^ 2 * t ^ 2 * hnorm
-    have hsq : 0 ≤ τ * N * (ℓ - ν - (ℓ + ν) * t * ‖μ‖) ^ 2 :=
-      mul_nonneg (mul_pos hτ hN).le (sq_nonneg _)
-    have hle := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg (ℓ + ν)) main
-    by_contra hc
-    push Not at hc
-    have hG : 0 < 2 * c + (ℓ + ν) * μ.re + (ℓ - ν) * ‖μ‖ := by linarith
-    linarith [mul_pos (mul_pos (mul_pos two_pos hd) hα) hG]
+    obtain ⟨τ, hτ, hLMI⟩ := (certifiesAbsoluteRate_iff_lmi hν hνℓ hF hP).1 hcert
+    exact eigenvalue_bound_of_wgLMI hP hd (div_mul_cancel₀ _ hd.ne')
+      (div_mul_cancel₀ _ (pow_ne_zero 2 hd.ne')) hτ hLMI hcase hFu hFv
 
 /-- A positive eigenvalue bound places `μ` in the sector
 `Re μ < 0`, `|Im μ| < (2√(νℓ)/(ℓ - ν)) (-Re μ)`.
