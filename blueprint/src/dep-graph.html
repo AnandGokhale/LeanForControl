@@ -211,8 +211,9 @@
     maxZoomMultiplier: 4,         // allow zooming up to Nx natural font size
     minZoom: 0.2,
     leafStaggerLevels: 3,         // spread leaf nodes over N ranks (like Graphviz unflatten -l) to use vertical space
-    shapeMaxNodes: 600,           // above N nodes skip leaf staggering and externals-on-top: both make layout
-                                  // much slower (Contraction theory, 930 nodes: 16 s with them, 0.3 s without)
+    shapeMaxNodes: 600,           // above N nodes skip leaf staggering and show one summary box per source
+                                  // section instead of every external prerequisite: laying out hundreds of
+                                  // externals on top made Contraction theory (930 nodes) take 16 s
     externalsPerRow: 8,           // wrap external prerequisites into rows of N above the graph
     clusterStyle: { color: "#b6d7c4", fillcolor: "#f4faf6", fontcolor: "#1f2328" },
     externalStyle: { color: "#8c959f", fillcolor: "#f6f8fa", fontcolor: "#57606a" },
@@ -395,6 +396,7 @@
     ]},
     { group: "Grouping &amp; dependencies", items: [
       { kind: "ellipse", fill: CONFIG.externalStyle.fillcolor, stroke: CONFIG.externalStyle.color, dash: "4 2.5", text: "External prerequisite (other chapter/section)" },
+      { kind: "cluster", fill: CONFIG.externalStyle.fillcolor, stroke: CONFIG.externalStyle.color, dash: "4 2.5", text: "Very large views: the external prerequisites from one section, as one box (click to open that section)" },
       { kind: "cluster", fill: CONFIG.clusterStyle.fillcolor, stroke: CONFIG.clusterStyle.color, text: "Subject cluster (section or chapter)" },
       { kind: "arrow", text: "Used in proof" },
       { kind: "arrow", dash: "4 3", text: "Used in statement" }
@@ -408,8 +410,8 @@
   function renderLegend() {
     const swatch = it => {
       const sw = it.sw || 1.6, dash = it.dash ? ' stroke-dasharray="' + it.dash + '"' : "";
-      if (it.kind === "box") return '<rect x="3" y="3" width="40" height="16" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"/>';
-      if (it.kind === "cluster") return '<rect x="2" y="2" width="42" height="18" rx="4" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"/>';
+      if (it.kind === "box") return '<rect x="3" y="3" width="40" height="16" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"' + dash + '/>';
+      if (it.kind === "cluster") return '<rect x="2" y="2" width="42" height="18" rx="4" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"' + dash + '/>';
       if (it.kind === "arrow") {
         const c = it.color || "#57606a";
         return '<line x1="4" y1="11" x2="35" y2="11" stroke="' + c + '" stroke-width="1.6"' + dash + '/><polyline points="31,7 39,11 31,15" fill="none" stroke="' + c + '" stroke-width="1.6"/>';
@@ -528,6 +530,32 @@
     }
 
     const fast = (primary.size + external.size > CONFIG.fastLayoutThreshold) ? " splines=polyline; nslimit=2; mclimit=0.2;" : "";
+    const shape = primary.size + external.size <= CONFIG.shapeMaxNodes, collapse = !shape && external.size > 0;
+    // Large views: external prerequisites become one box per source section ("1.3 Spectral theory,
+    // 12 prerequisites"), nested in a box per source chapter when grouping is on.
+    const extBoxOf = new Map(), extBoxes = new Map(); // external id -> box id; box id -> { loc, n }
+    if (collapse) external.forEach(id => {
+      const loc = NODE_LOC[id], b = "@sec:" + (loc ? loc.sectionId : "other");
+      extBoxOf.set(id, b);
+      if (!extBoxes.has(b)) extBoxes.set(b, { loc, n: 0 });
+      extBoxes.get(b).n++;
+    });
+    const groupOrder = k => GROUP_ORDER.has(k) ? GROUP_ORDER.get(k) : Infinity;
+    const emitExternals = () => {
+      if (!collapse) { external.forEach(id => lines.push(nodeDotLine(id, true))); return; }
+      const ex = CONFIG.externalStyle, byCh = new Map();
+      extBoxes.forEach((g, b) => { const k = g.loc ? g.loc.chapterId : "other"; if (!byCh.has(k)) byCh.set(k, []); byCh.get(k).push(b); });
+      let n = 0;
+      for (const k of [...byCh.keys()].sort((a, b) => groupOrder(a) - groupOrder(b))) {
+        const boxes = byCh.get(k), loc0 = extBoxes.get(boxes[0]).loc;
+        if (useClusters) lines.push("  subgraph cluster_ext_" + (++n) + ' { label="From ' + escDot(loc0 ? loc0.chapterTitle : "other chapters") + '"; style="rounded,dashed"; color="' + ex.color + '"; fontcolor="' + ex.fontcolor + '"; fontname="Helvetica-Bold"; fontsize=12;');
+        boxes.sort((a, b) => groupOrder(a.slice(5)) - groupOrder(b.slice(5))).forEach(b => {
+          const g = extBoxes.get(b), title = escDot(wrapLabel(g.loc ? g.loc.sectionTitle : "Other")).replace(/\n/g, "\\n");
+          lines.push('    "' + escDot(b) + '" [label="' + title + "\\n" + g.n + " prerequisite" + (g.n > 1 ? "s" : "") + '", shape=box, style="rounded,filled,dashed", color="' + ex.color + '", fillcolor="' + ex.fillcolor + '", fontcolor="' + ex.fontcolor + '"];');
+        });
+        if (useClusters) lines.push("  }");
+      }
+    };
     const lines = [
       // newrank: rank globally so the invisible rank-shaping edges below also act across clusters
       'digraph "" { bgcolor="transparent"; compound=true; newrank=true; ranksep=0.55; nodesep=0.35;' + fast,
@@ -543,11 +571,10 @@
       }
       const cs = CONFIG.clusterStyle;
       // Clusters in document order (chapters, then their sections).
-      const order = k => GROUP_ORDER.has(k) ? GROUP_ORDER.get(k) : Infinity;
-      const keys = [...groups.keys()].sort((a, b) => order(a) - order(b));
+      const keys = [...groups.keys()].sort((a, b) => groupOrder(a) - groupOrder(b));
       // External prerequisites stay outside any box so each one can sit right above the nodes that use it
       // (a shared box forces long detours); the invisible edges below keep them all above the clusters.
-      external.forEach(id => lines.push(nodeDotLine(id, true)));
+      emitExternals();
       let idx = 0;
       for (const grp of keys.map(k => groups.get(k))) {
         lines.push("  subgraph cluster_" + (++idx) + ' { label="' + escDot(grp.title) + '"; style="rounded,filled"; color="' + cs.color + '"; fillcolor="' + cs.fillcolor + '"; fontname="Helvetica-Bold"; fontsize=13; fontcolor="' + cs.fontcolor + '";');
@@ -556,23 +583,31 @@
       }
     } else {
       primary.forEach(id => lines.push(nodeDotLine(id, false)));
-      external.forEach(id => lines.push(nodeDotLine(id, true)));
+      emitExternals();
     }
 
     // Rank shaping with invisible edges (weight=0, so they constrain ranks without pulling nodes sideways):
-    // external prerequisites sit in rows of CONFIG.externalsPerRow above a "gate" that every primary root
-    // hangs below, and leaves are staggered over CONFIG.leafStaggerLevels ranks instead of one wide row.
+    // external prerequisites (or, in large views, their section boxes) sit above a "gate" that every primary
+    // root hangs below; in normal views they form rows of CONFIG.externalsPerRow and leaves are staggered over
+    // CONFIG.leafStaggerLevels ranks instead of one wide row.
     const inv = (s, t, minlen) => '  "' + s + '" -> "' + escDot(t) + '" [style=invis, weight=0' + (minlen > 1 ? ", minlen=" + minlen : "") + "];";
-    const hasOut = new Set(activeEdges.map(e => e.src)), shape = primary.size + external.size <= CONFIG.shapeMaxNodes;
-    if (shape && external.size > 0) {
+    const hasOut = new Set(activeEdges.map(e => e.src));
+    const gateRoots = () => {
+      const primaryIn = new Set(activeEdges.filter(e => !e.isExt).map(e => e.dst));
+      primary.forEach(id => { if (!primaryIn.has(id)) lines.push(inv("__gate", id, 1)); });
+    };
+    if (collapse) {
+      lines.push('  "__gate" [style=invis, width=0, height=0, label=""];');
+      extBoxes.forEach((g, b) => lines.push('  "' + escDot(b) + '" -> "__gate" [style=invis, weight=0];'));
+      gateRoots();
+    } else if (shape && external.size > 0) {
       lines.push('  "__top" [style=invis, width=0, height=0, label=""]; "__gate" [style=invis, width=0, height=0, label=""];');
       const rows = Math.ceil(external.size / CONFIG.externalsPerRow);
       [...external].forEach((id, i) => {
         const row = i % rows; // row r: exactly r+1 ranks below __top and rows-r ranks above __gate
         lines.push(inv("__top", id, row + 1), '  "' + escDot(id) + '" -> "__gate" [style=invis, weight=0, minlen=' + (rows - row) + "];");
       });
-      const primaryIn = new Set(activeEdges.filter(e => !e.isExt).map(e => e.dst));
-      primary.forEach(id => { if (!primaryIn.has(id)) lines.push(inv("__gate", id, 1)); });
+      gateRoots();
     }
     const leafLevel = new Map();
     if (shape) for (const e of activeEdges) {
@@ -580,12 +615,15 @@
       leafLevel.set(e.dst, leafLevel.size % CONFIG.leafStaggerLevels);
     }
 
+    const boxEdges = new Set();
     for (const e of activeEdges) {
+      const src = e.isExt && collapse ? extBoxOf.get(e.src) : e.src;
+      if (src !== e.src) { if (boxEdges.has(src + "->" + e.dst)) continue; boxEdges.add(src + "->" + e.dst); }
       const attrs = [], lvl = leafLevel.get(e.dst);
       if (e.style === "dashed") attrs.push("style=dashed");
       if (e.isExt) attrs.push('color="#adb5bd"');
       if (lvl) attrs.push("minlen=" + (lvl + 1));
-      lines.push('  "' + escDot(e.src) + '" -> "' + escDot(e.dst) + '"' + (attrs.length ? " [" + attrs.join(", ") + "]" : "") + ";");
+      lines.push('  "' + escDot(src) + '" -> "' + escDot(e.dst) + '"' + (attrs.length ? " [" + attrs.join(", ") + "]" : "") + ";");
     }
     lines.push("}");
     const focusLabel = { up: "Prerequisites of ", down: "Dependents of ", both: "Prerequisites and dependents of " };
@@ -669,6 +707,9 @@
       const id = d3.select(this).select("title").text().trim();
       if (hasChapters && chapterSelect.value === "OVERVIEW" && CLEAN_CHAPTERS.some(c => c.id === id)) {
         chapterSelect.value = id; populateSections(); renderGraph();
+      } else if (id.startsWith("@sec:")) { // summary box of external prerequisites: open that section
+        const ch = CLEAN_CHAPTERS.find(c => c.sections.some(s => s.id === id.slice(5)));
+        if (ch) { focusView = null; chapterSelect.value = ch.id; populateSections(); sectionSelect.value = id.slice(5); renderGraph(); }
       } else { hideActions(); openModal(id); }
     });
     if (svg) wireHighlight(svg);
