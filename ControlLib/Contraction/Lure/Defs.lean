@@ -14,14 +14,17 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 Slope-restricted scalar maps and their multipliers, incremental multiplier matrices of a
 nonlinearity `Ψ : ℝᵐ → ℝ^q`, incrementally sector-bounded maps, the Lur'e vector field and
-its vertex maps, implicit loops and their
-well-posedness, the increment transformation `T`, the continuous- and discrete-time contraction
-matrices, the realized increments, the weighted gradient certificate, and the design matrices.
-Each matrix definition comes with the formula for its quadratic form.
+its vertex maps, the implicit Lur'e system `ImplicitSystem` with its feedbacks, well-posedness,
+vector field and output-input matrix `T`, the continuous- and discrete-time contraction
+matrices and multiplier certificates, the realizable increments, the weighted gradient
+certificate, and the design matrices and certificates.  Each matrix definition comes with the
+formula for its quadratic form.
 
-Contraction is stated through its incremental inequalities: in continuous time, with rate `c`
-and norm `‖·‖_{2,P^{1/2}}`, `(f x₁ - f x₂)ᵀ P (x₁ - x₂) ≤ -c (x₁ - x₂)ᵀ P (x₁ - x₂)`; in
-discrete time, with factor `ρ`, `(f x₁ - f x₂)ᵀ P (f x₁ - f x₂) ≤ ρ² (x₁ - x₂)ᵀ P (x₁ - x₂)`.
+The main theorems state contraction of the vector field `L.vectorField u` in the library's
+norms: in continuous time as `(weightedEuclidean hP).oneSidedLipschitz Set.univ f ≤ -c`, in
+discrete time as `(weightedEuclidean hP).lipschitzConstant Set.univ f ≤ ρ`.  The proofs go
+through the incremental inequalities `(f x₁ - f x₂)ᵀ P (x₁ - x₂) ≤ -c (x₁ - x₂)ᵀ P (x₁ - x₂)` and
+`(f x₁ - f x₂)ᵀ P (f x₁ - f x₂) ≤ ρ² (x₁ - x₂)ᵀ P (x₁ - x₂)`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Chapter 9.
 -/
@@ -248,120 +251,142 @@ theorem lureField_mulVecLin
       A *ᵥ x + B *ᵥ (fun i ↦ ψ i ((C *ᵥ x) i)) :=
   rfl
 
-/-- `u` solves the implicit loop `u = Ψ(Cx + Du)` at every state `x`. -/
-@[blueprint "def:lure-isLoopSolution"
-  (title := "Solution of the implicit loop")
-  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $D \in \mathbb{R}^{m \times q}$ and
-    $\Psi : \mathbb{R}^m \to \mathbb{R}^q$, a map $u : \mathbb{R}^n \to \mathbb{R}^q$ \emph{solves
-    the implicit loop} if $u(x) = \Psi\bigl(C x + D u(x)\bigr)$ for every $x \in \mathbb{R}^n$. -/)]
-def IsLoopSolution (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ)
-    (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ) : Prop :=
-  ∀ x, u x = Ψ (C *ᵥ x + D *ᵥ u x)
+/-- The linear part of an implicit Lur'e system `ẋ = Ax + Bu`, `y = Cx + Du`, `u = Ψ(y)`: the
+matrices `A ∈ ℝ^{n×n}`, `B ∈ ℝ^{n×q}`, `C ∈ ℝ^{m×n}` and `D ∈ ℝ^{m×q}`.  The nonlinearity
+`Ψ : ℝᵐ → ℝ^q` is not part of the data.  The same data describe the discrete-time system
+`x(k+1) = Ax(k) + Bu(k)`, `u(k) = Ψ(Cx(k) + Du(k))`.
 
-/-- `Ψ` is `(C, D)` well-posed: for each `x` the implicit equation `u = Ψ(Cx + Du)` has a
-unique solution `u(x)`, and `x ↦ u(x)` is continuous.
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.4. -/
+@[blueprint "def:lure-implicitSystem"
+  (title := "Implicit Lur'e system")
+  (statement := /-- An \emph{implicit Lur'e system} with $n$ states, $m$ outputs and $q$ inputs is
+    the data of matrices $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times q}$,
+    $C \in \mathbb{R}^{m \times n}$ and $D \in \mathbb{R}^{m \times q}$, to be read with a
+    nonlinearity $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ as
+    \[ \dot x = A x + B u, \qquad y = C x + D u, \qquad u = \Psi(y), \]
+    or, in discrete time, as $x(k+1) = A x(k) + B u(k)$ with the same output and loop.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.4. -/)]
+structure ImplicitSystem (n m q : ℕ) where
+  /-- The state matrix `A`. -/
+  A : Matrix (Fin n) (Fin n) ℝ
+  /-- The input matrix `B`. -/
+  B : Matrix (Fin n) (Fin q) ℝ
+  /-- The output matrix `C`. -/
+  C : Matrix (Fin m) (Fin n) ℝ
+  /-- The feedthrough matrix `D`. -/
+  D : Matrix (Fin m) (Fin q) ℝ
+
+namespace ImplicitSystem
+
+variable (L : ImplicitSystem n m q)
+
+/-- `u` is a feedback of the system `L` for the nonlinearity `Ψ`: at every state `x`, `u(x)`
+solves the implicit loop `u = Ψ(Cx + Du)`. -/
+@[blueprint "def:lure-implicitSystem-isFeedback"
+  (title := "Feedback of an implicit Lur'e system")
+  (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem})
+    and $\Psi : \mathbb{R}^m \to \mathbb{R}^q$, a map $u : \mathbb{R}^n \to \mathbb{R}^q$ is a
+    \emph{feedback} for $\Psi$ if it solves the implicit loop:
+    $u(x) = \Psi\bigl(C x + D u(x)\bigr)$ for every $x \in \mathbb{R}^n$. -/)]
+def IsFeedback (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ) : Prop :=
+  ∀ x, u x = Ψ (L.C *ᵥ x + L.D *ᵥ u x)
+
+/-- The system `L` is well posed for `Ψ`: for each `x` the implicit equation `u = Ψ(Cx + Du)` has
+a unique solution `u(x)`, and `x ↦ u(x)` is continuous.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 9.13. -/
 @[blueprint "ctds:def:Lure:well-posed"
-  (title := "Well-posed nonlinearity")
-  (statement := /-- For $C \in \mathbb{R}^{m \times n}$ and $D \in \mathbb{R}^{m \times q}$, a map
-    $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ is \emph{$(C, D)$ well posed} if for each
-    $x \in \mathbb{R}^n$ the equation $u = \Psi(C x + D u)$ has a unique solution $u(x)$ and the
-    map $x \mapsto u(x)$ is continuous.  The map $u$ then solves the implicit loop
-    (\cref{def:lure-isLoopSolution}).
+  (title := "Well-posed implicit Lur'e system")
+  (statement := /-- An implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem}) is
+    \emph{well posed} for $\Psi : \mathbb{R}^m \to \mathbb{R}^q$, and $\Psi$ is \emph{$(C, D)$ well
+    posed}, if for each $x \in \mathbb{R}^n$ the equation $u = \Psi(C x + D u)$ has a unique
+    solution $u(x)$ and the map $x \mapsto u(x)$ is continuous.  The map $u$ is then a feedback
+    for $\Psi$ (\cref{def:lure-implicitSystem-isFeedback}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Definition~9.13. -/)]
-def WellPosed (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ)
-    (Ψ : (Fin m → ℝ) → Fin q → ℝ) : Prop :=
+def IsWellPosed (Ψ : (Fin m → ℝ) → Fin q → ℝ) : Prop :=
   ∃ u : (Fin n → ℝ) → Fin q → ℝ,
-    Continuous u ∧ IsLoopSolution C D Ψ u ∧ ∀ x v, v = Ψ (C *ᵥ x + D *ᵥ v) → v = u x
+    Continuous u ∧ L.IsFeedback Ψ u ∧ ∀ x v, v = Ψ (L.C *ᵥ x + L.D *ᵥ v) → v = u x
 
-/-- The implicit Lur'e vector field `x ↦ Ax + Bu(x)` of the implicit Lur'e system
-`ẋ = Ax + Bu`, `u = Ψ(Cx + Du)`, for a solution `u` of the loop (`IsLoopSolution C D Ψ u`).
-The same map is the next-state map of the discrete-time system `x(k+1) = Ax(k) + Bu(k)`,
-`u(k) = Ψ(Cx(k) + Du(k))`.  With `D = 0` and an elementwise `Ψ` it is the Lur'e vector field
-`lureField` (`implicitLureField_eq_lureField`).
+/-- The vector field `x ↦ Ax + Bu(x)` of the implicit Lur'e system `L` closed by the feedback
+`u` (`L.IsFeedback Ψ u`).  The same map is the next-state map of the discrete-time system
+`x(k+1) = Ax(k) + Bu(k)`.  With `D = 0` and an elementwise `Ψ` it is the Lur'e vector field
+`lureField` (`vectorField_eq_lureField`).
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.21). -/
 @[blueprint "ctds:eq:vector-field:Lure-implicit"
   (title := "Implicit Lur'e vector field")
-  (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times q}$, and a
-    solution $u : \mathbb{R}^n \to \mathbb{R}^q$ of the implicit loop $u(x) = \Psi(C x + D u(x))$
-    (\cref{def:lure-isLoopSolution}), the \emph{implicit Lur'e vector field} of the implicit Lur'e
-    system $\dot x = A x + B u$, $u = \Psi(C x + D u)$ is
+  (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem})
+    and a feedback $u : \mathbb{R}^n \to \mathbb{R}^q$ for $\Psi$
+    (\cref{def:lure-implicitSystem-isFeedback}), the \emph{implicit Lur'e vector field} is
     \[ \mathsf{F}_{\text{im-Lur'e}}(x) = A x + B u(x). \]
     It is also the next-state map of the discrete-time implicit Lur'e system
     $x(k+1) = A x(k) + B u(k)$, $u(k) = \Psi\bigl(C x(k) + D u(k)\bigr)$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     equation~(9.21). -/)]
-def implicitLureField (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin q) ℝ)
-    (u : (Fin n → ℝ) → Fin q → ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
-  A *ᵥ x + B *ᵥ u x
+def vectorField (u : (Fin n → ℝ) → Fin q → ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
+  L.A *ᵥ x + L.B *ᵥ u x
 
-/-- With `D = 0` and an elementwise nonlinearity, the loop solution is `u(x) = ψ(Cx)`, and the
+/-- With `D = 0` and an elementwise nonlinearity, the feedback is `u(x) = ψ(Cx)`, and the
 implicit Lur'e vector field is the Lur'e vector field `x ↦ Ax + Bψ(Cx)`. -/
-@[blueprint "lem:lure-implicitLureField-eq-lureField"
+@[blueprint "lem:lure-implicitSystem-vectorField-eq-lureField"
   (title := "Explicit Lur'e systems are implicit Lur'e systems")
   (latexEnv := "lemma")
   (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times m}$,
     $C \in \mathbb{R}^{m \times n}$ and $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$, the
-    implicit Lur'e vector field (\cref{ctds:eq:vector-field:Lure-implicit}) of $u(x) = \psi(C x)$,
-    the loop solution for $D = 0$, is the Lur'e vector field
+    implicit Lur'e vector field (\cref{ctds:eq:vector-field:Lure-implicit}) of the system
+    $(A, B, C, 0)$ with the feedback $u(x) = \psi(C x)$ is the Lur'e vector field
     (\cref{ctds:eq:vector-field:Lure}). -/)]
-theorem implicitLureField_eq_lureField (A : Matrix (Fin n) (Fin n) ℝ)
+theorem vectorField_eq_lureField (A : Matrix (Fin n) (Fin n) ℝ)
     (B : Matrix (Fin n) (Fin m) ℝ) (C : Matrix (Fin m) (Fin n) ℝ) (ψ : Fin m → ℝ → ℝ) :
-    implicitLureField A B (fun x i ↦ ψ i ((C *ᵥ x) i)) =
+    (⟨A, B, C, 0⟩ : ImplicitSystem n m m).vectorField (fun x i ↦ ψ i ((C *ᵥ x) i)) =
       lureField A.mulVecLin B.mulVecLin C.mulVecLin ψ :=
   rfl
 
 /-- The increment of the implicit Lur'e vector field is `AΔx + BΔu`. -/
-@[blueprint "lem:lure-implicitLureField-sub"
+@[blueprint "lem:lure-implicitSystem-vectorField-sub"
   (title := "Increments of the implicit Lur'e vector field")
   (latexEnv := "lemma")
   (statement := /-- The implicit Lur'e vector field (\cref{ctds:eq:vector-field:Lure-implicit})
     satisfies $\mathsf{F}_{\text{im-Lur'e}}(x_1) - \mathsf{F}_{\text{im-Lur'e}}(x_2) =
     A (x_1 - x_2) + B \bigl(u(x_1) - u(x_2)\bigr)$. -/)]
-theorem implicitLureField_sub (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin q) ℝ)
-    (u : (Fin n → ℝ) → Fin q → ℝ) (x₁ x₂ : Fin n → ℝ) :
-    implicitLureField A B u x₁ - implicitLureField A B u x₂ =
-      A *ᵥ (x₁ - x₂) + B *ᵥ (u x₁ - u x₂) :=
-  mulVec_add_mulVec_sub A B x₁ x₂ (u x₁) (u x₂)
+theorem vectorField_sub (u : (Fin n → ℝ) → Fin q → ℝ) (x₁ x₂ : Fin n → ℝ) :
+    L.vectorField u x₁ - L.vectorField u x₂ = L.A *ᵥ (x₁ - x₂) + L.B *ᵥ (u x₁ - u x₂) :=
+  mulVec_add_mulVec_sub L.A L.B x₁ x₂ (u x₁) (u x₂)
 
-/-- The increment transformation matrix `T = [C, D; 0, I_q]`.
+/-- The output-input matrix `T = [C, D; 0, I_q]`, which maps `[x; u]` to `[Cx + Du; u]`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.22). -/
 @[blueprint "ctds:eq:Lure-T"
-  (title := "Increment transformation")
-  (statement := /-- For $C \in \mathbb{R}^{m \times n}$ and $D \in \mathbb{R}^{m \times q}$,
+  (title := "Output-input matrix")
+  (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem}),
+    the \emph{output-input matrix} is
     \[ T = \begin{bmatrix} C & D \\ 0 & I_q \end{bmatrix} \in \mathbb{R}^{(m+q) \times (n+q)},
       \qquad T \begin{bmatrix} x \\ v \end{bmatrix}
       = \begin{bmatrix} C x + D v \\ v \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     equation~(9.22). -/)]
-def incrTransform (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ) :
-    Matrix (Fin m ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
-  fromBlocks C D 0 1
+def outputInputMatrix : Matrix (Fin m ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
+  fromBlocks L.C L.D 0 1
 
 /-- `T [x; v] = [Cx + Dv; v]`. -/
-@[blueprint "lem:lure-incrTransform-mulVec"
-  (title := "Action of the increment transformation")
+@[blueprint "lem:lure-implicitSystem-outputInputMatrix-mulVec"
+  (title := "Action of the output-input matrix")
   (latexEnv := "lemma")
-  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $D \in \mathbb{R}^{m \times q}$, $x \in
-    \mathbb{R}^n$ and $v \in \mathbb{R}^q$, the increment transformation $T$ (\cref{ctds:eq:Lure-T})
-    satisfies
+  (statement := /-- For $x \in \mathbb{R}^n$ and $v \in \mathbb{R}^q$, the output-input matrix $T$
+    (\cref{ctds:eq:Lure-T}) satisfies
     \[ T \begin{bmatrix} x \\ v \end{bmatrix} = \begin{bmatrix} C x + D v \\ v \end{bmatrix}. \]
     -/)]
-theorem incrTransform_mulVec
-    (C : Matrix (Fin m) (Fin n) ℝ)
-    (D : Matrix (Fin m) (Fin q) ℝ)
-    (x : Fin n → ℝ)
-    (v : Fin q → ℝ) :
-    incrTransform C D *ᵥ Sum.elim x v = Sum.elim (C *ᵥ x + D *ᵥ v) v := by
-  rw [incrTransform, fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec,
+theorem outputInputMatrix_mulVec (x : Fin n → ℝ) (v : Fin q → ℝ) :
+    L.outputInputMatrix *ᵥ Sum.elim x v = Sum.elim (L.C *ᵥ x + L.D *ᵥ v) v := by
+  rw [outputInputMatrix, fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec,
     one_mulVec, zero_add]
+
+end ImplicitSystem
 
 /-- The continuous-time contraction matrix `[PA + AᵀP + 2cP, PB; BᵀP, 0]`. -/
 @[blueprint "def:lure-ctContractionMatrix"
@@ -491,28 +516,6 @@ theorem dtContractionMatrix_isSymm
   · rw [transpose_mul, transpose_mul, transpose_transpose, hP.eq, Matrix.mul_assoc]
   · exact isSymm_transpose_mul_mul B hP
 
-/-- The realized increments `(x₁ - x₂, u(x₁) - u(x₂))` over all `(C, D)` well-posed
-nonlinearities `Ψ` described by `M`, all loop solutions `u`, and all points `x₁, x₂`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), proof of
-Theorem 9.15. -/
-@[blueprint "def:lure-realizedIncrements"
-  (title := "Realized increments")
-  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $D \in \mathbb{R}^{m \times q}$ and
-    $M \in \mathbb{R}^{(m+q) \times (m+q)}$, the set of \emph{realized increments} consists of the
-    pairs $\bigl(x_1 - x_2, u(x_1) - u(x_2)\bigr) \in \mathbb{R}^n \times \mathbb{R}^q$ over all
-    $(C, D)$ well-posed maps $\Psi$ (\cref{ctds:def:Lure:well-posed}) described by $M$
-    (\cref{ctds:def:imm-vector}), all solutions $u$ of the implicit loop
-    (\cref{def:lure-isLoopSolution}), and all $x_1, x_2 \in \mathbb{R}^n$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), proof of
-    Theorem~9.15. -/)]
-def realizedIncrements (C : Matrix (Fin m) (Fin n) ℝ) (D : Matrix (Fin m) (Fin q) ℝ)
-    (M : Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) : Set ((Fin n → ℝ) × (Fin q → ℝ)) :=
-  {z | ∃ (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ) (x₁ x₂ : Fin n → ℝ),
-    IsIncrMultiplier M Ψ ∧ WellPosed C D Ψ ∧ IsLoopSolution C D Ψ u ∧
-      z = (x₁ - x₂, u x₁ - u x₂)}
-
 /-- `‖K_{S,Sᶜ}‖₂ ≤ r`: the submatrix of `K` with rows in `S` and columns in `Sᶜ` has
 spectral norm at most `r`, written through its bilinear form.  An empty submatrix has
 norm zero, so the condition includes `0 ≤ r`. -/
@@ -528,24 +531,130 @@ def OffBlockNormLe (K : Matrix (Fin n) (Fin n) ℝ) (S : Finset (Fin n)) (r : �
     ∀ v w : Fin n → ℝ, (∀ i, i ∉ S → v i = 0) → (∀ j, j ∈ S → w j = 0) →
       v ⬝ᵥ (K *ᵥ w) ≤ r * (lpNorm ℝ 2 v * lpNorm ℝ 2 w)
 
-/-- The multiplier term of the LMI, block by block:
+namespace ImplicitSystem
+
+variable (L : ImplicitSystem n m q)
+
+/-- The multiplier term `∑ⱼ lamⱼ Tᵀ Mⱼ T` of the absolute contractivity LMI of the system `L`, with
+`T` the output-input matrix. -/
+@[blueprint "def:lure-implicitSystem-multiplierMatrix"
+  (title := "Multiplier term of the absolute contractivity LMI")
+  (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem}),
+    multiplier matrices $M_1, \dots, M_p \in \mathbb{R}^{(m+q) \times (m+q)}$ and weights
+    $\lambda_1, \dots, \lambda_p \in \mathbb{R}$, the \emph{multiplier term} is
+    \[ \sum_{j=1}^p \lambda_j T^\top M_j T \in \mathbb{R}^{(n+q) \times (n+q)}, \]
+    with the output-input matrix $T$ (\cref{ctds:eq:Lure-T}). -/)]
+def multiplierMatrix {p : ℕ} (M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ)
+    (lam : Fin p → ℝ) : Matrix (Fin n ⊕ Fin q) (Fin n ⊕ Fin q) ℝ :=
+  ∑ j, lam j • (L.outputInputMatrixᵀ * M j * L.outputInputMatrix)
+
+/-- With a single multiplier `M` and weight `lam`, the multiplier term is `lam TᵀMT`. -/
+@[simp, blueprint "lem:lure-implicitSystem-multiplierMatrix-single"
+  (title := "Multiplier term of a single multiplier")
+  (latexEnv := "lemma")
+  (statement := /-- For one multiplier matrix $M$ and one weight $\lambda$, the multiplier term
+    (\cref{def:lure-implicitSystem-multiplierMatrix}) is $\lambda T^\top M T$. -/)]
+theorem multiplierMatrix_single (M : Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) (lam : ℝ) :
+    L.multiplierMatrix ![M] ![lam] = lam • (L.outputInputMatrixᵀ * M * L.outputInputMatrix) := by
+  simp [multiplierMatrix]
+
+/-- The multiplier term is symmetric when every multiplier matrix is. -/
+@[blueprint "lem:lure-implicitSystem-multiplierMatrix-isSymm"
+  (title := "Symmetry of the multiplier term")
+  (latexEnv := "lemma")
+  (statement := /-- If $M_1, \dots, M_p$ are symmetric, then the multiplier term
+    (\cref{def:lure-implicitSystem-multiplierMatrix}) is symmetric. -/)]
+theorem multiplierMatrix_isSymm {p : ℕ} {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ}
+    (lam : Fin p → ℝ) (hM : ∀ j, (M j).IsSymm) : (L.multiplierMatrix M lam).IsSymm := by
+  rw [multiplierMatrix, IsSymm, transpose_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ ((isSymm_transpose_mul_mul _ (hM j)).smul (lam j)).eq
+
+/-- `L.IsCTCertificate P c M lam`: the matrix `P`, the rate `c` and the multiplier weights
+`lam j` satisfy the continuous-time absolute contractivity LMI of the system `L` with the
+multiplier matrices `M j`:
+`[PA + AᵀP + 2cP, PB; BᵀP, 0] + ∑ⱼ lamⱼ Tᵀ Mⱼ T ⪯ 0`, with `T` the output-input matrix.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15. -/
+@[blueprint "def:lure-implicitSystem-isCTCertificate"
+  (title := "Continuous-time multiplier certificate")
+  (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem}),
+    $P \in \mathbb{R}^{n \times n}$, $c \in \mathbb{R}$, multiplier matrices $M_1, \dots, M_p \in
+    \mathbb{R}^{(m+q) \times (m+q)}$ and weights $\lambda_1, \dots, \lambda_p \in \mathbb{R}$, the
+    data $(P, c, M, \lambda)$ form a \emph{continuous-time multiplier certificate} if
+    \[ \begin{bmatrix} P A + A^\top P + 2 c P & P B \\ B^\top P & 0 \end{bmatrix}
+      + \sum_{j=1}^p \lambda_j T^\top M_j T \preceq 0, \]
+    with the contraction matrix of \cref{def:lure-ctContractionMatrix} and the multiplier term of
+    \cref{def:lure-implicitSystem-multiplierMatrix}.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~9.15. -/)]
+def IsCTCertificate {p : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) (c : ℝ)
+    (M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) (lam : Fin p → ℝ) : Prop :=
+  (-(ctContractionMatrix L.A P L.B c + L.multiplierMatrix M lam)).PosSemidef
+
+/-- `L.IsDTCertificate P ρ M lam`: the matrix `P`, the factor `ρ` and the multiplier weights
+`lam j` satisfy the discrete-time absolute contractivity LMI of the system `L` with the
+multiplier matrices `M j`:
+`[AᵀPA - ρ²P, AᵀPB; BᵀPA, BᵀPB] + ∑ⱼ lamⱼ Tᵀ Mⱼ T ⪯ 0`, with `T` the output-input matrix.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15. -/
+@[blueprint "def:lure-implicitSystem-isDTCertificate"
+  (title := "Discrete-time multiplier certificate")
+  (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem}),
+    $P \in \mathbb{R}^{n \times n}$, $\rho \in \mathbb{R}$, multiplier matrices $M_1, \dots, M_p
+    \in \mathbb{R}^{(m+q) \times (m+q)}$ and weights $\lambda_1, \dots, \lambda_p \in \mathbb{R}$,
+    the data $(P, \rho, M, \lambda)$ form a \emph{discrete-time multiplier certificate} if
+    \[ \begin{bmatrix} A^\top P A - \rho^2 P & A^\top P B \\ B^\top P A & B^\top P B \end{bmatrix}
+      + \sum_{j=1}^p \lambda_j T^\top M_j T \preceq 0, \]
+    with the contraction matrix of \cref{def:lure-dtContractionMatrix} and the multiplier term of
+    \cref{def:lure-implicitSystem-multiplierMatrix}.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~9.15. -/)]
+def IsDTCertificate {p : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) (ρ : ℝ)
+    (M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) (lam : Fin p → ℝ) : Prop :=
+  (-(dtContractionMatrix L.A P L.B ρ + L.multiplierMatrix M lam)).PosSemidef
+
+/-- The realizable increments `(x₁ - x₂, u(x₁) - u(x₂))` of the system `L` over all nonlinearities
+`Ψ` described by `M` for which `L` is well posed, all feedbacks `u` for `Ψ`, and all points
+`x₁, x₂`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), proof of
+Theorem 9.15. -/
+@[blueprint "def:lure-implicitSystem-realizableIncrements"
+  (title := "Realizable increments")
+  (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem})
+    and $M \in \mathbb{R}^{(m+q) \times (m+q)}$, the set of \emph{realizable increments} consists of
+    the pairs $\bigl(x_1 - x_2, u(x_1) - u(x_2)\bigr) \in \mathbb{R}^n \times \mathbb{R}^q$ over
+    all maps $\Psi$ described by $M$ (\cref{ctds:def:imm-vector}) for which the system is well
+    posed (\cref{ctds:def:Lure:well-posed}), all feedbacks $u$ for $\Psi$
+    (\cref{def:lure-implicitSystem-isFeedback}), and all $x_1, x_2 \in \mathbb{R}^n$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), proof of
+    Theorem~9.15. -/)]
+def realizableIncrements (M : Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) :
+    Set ((Fin n → ℝ) × (Fin q → ℝ)) :=
+  {z | ∃ (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ) (x₁ x₂ : Fin n → ℝ),
+    IsIncrMultiplier M Ψ ∧ L.IsWellPosed Ψ ∧ L.IsFeedback Ψ u ∧
+      z = (x₁ - x₂, u x₁ - u x₂)}
+
+/-- The multiplier term of the LMI for `D = 0`, block by block:
 `[C, 0; 0, I_q]ᵀ [M₁₁, M₁₂; M₂₁, M₂₂] [C, 0; 0, I_q] = [CᵀM₁₁C, CᵀM₁₂; M₂₁C, M₂₂]`. -/
-@[blueprint "lem:lure-incrTransform-congr-fromBlocks"
+@[blueprint "lem:lure-implicitSystem-outputInputMatrix-congr-fromBlocks"
   (title := "Multiplier term of the LMI by blocks")
   (latexEnv := "lemma")
-  (statement := /-- For $C \in \mathbb{R}^{m \times n}$, $M_{11} \in \mathbb{R}^{m \times m}$,
-    $M_{12} \in \mathbb{R}^{m \times q}$, $M_{21} \in \mathbb{R}^{q \times m}$ and
-    $M_{22} \in \mathbb{R}^{q \times q}$, the increment transformation $T$ with $D = 0$
-    (\cref{ctds:eq:Lure-T}) satisfies
+  (statement := /-- Let $(A, B, C, D)$ be an implicit Lur'e system (\cref{def:lure-implicitSystem})
+    with $D = 0$.  For $M_{11} \in \mathbb{R}^{m \times m}$, $M_{12} \in \mathbb{R}^{m \times q}$,
+    $M_{21} \in \mathbb{R}^{q \times m}$ and $M_{22} \in \mathbb{R}^{q \times q}$, the output-input
+    matrix $T$ (\cref{ctds:eq:Lure-T}) satisfies
     \[ T^\top \begin{bmatrix} M_{11} & M_{12} \\ M_{21} & M_{22} \end{bmatrix} T
       = \begin{bmatrix} C^\top M_{11} C & C^\top M_{12} \\ M_{21} C & M_{22} \end{bmatrix}. \] -/)]
-theorem incrTransform_congr_fromBlocks
-    (C : Matrix (Fin m) (Fin n) ℝ)
+theorem outputInputMatrix_congr_fromBlocks {L : ImplicitSystem n m q} (hD : L.D = 0)
     (M₁₁ : Matrix (Fin m) (Fin m) ℝ) (M₁₂ : Matrix (Fin m) (Fin q) ℝ)
     (M₂₁ : Matrix (Fin q) (Fin m) ℝ) (M₂₂ : Matrix (Fin q) (Fin q) ℝ) :
-    (incrTransform (q := q) C 0)ᵀ * fromBlocks M₁₁ M₁₂ M₂₁ M₂₂ * incrTransform (q := q) C 0 =
-      fromBlocks (Cᵀ * M₁₁ * C) (Cᵀ * M₁₂) (M₂₁ * C) M₂₂ := by
-  simp [incrTransform, fromBlocks_transpose, fromBlocks_multiply]
+    L.outputInputMatrixᵀ * fromBlocks M₁₁ M₁₂ M₂₁ M₂₂ * L.outputInputMatrix =
+      fromBlocks (L.Cᵀ * M₁₁ * L.C) (L.Cᵀ * M₁₂) (M₂₁ * L.C) M₂₂ := by
+  simp [outputInputMatrix, hD, fromBlocks_transpose, fromBlocks_multiply]
+
+end ImplicitSystem
 
 /-- `P` certifies the absolute rate `c` for the weight `F` and the cost class `(ν, ℓ)`:
 `PFQ + QFᵀP ⪯ -2cP` for every symmetric `Q` with `νIₙ ⪯ Q ⪯ ℓIₙ`.
@@ -703,5 +812,71 @@ theorem borderedDesignMatrix_form
     sumElim_dotProduct_sumElim, dotProduct_zero, e1, ← mulVec_mulVec, ← mulVec_mulVec, hξ,
     neg_mulVec, one_mulVec, dotProduct_neg]
   ring
+
+namespace ImplicitSystem
+
+variable (L : ImplicitSystem n m q)
+
+/-- The closed loop of the plant `ẋ = Ax + Bv + B_Ψ u`, `y = Cx + Du`, `u = Ψ(y)`, whose Lur'e part
+`(A, B_Ψ, C, D)` is `L`, under the static feedback `v = Kx + K_Ψ u`: the implicit Lur'e system
+`(A + BK, B_Ψ + BK_Ψ, C, D)`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.5. -/
+@[blueprint "def:lure-implicitSystem-closedLoop"
+  (title := "Closed loop of a feedback design")
+  (statement := /-- Let $(A, B_\Psi, C, D)$ be an implicit Lur'e system
+    (\cref{def:lure-implicitSystem}), the Lur'e part of the plant
+    $\dot x = A x + B v + B_\Psi u$, $u = \Psi(C x + D u)$, with control input
+    $v \in \mathbb{R}^k$ and $B \in \mathbb{R}^{n \times k}$.  For gains
+    $K \in \mathbb{R}^{k \times n}$ and $K_\Psi \in \mathbb{R}^{k \times q}$, the \emph{closed loop}
+    under the feedback $v = K x + K_\Psi u$ is the implicit Lur'e system
+    $(A + B K, B_\Psi + B K_\Psi, C, D)$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.5. -/)]
+def closedLoop {k : ℕ} (B : Matrix (Fin n) (Fin k) ℝ) (K : Matrix (Fin k) (Fin n) ℝ)
+    (KΨ : Matrix (Fin k) (Fin q) ℝ) : ImplicitSystem n m q :=
+  ⟨L.A + B * K, L.B + B * KΨ, L.C, L.D⟩
+
+/-- `L.IsDesignCertificate B M₁₂ M₂₂ c Q Y KΨ`: the design LMI `Φ(Q, Y, K_Ψ) ⪯ 0` of the plant
+with Lur'e part `L = (A, B_Ψ, C, D)` and control input matrix `B`, for the multiplier blocks
+`M₁₂`, `M₂₂` and the rate `c`.  The design matrix uses `A`, `B_Ψ` and `C`, and the design
+theorems assume `D = 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.53). -/
+@[blueprint "def:lure-implicitSystem-isDesignCertificate"
+  (title := "Design certificate")
+  (statement := /-- In the setting of \cref{def:lure-implicitSystem-closedLoop}, for
+    $M_{12} \in \mathbb{R}^{m \times q}$, $M_{22} \in \mathbb{R}^{q \times q}$, $c \in \mathbb{R}$,
+    $Q \in \mathbb{R}^{n \times n}$, $Y \in \mathbb{R}^{k \times n}$ and
+    $K_\Psi \in \mathbb{R}^{k \times q}$, the data form a \emph{design certificate} if the design
+    matrix of \cref{def:lure-designMatrix} satisfies $\Phi(Q, Y, K_\Psi) \preceq 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.53). -/)]
+def IsDesignCertificate {k : ℕ} (B : Matrix (Fin n) (Fin k) ℝ) (M₁₂ : Matrix (Fin m) (Fin q) ℝ)
+    (M₂₂ : Matrix (Fin q) (Fin q) ℝ) (c : ℝ) (Q : Matrix (Fin n) (Fin n) ℝ)
+    (Y : Matrix (Fin k) (Fin n) ℝ) (KΨ : Matrix (Fin k) (Fin q) ℝ) : Prop :=
+  (-(designMatrix L.A B L.B L.C M₁₂ M₂₂ c Q Y KΨ)).PosSemidef
+
+/-- `L.IsBorderedDesignCertificate B M₁₂ M₂₂ G c Q Y KΨ`: the bordered design LMI of the plant with
+Lur'e part `L = (A, B_Ψ, C, D)` and control input matrix `B`, for a factor `G` of the multiplier
+block `M₁₁ = GᵀG`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.54). -/
+@[blueprint "def:lure-implicitSystem-isBorderedDesignCertificate"
+  (title := "Bordered design certificate")
+  (statement := /-- In the setting of \cref{def:lure-implicitSystem-isDesignCertificate}, for
+    $G \in \mathbb{R}^{r \times m}$, the data form a \emph{bordered design certificate} if the
+    bordered design matrix (\cref{def:lure-borderedDesignMatrix}) is negative semidefinite.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.54). -/)]
+def IsBorderedDesignCertificate {k r : ℕ} (B : Matrix (Fin n) (Fin k) ℝ)
+    (M₁₂ : Matrix (Fin m) (Fin q) ℝ) (M₂₂ : Matrix (Fin q) (Fin q) ℝ)
+    (G : Matrix (Fin r) (Fin m) ℝ) (c : ℝ) (Q : Matrix (Fin n) (Fin n) ℝ)
+    (Y : Matrix (Fin k) (Fin n) ℝ) (KΨ : Matrix (Fin k) (Fin q) ℝ) : Prop :=
+  (-(borderedDesignMatrix L.A B L.B L.C M₁₂ M₂₂ G c Q Y KΨ)).PosSemidef
+
+end ImplicitSystem
 
 end Lure

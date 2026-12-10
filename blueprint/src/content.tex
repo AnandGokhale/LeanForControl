@@ -4307,8 +4307,9 @@ through linear matrix inequalities, their necessity, and controller design.
 \subsection{Definitions}
 
 Slope-restricted and sector-bounded nonlinearities, incremental multipliers, the Lur'e vector field
-and its vertex maps, well-posedness of the algebraic loop, and the contraction matrices of the Lur'e
-matrix inequalities.
+and its vertex maps, the implicit Lur'e system with its feedbacks, well-posedness, vector field and
+output-input matrix, the contraction matrices and multiplier certificates of the Lur'e matrix
+inequalities, and the design certificates.
 
 \inputleannode{ctds:eq:Corless-slope-restricted:increment}
 \inputleannode{lem:lure-slopeRestricted-le}
@@ -4322,27 +4323,36 @@ matrix inequalities.
 \inputleannode{lem:lure-vertexMap-apply}
 \inputleannode{lem:lure-lureField-const-mul}
 \inputleannode{lem:lure-lureField-mulVecLin}
-\inputleannode{def:lure-isLoopSolution}
+\inputleannode{def:lure-implicitSystem}
+\inputleannode{def:lure-implicitSystem-isFeedback}
 \inputleannode{ctds:def:Lure:well-posed}
 \inputleannode{ctds:eq:vector-field:Lure-implicit}
-\inputleannode{lem:lure-implicitLureField-eq-lureField}
-\inputleannode{lem:lure-implicitLureField-sub}
+\inputleannode{lem:lure-implicitSystem-vectorField-eq-lureField}
+\inputleannode{lem:lure-implicitSystem-vectorField-sub}
 \inputleannode{ctds:eq:Lure-T}
-\inputleannode{lem:lure-incrTransform-mulVec}
+\inputleannode{lem:lure-implicitSystem-outputInputMatrix-mulVec}
 \inputleannode{def:lure-ctContractionMatrix}
 \inputleannode{def:lure-dtContractionMatrix}
 \inputleannode{ctds:thm:absolute-contractivity:form-ct}
 \inputleannode{ctds:thm:absolute-contractivity:form-dt}
 \inputleannode{lem:lure-ctContractionMatrix-isSymm}
 \inputleannode{lem:lure-dtContractionMatrix-isSymm}
-\inputleannode{def:lure-realizedIncrements}
+\inputleannode{def:lure-implicitSystem-multiplierMatrix}
+\inputleannode{lem:lure-implicitSystem-multiplierMatrix-single}
+\inputleannode{lem:lure-implicitSystem-multiplierMatrix-isSymm}
+\inputleannode{def:lure-implicitSystem-isCTCertificate}
+\inputleannode{def:lure-implicitSystem-isDTCertificate}
+\inputleannode{def:lure-implicitSystem-realizableIncrements}
+\inputleannode{lem:lure-implicitSystem-outputInputMatrix-congr-fromBlocks}
 \inputleannode{def:lure-offBlockNormLe}
-\inputleannode{lem:lure-incrTransform-congr-fromBlocks}
 \inputleannode{ctds:eq:wg-absolute-rate}
 \inputleannode{def:lure-designMatrix}
 \inputleannode{def:lure-borderedDesignMatrix}
 \inputleannode{lem:lure-designMatrix-form}
 \inputleannode{lem:lure-borderedDesignMatrix-form}
+\inputleannode{def:lure-implicitSystem-closedLoop}
+\inputleannode{def:lure-implicitSystem-isDesignCertificate}
+\inputleannode{def:lure-implicitSystem-isBorderedDesignCertificate}
 
 \subsection{Multipliers}
 
@@ -4403,7 +4413,6 @@ contractivity with a rate, also for time-varying systems and time-varying metric
 \inputleannode{ctds:lemma:Lure-increments:weighted}
 \inputleannode{ctds:thm:absolute-contractivity:i-ct}
 \inputleannode{ctds:thm:absolute-contractivity:i-dt}
-\inputleannode{ctds:thm:absolute-contractivity:i-dt-norm}
 \inputleannode{cor:lure-absolute-contractivity-ct-system}
 \inputleannode{cor:lure-absolute-contractivity-ct-trajectories}
 \inputleannode{cor:lure-absolute-contractivity-dt-system}

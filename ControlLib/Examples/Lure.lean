@@ -345,9 +345,12 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.
   (statement := /-- Let $K$ be the matrix of \cref{def:lure-gapK}, let $P = P^\top \succ 0$, $c >
     0$, and let $\Lambda \in \mathbb{R}^{3 \times 3}$ be symmetric. Let $N_c$ be the continuous-time
     contraction matrix of $(-I_3, P, I_3, c)$ (\cref{def:lure-ctContractionMatrix}) and $T$ the
-    increment transformation of $(K, 0)$ (\cref{ctds:eq:Lure-T}). Then
+    output-input matrix (\cref{ctds:eq:Lure-T}) of the implicit Lur'e system $(-I_3, I_3, K, 0)$
+    (\cref{def:lure-implicitSystem}). Then the continuous-time multiplier certificate
+    (\cref{def:lure-implicitSystem-isCTCertificate}) with the single multiplier below and weight
+    $1$,
     \[ N_c + T^\top \begin{bmatrix} 0 & \Lambda \\ \Lambda & -2\Lambda \end{bmatrix} T
-      \preceq 0 \]
+      \preceq 0, \]
     fails.  The diagonal multipliers $\lambda_1 M_1 + \lambda_2 M_2 + \lambda_3 M_3$ of the book
     are the case $\Lambda = \operatorname{diag}(\lambda_1, \lambda_2, \lambda_3)$.
 
@@ -357,10 +360,10 @@ theorem multiplierGap_no_certificate
     (hP : P.PosDef)
     (hc : 0 < c)
     (hΛ : Λ.IsSymm) :
-    ¬ (-(ctContractionMatrix (-1) P 1 c +
-        (incrTransform gapK 0)ᵀ * fromBlocks 0 Λ Λ ((-2 : ℝ) • Λ) *
-          incrTransform gapK 0)).PosSemidef := by
+    ¬ (⟨-1, 1, gapK, 0⟩ : ImplicitSystem 3 3 3).IsCTCertificate P c
+        ![fromBlocks 0 Λ Λ ((-2 : ℝ) • Λ)] ![1] := by
   intro hLMI
+  rw [ImplicitSystem.IsCTCertificate, ImplicitSystem.multiplierMatrix_single, one_smul] at hLMI
   have hPs : P.IsSymm := by
     have h := hP.isHermitian
     rwa [IsHermitian, conjTranspose_eq_transpose_of_trivial] at h
@@ -371,8 +374,8 @@ theorem multiplierGap_no_certificate
     intro x u
     have h := hLMI.dotProduct_mulVec_nonneg (Sum.elim x u)
     rw [star_trivial, neg_mulVec, dotProduct_neg, add_mulVec, dotProduct_add,
-      ctContractionMatrix_form hPs, dotProduct_transpose_mul_mul_mulVec, incrTransform_mulVec,
-      dotProduct_fromBlocks_mulVec] at h
+      ctContractionMatrix_form hPs, dotProduct_transpose_mul_mul_mulVec,
+      ImplicitSystem.outputInputMatrix_mulVec, dotProduct_fromBlocks_mulVec] at h
     simp only [neg_mulVec, one_mulVec, zero_mulVec, add_zero, zero_add, dotProduct_zero,
       smul_mulVec, dotProduct_smul, smul_eq_mul, add_dotProduct, neg_dotProduct] at h
     linarith [hΛ.dotProduct_mulVec_comm (x := gapK *ᵥ x) (y := u)]
@@ -444,7 +447,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.
     \end{bmatrix}$, and the sector multiplier entries $M_{12} = 5/2$ and $M_{22} = -2$. For every $c
     > 0$, every $Q = Q^\top \succ 0$ in $\mathbb{R}^{4 \times 4}$, every $Y \in
     \mathbb{R}^{1 \times 4}$ and every $K_\Psi \in \mathbb{R}$, the design matrix $\Phi(Q, Y,
-    K_\Psi)$ (\cref{def:lure-designMatrix}) is not negative semidefinite.
+    K_\Psi)$ (\cref{def:lure-designMatrix}) is not negative semidefinite: $(Q, Y, K_\Psi)$ is not a
+    design certificate (\cref{def:lure-implicitSystem-isDesignCertificate}) of the plant with Lur'e
+    part $(A, B_\Psi, C, 0)$ (\cref{def:lure-implicitSystem}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.31. -/)]
 theorem twoMass_sectorDesign_infeasible
@@ -454,9 +459,11 @@ theorem twoMass_sectorDesign_infeasible
     (Y : Matrix (Fin 1) (Fin 4) ℝ)
     (KΨ : Matrix (Fin 1) (Fin 1) ℝ)
     (hQ : Q.PosDef) :
-    ¬ (-(designMatrix !![0, 0, 1, 0; 0, 0, 0, 1; 0, 0, 0, 0; 0, 0, 0, 0] !![0; 0; 1; 0]
-        !![0; 0; -1; 1] !![1, -1, 0, 0] !![5 / 2] !![-2] c Q Y KΨ)).PosSemidef := by
+    ¬ (⟨!![0, 0, 1, 0; 0, 0, 0, 1; 0, 0, 0, 0; 0, 0, 0, 0], !![0; 0; -1; 1], !![1, -1, 0, 0],
+        0⟩ : ImplicitSystem 4 1 1).IsDesignCertificate !![0; 0; 1; 0] !![5 / 2] !![-2] c Q Y
+          KΨ := by
   intro hΦ
+  rw [ImplicitSystem.IsDesignCertificate] at hΦ
   -- the quadratic form of a `4 × 4` matrix at `e₄` is its `(4, 4)` entry
   have hentry : ∀ X : Matrix (Fin 4) (Fin 4) ℝ,
       (fun i : Fin 4 ↦ if i = 3 then (1 : ℝ) else 0) ⬝ᵥ

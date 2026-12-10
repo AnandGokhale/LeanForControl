@@ -6,7 +6,7 @@ Systems* (ed. 2), Chapter 9, with the convexity facts of Chapter 8 in
 
 | File | Content | Book |
 |---|---|---|
-| `Defs.lean` | slope-restricted and sector-bounded maps, multipliers, Lur'e fields, well-posedness, contraction matrices | Sections 9.2–9.4 |
+| `Defs.lean` | slope-restricted and sector-bounded maps, multipliers, Lur'e fields, `ImplicitSystem` (feedbacks, well-posedness, vector field, output-input matrix), contraction matrices, multiplier and design certificates | Sections 9.2–9.5 |
 | `Multipliers.lean` | multipliers of scalar, Lipschitz, cocoercive, passive, sector-bounded and gradient maps | Sections 9.2–9.3 |
 | `Vertices.lean` | exact vertex criterion in any norm, weighted Euclidean and skew-symmetric cases | Theorem 9.10, Remark 9.11, Corollary 9.12 |
 | `AbsoluteContractivity.lean` | Lur'e LMIs imply absolute contractivity, time-varying systems and metrics | Section 9.4 |
@@ -37,5 +37,5 @@ assumes `n ≥ 2`), and Lemma 9.25 and Remark 8.3 hold without `ν > 0`.
 | Overlap | Status |
 |---|---|
 | `OffBlockNormLe K S r` and `VectorNorm.opNorm` | the spectral norm of the rectangular block `K_{S,Sᶜ}`, written through its bilinear form; `opNorm` covers square matrices only |
-| `ContinuousSystem`, `DiscreteSystem` | `implicitLureField` is the state equation; Theorems 9.10 and 9.15 (i), Remark 9.11 (iii) and Corollary 9.19 have corollaries in `IsInfinitesimallyContractingOn` and `IsContractingOn`; the discrete-time time-varying case and the time-varying metrics are still to be stated this way |
-| `isInfinitesimallyContractingOn_iff_vectorNorm` | time-invariant only; a private time-varying form for `weightedEuclidean` lives in `AbsoluteContractivity.lean` and could move to `Systems/Defs.lean` |
+| `ContinuousSystem`, `DiscreteSystem` | `ImplicitSystem.vectorField` is the state equation; Theorems 9.10 and 9.15 (i), Remark 9.11 (iii) and Corollary 9.19 have corollaries in `ContinuousSystem.IsInfinitesimallyContractingOn` and `DiscreteSystem.IsContractingOn`, in the namespaces `ContinuousSystem` and `DiscreteSystem`; the discrete-time time-varying case (Remark 9.20 (i)) and the time-varying metrics (Remark 9.20 (iii)) are not yet stated this way |
+| `isInfinitesimallyContractingOn_iff_vectorNorm` | time-invariant only; a private time-varying form for any `VectorNorm` lives in `AbsoluteContractivity.lean` and could move to `Systems/Defs.lean` |

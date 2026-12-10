@@ -466,42 +466,6 @@ theorem lure_osL_le_iff_vertices
     have hstep := (div_le_iff₀ (hτ s₀)).1 (hmono.trans hquot)
     linarith
 
-/-- Theorem 9.10 for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has
-one-sided Lipschitz constant at most `-c`, then every system whose state equation is a Lur'e
-vector field `x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is
-infinitesimally contracting with rate `c`, under every input.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.10. -/
-@[blueprint "cor:lure-vertices-system"
-  (title := "Absolute contractivity from the vertices")
-  (latexEnv := "corollary")
-  (statement := /-- In the setting of \cref{ctds:thm:Lure-vertices:i}, let every vertex map
-    $A + B [d] C$, $d \in \{\sigma_1, \sigma_2\}^m$, have one-sided Lipschitz
-    constant at most $-c$ (\cref{def:oneSidedLipschitz}).  Then every continuous-time system
-    (\cref{def:continuousSystem}) on $E$ with state equation $\dot x = A x + B \psi(C x)$
-    (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise $(\sigma_1, \sigma_2)$
-    slope-restricted, is infinitesimally contracting with rate $c$ on $E$ under every input
-    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~9.10. -/)]
-theorem isInfinitesimallyContractingOn_of_vertices
-    {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
-    {σ₁ σ₂ c : ℝ}
-    (hσ : σ₁ ≤ σ₂)
-    (hv : ∀ d : Fin m → ℝ, (∀ i, d i = σ₁ ∨ d i = σ₂) →
-      osL (⇑(vertexMap A B C d)) ≤ ((-c : ℝ) : EReal))
-    {ψ : Fin m → ℝ → ℝ} (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
-    {U Y : Type*} {s : ContinuousSystem E U Y}
-    (hF : ∀ t x v, s.F t x v = lureField A B C ψ x)
-    (w : ℝ → U) :
-    s.IsInfinitesimallyContractingOn w Set.univ c := by
-  refine Filter.Eventually.of_forall fun t ↦ ?_
-  -- at every time the vector field is the Lur'e vector field
-  have hfield : s.vectorField w t = lureField A B C ψ := funext fun x ↦ hF t x (w t)
-  rw [hfield]
-  exact (lure_osL_le_iff_vertices hσ).2 hv ψ hψ
-
 /-- Discrete-time vertex criterion: in any norm, every map `x ↦ Ax + Bψ(Cx)` with
 elementwise `(σ₁, σ₂)` slope-restricted `ψ` is Lipschitz with constant `ρ` if and only if
 every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has induced norm at most `ρ`.
@@ -544,42 +508,6 @@ theorem lure_lipschitz_iff_vertices
     obtain ⟨d', hd', hle⟩ := exists_vertex_ge_of_convexOn hconv hd
     rw [hΔ]
     exact hle.trans (H d' hd' (x - y))
-
-/-- Remark 9.11 (iii) for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has induced
-norm at most `ρ`, then every discrete-time system whose next-state map is a Lur'e map
-`x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is contracting with factor
-`ρ`, under every input sequence.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.11 (iii). -/
-@[blueprint "cor:lure-vertices-discrete-system"
-  (title := "Discrete-time contractivity from the vertices")
-  (latexEnv := "corollary")
-  (statement := /-- In the setting of \cref{ctds:rem:Lure-vertices:discrete}, let $\rho \ge 0$
-    and let every vertex map satisfy $\|(A + B [d] C) v\| \le \rho \|v\|$ for all $v \in E$.
-    Then every discrete-time system (\cref{def:discreteSystem}) on $E$ with next-state map
-    $x \mapsto A x + B \psi(C x)$ (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise
-    $(\sigma_1, \sigma_2)$ slope-restricted, is contracting with factor $\rho$ on $E$ under every
-    input sequence (\cref{ctds:def:discrete-contractivity}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Remark~9.11 (iii). -/)]
-theorem isContractingOn_of_vertices
-    {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
-    {σ₁ σ₂ : ℝ} {ρ : NNReal}
-    (hσ : σ₁ ≤ σ₂)
-    (hv : ∀ d : Fin m → ℝ, (∀ i, d i = σ₁ ∨ d i = σ₂) →
-      ∀ v : E, ‖vertexMap A B C d v‖ ≤ ρ * ‖v‖)
-    {ψ : Fin m → ℝ → ℝ} (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
-    {U Y : Type*} {s : DiscreteSystem E U Y}
-    (hF : ∀ k x v, s.F k x v = lureField A B C ψ x)
-    (w : ℕ → U) :
-    s.IsContractingOn w Set.univ ρ := by
-  intro k
-  rw [lipschitzConstant_le_iff]
-  refine LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ ?_
-  rw [dist_eq_norm, dist_eq_norm]
-  simpa only [DiscreteSystem.vectorField, hF] using
-    (lure_lipschitz_iff_vertices hσ).2 hv ψ hψ x y
 
 end Vertex
 
@@ -981,3 +909,93 @@ theorem lureSkew_three_osL_le_iff
       exact (neg_le_abs _).trans (hrow i w v fun k hk ↦ hw k (hi k hk))
 
 end Lure
+
+/-! ### The vertex criterion in the language of systems -/
+
+namespace ContinuousSystem
+
+open Lure
+
+variable {m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Theorem 9.10 for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has
+one-sided Lipschitz constant at most `-c`, then every system whose state equation is a Lur'e
+vector field `x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is
+infinitesimally contracting with rate `c`, under every input.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.10. -/
+@[blueprint "cor:lure-vertices-system"
+  (title := "Absolute contractivity from the vertices")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{ctds:thm:Lure-vertices:i}, let every vertex map
+    $A + B [d] C$, $d \in \{\sigma_1, \sigma_2\}^m$, have one-sided Lipschitz
+    constant at most $-c$ (\cref{def:oneSidedLipschitz}).  Then every continuous-time system
+    (\cref{def:continuousSystem}) on $E$ with state equation $\dot x = A x + B \psi(C x)$
+    (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise $(\sigma_1, \sigma_2)$
+    slope-restricted, is infinitesimally contracting with rate $c$ on $E$ under every input
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~9.10. -/)]
+theorem isInfinitesimallyContractingOn_of_lure_vertices
+    {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
+    {σ₁ σ₂ c : ℝ}
+    (hσ : σ₁ ≤ σ₂)
+    (hv : ∀ d : Fin m → ℝ, (∀ i, d i = σ₁ ∨ d i = σ₂) →
+      osL (⇑(vertexMap A B C d)) ≤ ((-c : ℝ) : EReal))
+    {ψ : Fin m → ℝ → ℝ} (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
+    {U Y : Type*} (s : ContinuousSystem E U Y)
+    (hF : ∀ t x v, s.F t x v = lureField A B C ψ x)
+    (w : ℝ → U) :
+    s.IsInfinitesimallyContractingOn w Set.univ c := by
+  refine Filter.Eventually.of_forall fun t ↦ ?_
+  -- at every time the vector field is the Lur'e vector field
+  have hfield : s.vectorField w t = lureField A B C ψ := funext fun x ↦ hF t x (w t)
+  rw [hfield]
+  exact (lure_osL_le_iff_vertices hσ).2 hv ψ hψ
+
+end ContinuousSystem
+
+namespace DiscreteSystem
+
+open Lure
+
+variable {m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Remark 9.11 (iii) for systems: if every vertex map `A + B[d]C`, `d ∈ {σ₁, σ₂}ᵐ`, has induced
+norm at most `ρ`, then every discrete-time system whose next-state map is a Lur'e map
+`x ↦ Ax + Bψ(Cx)` with elementwise `(σ₁, σ₂)` slope-restricted `ψ` is contracting with factor
+`ρ`, under every input sequence.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.11 (iii). -/
+@[blueprint "cor:lure-vertices-discrete-system"
+  (title := "Discrete-time contractivity from the vertices")
+  (latexEnv := "corollary")
+  (statement := /-- In the setting of \cref{ctds:rem:Lure-vertices:discrete}, let $\rho \ge 0$
+    and let every vertex map satisfy $\|(A + B [d] C) v\| \le \rho \|v\|$ for all $v \in E$.
+    Then every discrete-time system (\cref{def:discreteSystem}) on $E$ with next-state map
+    $x \mapsto A x + B \psi(C x)$ (\cref{ctds:eq:vector-field:Lure}), $\psi$ elementwise
+    $(\sigma_1, \sigma_2)$ slope-restricted, is contracting with factor $\rho$ on $E$ under every
+    input sequence (\cref{ctds:def:discrete-contractivity}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Remark~9.11 (iii). -/)]
+theorem isContractingOn_of_lure_vertices
+    {A : E →ₗ[ℝ] E} {B : (Fin m → ℝ) →ₗ[ℝ] E} {C : E →ₗ[ℝ] (Fin m → ℝ)}
+    {σ₁ σ₂ : ℝ} {ρ : NNReal}
+    (hσ : σ₁ ≤ σ₂)
+    (hv : ∀ d : Fin m → ℝ, (∀ i, d i = σ₁ ∨ d i = σ₂) →
+      ∀ v : E, ‖vertexMap A B C d v‖ ≤ ρ * ‖v‖)
+    {ψ : Fin m → ℝ → ℝ} (hψ : ∀ i, SlopeRestricted σ₁ σ₂ (ψ i))
+    {U Y : Type*} (s : DiscreteSystem E U Y)
+    (hF : ∀ k x v, s.F k x v = lureField A B C ψ x)
+    (w : ℕ → U) :
+    s.IsContractingOn w Set.univ ρ := by
+  intro k
+  rw [lipschitzConstant_le_iff]
+  refine LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  simpa only [DiscreteSystem.vectorField, hF] using
+    (lure_lipschitz_iff_vertices hσ).2 hv ψ hψ x y
+
+end DiscreteSystem
