@@ -11,13 +11,10 @@ public import ControlLib.Contraction.Norms.RegularPairing
 import ControlLib.Contraction.Lure.Vertices
 
 /-!
-# Examples of Chapter 9
+# Examples of Lur'e systems
 
 The scalar Lur'e system, contractivity without a multiplier certificate, the infeasible sector
-design for the two-mass system, and the examples of the S-Lemma appendix.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2),
-Examples 9.3, 9.17, 9.31, 9.35 and the text after Lemma 9.34.
+design for the two-mass system, and two examples on the hypotheses of the S-Lemma.
 -/
 
 @[expose] public section
@@ -63,66 +60,93 @@ theorem sLemma_needs_strict_feasibility :
       simpa using h ![1, lam + 1]
     linarith
 
-/-- Failure of necessity with two quadratic constraints: on `ℝ³`, the constraints
-`x₂² - x₁² ≤ 0` and `x₃² - x₁² ≤ 0` are strictly feasible and imply
-`-(x₁ + x₂)(x₁ + x₃) ≤ 0`, but no `λ₂, λ₃ ≥ 0` satisfy
-`-(x₁ + x₂)(x₁ + x₃) ≤ λ₂ (x₂² - x₁²) + λ₃ (x₃² - x₁²)` for all `x`.
+/-- Two quadratic constraints, strict feasibility: on `ℝ³`, some `x` satisfies
+`x₂² - x₁² < 0` and `x₃² - x₁² < 0`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.35. -/
-@[blueprint "ctds:exa:S-two-constraints"
-  (title := "Failure of necessity with two quadratic constraints")
+@[blueprint "ctds:exa:S-two-constraints:feasible"
+  (title := "Two quadratic constraints, strict feasibility")
   (latexEnv := "example")
-  (statement := /-- On $\mathbb{R}^3$, the constraints $x_2^2 - x_1^2 \le 0$ and $x_3^2 - x_1^2 \le
-    0$ are strictly feasible at a common point, and every $x$ satisfying both satisfies $-(x_1 +
-    x_2)(x_1 + x_3) \le 0$. However, no $\lambda_2, \lambda_3 \ge 0$ satisfy
-    \[ -(x_1 + x_2)(x_1 + x_3) \le \lambda_2 (x_2^2 - x_1^2) + \lambda_3 (x_3^2 - x_1^2)
-      \qquad \text{for all } x \in \mathbb{R}^3. \]
+  (statement := /-- On $\mathbb{R}^3$, the constraints $x_2^2 - x_1^2 \le 0$ and
+    $x_3^2 - x_1^2 \le 0$ are strictly feasible at a common point: some $x \in \mathbb{R}^3$
+    satisfies $x_2^2 - x_1^2 < 0$ and $x_3^2 - x_1^2 < 0$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.35. -/)]
-theorem sProcedure_two_constraints_not_lossless :
-    (∃ x : Fin 3 → ℝ, x 1 ^ 2 - x 0 ^ 2 < 0 ∧ x 2 ^ 2 - x 0 ^ 2 < 0) ∧
-      (∀ x : Fin 3 → ℝ, x 1 ^ 2 - x 0 ^ 2 ≤ 0 → x 2 ^ 2 - x 0 ^ 2 ≤ 0 →
-        -((x 0 + x 1) * (x 0 + x 2)) ≤ 0) ∧
-      ¬ ∃ lam₂ ≥ (0 : ℝ), ∃ lam₃ ≥ (0 : ℝ), ∀ x : Fin 3 → ℝ,
-        -((x 0 + x 1) * (x 0 + x 2)) ≤
-          lam₂ * (x 1 ^ 2 - x 0 ^ 2) + lam₃ * (x 2 ^ 2 - x 0 ^ 2) := by
+theorem sProcedure_two_constraints_feasible :
+    ∃ x : Fin 3 → ℝ, x 1 ^ 2 - x 0 ^ 2 < 0 ∧ x 2 ^ 2 - x 0 ^ 2 < 0 :=
   -- strict feasibility at the common point `x = (1, 0, 0)`
-  refine ⟨⟨![1, 0, 0], by norm_num, by norm_num⟩, ?_, ?_⟩
-  · -- the two constraints say `|x₂| ≤ |x₁|` and `|x₃| ≤ |x₁|`
-    intro x h₂ h₃
-    have h1 : |x 1| ≤ |x 0| := sq_le_sq.1 (by linarith)
-    have h2 : |x 2| ≤ |x 0| := sq_le_sq.1 (by linarith)
-    -- each of `x₁ + x₂`, `x₁ + x₃` is zero or has the sign of `x₁`
-    rcases le_total 0 (x 0) with h0 | h0
-    · rw [abs_of_nonneg h0] at h1 h2
-      have ha : 0 ≤ x 0 + x 1 := by linarith [(abs_le.1 h1).1]
-      have hb : 0 ≤ x 0 + x 2 := by linarith [(abs_le.1 h2).1]
-      exact neg_nonpos.2 (mul_nonneg ha hb)
-    · rw [abs_of_nonpos h0] at h1 h2
-      have ha : x 0 + x 1 ≤ 0 := by linarith [(abs_le.1 h1).2]
-      have hb : x 0 + x 2 ≤ 0 := by linarith [(abs_le.1 h2).2]
-      exact neg_nonpos.2 (mul_nonneg_of_nonpos_of_nonpos ha hb)
-  · rintro ⟨lam₂, h₂, lam₃, h₃, h⟩
-    -- evaluation at `(1, -1, 0)` gives `0 ≤ -λ₃`
-    have ha : lam₃ ≤ 0 := by
-      have := h ![1, -1, 0]
-      norm_num at this
-      linarith
-    -- evaluation at `(1, 0, -1)` gives `0 ≤ -λ₂`
-    have hb : lam₂ ≤ 0 := by
-      have := h ![1, 0, -1]
-      norm_num at this
-      linarith
-    -- evaluation at `(0, 1, -1)` gives `1 ≤ λ₂ + λ₃`
-    have hc : 1 ≤ lam₂ + lam₃ := by
-      have := h ![0, 1, -1]
-      norm_num at this
-      linarith
+  ⟨![1, 0, 0], by norm_num, by norm_num⟩
+
+/-- Two quadratic constraints, the implication: on `ℝ³`, every `x` with `x₂² - x₁² ≤ 0` and
+`x₃² - x₁² ≤ 0` satisfies `-(x₁ + x₂)(x₁ + x₃) ≤ 0`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.35. -/
+@[blueprint "ctds:exa:S-two-constraints:implication"
+  (title := "Two quadratic constraints, the implication")
+  (latexEnv := "example")
+  (statement := /-- On $\mathbb{R}^3$, every $x$ satisfying the constraints
+    $x_2^2 - x_1^2 \le 0$ and $x_3^2 - x_1^2 \le 0$ satisfies $-(x_1 + x_2)(x_1 + x_3) \le 0$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.35. -/)]
+theorem sProcedure_two_constraints_implication (x : Fin 3 → ℝ)
+    (h₂ : x 1 ^ 2 - x 0 ^ 2 ≤ 0) (h₃ : x 2 ^ 2 - x 0 ^ 2 ≤ 0) :
+    -((x 0 + x 1) * (x 0 + x 2)) ≤ 0 := by
+  -- the two constraints say `|x₂| ≤ |x₁|` and `|x₃| ≤ |x₁|`
+  have h1 : |x 1| ≤ |x 0| := sq_le_sq.1 (by linarith)
+  have h2 : |x 2| ≤ |x 0| := sq_le_sq.1 (by linarith)
+  -- each of `x₁ + x₂`, `x₁ + x₃` is zero or has the sign of `x₁`
+  rcases le_total 0 (x 0) with h0 | h0
+  · rw [abs_of_nonneg h0] at h1 h2
+    have ha : 0 ≤ x 0 + x 1 := by linarith [(abs_le.1 h1).1]
+    have hb : 0 ≤ x 0 + x 2 := by linarith [(abs_le.1 h2).1]
+    exact neg_nonpos.2 (mul_nonneg ha hb)
+  · rw [abs_of_nonpos h0] at h1 h2
+    have ha : x 0 + x 1 ≤ 0 := by linarith [(abs_le.1 h1).2]
+    have hb : x 0 + x 2 ≤ 0 := by linarith [(abs_le.1 h2).2]
+    exact neg_nonpos.2 (mul_nonneg_of_nonpos_of_nonpos ha hb)
+
+/-- Two quadratic constraints, no certificate: on `ℝ³`, no `λ₂, λ₃ ≥ 0` satisfy
+`-(x₁ + x₂)(x₁ + x₃) ≤ λ₂ (x₂² - x₁²) + λ₃ (x₃² - x₁²)` for all `x`, although the constraints are
+strictly feasible (`sProcedure_two_constraints_feasible`) and imply `-(x₁ + x₂)(x₁ + x₃) ≤ 0`
+(`sProcedure_two_constraints_implication`).
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.35. -/
+@[blueprint "ctds:exa:S-two-constraints:no-certificate"
+  (title := "Failure of necessity with two quadratic constraints")
+  (latexEnv := "example")
+  (statement := /-- On $\mathbb{R}^3$, no $\lambda_2, \lambda_3 \ge 0$ satisfy
+    \[ -(x_1 + x_2)(x_1 + x_3) \le \lambda_2 (x_2^2 - x_1^2) + \lambda_3 (x_3^2 - x_1^2)
+      \qquad \text{for all } x \in \mathbb{R}^3, \]
+    although the two constraints are strictly feasible at a common point
+    (\cref{ctds:exa:S-two-constraints:feasible}) and imply $-(x_1 + x_2)(x_1 + x_3) \le 0$
+    (\cref{ctds:exa:S-two-constraints:implication}).
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.35. -/)]
+theorem sProcedure_two_constraints_no_certificate :
+    ¬ ∃ lam₂ ≥ (0 : ℝ), ∃ lam₃ ≥ (0 : ℝ), ∀ x : Fin 3 → ℝ,
+      -((x 0 + x 1) * (x 0 + x 2)) ≤
+        lam₂ * (x 1 ^ 2 - x 0 ^ 2) + lam₃ * (x 2 ^ 2 - x 0 ^ 2) := by
+  rintro ⟨lam₂, h₂, lam₃, h₃, h⟩
+  -- evaluation at `(1, -1, 0)` gives `0 ≤ -λ₃`
+  have ha : lam₃ ≤ 0 := by
+    have := h ![1, -1, 0]
+    norm_num at this
     linarith
+  -- evaluation at `(1, 0, -1)` gives `0 ≤ -λ₂`
+  have hb : lam₂ ≤ 0 := by
+    have := h ![1, 0, -1]
+    norm_num at this
+    linarith
+  -- evaluation at `(0, 1, -1)` gives `1 ≤ λ₂ + λ₃`
+  have hc : 1 ≤ lam₂ + lam₃ := by
+    have := h ![0, 1, -1]
+    norm_num at this
+    linarith
+  linarith
 
 end SLemma
 
-/-- Example 9.3, direct argument: for `ẋ = ax - φ(x)` with `φ` `(σ₁, σ₂)` slope-restricted,
+/-- Scalar Lur'e system, direct argument: for `ẋ = ax - φ(x)` with `φ` `(σ₁, σ₂)` slope-restricted,
 `(f x₁ - f x₂)(x₁ - x₂) ≤ (a - σ₁)(x₁ - x₂)²`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.3. -/
@@ -150,7 +174,7 @@ theorem scalarLure_osL_le
     _ ≤ a * (x₁ - x₂) ^ 2 - σ₁ * (x₁ - x₂) ^ 2 := sub_le_sub_left h _
     _ = (a - σ₁) * (x₁ - x₂) ^ 2 := by ring
 
-/-- Example 9.3, the certificate at the optimal rate: at `c = σ₁ - a` and
+/-- Scalar Lur'e system, the certificate at the optimal rate: at `c = σ₁ - a` and
 `λ = 2/(σ₂ - σ₁)`, the matrix of the scalar LMI equals `-λ [σ₁, -1]ᵀ[σ₁, -1]`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.3. -/
@@ -191,7 +215,7 @@ theorem scalarLure_certificate
     change (0 : ℝ) + lam * (-1) = -(lam * ((-1) * (-1)))
     ring
 
-/-- Example 9.3, exact range of certified rates: the scalar LMI
+/-- Scalar Lur'e system, exact range of certified rates: the scalar LMI
 `[2a + 2c, -1; -1, 0] + λ M_{σ₁,σ₂} ⪯ 0` holds for some `λ ≥ 0` if and only if
 `c ≤ σ₁ - a`.
 
@@ -265,9 +289,11 @@ theorem scalarLure_lmi_iff
     exact add_nonneg (mul_nonneg hlam0.le (sq_nonneg _))
       (mul_nonneg (mul_nonneg zero_le_two hc') (sq_nonneg _))
 
-/-- The matrix `K = (2/√3) [0, 1, -1; -1, 0, 1; 1, -1, 0]` of Example 9.17. -/
-@[blueprint "def:lure-gapK"
-  (title := "The interconnection matrix of Example 9.17")
+/-- The skew-symmetric matrix `K = (2/√3) [0, 1, -1; -1, 0, 1; 1, -1, 0]`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.17. -/
+@[blueprint "ctds:exa:Lure-multiplier-gap:matrix"
+  (title := "Skew-symmetric interconnection matrix")
   (statement := /--
     \[ K = \frac{2}{\sqrt{3}} \begin{bmatrix} 0 & 1 & -1 \\ -1 & 0 & 1 \\ 1 & -1 & 0 \end{bmatrix}.
     \]
@@ -276,14 +302,15 @@ theorem scalarLure_lmi_iff
 noncomputable def gapK : Matrix (Fin 3) (Fin 3) ℝ :=
   (2 / Real.sqrt 3) • !![0, 1, -1; -1, 0, 1; 1, -1, 0]
 
-/-- Example 9.17, contractivity: for `ẋ = -x + ψ(Kx)` with `ψ` elementwise `(0, 1)`
-slope-restricted, `sup_ψ osL₂(f) = -1 + √(2/3)`.
+/-- Absolute contractivity without a multiplier certificate, the rate: for `ẋ = -x + ψ(Kx)`
+with `ψ` elementwise `(0, 1)` slope-restricted, `sup_ψ osL₂(f) = -1 + √(2/3)`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.17. -/
 @[blueprint "ctds:exa:Lure-multiplier-gap:contractivity"
   (title := "Absolute contractivity without a multiplier certificate, the rate")
   (latexEnv := "example")
-  (statement := /-- Let $K \in \mathbb{R}^{3 \times 3}$ be the matrix of \cref{def:lure-gapK}, and
+  (statement := /-- Let $K \in \mathbb{R}^{3 \times 3}$ be the matrix of
+    \cref{ctds:exa:Lure-multiplier-gap:matrix}, and
     for maps $\psi_1, \psi_2, \psi_3 : \mathbb{R} \to \mathbb{R}$ let $f_\psi(x) = -x + \psi(K x)$
     be the Lur'e vector field (\cref{ctds:eq:vector-field:Lure}). For $b \in \mathbb{R}$, every
     $f_\psi$ with each $\psi_i$ $(0, 1)$ slope-restricted
@@ -329,30 +356,31 @@ theorem multiplierGap_osL_le_iff
     rw [lpNorm_two_sq_eq_dotProduct, hgi, smul_dotProduct, dotProduct_smul, hrow₀ i, smul_eq_mul,
       smul_eq_mul]
     linear_combination 2 * hc - 4 * hs23
-  -- Corollary 9.12(iii): the bound `b` holds iff every row norm is at most `2(b + 1)`
+  -- the skew-symmetric criterion: the bound `b` holds iff every row norm is at most `2(b + 1)`
   refine (lureSkew_three_osL_le_iff hK).trans ⟨fun h ↦ ?_, fun h i ↦ ?_⟩
   · linarith [hrow 0 ▸ h 0]
   · linarith [hrow i]
 
-/-- Example 9.17, no multiplier certificate: for no `P ≻ 0`, `c > 0` and symmetric `Λ`
-does the LMI with the multiplier `[0, Λ; Λ, -2Λ]` hold.  The diagonal multipliers
-`Σᵢ λᵢ Mᵢ` of the book are the case `Λ = diag(λ)`.
+/-- Absolute contractivity without a multiplier certificate, no LMI: for no `P ≻ 0`, `c > 0` and
+symmetric `Λ` does the LMI with the multiplier `[0, Λ; Λ, -2Λ]` hold.  This includes the
+diagonal multipliers `Λ = diag(λ)`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.17. -/
 @[blueprint "ctds:exa:Lure-multiplier-gap:no-certificate"
   (title := "Absolute contractivity without a multiplier certificate, no LMI")
   (latexEnv := "example")
-  (statement := /-- Let $K$ be the matrix of \cref{def:lure-gapK}, let $P = P^\top \succ 0$, $c >
-    0$, and let $\Lambda \in \mathbb{R}^{3 \times 3}$ be symmetric. Let $N_c$ be the continuous-time
+  (statement := /-- Let $K$ be the matrix of \cref{ctds:exa:Lure-multiplier-gap:matrix}, let
+    $P = P^\top \succ 0$, $c > 0$, and let $\Lambda \in \mathbb{R}^{3 \times 3}$ be symmetric.
+    Let $N_c$ be the continuous-time
     contraction matrix of $(-I_3, P, I_3, c)$ (\cref{def:lure-ctContractionMatrix}) and $T$ the
     output-input matrix (\cref{ctds:eq:Lure-T}) of the implicit Lur'e system $(-I_3, I_3, K, 0)$
     (\cref{def:lure-implicitSystem}). Then the continuous-time multiplier certificate
-    (\cref{def:lure-implicitSystem-isCTCertificate}) with the single multiplier below and weight
+    (\cref{ctds:eq:Lure-LMI-implicit}) with the single multiplier below and weight
     $1$,
     \[ N_c + T^\top \begin{bmatrix} 0 & \Lambda \\ \Lambda & -2\Lambda \end{bmatrix} T
       \preceq 0, \]
-    fails.  The diagonal multipliers $\lambda_1 M_1 + \lambda_2 M_2 + \lambda_3 M_3$ of the book
-    are the case $\Lambda = \operatorname{diag}(\lambda_1, \lambda_2, \lambda_3)$.
+    fails.  In particular it fails for every diagonal
+    $\Lambda = \operatorname{diag}(\lambda_1, \lambda_2, \lambda_3)$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.17. -/)]
 theorem multiplierGap_no_certificate
@@ -435,7 +463,7 @@ theorem multiplierGap_no_certificate
   linarith [hPs.dotProduct_mulVec_comm (x := q) (y := p),
     hΛ.dotProduct_mulVec_comm (x := q) (y := p), mul_pos hc hpp, mul_nonneg hc.le hqq]
 
-/-- Example 9.31, two masses and a nonlinear spring: the design LMI of Proposition 9.29(i)
+/-- Two masses and a nonlinear spring: the sufficient design LMI `Φ(Q, Y, K_Ψ) ⪯ 0`
 with the sector multiplier (`M₁₂ = 5/2`, `M₂₂ = -2`) is infeasible for every `c > 0`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.31. -/
@@ -447,8 +475,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 9.
     \end{bmatrix}$, and the sector multiplier entries $M_{12} = 5/2$ and $M_{22} = -2$. For every $c
     > 0$, every $Q = Q^\top \succ 0$ in $\mathbb{R}^{4 \times 4}$, every $Y \in
     \mathbb{R}^{1 \times 4}$ and every $K_\Psi \in \mathbb{R}$, the design matrix $\Phi(Q, Y,
-    K_\Psi)$ (\cref{def:lure-designMatrix}) is not negative semidefinite: $(Q, Y, K_\Psi)$ is not a
-    design certificate (\cref{def:lure-implicitSystem-isDesignCertificate}) of the plant with Lur'e
+    K_\Psi)$ (\cref{ctds:eq:design-LMI-base:matrix}) is not negative semidefinite:
+    $(Q, Y, K_\Psi)$ is not a design certificate (\cref{ctds:eq:design-LMI-base:lmi}) of the
+    plant with Lur'e
     part $(A, B_\Psi, C, 0)$ (\cref{def:lure-implicitSystem}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Example~9.31. -/)]

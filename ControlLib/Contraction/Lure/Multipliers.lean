@@ -19,9 +19,6 @@ The catalog of incremental multipliers: slope-restricted, Lipschitz, one-sided L
 monotone scalar maps and the converses; Lipschitz, one-sided Lipschitz, cocoercive and
 incrementally passive maps; elementwise maps; incrementally sector-bounded maps; the zero map;
 weighted cocoercive maps; and gradients of strongly convex smooth functions.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2),
-Sections 9.2 and 9.3, Remarks 9.16 and 9.24, Lemma 9.25.
 -/
 
 @[expose] public section
@@ -73,7 +70,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.2(
     (\cref{ctds:eq:Corless-slope-restricted:increment}), then $M_{\sigma_1,\sigma_2}$
     (\cref{ctds:eq:M-for-sigma1sigma2}) is an incremental multiplier matrix for $\varphi$
     (\cref{ctds:def:imm}).  The slope restriction forces $\sigma_1 \le \sigma_2$
-    (\cref{lem:lure-slopeRestricted-le}), the book's hypothesis.
+    (\cref{lem:lure-slopeRestricted-le}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Lemma~9.2 (i). -/)]
@@ -692,8 +689,7 @@ theorem isIncrMultiplier_of_weightedCocoercive
   linarith [hΨ y₁ y₂, dotProduct_comm (y₁ - y₂) (Ψ y₁ - Ψ y₂)]
 
 /-- The gradient of a `ν`-strongly convex, `ℓ`-smooth function on `ℝⁿ`, `ν < ℓ`, is
-described by the multiplier `[-2νℓ Iₙ, (ℓ + ν) Iₙ; (ℓ + ν) Iₙ, -2 Iₙ]`.  The book's
-hypothesis `ν > 0` is not needed.
+described by the multiplier `[-2νℓ Iₙ, (ℓ + ν) Iₙ; (ℓ + ν) Iₙ, -2 Iₙ]`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.25. -/
 @[blueprint "ctds:lemma:imm-strongly-convex"
@@ -706,8 +702,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.25
     $x, y \in \mathbb{R}^n$.  Then
     \[ \begin{bmatrix} -2 \nu \ell I_n & (\ell + \nu) I_n \\ (\ell + \nu) I_n & -2 I_n
       \end{bmatrix} \]
-    describes $\nabla \mathcal{E}$ (\cref{ctds:def:imm-vector}).  The book's hypothesis
-    $\nu > 0$ is not needed.
+    describes $\nabla \mathcal{E}$ (\cref{ctds:def:imm-vector}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~9.25. -/)]
 theorem isIncrMultiplier_of_stronglyConvex_smooth
@@ -744,7 +739,7 @@ theorem isIncrMultiplier_of_stronglyConvex_smooth
   refine ⟨IsSymm.fromBlocks (by simp [IsSymm]) (by rw [transpose_smul, transpose_one])
     (by simp [IsSymm]), fun y₁ y₂ ↦ ?_⟩
   refine key _ _ ?_
-  -- the interpolation inequality of Remark 8.3 at `x = y₁`, `y = y₂`, in coordinates
+  -- the interpolation inequality at `x = y₁`, `y = y₂`, in coordinates
   obtain rfl : g = gradient E := funext fun x ↦ ((hg x).gradient).symm
   have h := hE.interpolation_inequality (fun x ↦ (hg x).differentiableAt) hℓ
     (WithLp.toLp 2 y₁) (WithLp.toLp 2 y₂)

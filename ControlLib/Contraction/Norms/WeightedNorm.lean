@@ -108,6 +108,28 @@ lemma weightedEuclidean_sq {P : Matrix n n ℝ} (hP : P.PosDef) (x : n → ℝ) 
   rw [weightedEuclidean_apply, Real.sq_sqrt]
   simpa using hP.posSemidef.dotProduct_mulVec_nonneg x
 
+omit [DecidableEq n] in
+/-- A bound `aᵀPa ≤ ρ² bᵀPb` with `ρ ≥ 0` on the squared weighted Euclidean norms is the bound
+`‖a‖_{2,P^{1/2}} ≤ ρ ‖b‖_{2,P^{1/2}}` on the norms. -/
+@[blueprint "lem:vectorNorm-weightedEuclidean-le-of-sq-le"
+  (title := "Weighted Euclidean bound from the squared bound")
+  (latexEnv := "lemma")
+  (statement := /-- Let $P \succ 0$, $\rho \ge 0$ and $a, b \in \mathbb{R}^n$.  If
+    $a^\top P a \le \rho^2\, b^\top P b$, then
+    $\|a\|_{2,P^{1/2}} \le \rho \|b\|_{2,P^{1/2}}$
+    (\cref{def:vectorNorm-weightedEuclidean}). -/)
+  (proof := /-- Take square roots: $\sqrt{a^\top P a} \le \sqrt{\rho^2\, b^\top P b}
+    = \rho \sqrt{b^\top P b}$, since $\rho \ge 0$. -/)]
+theorem weightedEuclidean_le_of_sq_le {P : Matrix n n ℝ} (hP : P.PosDef)
+    {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : n → ℝ}
+    (h : a ⬝ᵥ (P *ᵥ a) ≤ ρ ^ 2 * (b ⬝ᵥ (P *ᵥ b))) :
+    weightedEuclidean hP a ≤ ρ * weightedEuclidean hP b :=
+  calc weightedEuclidean hP a
+      = Real.sqrt (a ⬝ᵥ (P *ᵥ a)) := weightedEuclidean_apply hP a
+    _ ≤ Real.sqrt (ρ ^ 2 * (b ⬝ᵥ (P *ᵥ b))) := Real.sqrt_le_sqrt h
+    _ = ρ * weightedEuclidean hP b := by
+        rw [Real.sqrt_mul (sq_nonneg ρ), Real.sqrt_sq hρ, weightedEuclidean_apply]
+
 /-- **The diagonally weighted Euclidean norm**: for `diagonal η ≻ 0`, that is `η > 0`, the
 weighted Euclidean norm of `diagonal η` is `x ↦ √(∑ᵢ ηᵢ xᵢ²)`.
 

@@ -18,8 +18,6 @@ The design LMIs for the static feedback `v = Kx + K_Ψ Ψ(y)` of the plant
 `ẋ = Ax + Bv + B_Ψ Ψ(Cx)`, whose Lur'e part `(A, B_Ψ, C, 0)` is an `ImplicitSystem`: sufficiency,
 the bordered form, and necessity, with conclusions on the closed-loop vector field in the
 weighted Euclidean norm of `Q⁻¹`.  Also monotonicity in the rate and the bound on the gain.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Proposition 9.29, Remark 9.30.
 -/
 
 @[expose] public section
@@ -82,13 +80,13 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
 @[blueprint "ctds:prop:Lure-control-design:base-LMI"
   (title := "Contracting feedback design, sufficient LMI")
   (statement := /-- Let $(A, B_\Psi, C, 0)$ be the Lur'e part, with $D = 0$, of the plant
-    $\dot x = A x + B v + B_\Psi \Psi(C x)$ (\cref{def:lure-implicitSystem-closedLoop}), with
+    $\dot x = A x + B v + B_\Psi \Psi(C x)$ (\cref{ctds:eq:Lure-closed-loop}), with
     $B \in \mathbb{R}^{n \times k}$.  Let $M_{11} \in \mathbb{R}^{m \times m}$,
     $M_{12} \in \mathbb{R}^{m \times q}$, $M_{22} \in \mathbb{R}^{q \times q}$,
     $Q \in \mathbb{R}^{n \times n}$, $Y \in \mathbb{R}^{k \times n}$,
     $K_\Psi \in \mathbb{R}^{k \times q}$ and $c \in \mathbb{R}$.  Assume $M_{11} \preceq 0$,
     $Q \succ 0$, and the design certificate $\Phi(Q, Y, K_\Psi) \preceq 0$
-    (\cref{def:lure-implicitSystem-isDesignCertificate}), let $\Psi : \mathbb{R}^m \to
+    (\cref{ctds:eq:design-LMI-base:lmi}), let $\Psi : \mathbb{R}^m \to
     \mathbb{R}^q$ be described by
     $M = \begin{bmatrix} M_{11} & M_{12} \\ M_{12}^\top & M_{22} \end{bmatrix}$
     (\cref{ctds:def:imm-vector}), and let $u$ be a feedback for $\Psi$
@@ -124,7 +122,7 @@ theorem lureDesign_base
   linarith
 
 /-- Sufficient design for `M₁₁ = GᵀG ⪰ 0`: if `D = 0`, `Q ≻ 0` and the bordered LMI holds, then
-the conclusion of Proposition 9.29(i) holds.
+the closed loop with `K = YQ⁻¹` satisfies the conclusion of `lureDesign_base`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Proposition 9.29(ii). -/
 @[blueprint "ctds:prop:Lure-control-design:bordered-LMI"
@@ -132,7 +130,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
   (statement := /-- In the setting of \cref{ctds:prop:Lure-control-design:base-LMI}, let
     $G \in \mathbb{R}^{r \times m}$ satisfy $G^\top G = M_{11}$, and replace the assumptions
     $M_{11} \preceq 0$ and $\Phi(Q, Y, K_\Psi) \preceq 0$ by the bordered design certificate
-    (\cref{def:lure-implicitSystem-isBorderedDesignCertificate}).  If $Q \succ 0$ and $\Psi$ is
+    (\cref{ctds:eq:design-LMI-bordered:lmi}).  If $Q \succ 0$ and $\Psi$ is
     described by $M$, then the closed loop with $K = Y Q^{-1}$ satisfies the conclusion of
     \cref{ctds:prop:Lure-control-design:base-LMI} with $P = Q^{-1}$.
 
@@ -165,8 +163,9 @@ theorem lureDesign_bordered
     rw [← hG, ← mulVec_mulVec, dotProduct_transpose_mulVec_left]
   linarith
 
-/-- Necessity of the bordered LMI: if `D = 0`, `M₁₁ = GᵀG`, the closed loop satisfies (N2) and
-(N3) of Theorem 9.15(ii), `B_Ψ + BK_Ψ ≠ 0`, and the gains `K`, `K_Ψ` make the closed loop strongly
+/-- Necessity of the bordered LMI: if `D = 0`, `M₁₁ = GᵀG`, the closed loop satisfies strict
+feasibility (N2) and approximate realizability (N3) of `absoluteContractivity_ct_necessity`,
+`B_Ψ + BK_Ψ ≠ 0`, and the gains `K`, `K_Ψ` make the closed loop strongly
 infinitesimally contracting with rate `c` in `‖·‖_{2,P^{1/2}}`, `P ≻ 0`, for every `Ψ` described
 by `M` for which `L` is well posed, then the bordered LMI holds for some `Q ≻ 0` with `Y = KQ`.
 
@@ -183,16 +182,16 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Propositio
       $x_0 \in \mathbb{R}^n$ and $u_0 \in \mathbb{R}^q$,
     \item (approximate realizability) every $(\Delta x, \Delta u)$ with
       $[\Delta x; \Delta u]^\top T^\top M T [\Delta x; \Delta u] \ge 0$ lies in the closure of the
-      realizable increments of $M$ (\cref{def:lure-implicitSystem-realizableIncrements}),
+      realizable increments of $M$ (\cref{ctds:eq:Lure-set-R}),
     \item (contractivity) for every $\Psi$ described by $M$ (\cref{ctds:def:imm-vector}) for
       which the system is well posed (\cref{ctds:def:Lure:well-posed}) and every feedback $u$
       for $\Psi$ (\cref{def:lure-implicitSystem-isFeedback}), the vector field
       $f(x) = (A + B K) x + (B_\Psi + B K_\Psi) u(x)$ of the closed loop
-      (\cref{def:lure-implicitSystem-closedLoop}) satisfies
+      (\cref{ctds:eq:Lure-closed-loop}) satisfies
       $\operatorname{osL}_{2,P^{1/2}}(f) \le -c$ (\cref{def:vectorNorm-oneSidedLipschitz}).
     \end{enumerate}
     Then some $Q \succ 0$ makes $(Q, K Q, K_\Psi)$ a bordered design certificate
-    (\cref{def:lure-implicitSystem-isBorderedDesignCertificate}).
+    (\cref{ctds:eq:design-LMI-bordered:lmi}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Proposition~9.29 (iii). -/)]
@@ -220,12 +219,12 @@ theorem lureDesign_necessity
     ∃ Q : Matrix (Fin n) (Fin n) ℝ, Q.PosDef ∧
       L.IsBorderedDesignCertificate B M₁₂ M₂₂ G c Q (K * Q) KΨ := by
   have hPs : P.IsSymm := hP.isHermitian.isSymm
-  -- (N2) for the closed loop, in the form of Theorem 9.15(ii)
+  -- (N2) for the closed loop, in the form of `absoluteContractivity_ct_necessity`
   have hSlater' : ∃ (x₀ : Fin n → ℝ) (u₀ : Fin q → ℝ),
       0 < Sum.elim (L.C *ᵥ x₀ + L.D *ᵥ u₀) u₀ ⬝ᵥ
         (fromBlocks M₁₁ M₁₂ M₁₂ᵀ M₂₂ *ᵥ Sum.elim (L.C *ᵥ x₀ + L.D *ᵥ u₀) u₀) := by
     simpa [hD] using hSlater
-  -- Theorem 9.15(ii) for the closed loop: the certificate holds with some `λ > 0`
+  -- necessity for the closed loop: the certificate holds with some `λ > 0`
   obtain ⟨lam, hlam, hLMI⟩ := absoluteContractivity_ct_necessity
     (L := L.closedLoop B K KΨ) (c := c) hP hM hBcl hSlater' hReal hContr
   rw [IsCTCertificate, multiplierMatrix_single] at hLMI
@@ -299,7 +298,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.3
 @[blueprint "ctds:rem:Lure-design-LMIs:bisection"
   (title := "Feasibility at smaller rates")
   (statement := /-- Let $Q \succeq 0$ and $c' \le c$.  If $(Q, Y, K_\Psi)$ is a design certificate
-    at rate $c$ (\cref{def:lure-implicitSystem-isDesignCertificate}), then it is also a design
+    at rate $c$ (\cref{ctds:eq:design-LMI-base:lmi}), then it is also a design
     certificate at rate $c'$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),

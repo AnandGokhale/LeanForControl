@@ -24,9 +24,6 @@ absolute contractivity LMI, and the time-varying systems and metrics.  The main 
 the one-sided Lipschitz constant (continuous time) and the Lipschitz constant (discrete time) of
 the vector field `L.vectorField u` in the weighted Euclidean norm `‖·‖_{2,P^{1/2}}`.  The last
 section restates them for `ContinuousSystem` and `DiscreteSystem`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2),
-Lemma 9.14, Theorem 9.15(i), Remark 9.16, Corollary 9.19, Remark 9.20, Lemma 9.21.
 -/
 
 @[expose] public section
@@ -148,7 +145,7 @@ private theorem ImplicitSystem.IsDTCertificate.form_le {L : ImplicitSystem n m q
   rw [star_trivial, neg_mulVec, dotProduct_neg, add_mulVec, dotProduct_add] at h
   linarith
 
-/-- Theorem 9.15 (i) in increments, continuous time, for a symmetric `P`:
+/-- Absolute contractivity in increments, continuous time, for a symmetric `P`:
 `(f x₁ - f x₂)ᵀ P (x₁ - x₂) ≤ -c (x₁ - x₂)ᵀ P (x₁ - x₂)` for `f = L.vectorField u`. -/
 private theorem absoluteContractivity_ct_incr
     {L : ImplicitSystem n m q} {P : Matrix (Fin n) (Fin n) ℝ}
@@ -180,7 +177,7 @@ private theorem absoluteContractivity_ct_incr
         rw [← hz] at hmult
         linarith
 
-/-- Theorem 9.15 (i) in increments, discrete time, for any `P`:
+/-- Absolute contractivity in increments, discrete time, for any `P`:
 `(f x₁ - f x₂)ᵀ P (f x₁ - f x₂) ≤ ρ² (x₁ - x₂)ᵀ P (x₁ - x₂)` for `f = L.vectorField u`. -/
 private theorem absoluteContractivity_dt_sq
     {L : ImplicitSystem n m q} {P : Matrix (Fin n) (Fin n) ℝ}
@@ -212,17 +209,6 @@ private theorem absoluteContractivity_dt_sq
         rw [← hz] at hmult
         linarith
 
-/-- In `‖·‖_{2,P^{1/2}}`, the squared increment inequality with factor `ρ ≥ 0` is the Lipschitz
-bound `‖f x₁ - f x₂‖_{2,P^{1/2}} ≤ ρ ‖x₁ - x₂‖_{2,P^{1/2}}`. -/
-private theorem weightedEuclidean_le_of_sq_le {P : Matrix (Fin n) (Fin n) ℝ} (hP : P.PosDef)
-    {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : Fin n → ℝ}
-    (h : a ⬝ᵥ (P *ᵥ a) ≤ ρ ^ 2 * (b ⬝ᵥ (P *ᵥ b))) :
-    weightedEuclidean hP a ≤ ρ * weightedEuclidean hP b :=
-  calc weightedEuclidean hP a
-      = Real.sqrt (a ⬝ᵥ (P *ᵥ a)) := VectorNorm.weightedEuclidean_apply hP a
-    _ ≤ Real.sqrt (ρ ^ 2 * (b ⬝ᵥ (P *ᵥ b))) := Real.sqrt_le_sqrt h
-    _ = ρ * weightedEuclidean hP b := by
-        rw [Real.sqrt_mul (sq_nonneg ρ), Real.sqrt_sq hρ, VectorNorm.weightedEuclidean_apply]
 
 /-- Continuous-time absolute contractivity: if nonnegative multiplier weights `lam j` form a
 continuous-time certificate `L.IsCTCertificate P c M lam` with `P ≻ 0`, then for every
@@ -236,7 +222,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
   (statement := /-- Let $(A, B, C, D)$ be an implicit Lur'e system
     (\cref{def:lure-implicitSystem}), let $P \succ 0$ and $c \in \mathbb{R}$, and let
     $M_1, \dots, M_p \in \mathbb{R}^{(m+q) \times (m+q)}$ and $\lambda_1, \dots, \lambda_p \ge 0$
-    form a continuous-time multiplier certificate (\cref{def:lure-implicitSystem-isCTCertificate}):
+    form a continuous-time multiplier certificate (\cref{ctds:eq:Lure-LMI-implicit}):
     \[ \begin{bmatrix} P A + A^\top P + 2 c P & P B \\ B^\top P & 0 \end{bmatrix}
       + \sum_{j=1}^p \lambda_j T^\top M_j T \preceq 0. \]
     Let $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ be described by $M_1, \dots, M_p$
@@ -274,7 +260,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
   (statement := /-- Let $(A, B, C, D)$ be an implicit Lur'e system
     (\cref{def:lure-implicitSystem}), let $P \succ 0$ and $\rho \ge 0$, and let
     $M_1, \dots, M_p \in \mathbb{R}^{(m+q) \times (m+q)}$ and $\lambda_1, \dots, \lambda_p \ge 0$
-    form a discrete-time multiplier certificate (\cref{def:lure-implicitSystem-isDTCertificate}):
+    form a discrete-time multiplier certificate (\cref{ctds:eq:Lure-LMI-dt-implicit}):
     \[ \begin{bmatrix} A^\top P A - \rho^2 P & A^\top P B \\ B^\top P A & B^\top P B \end{bmatrix}
       + \sum_{j=1}^p \lambda_j T^\top M_j T \preceq 0. \]
     Let $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ be described by $M_1, \dots, M_p$
@@ -298,14 +284,13 @@ theorem absoluteContractivity_dt
     (hu : L.IsFeedback Ψ u) :
     (weightedEuclidean hP).lipschitzConstant Set.univ (L.vectorField u) ≤ ρ :=
   (VectorNorm.lipschitzConstant_le_iff _).2 fun x₁ _ x₂ _ ↦
-    weightedEuclidean_le_of_sq_le hP ρ.coe_nonneg
+    VectorNorm.weightedEuclidean_le_of_sq_le hP ρ.coe_nonneg
       (absoluteContractivity_dt_sq hlam hLMI hΨ hu x₁ x₂)
 
 /-- Storage-function dissipation inequality: with `V(x) = ½ xᵀPx` and
 `V̇(x, u) = xᵀP(Ax + Bu)`, the absolute contractivity LMI with one multiplier `M` and weight `λ`
 holds if and only if `V̇(x, u) + 2cV(x) ≤ -(λ/2) [y; u]ᵀ M [y; u]` with `y = Cx + Du`, for all `x`
-and `u`.  Only the symmetry of `P` and `M` is used: neither `P ≻ 0` nor `c > 0` is needed.  The
-book states the case `D = 0`.
+and `u`.  Only the symmetry of `P` and `M` is used: neither `P ≻ 0` nor `c > 0` is needed.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.21. -/
 @[blueprint "ctds:lemma:Lure-dissipation"
@@ -316,12 +301,11 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.21
     $M \in \mathbb{R}^{(m+q) \times (m+q)}$ symmetric and $c, \lambda \in \mathbb{R}$.  Let
     $V(x) = \frac{1}{2} x^\top P x$ and $\dot V(x, u) = x^\top P (A x + B u)$.  The data
     $(P, c, M, \lambda)$ form a continuous-time multiplier certificate
-    (\cref{def:lure-implicitSystem-isCTCertificate}) if and only if, with $y = C x + D u$,
+    (\cref{ctds:eq:Lure-LMI-implicit}) if and only if, with $y = C x + D u$,
     \[ \dot V(x, u) + 2 c V(x) \le -\frac{\lambda}{2}
       \begin{bmatrix} y \\ u \end{bmatrix}^\top M \begin{bmatrix} y \\ u \end{bmatrix}
       \qquad \text{for all } x \in \mathbb{R}^n,\ u \in \mathbb{R}^q. \]
-    Neither $P \succ 0$, nor $c > 0$, nor $\lambda \ge 0$ is assumed.  The book states the case
-    $D = 0$.
+    Neither $P \succ 0$, nor $c > 0$, nor $\lambda \ge 0$ is assumed.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Lemma~9.21. -/)]
 theorem lmi_iff_dissipation
@@ -374,7 +358,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.1
     (\cref{def:lure-implicitSystem}), $P \in \mathbb{R}^{n \times n}$ symmetric, $c, \lambda \in
     \mathbb{R}$, and let $M \in \mathbb{R}^{(m+q) \times (m+q)}$ be symmetric with upper-left block
     $M_{11} \in \mathbb{R}^{m \times m}$.  If $(P, c, M, \lambda)$ form a continuous-time
-    multiplier certificate (\cref{def:lure-implicitSystem-isCTCertificate}), then
+    multiplier certificate (\cref{ctds:eq:Lure-LMI-implicit}), then
     \[ P A + A^\top P + 2 c P \preceq -\lambda C^\top M_{11} C. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
@@ -438,7 +422,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
     \mathbb{R}^{(m+q) \times (m+q)}$.  For $t \in \mathbb{R}$, let $(A(t), B(t), C(t), D(t))$ be an
     implicit Lur'e system (\cref{def:lure-implicitSystem}), $w(t) \in \mathbb{R}^n$ and
     $\lambda_j(t) \ge 0$, such that $(P, c, M, \lambda(t))$ is a continuous-time multiplier
-    certificate of the system at time $t$ (\cref{def:lure-implicitSystem-isCTCertificate}).  Let
+    certificate of the system at time $t$ (\cref{ctds:eq:Lure-LMI-implicit}).  Let
     $\Psi(t, \cdot)$ be described by $M_1, \dots, M_p$ (\cref{ctds:def:imm-vector}), and let
     $u(t, \cdot)$ be a feedback for $\Psi(t, \cdot)$ (\cref{def:lure-implicitSystem-isFeedback}).
     Then, at each time $t$, the vector field $f(t, x) = A(t) x + B(t) u(t, x) + w(t)$ satisfies
@@ -462,7 +446,7 @@ theorem absoluteContractivity_ct_timeVarying
   refine (VectorNorm.oneSidedLipschitz_weightedEuclidean_le_iff hP (-c)).2 fun x₁ _ x₂ _ ↦ ?_
   -- the input `w(t)` does not depend on the state, so it cancels in the increment
   rw [add_sub_add_right_eq_sub]
-  -- Theorem 9.15(i) at the fixed time `t`
+  -- absolute contractivity at the fixed time `t`
   exact absoluteContractivity_ct_incr hP.isHermitian.isSymm (hlam t) (hLMI t) (hΨ t) (hu t) x₁ x₂
 
 /-- Time-varying implicit Lur'e systems in discrete time: if at each time `k` the system `L k`
@@ -476,7 +460,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.2
     \mathbb{R}^{(m+q) \times (m+q)}$.  For $k \in \mathbb{N}$, let $(A(k), B(k), C(k), D(k))$ be
     an implicit Lur'e system (\cref{def:lure-implicitSystem}), $w(k) \in \mathbb{R}^n$ and
     $\lambda_j(k) \ge 0$, such that $(P, \rho, M, \lambda(k))$ is a discrete-time multiplier
-    certificate of the system at time $k$ (\cref{def:lure-implicitSystem-isDTCertificate}).  Let
+    certificate of the system at time $k$ (\cref{ctds:eq:Lure-LMI-dt-implicit}).  Let
     $\Psi(k, \cdot)$ be described by $M_1, \dots, M_p$ (\cref{ctds:def:imm-vector}), and let
     $u(k, \cdot)$ be a feedback for $\Psi(k, \cdot)$ (\cref{def:lure-implicitSystem-isFeedback}).
     Then, at each time $k$, the map $f(k, x) = A(k) x + B(k) u(k, x) + w(k)$ satisfies
@@ -501,33 +485,13 @@ theorem absoluteContractivity_dt_timeVarying
   refine (VectorNorm.lipschitzConstant_le_iff _).2 fun x₁ _ x₂ _ ↦ ?_
   -- the additive input `w(k)` cancels in the increment of the map
   rw [add_sub_add_right_eq_sub]
-  -- Theorem 9.15(i) at the frozen time `k`
-  exact weightedEuclidean_le_of_sq_le hP ρ.coe_nonneg
+  -- absolute contractivity at the frozen time `k`
+  exact VectorNorm.weightedEuclidean_le_of_sq_le hP ρ.coe_nonneg
     (absoluteContractivity_dt_sq (hlam k) (hLMI k) (hΨ k) (hu k) x₁ x₂)
-
-/-- The form of `[X Y]ᵀ R [X Y] - diag(ρ² S, 0)` at `[a; b]` is
-`(Xa + Yb)ᵀ R (Xa + Yb) - ρ² aᵀ S a`. -/
-private theorem dotProduct_metricMatrix_mulVec (ρ : ℝ) (R S X : Matrix (Fin n) (Fin n) ℝ)
-    (Y : Matrix (Fin n) (Fin q) ℝ) (a : Fin n → ℝ) (b : Fin q → ℝ) :
-    Sum.elim a b ⬝ᵥ
-        (fromBlocks (Xᵀ * R * X - (ρ ^ 2) • S) (Xᵀ * R * Y) (Yᵀ * R * X) (Yᵀ * R * Y) *ᵥ
-          Sum.elim a b) =
-      (X *ᵥ a + Y *ᵥ b) ⬝ᵥ (R *ᵥ (X *ᵥ a + Y *ᵥ b)) - ρ ^ 2 * (a ⬝ᵥ (S *ᵥ a)) := by
-  -- `aᵀ (Xᵀ R Y) b = (X a)ᵀ R (Y b)`
-  have key : ∀ (r s : ℕ) (X : Matrix (Fin n) (Fin r) ℝ) (Y : Matrix (Fin n) (Fin s) ℝ)
-      (a : Fin r → ℝ) (b : Fin s → ℝ),
-      a ⬝ᵥ ((Xᵀ * R * Y) *ᵥ b) = (X *ᵥ a) ⬝ᵥ (R *ᵥ (Y *ᵥ b)) := by
-    intro r s X Y a b
-    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
-  rw [dotProduct_fromBlocks_mulVec, sub_mulVec, dotProduct_sub,
-    smul_mulVec, dotProduct_smul, smul_eq_mul, key, key, key, key, mulVec_add,
-    add_dotProduct, dotProduct_add, dotProduct_add]
-  ring
 
 /-- Time-varying metric in discrete time: if at each time `k` the LMI with first matrix
 `[A(k) B(k)]ᵀ P(k+1) [A(k) B(k)] - diag(ρ²P(k), 0)` holds, then two solutions satisfy
-`Δx(k)ᵀ P(k) Δx(k) ≤ ρ^{2(k-j)} Δx(j)ᵀ P(j) Δx(j)` for `k ≥ j`, the squared form of the
-bound of the book.
+`Δx(k)ᵀ P(k) Δx(k) ≤ ρ^{2(k-j)} Δx(j)ᵀ P(j) Δx(j)` for `k ≥ j`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.20(iii). -/
 @[blueprint "ctds:rem:Lure-time-varying:metric-dt"
@@ -546,7 +510,6 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.2
     $k$, then, with $\Delta x = x_1 - x_2$,
     \[ \Delta x(k)^\top P(k) \Delta x(k) \le \rho^{2(k - k_0)} \Delta x(k_0)^\top P(k_0)
       \Delta x(k_0) \qquad \text{for all } k \ge k_0. \]
-    This is the squared form of the bound of the book.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Remark~9.20 (iii). -/)]
@@ -597,7 +560,21 @@ theorem timeVaryingMetric_dt
 
 /-- `d/dτ (δᵀ P δ) = 2 δ̇ᵀ P δ + δᵀ Ṗ δ` for a symmetric `P(τ)` with entrywise derivative
 `Ṗ(τ)` and a curve `δ` with derivative `δ̇`. -/
-private theorem hasDerivAt_quadForm {P P' : ℝ → Matrix (Fin n) (Fin n) ℝ}
+@[blueprint "lem:lure-hasDerivAt-quadForm"
+  (title := "Derivative of a time-varying quadratic form")
+  (latexEnv := "lemma")
+  (statement := /-- Let $P : \mathbb{R} \to \mathbb{R}^{n \times n}$ and
+    $\delta : \mathbb{R} \to \mathbb{R}^n$, and let $\tau \in \mathbb{R}$.  If $P(\tau)$ is
+    symmetric, every entry of $P$ is differentiable at $\tau$ with derivative
+    $\dot P(\tau)_{ij}$, and every component of $\delta$ is differentiable at $\tau$ with
+    derivative $\dot\delta(\tau)_i$, then $r \mapsto \delta(r)^\top P(r) \delta(r)$ is
+    differentiable at $\tau$ with derivative
+    \[ 2\, \dot\delta(\tau)^\top P(\tau) \delta(\tau)
+      + \delta(\tau)^\top \dot P(\tau) \delta(\tau). \] -/)
+  (proof := /-- Write the form as $\sum_i \delta_i (P \delta)_i$ and $(P\delta)_i$ as
+    $\sum_j P_{ij} \delta_j$, and apply the product and sum rules term by term.  The symmetry of
+    $P(\tau)$ merges the two terms $\dot\delta^\top P \delta$ and $\delta^\top P \dot\delta$. -/)]
+theorem hasDerivAt_quadForm {P P' : ℝ → Matrix (Fin n) (Fin n) ℝ}
     {δ δ' : ℝ → Fin n → ℝ} {τ : ℝ}
     (hPs : (P τ).IsSymm)
     (hPd : ∀ i j, HasDerivAt (fun s ↦ P s i j) (P' τ i j) τ)
@@ -625,30 +602,10 @@ private theorem hasDerivAt_quadForm {P P' : ℝ → Matrix (Fin n) (Fin n) ℝ}
           ring
   exact (hsum (fun i r ↦ δ r i * (P r *ᵥ δ r) i) _ fun i ↦ (hδ i).mul (hmv i)).congr_deriv e
 
-/-- A differentiable `V` with `V̇ ≤ -2c V` satisfies `V(t) ≤ e^{-2c(t-s)} V(s)` for `s ≤ t`. -/
-private theorem le_exp_mul_of_hasDerivAt_le {V V' : ℝ → ℝ} {c s t : ℝ}
-    (hV : ∀ τ, HasDerivAt V (V' τ) τ) (hle : ∀ τ, V' τ ≤ -(2 * c) * V τ) (hst : s ≤ t) :
-    V t ≤ Real.exp (-2 * c * (t - s)) * V s := by
-  -- `r ↦ e^{2cr} V(r)` has nonpositive derivative
-  have hW : ∀ τ, HasDerivAt (fun r ↦ Real.exp (2 * c * r) * V r)
-      (Real.exp (2 * c * τ) * (2 * c) * V τ + Real.exp (2 * c * τ) * V' τ) τ := fun τ ↦
-    (((hasDerivAt_id' τ).const_mul (2 * c)).congr_deriv (mul_one _)).exp.mul (hV τ)
-  have hanti : Antitone (fun r ↦ Real.exp (2 * c * r) * V r) := by
-    refine antitone_of_deriv_nonpos (fun τ ↦ (hW τ).differentiableAt) fun τ ↦ ?_
-    rw [(hW τ).deriv]
-    nlinarith [mul_le_mul_of_nonneg_left (hle τ) (Real.exp_pos (2 * c * τ)).le]
-  -- compare the values at `s ≤ t` and divide by `e^{2ct}`
-  have hts := hanti hst
-  rw [show -2 * c * (t - s) = 2 * c * s - 2 * c * t by ring, Real.exp_sub, div_mul_eq_mul_div,
-    le_div_iff₀ (Real.exp_pos _)]
-  simp only at hts
-  linarith
-
 /-- Time-varying metric in continuous time: let `P(t)` be symmetric with entrywise
 derivative `Ṗ(t)`.  If at each time the continuous-time LMI with `Ṗ(t)` added to its
 upper-left block holds, then two solutions satisfy
-`Δx(t)ᵀ P(t) Δx(t) ≤ e^{-2c(t-s)} Δx(s)ᵀ P(s) Δx(s)` for `t ≥ s`, the squared form of the
-bound of the book.
+`Δx(t)ᵀ P(t) Δx(t) ≤ e^{-2c(t-s)} Δx(s)ᵀ P(s) Δx(s)` for `t ≥ s`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.20(iii). -/
 @[blueprint "ctds:rem:Lure-time-varying:metric-ct"
@@ -668,7 +625,6 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 9.2
     $t \in \mathbb{R}$, then, with $\Delta x = x_1 - x_2$,
     \[ \Delta x(t)^\top P(t) \Delta x(t) \le e^{-2c(t - s)} \Delta x(s)^\top P(s) \Delta x(s)
       \qquad \text{for all } s \le t. \]
-    This is the squared form of the bound of the book.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Remark~9.20 (iii). -/)]
@@ -712,9 +668,18 @@ theorem timeVaryingMetric_ct
     simp only [zero_mulVec, dotProduct_zero, add_zero] at h
     rw [hv τ]
     linarith
-  -- the comparison lemma for `V(τ) = δ(τ)ᵀ P(τ) δ(τ)`
-  exact le_exp_mul_of_hasDerivAt_le
-    (fun τ ↦ hasDerivAt_quadForm (δ := fun r ↦ x₁ r - x₂ r) (hPs τ) (hPd τ) (hδ τ)) hineq hst
+  -- Grönwall's inequality for `V(τ) = δ(τ)ᵀ P(τ) δ(τ)`, with `V̇ ≤ -2c V`
+  have hV : ∀ τ, HasDerivAt (fun r ↦ (x₁ r - x₂ r) ⬝ᵥ (P r *ᵥ (x₁ r - x₂ r)))
+      (2 * (v τ ⬝ᵥ (P τ *ᵥ (x₁ τ - x₂ τ))) + (x₁ τ - x₂ τ) ⬝ᵥ (P' τ *ᵥ (x₁ τ - x₂ τ))) τ :=
+    fun τ ↦ hasDerivAt_quadForm (δ := fun r ↦ x₁ r - x₂ r) (hPs τ) (hPd τ) (hδ τ)
+  have h := le_gronwallBound_of_liminf_deriv_right_le (K := -(2 * c)) (ε := 0)
+    (fun τ _ ↦ (hV τ).continuousAt.continuousWithinAt)
+    (fun τ _ r hr ↦ by simpa [slope_def_field, div_eq_inv_mul] using
+      (hV τ).hasDerivWithinAt.liminf_right_slope_le hr)
+    le_rfl (fun τ _ ↦ by simpa using hineq τ) t ⟨hst, le_rfl⟩
+  rw [gronwallBound_ε0] at h
+  calc _ ≤ _ := h
+    _ = _ := by rw [mul_comm]; ring_nf
 
 end Lure
 
@@ -731,30 +696,10 @@ open Lure
 
 variable {m n p q : ℕ}
 
-/-- Infinitesimal contractivity of a time-varying system on `ℝⁿ` carrying a norm `N`, from a
-bound on the one-sided Lipschitz constant of its vector field `f(t, ·, w(t))` in coordinates at
-every time. -/
-private theorem isInfinitesimallyContractingOn_of_forall_oneSidedLipschitz_le
-    {ι : Type*} {N : VectorNorm ℝ (ι → ℝ)} {U Y : Type*}
-    (s : ContinuousSystem (WithVectorNorm N) U Y)
-    {f : ℝ → (ι → ℝ) → U → ι → ℝ} (hF : ∀ t z v, (s.F t z v).vec = f t z.vec v)
-    {w : ℝ → U} {c : ℝ}
-    (hf : ∀ t, N.oneSidedLipschitz Set.univ (fun x ↦ f t x (w t)) ≤ ((-c : ℝ) : EReal)) :
-    s.IsInfinitesimallyContractingOn w Set.univ c := by
-  refine Filter.Eventually.of_forall fun t ↦ ?_
-  -- at time `t`, the vector field is `x ↦ f(t, x, w(t))` in coordinates
-  have hv : s.vectorField w t = fun z ↦ WithVectorNorm.of _ (f t z.vec (w t)) :=
-    funext fun z ↦ WithVectorNorm.ext (hF t z (w t))
-  have himage : WithVectorNorm.of N '' Set.univ = Set.univ :=
-    Set.image_univ_of_surjective fun z ↦ ⟨z.vec, rfl⟩
-  rw [hv, ← himage]
-  exact hf t
 
-/-- Theorem 9.15 (i) for systems, continuous time: under a continuous-time multiplier certificate
-with `P ≻ 0`, a system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` whose state equation is the
-closed-loop vector field `x ↦ Ax + Bu(x)` is infinitesimally contracting with rate `c`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15 (i). -/
+/-- Absolute contractivity for systems, continuous time: under a continuous-time multiplier
+certificate with `P ≻ 0`, a system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` whose state equation is the
+closed-loop vector field `x ↦ Ax + Bu(x)` is infinitesimally contracting with rate `c`. -/
 @[blueprint "cor:lure-absolute-contractivity-ct-system"
   (title := "Absolute contractivity of continuous-time Lur'e systems")
   (latexEnv := "corollary")
@@ -763,10 +708,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     Euclidean norm $\|\cdot\|_{2,P^{1/2}}$ (\cref{def:vectorNorm-weightedEuclidean}) have the
     state equation $\dot x = A x + B u(x)$ (\cref{ctds:eq:vector-field:Lure-implicit}).  Then,
     under every input, the system is infinitesimally contracting with rate $c$ on
-    $\mathbb{R}^n$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~9.15 (i). -/)]
+    $\mathbb{R}^n$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}). -/)]
 theorem isInfinitesimallyContractingOn_of_isCTCertificate
     {L : ImplicitSystem n m q} {P : Matrix (Fin n) (Fin n) ℝ}
     {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : Fin p → ℝ} {c : ℝ}
@@ -783,22 +725,17 @@ theorem isInfinitesimallyContractingOn_of_isCTCertificate
   s.isInfinitesimallyContractingOn_of_forall_oneSidedLipschitz_le (f := fun _ x _ ↦
     L.vectorField u x) hF fun _ ↦ absoluteContractivity_ct hP hlam hLMI hΨ hu
 
-/-- Theorem 9.15 (i) for trajectories, continuous time: under a continuous-time multiplier
+/-- Absolute contractivity for trajectories, continuous time: under a continuous-time multiplier
 certificate with `P ≻ 0`, any two trajectories of the system of
 `isInfinitesimallyContractingOn_of_isCTCertificate` satisfy
-`‖x(t) - y(t)‖_{2,P^{1/2}} ≤ e^{-c(t - t₀)} ‖x(t₀) - y(t₀)‖_{2,P^{1/2}}`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15 (i). -/
+`‖x(t) - y(t)‖_{2,P^{1/2}} ≤ e^{-c(t - t₀)} ‖x(t₀) - y(t₀)‖_{2,P^{1/2}}`. -/
 @[blueprint "cor:lure-absolute-contractivity-ct-trajectories"
   (title := "Trajectories of absolutely contracting Lur'e systems")
   (latexEnv := "corollary")
   (statement := /-- In the setting of \cref{cor:lure-absolute-contractivity-ct-system}, under
     every input the system is contracting with rate $c$ in $\|\cdot\|_{2,P^{1/2}}$ on
     $\mathbb{R}^n$ (\cref{def:continuousSystem-isContractingOn}): any two trajectories satisfy
-    $\|x(t) - y(t)\|_{2,P^{1/2}} \le e^{-c (t - t_0)} \|x(t_0) - y(t_0)\|_{2,P^{1/2}}$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~9.15 (i). -/)]
+    $\|x(t) - y(t)\|_{2,P^{1/2}} \le e^{-c (t - t_0)} \|x(t_0) - y(t_0)\|_{2,P^{1/2}}$. -/)]
 theorem isContractingOn_of_isCTCertificate
     {L : ImplicitSystem n m q} {P : Matrix (Fin n) (Fin n) ℝ}
     {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : Fin p → ℝ} {c : ℝ}
@@ -814,11 +751,9 @@ theorem isContractingOn_of_isCTCertificate
     s.IsContractingOn w Set.univ (fun x y ↦ ‖x - y‖) c :=
   (s.isInfinitesimallyContractingOn_of_isCTCertificate hP hlam hLMI hΨ hu hF w).isContractingOn
 
-/-- Corollary 9.19 for systems: a system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}`, `P ≻ 0`, with state
+/-- Time-varying Lur'e systems: a system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}`, `P ≻ 0`, with state
 equation `ẋ = A(t)x + B(t)u(t, x) + w` and input `w` is infinitesimally contracting with rate `c`
-under every input, if each `L t` has a continuous-time multiplier certificate.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 9.19. -/
+under every input, if each `L t` has a continuous-time multiplier certificate. -/
 @[blueprint "cor:lure-time-varying-system"
   (title := "Time-varying Lur'e systems with an input")
   (latexEnv := "corollary")
@@ -827,10 +762,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Corollary 
     (\cref{def:vectorNorm-weightedEuclidean}) with input $w \in \mathbb{R}^n$ have the state
     equation $\dot x = A(t) x + B(t) u(t, x) + w$ (\cref{ctds:eq:vector-field:Lure-implicit}).
     Then, under every input signal $w$, the system is infinitesimally contracting with rate $c$
-    on $\mathbb{R}^n$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Corollary~9.19. -/)]
+    on $\mathbb{R}^n$ (\cref{def:continuousSystem-isInfinitesimallyContractingOn}). -/)]
 theorem isInfinitesimallyContractingOn_of_isCTCertificate_timeVarying
     {L : ℝ → ImplicitSystem n m q} {P : Matrix (Fin n) (Fin n) ℝ}
     {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : ℝ → Fin p → ℝ} {c : ℝ}
@@ -855,11 +787,9 @@ open Lure
 
 variable {m n p q : ℕ}
 
-/-- Theorem 9.15 (i) for systems, discrete time: under a discrete-time multiplier certificate
-with `P ≻ 0` and `ρ ≥ 0`, a discrete-time system on `ℝⁿ` carrying `‖·‖_{2,P^{1/2}}` whose
-next-state map is `x ↦ Ax + Bu(x)` is contracting with factor `ρ`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15 (i). -/
+/-- Absolute contractivity for systems, discrete time: under a discrete-time multiplier
+certificate with `P ≻ 0` and `ρ ≥ 0`, a discrete-time system on `ℝⁿ` carrying
+`‖·‖_{2,P^{1/2}}` whose next-state map is `x ↦ Ax + Bu(x)` is contracting with factor `ρ`. -/
 @[blueprint "cor:lure-absolute-contractivity-dt-system"
   (title := "Absolute contractivity of discrete-time Lur'e systems")
   (latexEnv := "corollary")
@@ -868,10 +798,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     $\|\cdot\|_{2,P^{1/2}}$ (\cref{def:vectorNorm-weightedEuclidean}) have the next-state map
     $x \mapsto A x + B u(x)$ (\cref{ctds:eq:vector-field:Lure-implicit}).  Then, under every
     input sequence, the system is contracting with factor $\rho$ on $\mathbb{R}^n$
-    (\cref{ctds:def:discrete-contractivity}).
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~9.15 (i). -/)]
+    (\cref{ctds:def:discrete-contractivity}). -/)]
 theorem isContractingOn_of_isDTCertificate
     {L : ImplicitSystem n m q} {P : Matrix (Fin n) (Fin n) ℝ}
     {M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ} {lam : Fin p → ℝ} {ρ : NNReal}

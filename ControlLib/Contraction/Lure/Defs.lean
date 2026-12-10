@@ -25,8 +25,6 @@ norms: in continuous time as `(weightedEuclidean hP).oneSidedLipschitz Set.univ 
 discrete time as `(weightedEuclidean hP).lipschitzConstant Set.univ f ≤ ρ`.  The proofs go
 through the incremental inequalities `(f x₁ - f x₂)ᵀ P (x₁ - x₂) ≤ -c (x₁ - x₂)ᵀ P (x₁ - x₂)` and
 `(f x₁ - f x₂)ᵀ P (f x₁ - f x₂) ≤ ρ² (x₁ - x₂)ᵀ P (x₁ - x₂)`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Chapter 9.
 -/
 
 @[expose] public section
@@ -69,6 +67,26 @@ theorem SlopeRestricted.le {σ₁ σ₂ : ℝ} {φ : ℝ → ℝ} (hφ : SlopeRe
   norm_num at h₁ h₂
   linarith
 
+/-- The linear function `t ↦ a t` is `(σ₁, σ₂)` slope-restricted when `σ₁ ≤ a ≤ σ₂`. -/
+@[blueprint "lem:lure-slopeRestricted-const-mul"
+  (title := "Slope restriction of a linear function")
+  (latexEnv := "lemma")
+  (statement := /-- If $a \in [\sigma_1, \sigma_2]$, then the linear function $t \mapsto a t$ is
+    $(\sigma_1, \sigma_2)$ slope-restricted
+    (\cref{ctds:eq:Corless-slope-restricted:increment}). -/)
+  (proof := /-- For all $y_1, y_2$, $(a y_1 - a y_2)(y_1 - y_2) = a (y_1 - y_2)^2$, which lies
+    between $\sigma_1 (y_1 - y_2)^2$ and $\sigma_2 (y_1 - y_2)^2$. -/)]
+theorem slopeRestricted_const_mul
+    {σ₁ σ₂ a : ℝ}
+    (h : a ∈ Set.Icc σ₁ σ₂) :
+    SlopeRestricted σ₁ σ₂ (fun t ↦ a * t) := by
+  intro y₁ y₂
+  dsimp only
+  have e : (a * y₁ - a * y₂) * (y₁ - y₂) = a * (y₁ - y₂) ^ 2 := by ring
+  rw [e]
+  exact ⟨mul_le_mul_of_nonneg_right h.1 (sq_nonneg _),
+    mul_le_mul_of_nonneg_right h.2 (sq_nonneg _)⟩
+
 /-- The multiplier matrix `M_{σ₁,σ₂}` of a `(σ₁, σ₂)` slope restriction, for `σ₁ ≤ σ₂`.  The
 formula is defined for all `σ₁, σ₂`; the theorems about it assume `σ₁ ≤ σ₂` or a slope
 restriction, which implies it (`SlopeRestricted.le`).
@@ -105,8 +123,7 @@ def IsScalarIncrMultiplier (M : Matrix (Fin 2) (Fin 2) ℝ) (φ : ℝ → ℝ) :
 
 /-- The map `Ψ : ℝᵐ → ℝ^q` is described by the symmetric incremental multiplier matrix
 `M ∈ ℝ^{(m+q)×(m+q)}`: for all `y₁, y₂`, `[y₁ - y₂; Ψ y₁ - Ψ y₂]ᵀ M [y₁ - y₂; Ψ y₁ - Ψ y₂] ≥ 0`.
-A map is described by `M₁, …, Mₚ` when it is described by each `Mⱼ`.  The book states the
-definition for `q = m` and uses a rectangular `Ψ` in Section 9.5.2.
+A map is described by `M₁, …, Mₚ` when it is described by each `Mⱼ`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition 9.4. -/
 @[blueprint "ctds:def:imm-vector"
@@ -117,8 +134,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Definition
     \[ \begin{bmatrix} y_1 - y_2 \\ \Psi(y_1) - \Psi(y_2) \end{bmatrix}^\top M
       \begin{bmatrix} y_1 - y_2 \\ \Psi(y_1) - \Psi(y_2) \end{bmatrix} \ge 0
       \qquad \text{for all } y_1, y_2 \in \mathbb{R}^m. \]
-    The matrices $M_1, \dots, M_p$ describe $\Psi$ if each of them does.  The book states the
-    definition for $q = m$ and uses a rectangular $\Psi$ in Section~9.5.2.
+    The matrices $M_1, \dots, M_p$ describe $\Psi$ if each of them does.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Definition~9.4. -/)]
@@ -170,8 +186,8 @@ section Vertex
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The Lur'e vector field `x ↦ Ax + Bψ(Cx)` of the elementwise map `ψ = (ψ₁, …, ψₘ)`.
-The book states it on `ℝⁿ` with matrices `A, B, C`; here `A, B, C` are linear maps on a real
-normed space `E`, so that the vertex criterion holds in any norm.  On `ℝⁿ` the linear maps
+Here `A, B, C` are linear maps on a real normed space `E`, so that the vertex criterion holds
+in any norm.  On `ℝⁿ` the linear maps
 are `A.mulVecLin`, `B.mulVecLin`, `C.mulVecLin` (`lureField_mulVecLin`).
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.1. -/
@@ -182,8 +198,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.
     $\psi_1, \dots, \psi_m : \mathbb{R} \to \mathbb{R}$, the \emph{Lur'e vector field} is
     \[ f(x) = A x + B \psi(C x), \qquad
       \psi(y) = \bigl(\psi_1(y_1), \dots, \psi_m(y_m)\bigr). \]
-    The book states it for $E = \mathbb{R}^n$ and matrices $A$, $B$, $C$
-    (\cref{lem:lure-lureField-mulVecLin}).
+    For $E = \mathbb{R}^n$ and matrices $A$, $B$, $C$, the linear maps are the products
+    $x \mapsto A x$, $u \mapsto B u$, $x \mapsto C x$ (\cref{lem:lure-lureField-mulVecLin}).
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.1. -/)]
 def lureField (A : E →ₗ[ℝ] E) (B : (Fin m → ℝ) →ₗ[ℝ] E) (C : E →ₗ[ℝ] (Fin m → ℝ))
@@ -254,9 +270,7 @@ theorem lureField_mulVecLin
 /-- The linear part of an implicit Lur'e system `ẋ = Ax + Bu`, `y = Cx + Du`, `u = Ψ(y)`: the
 matrices `A ∈ ℝ^{n×n}`, `B ∈ ℝ^{n×q}`, `C ∈ ℝ^{m×n}` and `D ∈ ℝ^{m×q}`.  The nonlinearity
 `Ψ : ℝᵐ → ℝ^q` is not part of the data.  The same data describe the discrete-time system
-`x(k+1) = Ax(k) + Bu(k)`, `u(k) = Ψ(Cx(k) + Du(k))`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.4. -/
+`x(k+1) = Ax(k) + Bu(k)`, `u(k) = Ψ(Cx(k) + Du(k))`. -/
 @[blueprint "def:lure-implicitSystem"
   (title := "Implicit Lur'e system")
   (statement := /-- An \emph{implicit Lur'e system} with $n$ states, $m$ outputs and $q$ inputs is
@@ -264,9 +278,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.
     $C \in \mathbb{R}^{m \times n}$ and $D \in \mathbb{R}^{m \times q}$, to be read with a
     nonlinearity $\Psi : \mathbb{R}^m \to \mathbb{R}^q$ as
     \[ \dot x = A x + B u, \qquad y = C x + D u, \qquad u = \Psi(y), \]
-    or, in discrete time, as $x(k+1) = A x(k) + B u(k)$ with the same output and loop.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.4. -/)]
+    or, in discrete time, as $x(k+1) = A x(k) + B u(k)$ with the same output and loop. -/)]
 structure ImplicitSystem (n m q : ℕ) where
   /-- The state matrix `A`. -/
   A : Matrix (Fin n) (Fin n) ℝ
@@ -411,7 +423,9 @@ def dtContractionMatrix (A P : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (
   fromBlocks (Aᵀ * P * A - (ρ ^ 2) • P) (Aᵀ * P * B) (Bᵀ * P * A) (Bᵀ * P * B)
 
 /-- The continuous-time contraction form at `[Δx; Δu]` is
-`2 (AΔx + BΔu)ᵀ P Δx + 2c ΔxᵀPΔx`. -/
+`2 (AΔx + BΔu)ᵀ P Δx + 2c ΔxᵀPΔx`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.28). -/
 @[blueprint "ctds:thm:absolute-contractivity:form-ct"
   (title := "Quadratic form of the continuous-time contraction matrix")
   (latexEnv := "lemma")
@@ -422,7 +436,10 @@ def dtContractionMatrix (A P : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (
     \[ \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}^\top
       \begin{bmatrix} P A + A^\top P + 2 c P & P B \\ B^\top P & 0 \end{bmatrix}
       \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}
-      = 2 (A \Delta x + B \Delta u)^\top P \Delta x + 2 c\, \Delta x^\top P \Delta x. \] -/)]
+      = 2 (A \Delta x + B \Delta u)^\top P \Delta x + 2 c\, \Delta x^\top P \Delta x. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.28). -/)]
 theorem ctContractionMatrix_form
     {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ} {c : ℝ}
     (hP : P.IsSymm)
@@ -448,7 +465,9 @@ theorem ctContractionMatrix_form
   ring
 
 /-- The discrete-time contraction form at `[Δx; Δu]` is
-`(AΔx + BΔu)ᵀ P (AΔx + BΔu) - ρ² ΔxᵀPΔx`. -/
+`(AΔx + BΔu)ᵀ P (AΔx + BΔu) - ρ² ΔxᵀPΔx`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.29). -/
 @[blueprint "ctds:thm:absolute-contractivity:form-dt"
   (title := "Quadratic form of the discrete-time contraction matrix")
   (latexEnv := "lemma")
@@ -460,7 +479,10 @@ theorem ctContractionMatrix_form
       \begin{bmatrix} A^\top P A - \rho^2 P & A^\top P B \\ B^\top P A & B^\top P B \end{bmatrix}
       \begin{bmatrix} \Delta x \\ \Delta u \end{bmatrix}
       = (A \Delta x + B \Delta u)^\top P (A \Delta x + B \Delta u)
-      - \rho^2\, \Delta x^\top P \Delta x. \] -/)]
+      - \rho^2\, \Delta x^\top P \Delta x. \]
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.29). -/)]
 theorem dtContractionMatrix_form
     {A P : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin q) ℝ} {ρ : ℝ}
     (Δx : Fin n → ℝ) (Δu : Fin q → ℝ) :
@@ -574,8 +596,8 @@ theorem multiplierMatrix_isSymm {p : ℕ} {M : Fin p → Matrix (Fin m ⊕ Fin q
 multiplier matrices `M j`:
 `[PA + AᵀP + 2cP, PB; BᵀP, 0] + ∑ⱼ lamⱼ Tᵀ Mⱼ T ⪯ 0`, with `T` the output-input matrix.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15. -/
-@[blueprint "def:lure-implicitSystem-isCTCertificate"
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.24). -/
+@[blueprint "ctds:eq:Lure-LMI-implicit"
   (title := "Continuous-time multiplier certificate")
   (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem}),
     $P \in \mathbb{R}^{n \times n}$, $c \in \mathbb{R}$, multiplier matrices $M_1, \dots, M_p \in
@@ -586,7 +608,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     with the contraction matrix of \cref{def:lure-ctContractionMatrix} and the multiplier term of
     \cref{def:lure-implicitSystem-multiplierMatrix}.
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~9.15. -/)]
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.24). -/)]
 def IsCTCertificate {p : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) (c : ℝ)
     (M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) (lam : Fin p → ℝ) : Prop :=
   (-(ctContractionMatrix L.A P L.B c + L.multiplierMatrix M lam)).PosSemidef
@@ -596,8 +619,8 @@ def IsCTCertificate {p : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) (c : ℝ)
 multiplier matrices `M j`:
 `[AᵀPA - ρ²P, AᵀPB; BᵀPA, BᵀPB] + ∑ⱼ lamⱼ Tᵀ Mⱼ T ⪯ 0`, with `T` the output-input matrix.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.15. -/
-@[blueprint "def:lure-implicitSystem-isDTCertificate"
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.25). -/
+@[blueprint "ctds:eq:Lure-LMI-dt-implicit"
   (title := "Discrete-time multiplier certificate")
   (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem}),
     $P \in \mathbb{R}^{n \times n}$, $\rho \in \mathbb{R}$, multiplier matrices $M_1, \dots, M_p
@@ -608,7 +631,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 9.
     with the contraction matrix of \cref{def:lure-dtContractionMatrix} and the multiplier term of
     \cref{def:lure-implicitSystem-multiplierMatrix}.
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Theorem~9.15. -/)]
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.25). -/)]
 def IsDTCertificate {p : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) (ρ : ℝ)
     (M : Fin p → Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) (lam : Fin p → ℝ) : Prop :=
   (-(dtContractionMatrix L.A P L.B ρ + L.multiplierMatrix M lam)).PosSemidef
@@ -617,9 +641,8 @@ def IsDTCertificate {p : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) (ρ : ℝ)
 `Ψ` described by `M` for which `L` is well posed, all feedbacks `u` for `Ψ`, and all points
 `x₁, x₂`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), proof of
-Theorem 9.15. -/
-@[blueprint "def:lure-implicitSystem-realizableIncrements"
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.30). -/
+@[blueprint "ctds:eq:Lure-set-R"
   (title := "Realizable increments")
   (statement := /-- For an implicit Lur'e system $(A, B, C, D)$ (\cref{def:lure-implicitSystem})
     and $M \in \mathbb{R}^{(m+q) \times (m+q)}$, the set of \emph{realizable increments} consists of
@@ -628,8 +651,8 @@ Theorem 9.15. -/
     posed (\cref{ctds:def:Lure:well-posed}), all feedbacks $u$ for $\Psi$
     (\cref{def:lure-implicitSystem-isFeedback}), and all $x_1, x_2 \in \mathbb{R}^n$.
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), proof of
-    Theorem~9.15. -/)]
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.30). -/)]
 def realizableIncrements (M : Matrix (Fin m ⊕ Fin q) (Fin m ⊕ Fin q) ℝ) :
     Set ((Fin n → ℝ) × (Fin q → ℝ)) :=
   {z | ∃ (Ψ : (Fin m → ℝ) → Fin q → ℝ) (u : (Fin n → ℝ) → Fin q → ℝ) (x₁ x₂ : Fin n → ℝ),
@@ -678,7 +701,7 @@ def CertifiesAbsoluteRate (P F : Matrix (Fin n) (Fin n) ℝ) (ν ℓ c : ℝ) : 
 `Φ(Q, Y, K_Ψ) = [AQ + QAᵀ + BY + YᵀBᵀ + 2cQ, B_Ψ + BK_Ψ + QCᵀM₁₂; ⋆, M₂₂]`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.53). -/
-@[blueprint "def:lure-designMatrix"
+@[blueprint "ctds:eq:design-LMI-base:matrix"
   (title := "Design matrix")
   (statement := /-- For $A \in \mathbb{R}^{n \times n}$, $B \in \mathbb{R}^{n \times k}$,
     $B_\Psi \in \mathbb{R}^{n \times q}$, $C \in \mathbb{R}^{m \times n}$,
@@ -703,10 +726,10 @@ def designMatrix {k : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) 
 /-- The bordered design matrix `[Φ, [QCᵀGᵀ; 0]; [GCQ, 0], -I_r]`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.54). -/
-@[blueprint "def:lure-borderedDesignMatrix"
+@[blueprint "ctds:eq:design-LMI-bordered:matrix"
   (title := "Bordered design matrix")
   (statement := /-- With the data of the design matrix $\Phi(Q, Y, K_\Psi)$
-    (\cref{def:lure-designMatrix}) and $G \in \mathbb{R}^{r \times m}$, the
+    (\cref{ctds:eq:design-LMI-base:matrix}) and $G \in \mathbb{R}^{r \times m}$, the
     \emph{bordered design matrix} is
     \[ \begin{bmatrix} \Phi(Q, Y, K_\Psi) & \begin{bmatrix} Q C^\top G^\top \\ 0 \end{bmatrix} \\
       \begin{bmatrix} G C Q & 0 \end{bmatrix} & -I_r \end{bmatrix}. \]
@@ -729,7 +752,7 @@ closed-loop increment paired with `ξ`, plus `2c Δxᵀξ` and the multiplier te
   (latexEnv := "lemma")
   (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$ be symmetric, and let $\xi, \Delta x \in
     \mathbb{R}^n$ satisfy $Q \xi = \Delta x$. For every $\Delta u \in \mathbb{R}^q$, the design
-    matrix $\Phi(Q, Y, K_\Psi)$ (\cref{def:lure-designMatrix}) satisfies
+    matrix $\Phi(Q, Y, K_\Psi)$ (\cref{ctds:eq:design-LMI-base:matrix}) satisfies
     \[ \begin{bmatrix} \xi \\ \Delta u \end{bmatrix}^\top \Phi(Q, Y, K_\Psi)
       \begin{bmatrix} \xi \\ \Delta u \end{bmatrix}
       = 2 \bigl(A \Delta x + B Y \xi + (B_\Psi + B K_\Psi) \Delta u\bigr)^\top \xi
@@ -779,10 +802,10 @@ the form of the design matrix plus `2 wᵀGCΔx - wᵀw`. -/
   (latexEnv := "lemma")
   (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$ be symmetric, and let $\xi, \Delta x \in
     \mathbb{R}^n$ satisfy $Q \xi = \Delta x$. For every $\Delta u \in \mathbb{R}^q$ and $w \in
-    \mathbb{R}^r$, the form of the bordered design matrix (\cref{def:lure-borderedDesignMatrix}) at
-    $[\xi; \Delta u; w]$ equals the form of the design matrix $\Phi(Q, Y, K_\Psi)$
-    (\cref{def:lure-designMatrix}) at $[\xi; \Delta u]$ plus $2 w^\top G C \Delta x - w^\top w$.
-    -/)]
+    \mathbb{R}^r$, the form of the bordered design matrix
+    (\cref{ctds:eq:design-LMI-bordered:matrix}) at $[\xi; \Delta u; w]$ equals the form of the
+    design matrix $\Phi(Q, Y, K_\Psi)$ (\cref{ctds:eq:design-LMI-base:matrix}) at
+    $[\xi; \Delta u]$ plus $2 w^\top G C \Delta x - w^\top w$. -/)]
 theorem borderedDesignMatrix_form
     {k r : ℕ} {A Q : Matrix (Fin n) (Fin n) ℝ} {B : Matrix (Fin n) (Fin k) ℝ}
     {BΨ : Matrix (Fin n) (Fin q) ℝ} {C : Matrix (Fin m) (Fin n) ℝ}
@@ -821,8 +844,8 @@ variable (L : ImplicitSystem n m q)
 `(A, B_Ψ, C, D)` is `L`, under the static feedback `v = Kx + K_Ψ u`: the implicit Lur'e system
 `(A + BK, B_Ψ + BK_Ψ, C, D)`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.5. -/
-@[blueprint "def:lure-implicitSystem-closedLoop"
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.50). -/
+@[blueprint "ctds:eq:Lure-closed-loop"
   (title := "Closed loop of a feedback design")
   (statement := /-- Let $(A, B_\Psi, C, D)$ be an implicit Lur'e system
     (\cref{def:lure-implicitSystem}), the Lur'e part of the plant
@@ -832,7 +855,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.
     under the feedback $v = K x + K_\Psi u$ is the implicit Lur'e system
     $(A + B K, B_\Psi + B K_\Psi, C, D)$.
 
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.5. -/)]
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    equation~(9.50). -/)]
 def closedLoop {k : ℕ} (B : Matrix (Fin n) (Fin k) ℝ) (K : Matrix (Fin k) (Fin n) ℝ)
     (KΨ : Matrix (Fin k) (Fin q) ℝ) : ImplicitSystem n m q :=
   ⟨L.A + B * K, L.B + B * KΨ, L.C, L.D⟩
@@ -843,13 +867,13 @@ with Lur'e part `L = (A, B_Ψ, C, D)` and control input matrix `B`, for the mult
 theorems assume `D = 0`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.53). -/
-@[blueprint "def:lure-implicitSystem-isDesignCertificate"
+@[blueprint "ctds:eq:design-LMI-base:lmi"
   (title := "Design certificate")
-  (statement := /-- In the setting of \cref{def:lure-implicitSystem-closedLoop}, for
+  (statement := /-- In the setting of \cref{ctds:eq:Lure-closed-loop}, for
     $M_{12} \in \mathbb{R}^{m \times q}$, $M_{22} \in \mathbb{R}^{q \times q}$, $c \in \mathbb{R}$,
     $Q \in \mathbb{R}^{n \times n}$, $Y \in \mathbb{R}^{k \times n}$ and
     $K_\Psi \in \mathbb{R}^{k \times q}$, the data form a \emph{design certificate} if the design
-    matrix of \cref{def:lure-designMatrix} satisfies $\Phi(Q, Y, K_\Psi) \preceq 0$.
+    matrix of \cref{ctds:eq:design-LMI-base:matrix} satisfies $\Phi(Q, Y, K_\Psi) \preceq 0$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     equation~(9.53). -/)]
@@ -863,11 +887,11 @@ Lur'e part `L = (A, B_Ψ, C, D)` and control input matrix `B`, for a factor `G` 
 block `M₁₁ = GᵀG`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.54). -/
-@[blueprint "def:lure-implicitSystem-isBorderedDesignCertificate"
+@[blueprint "ctds:eq:design-LMI-bordered:lmi"
   (title := "Bordered design certificate")
-  (statement := /-- In the setting of \cref{def:lure-implicitSystem-isDesignCertificate}, for
+  (statement := /-- In the setting of \cref{ctds:eq:design-LMI-base:lmi}, for
     $G \in \mathbb{R}^{r \times m}$, the data form a \emph{bordered design certificate} if the
-    bordered design matrix (\cref{def:lure-borderedDesignMatrix}) is negative semidefinite.
+    bordered design matrix (\cref{ctds:eq:design-LMI-bordered:matrix}) is negative semidefinite.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     equation~(9.54). -/)]

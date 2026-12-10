@@ -276,6 +276,39 @@ theorem isTrajectoryOn_withVectorNorm_iff [FiniteDimensional ℝ E] {N : VectorN
   · exact (hx.semiconj (e : E →L[ℝ] WithVectorNorm N) 0 fun t z =>
       WithVectorNorm.ext (by rw [zero_add, hF]; rfl)).congr fun _ _ => zero_add _
 
+/-- **Infinitesimal contractivity of a time-varying system on `ℝⁿ` carrying a norm**: a system
+on `ℝⁿ` carrying the norm `N`, with vector field `f(t, x, v)` in coordinates, is infinitesimally
+contracting with rate `c` on `ℝⁿ` under the input `w` if `osL(f(t, ·, w(t))) ≤ -c` in `N` at
+every time `t`. -/
+@[blueprint "lem:continuousSystem-isInfinitesimallyContractingOn-of-forall-oneSidedLipschitz-le"
+  (title := "Infinitesimal contractivity of a time-varying system on $\\mathbb{R}^n$")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}) and consider a
+    system on $\mathbb{R}^n$ carrying $N$ (\cref{def:withVectorNorm}) whose vector field is
+    $F(t, x, v) = f(t, x, v)$ in coordinates.  If, at every time $t$, the one-sided Lipschitz
+    constant in $N$ (\cref{def:vectorNorm-oneSidedLipschitz}) satisfies
+    $\operatorname{osL}(f(t, \cdot, w(t))) \le -c$ on $\mathbb{R}^n$, then the system is
+    infinitesimally contracting with rate $c$ on $\mathbb{R}^n$ under the input $w$
+    (\cref{def:continuousSystem-isInfinitesimallyContractingOn}). -/)
+  (proof := /-- In coordinates the vector field at time $t$ is $x \mapsto f(t, x, w(t))$, and
+    the coordinate map carries $\mathbb{R}^n$ onto the whole space carrying $N$, so the bound
+    holds at every time, in particular at almost every time. -/)]
+theorem isInfinitesimallyContractingOn_of_forall_oneSidedLipschitz_le
+    {n : Type*} {N : VectorNorm ℝ (n → ℝ)}
+    (s : ContinuousSystem (WithVectorNorm N) U Y)
+    {f : ℝ → (n → ℝ) → U → n → ℝ} (hF : ∀ t x v, (s.F t x v).vec = f t x.vec v)
+    {w : ℝ → U} {c : ℝ}
+    (hf : ∀ t, N.oneSidedLipschitz Set.univ (fun x => f t x (w t)) ≤ ((-c : ℝ) : EReal)) :
+    s.IsInfinitesimallyContractingOn w Set.univ c := by
+  refine Filter.Eventually.of_forall fun t => ?_
+  -- at time `t`, the vector field is `x ↦ f(t, x, w(t))` in coordinates
+  have hv : s.vectorField w t = fun x => WithVectorNorm.of _ (f t x.vec (w t)) :=
+    funext fun x => WithVectorNorm.ext (hF t x (w t))
+  have himage : WithVectorNorm.of N '' Set.univ = Set.univ :=
+    Set.image_univ_of_surjective fun x => ⟨x.vec, rfl⟩
+  rw [hv, ← himage]
+  exact hf t
+
 /-- **Trajectories on `ℝⁿ` carrying a norm, in coordinates**: if a system `s` on `ℝⁿ` carrying the
 norm `N` reads in coordinates as the system `s₀` on `ℝⁿ`, then `x` is a trajectory of `s` exactly
 when its coordinates `x.vec` are a trajectory of `s₀`. -/

@@ -17,9 +17,6 @@ import Mathlib.Analysis.LocallyConvex.Separation
 The quadratic functions of the S-Lemma and their matrices, Dines' theorem on the convexity of
 the joint range of two quadratic forms, the homogeneous S-Lemma, the classic S-Lemma
 (Yakubovich) and its implication form.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2),
-Section 9.6 (appendix of Chapter 9).
 -/
 
 @[expose] public section
@@ -37,7 +34,7 @@ variable {ι : Type*} [Fintype ι]
 /-- The quadratic function `f(x) = xᵀAx + 2bᵀx + d`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.62). -/
-@[blueprint "def:lure-quadFun"
+@[blueprint "ctds:eq:quadratic-function:function"
   (title := "Quadratic function")
   (statement := /-- For a finite index set $\iota$, $A \in \mathbb{R}^{\iota \times \iota}$,
     $b \in \mathbb{R}^\iota$ and $d \in \mathbb{R}$, the quadratic function
@@ -52,10 +49,10 @@ def quadFun (A : Matrix ι ι ℝ) (b : ι → ℝ) (d : ℝ) (x : ι → ℝ) :
 /-- The matrix `Θ = [A, b; bᵀ, d]` of the quadratic function `xᵀAx + 2bᵀx + d`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (9.62). -/
-@[blueprint "def:lure-quadMatrix"
+@[blueprint "ctds:eq:quadratic-function:matrix"
   (title := "Matrix of a quadratic function")
   (statement := /-- The matrix of the quadratic function $x^\top A x + 2 b^\top x + d$
-    (\cref{def:lure-quadFun}) is
+    (\cref{ctds:eq:quadratic-function:function}) is
     \[ \Theta = \begin{bmatrix} A & b \\ b^\top & d \end{bmatrix}. \]
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
@@ -70,8 +67,9 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), equation (
   (title := "Quadratic function as a quadratic form")
   (statement := /-- For a finite index set $\iota$, $A \in \mathbb{R}^{\iota \times \iota}$,
     $b \in \mathbb{R}^\iota$, $d \in \mathbb{R}$ and $x \in \mathbb{R}^\iota$, the quadratic
-    function $f(x) = x^\top A x + 2 b^\top x + d$ (\cref{def:lure-quadFun}) is the quadratic form
-    of its matrix $\Theta$ (\cref{def:lure-quadMatrix}) at the stacked vector $[x; 1]$:
+    function $f(x) = x^\top A x + 2 b^\top x + d$ (\cref{ctds:eq:quadratic-function:function})
+    is the quadratic form of its matrix $\Theta$ (\cref{ctds:eq:quadratic-function:matrix}) at
+    the stacked vector $[x; 1]$:
     \[ f(x) = \begin{bmatrix} x \\ 1 \end{bmatrix}^\top \Theta
       \begin{bmatrix} x \\ 1 \end{bmatrix}. \]
     The matrix $A$ need not be symmetric.
@@ -142,7 +140,17 @@ private theorem exists_nonneg_smul_of_parallel
 
 /-- For `a, b ≥ 0` with `a + b = 1`, the two scalar equations `α² + αβe = a` and
 `β² + αβf = b` have a real solution `(α, β)`. -/
-private theorem exists_sq_add_mul_eq
+@[blueprint "lem:lure-exists-sq-add-mul-eq"
+  (title := "A pair of scalar quadratic equations")
+  (latexEnv := "lemma")
+  (statement := /-- Let $e, f \in \mathbb{R}$ and $a, b \ge 0$ with $a + b = 1$.  Then some
+    $(\alpha, \beta) \in \mathbb{R}^2$ solves
+    \[ \alpha^2 + \alpha \beta e = a, \qquad \beta^2 + \alpha \beta f = b. \] -/)
+  (proof := /-- If $b = 0$, take $(\alpha, \beta) = (1, 0)$.  Otherwise let $k = b e - a f$ and
+    choose a root $\rho$ of $\rho^2 = k^2 + 4 a b$ with $(\rho - k) f \ge 0$.  The direction
+    $(\rho - k, 2 b)$ solves both equations up to the common factor
+    $S = 4 b + 2 (\rho - k) f > 0$; scale it by $1 / \sqrt{S}$. -/)]
+theorem exists_sq_add_mul_eq
     (e f : ℝ)
     {a b : ℝ}
     (ha : 0 ≤ a)
@@ -205,7 +213,7 @@ private theorem exists_planar_combination
       by linear_combination (α * β) * hc₂ + u₂ * h₁ + v₂ * h₂⟩
 
 /-- Dines' theorem: the joint range `{(xᵀA₁x, xᵀA₂x) : x ∈ ℝⁿ}` of two quadratic forms is
-convex.  This is the standard route to the S-Lemma; the book cites the proofs.
+convex.  This is the standard route to the S-Lemma.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.33, through
 Pólik and Terlaky (2007), Section 2. -/
@@ -247,14 +255,6 @@ theorem convex_range_quadForms
   · simpa using h₁
   · simpa using h₂
 
-/-- A quadratic form is homogeneous of degree two. -/
-private theorem smul_dotProduct_mulVec_smul
-    (Θ : Matrix ι ι ℝ)
-    (s : ℝ)
-    (z : ι → ℝ) :
-    (s • z) ⬝ᵥ (Θ *ᵥ (s • z)) = s ^ 2 * (z ⬝ᵥ (Θ *ᵥ z)) := by
-  simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
-  ring
 
 omit [Fintype ι] in
 /-- A vector of `ℝ^{ι ⊕ 1}` is the stacked vector of its two parts. -/
@@ -292,16 +292,6 @@ private theorem dotProduct_quadMatrix_mulVec_sumElim
       t ^ 2 * quadFun A b d (t⁻¹ • x) := by
   rw [sumElim_eq_smul_sumElim_one x ht, smul_dotProduct_mulVec_smul, quadFun_eq]
 
-/-- A quadratic form along the line `ε ↦ z + ε e`. -/
-private theorem dotProduct_add_smul_mulVec_add_smul
-    (Θ : Matrix ι ι ℝ)
-    (z e : ι → ℝ)
-    (ε : ℝ) :
-    (z + ε • e) ⬝ᵥ (Θ *ᵥ (z + ε • e)) =
-      z ⬝ᵥ (Θ *ᵥ z) + ε * (z ⬝ᵥ (Θ *ᵥ e) + e ⬝ᵥ (Θ *ᵥ z)) + ε ^ 2 * (e ⬝ᵥ (Θ *ᵥ e)) := by
-  simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, dotProduct_smul,
-    smul_dotProduct, smul_eq_mul]
-  ring
 
 /-- A real quadratic polynomial that is negative at `0` is negative on a small interval
 `(0, δ]`. -/
@@ -438,7 +428,7 @@ Pólik and Terlaky (2007), Section 2. -/
 theorem exists_nonneg_combination_of_quadForms
     {Θ₁ Θ₂ : Matrix ι ι ℝ}
     (hstrict : ∀ z : ι → ℝ, ¬ (z ⬝ᵥ (Θ₁ *ᵥ z) < 0 ∧ z ⬝ᵥ (Θ₂ *ᵥ z) < 0)) :
-    ∃ α β : ℝ, 0 ≤ α ∧ 0 ≤ β ∧ 0 < α + β ∧
+    ∃ α ≥ (0 : ℝ), ∃ β ≥ (0 : ℝ), 0 < α + β ∧
       ∀ z : ι → ℝ, 0 ≤ z ⬝ᵥ (Θ₁ *ᵥ z) * α + z ⬝ᵥ (Θ₂ *ᵥ z) * β := by
   -- the open negative quadrant misses the joint range
   have hdisj : Disjoint (Set.Iio (0 : ℝ) ×ˢ Set.Iio (0 : ℝ))
@@ -475,21 +465,21 @@ theorem exists_nonneg_combination_of_quadForms
     linarith
   -- so its coefficients are nonnegative and not both zero
   obtain ⟨hα0, hβ0, hαβ⟩ := nonneg_of_neg_on_quadrant hneg
-  exact ⟨α, β, hα0, hβ0, hαβ, fun z ↦ nonneg_of_forall_le_sq_mul hv (hcone z)⟩
+  exact ⟨α, hα0, β, hβ0, hαβ, fun z ↦ nonneg_of_forall_le_sq_mul hv (hcone z)⟩
 
 /-- Classic S-Lemma (Yakubovich): if the constraint `f₂(x) ≤ 0` is strictly feasible, then
 no `x` satisfies both `f₁(x) < 0` and `f₂(x) ≤ 0` if and only if `f₁ + λ f₂ ≥ 0` on `ℝⁿ`
 for some `λ ≥ 0`.  The matrices need not be symmetric, since a quadratic function depends
-only on the symmetric part of its matrix.  The book cites the proofs.
+only on the symmetric part of its matrix.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.33. -/
 @[blueprint "ctds:lemma:S"
   (title := "Classic S-Lemma")
   (latexEnv := "lemma")
   (statement := /-- Let $f_1, f_2 : \mathbb{R}^\iota \to \mathbb{R}$ be quadratic functions
-    (\cref{def:lure-quadFun}), and assume that the constraint $f_2(x) \le 0$ is strictly feasible:
-    $f_2(\bar x) < 0$ for some $\bar x \in \mathbb{R}^\iota$.  Then the following statements are
-    equivalent:
+    (\cref{ctds:eq:quadratic-function:function}), and assume that the constraint $f_2(x) \le 0$
+    is strictly feasible: $f_2(\bar x) < 0$ for some $\bar x \in \mathbb{R}^\iota$.  Then the
+    following statements are equivalent:
     \begin{enumerate}
     \item (infeasibility) no $x \in \mathbb{R}^\iota$ satisfies $f_1(x) < 0$ and $f_2(x) \le 0$,
     \item (certificate) some $\lambda \ge 0$ satisfies $f_1(x) + \lambda f_2(x) \ge 0$ for all
@@ -507,7 +497,7 @@ theorem sLemma_classic
   constructor
   · intro hno
     -- the homogeneous S-Lemma for the matrices `Θ₁`, `Θ₂`, restricted to the slice `[x; 1]`
-    obtain ⟨α, β, hα, hβ, hαβ, hΦ⟩ :=
+    obtain ⟨α, hα, β, hβ, hαβ, hΦ⟩ :=
       exists_nonneg_combination_of_quadForms (not_neg_and_neg_of_not_exists hno)
     have hΦ' : ∀ x : ι → ℝ, 0 ≤ quadFun A₁ b₁ d₁ x * α + quadFun A₂ b₂ d₂ x * β := by
       intro x
@@ -602,7 +592,16 @@ private theorem dotProduct_mulVec_nonneg_of_slice
 
 omit [Fintype ι] in
 /-- The matrix `Θ = [A, b; bᵀ, d]` of a quadratic function with symmetric `A` is symmetric. -/
-private theorem quadMatrix_isSymm
+@[blueprint "lem:lure-quadMatrix-isSymm"
+  (title := "Symmetry of the matrix of a quadratic function")
+  (latexEnv := "lemma")
+  (statement := /-- For a symmetric $A \in \mathbb{R}^{\iota \times \iota}$, $b \in
+    \mathbb{R}^\iota$ and $d \in \mathbb{R}$, the matrix
+    $\Theta = \begin{bmatrix} A & b \\ b^\top & d \end{bmatrix}$
+    (\cref{ctds:eq:quadratic-function:matrix}) is symmetric. -/)
+  (proof := /-- The diagonal blocks $A$ and $d$ are symmetric, and the off-diagonal blocks are
+    $b$ and $b^\top$. -/)]
+theorem quadMatrix_isSymm
     {A : Matrix ι ι ℝ}
     (hA : A.IsSymm)
     (b : ι → ℝ)
@@ -620,9 +619,10 @@ Lemma 9.34. -/
   (title := "Certificate and matrix inequality")
   (latexEnv := "lemma")
   (statement := /-- Let $f_1, f_2 : \mathbb{R}^\iota \to \mathbb{R}$ be quadratic functions
-    (\cref{def:lure-quadFun}) $f_i(x) = x^\top A_i x + 2 b_i^\top x + d_i$ with $A_1$ and $A_2$
-    symmetric, and let $\Theta_1, \Theta_2$ be their matrices (\cref{def:lure-quadMatrix}).  For
-    every $\lambda \in \mathbb{R}$, the inequality $f_1(x) \le \lambda f_2(x)$ holds for all
+    (\cref{ctds:eq:quadratic-function:function}) $f_i(x) = x^\top A_i x + 2 b_i^\top x + d_i$
+    with $A_1$ and $A_2$ symmetric, and let $\Theta_1, \Theta_2$ be their matrices
+    (\cref{ctds:eq:quadratic-function:matrix}).  For every $\lambda \in \mathbb{R}$, the
+    inequality $f_1(x) \le \lambda f_2(x)$ holds for all
     $x \in \mathbb{R}^\iota$ if and only if $\Theta_1 \preceq \lambda \Theta_2$.  No strict
     feasibility is assumed.
 
@@ -669,9 +669,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 9.34
   (title := "S-Lemma, implication form")
   (latexEnv := "lemma")
   (statement := /-- Let $f_1, f_2 : \mathbb{R}^\iota \to \mathbb{R}$ be quadratic functions
-    (\cref{def:lure-quadFun}) $f_i(x) = x^\top A_i x + 2 b_i^\top x + d_i$ with $A_1$ and $A_2$
-    symmetric, let $\Theta_1, \Theta_2$ be their matrices (\cref{def:lure-quadMatrix}), and assume
-    that the constraint $f_2(x) \le 0$ is strictly feasible: $f_2(\bar x) < 0$ for some
+    (\cref{ctds:eq:quadratic-function:function}) $f_i(x) = x^\top A_i x + 2 b_i^\top x + d_i$
+    with $A_1$ and $A_2$ symmetric, let $\Theta_1, \Theta_2$ be their matrices
+    (\cref{ctds:eq:quadratic-function:matrix}), and assume that the constraint $f_2(x) \le 0$ is
+    strictly feasible: $f_2(\bar x) < 0$ for some
     $\bar x \in \mathbb{R}^\iota$.  Then the following statements are equivalent:
     \begin{enumerate}
     \item (implication) $f_1(x) \le 0$ for every $x \in \mathbb{R}^\iota$ with $f_2(x) \le 0$,
