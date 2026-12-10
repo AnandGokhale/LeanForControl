@@ -99,6 +99,14 @@
   div.dep-modal-content { position: relative; max-width: 720px; max-height: 82vh; margin: 0 auto; padding: 1rem 1.4rem 0.9rem; border-radius: 8px; }
   .dep-modal-breadcrumb { font: 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0969da; margin-bottom: 4px; }
   .node.search-match ellipse, .node.search-match polygon { stroke: #d97706 !important; stroke-width: 4px !important; }
+  /* Hover highlight: colors come from CONFIG.highlight via --dep-prereq / --dep-dependent */
+  #graph svg.dep-focus g.node, #graph svg.dep-focus g.edge { opacity: 0.12; }
+  #graph svg.dep-focus g.dep-self, #graph svg.dep-focus g.dep-anc, #graph svg.dep-focus g.dep-desc { opacity: 1; }
+  #graph svg.dep-focus g.node.dep-self ellipse, #graph svg.dep-focus g.node.dep-self polygon { stroke-width: 4px; }
+  #graph svg.dep-focus g.edge.dep-anc path { stroke: var(--dep-prereq); stroke-width: 2.5px; }
+  #graph svg.dep-focus g.edge.dep-anc polygon { stroke: var(--dep-prereq); fill: var(--dep-prereq); }
+  #graph svg.dep-focus g.edge.dep-desc path { stroke: var(--dep-dependent); stroke-width: 2.5px; }
+  #graph svg.dep-focus g.edge.dep-desc polygon { stroke: var(--dep-dependent); fill: var(--dep-dependent); }
 </style>
 </head>
 
@@ -175,6 +183,7 @@
     externalsPerRow: 8,           // wrap external prerequisites into rows of N above the graph
     clusterStyle: { color: "#b6d7c4", fillcolor: "#f4faf6", fontcolor: "#1f2328" },
     externalStyle: { color: "#8c959f", fillcolor: "#f6f8fa", fontcolor: "#57606a" },
+    highlight: { prereq: "#8250df", dependent: "#0969da" }, // hover: everything a node uses / everything using it
     overviewStyle: { color: "#1a7f37", fillcolor: "#eaf7ee" },
     formalizedFills: { "#1cac78": true, "#9cec8b": true, "#b0eca3": true }
   };
@@ -342,6 +351,10 @@
       { kind: "cluster", fill: CONFIG.clusterStyle.fillcolor, stroke: CONFIG.clusterStyle.color, text: "Subject cluster (section or chapter)" },
       { kind: "arrow", text: "Used in proof" },
       { kind: "arrow", dash: "4 3", text: "Used in statement" }
+    ]},
+    { group: "On hover", items: [
+      { kind: "arrow", color: CONFIG.highlight.prereq, text: "Everything the node depends on" },
+      { kind: "arrow", color: CONFIG.highlight.dependent, text: "Everything that depends on the node" }
     ]}
   ];
 
@@ -350,7 +363,10 @@
       const sw = it.sw || 1.6, dash = it.dash ? ' stroke-dasharray="' + it.dash + '"' : "";
       if (it.kind === "box") return '<rect x="3" y="3" width="40" height="16" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"/>';
       if (it.kind === "cluster") return '<rect x="2" y="2" width="42" height="18" rx="4" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"/>';
-      if (it.kind === "arrow") return '<line x1="4" y1="11" x2="35" y2="11" stroke="#57606a" stroke-width="1.6"' + dash + '/><polyline points="31,7 39,11 31,15" fill="none" stroke="#57606a" stroke-width="1.6"/>';
+      if (it.kind === "arrow") {
+        const c = it.color || "#57606a";
+        return '<line x1="4" y1="11" x2="35" y2="11" stroke="' + c + '" stroke-width="1.6"' + dash + '/><polyline points="31,7 39,11 31,15" fill="none" stroke="' + c + '" stroke-width="1.6"/>';
+      }
       return '<ellipse cx="23" cy="11" rx="20" ry="8.5" fill="' + it.fill + '" stroke="' + it.stroke + '" stroke-width="' + sw + '"' + dash + '/>';
     };
     document.getElementById("legend-body").innerHTML = LEGEND_SECTIONS.map(sec =>
@@ -591,7 +607,40 @@
         chapterSelect.value = id; populateSections(); renderGraph();
       } else { openModal(id); }
     });
+    if (svg) wireHighlight(svg);
     applySearch(false);
+  }
+
+  // Hover a node: keep it, everything it depends on and everything depending on it (transitively) at
+  // full opacity and fade the rest. Adjacency is read from the rendered SVG (edge titles are "src->dst").
+  function wireHighlight(svg) {
+    const up = new Map(), down = new Map(), edges = [];
+    const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+    svg.querySelectorAll("g.edge").forEach(el => {
+      const t = el.querySelector("title"), [s, d] = t ? t.textContent.split("->") : [];
+      if (!s || !d || s.startsWith("__") || d.startsWith("__")) return; // skip invisible layout edges
+      edges.push({ el, s, d }); push(down, s, d); push(up, d, s);
+    });
+    const reach = (start, adj) => {
+      const seen = new Set([start]), stack = [start];
+      while (stack.length) for (const n of adj.get(stack.pop()) || []) if (!seen.has(n)) { seen.add(n); stack.push(n); }
+      return seen;
+    };
+    const nodes = d3.select(svg).selectAll("g.node"), nid = el => el.querySelector("title").textContent.trim();
+    nodes.on("mouseenter.hl", function () {
+      const id = nid(this), anc = reach(id, up), desc = reach(id, down);
+      svg.classList.add("dep-focus");
+      nodes.each(function () {
+        const n = nid(this);
+        this.classList.toggle("dep-self", n === id);
+        this.classList.toggle("dep-anc", n !== id && anc.has(n));
+        this.classList.toggle("dep-desc", n !== id && desc.has(n));
+      });
+      edges.forEach(e => {
+        e.el.classList.toggle("dep-anc", anc.has(e.s) && anc.has(e.d));
+        e.el.classList.toggle("dep-desc", desc.has(e.s) && desc.has(e.d));
+      });
+    }).on("mouseleave.hl", () => svg.classList.remove("dep-focus"));
   }
 
   function currentViewKey() {
@@ -650,6 +699,8 @@
 
   // === 8. Initialize UI ===
   renderLegend();
+  graphEl.style.setProperty("--dep-prereq", CONFIG.highlight.prereq);
+  graphEl.style.setProperty("--dep-dependent", CONFIG.highlight.dependent);
   document.querySelectorAll(".dep-modal-breadcrumb").forEach(el => {
     const loc = NODE_LOC[el.getAttribute("data-node-id")];
     if (loc) el.textContent = loc.chapterTitle + "  \u203a  " + loc.sectionTitle;
