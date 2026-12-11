@@ -1066,7 +1066,7 @@ open Filter Topology
 open scoped NNReal
 
 -- For `ẋ = A x + d` with `μ(A) ≤ -c < 0`: for every `d`, `x⋆ = -A⁻¹ d` is an equilibrium (`A` is
--- invertible: ControlLib `VectorNorm.isUnit_of_logNorm_neg`), ...
+-- invertible: ControlLib `VectorNorm.isUnit_of_min_logNorm_neg`), ...
 -- Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Example 5.26.
 example {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {A : E →L[ℝ] E} {c : ℝ} (d : E)

@@ -61,7 +61,7 @@ example (N : VectorNorm ℝ (nx → ℝ)) {A : Matrix nx nx ℝ} (hA : N.logNorm
     (x : nx → ℝ) :
     A *ᵥ x + B *ᵥ (K *ᵥ η) + E *ᵥ w = 0 ↔ x = -(A⁻¹ *ᵥ (B *ᵥ (K *ᵥ η) + E *ᵥ w)) := by
   -- `A` is invertible (`μ(A) < 0`); solve `A x = -(B K η + E w)`
-  have hdet := (isUnit_iff_isUnit_det A).1 (N.isUnit_of_logNorm_neg hA)
+  have hdet := (isUnit_iff_isUnit_det A).1 (N.isUnit_of_min_logNorm_neg (min_lt_of_left_lt hA))
   rw [add_assoc, add_eq_zero_iff_eq_neg]
   refine ⟨fun h => ?_, fun h => ?_⟩
   · calc x = A⁻¹ *ᵥ (A *ᵥ x) := by rw [mulVec_mulVec, nonsing_inv_mul _ hdet, one_mulVec]
@@ -96,7 +96,8 @@ example (N_η : VectorNorm ℝ (ne → ℝ)) {G₀ : Matrix ne nu ℝ} {K : Matr
     (hG₀K : N_η.logNorm (-(G₀ * K)) < 0) (G_w : Matrix ne nw ℝ) (w : nw → ℝ) (η : ne → ℝ) :
     -((G₀ * K) *ᵥ η) - G_w *ᵥ w = 0 ↔ η = -((G₀ * K)⁻¹ *ᵥ (G_w *ᵥ w)) := by
   -- `-(G₀ K)` is invertible (`μ(-(G₀ K)) < 0`), hence so is `G₀ K`; solve `G₀ K η = -(G_w w)`
-  have hdet := (isUnit_iff_isUnit_det _).1 (by simpa using (N_η.isUnit_of_logNorm_neg hG₀K).neg)
+  have hdet := (isUnit_iff_isUnit_det _).1
+    (by simpa using (N_η.isUnit_of_min_logNorm_neg (min_lt_of_left_lt hG₀K)).neg)
   rw [sub_eq_zero, neg_eq_iff_eq_neg]
   refine ⟨fun h => ?_, fun h => ?_⟩
   · calc η = (G₀ * K)⁻¹ *ᵥ ((G₀ * K) *ᵥ η) := by
@@ -110,7 +111,8 @@ example (N_η : VectorNorm ℝ (ne → ℝ)) {G₀ : Matrix ne nu ℝ} {K : Matr
     (hG₀K : N_η.logNorm (-(G₀ * K)) < 0) (G_w : Matrix ne nw ℝ) (w : nw → ℝ) :
     (G₀ * K) *ᵥ (-((G₀ * K)⁻¹ *ᵥ (G_w *ᵥ w))) + G_w *ᵥ w = 0 := by
   -- `G₀ K` is invertible, as `μ(-(G₀ K)) < 0`
-  have hdet := (isUnit_iff_isUnit_det _).1 (by simpa using (N_η.isUnit_of_logNorm_neg hG₀K).neg)
+  have hdet := (isUnit_iff_isUnit_det _).1
+    (by simpa using (N_η.isUnit_of_min_logNorm_neg (min_lt_of_left_lt hG₀K)).neg)
   rw [mulVec_neg, mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec, neg_add_cancel]
 
 end IntegralControlLTI

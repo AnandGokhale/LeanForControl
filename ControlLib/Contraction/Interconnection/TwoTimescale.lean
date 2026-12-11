@@ -247,12 +247,12 @@ theorem equilibrium_iff
     F x z = 0 ∧ G x z = 0 ↔ (x, z) = (xstar, zstar xstar) := by
   refine ⟨fun ⟨hF, hGz⟩ => ?_, fun h => ?_⟩
   · -- `z` and `zstar x` are zeros of `G x`, which is injective as `osL(G x) < 0`
-    obtain rfl : z = zstar x := (RegularPairing.ofNorm Z).injOn_of_oneSidedLipschitz_neg
-      ((hG x).trans_lt (by exact_mod_cast neg_lt_zero.2 hc_g)) trivial trivial
+    obtain rfl : z = zstar x := (RegularPairing.ofNorm Z).injOn_of_min_oneSidedLipschitz_neg
+      (min_lt_of_left_lt ((hG x).trans_lt (by exact_mod_cast neg_lt_zero.2 hc_g))) trivial trivial
       (hGz.trans (hzstar x).symm)
     -- `x` and `x⋆` are zeros of the reduced field, which is injective as `osL < 0`
-    obtain rfl : x = xstar := (RegularPairing.ofNorm X).injOn_of_oneSidedLipschitz_neg
-      (hf_r.trans_lt (by exact_mod_cast neg_lt_zero.2 hc_fred)) trivial trivial
+    obtain rfl : x = xstar := (RegularPairing.ofNorm X).injOn_of_min_oneSidedLipschitz_neg
+      (min_lt_of_left_lt (hf_r.trans_lt (by exact_mod_cast neg_lt_zero.2 hc_fred))) trivial trivial
       (hF.trans hxstar.symm)
     rfl
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
@@ -1473,8 +1473,9 @@ theorem existsUnique_reducedField_eq_zero [FiniteDimensional ℝ X] [FiniteDimen
   obtain ⟨hFzero, hGzero⟩ : F xbar zbar = 0 ∧ ε⁻¹ • G xbar zbar = 0 := Prod.ext_iff.1 hzero
   rw [smul_eq_zero_iff_right (inv_ne_zero hε.ne')] at hGzero
   -- `z̄` and `zstar x̄` are zeros of `G(x̄, ·)`, which is injective by (B1)
-  obtain rfl : zbar = zstar xbar := (RegularPairing.ofNorm Z).injOn_of_oneSidedLipschitz_neg
-    ((hosL xbar).trans_lt (by exact_mod_cast neg_lt_zero.2 hc_g)) trivial trivial
+  obtain rfl : zbar = zstar xbar := (RegularPairing.ofNorm Z).injOn_of_min_oneSidedLipschitz_neg
+    (min_lt_of_left_lt ((hosL xbar).trans_lt (by exact_mod_cast neg_lt_zero.2 hc_g)))
+    trivial trivial
     (hGzero.trans (hzstar xbar).symm)
   -- `(x', zstar x')` is a zero of `Φ`, so it is `(x̄, z̄)`
   exact ⟨xbar, hFzero, fun x' hx' =>

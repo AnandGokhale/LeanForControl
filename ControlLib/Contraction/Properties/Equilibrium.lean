@@ -557,8 +557,9 @@ theorem isPositiveDefiniteOn_norm_apply_of_oneSidedLipschitz_le
     IsPositiveDefiniteOn (fun x => ‖F x‖) xstar C := by
   refine ⟨hFc.norm, by simp [hfix], fun x hx hne => norm_pos_iff.2 fun h0 => hne ?_⟩
   -- `F` is injective on `C`, and `F x = 0 = F x⋆`
-  exact (RegularPairing.ofNorm E).injOn_of_oneSidedLipschitz_neg
-    (hosL.trans_lt (by exact_mod_cast neg_lt_zero.2 hc)) hx hxstar (h0.trans hfix.symm)
+  exact (RegularPairing.ofNorm E).injOn_of_min_oneSidedLipschitz_neg
+    (min_lt_of_left_lt (hosL.trans_lt (by exact_mod_cast neg_lt_zero.2 hc))) hx hxstar
+    (h0.trans hfix.symm)
 
 /-- **The lower bound property in real form**: if `osL(F) ≤ -c` on `C`, then
 `c ‖x - y‖ ≤ ‖F x - F y‖` for `x, y ∈ C`. -/

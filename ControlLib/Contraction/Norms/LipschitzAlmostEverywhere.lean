@@ -273,7 +273,7 @@ theorem LipschitzOnWith.ae_norm_deriv_comp_le {X Y : Type*} [NormedAddCommGroup 
 almost every `w`, the point `y + w + s (x - y)` lies outside `N` for almost every `s ∈ [0, 1]`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.27(i). -/
-@[blueprint "ctds:lemma:mvt-translated:i"
+@[blueprint "ctds:lemma:mvt-translated:i:avoid"
   (title := "Translated segments avoid a null set")
   (latexEnv := "lemma")
   (statement := /-- Let $E$ be a finite-dimensional real normed space with a Haar measure $\nu$
@@ -324,6 +324,32 @@ private lemma add_mem_thickening_segment {E : Type*} [NormedAddCommGroup E] [Nor
   exact add_mem_add ((convex_segment x y).add_smul_sub_mem (right_mem_segment ℝ x y)
     (left_mem_segment ℝ x y) hs) hw
 
+/-- **Small translates of a segment stay in an open set**: for `U` open and a segment
+`[x, y] ⊆ U`, there is `ε > 0` such that, for every `w` with `‖w‖ ≤ ε`, the translated segment
+`s ↦ y + w + s (x - y)`, `s ∈ [0, 1]`, lies in `U`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.27(i). -/
+@[blueprint "ctds:lemma:mvt-translated:i:subset"
+  (title := "Small translates of a segment stay in an open set")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a real normed space, $U \subseteq E$ open, and $x, y \in E$ with
+    $[x, y] \subseteq U$.  Then there exists $\varepsilon > 0$ such that, for every $w$ with
+    $\|w\| \le \varepsilon$, the translated segment $[x + w, y + w]$ is contained in $U$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Lemma~4.27(i). -/)
+  (proof := /-- The segment $[x, y]$ is compact and lies in the open set $U$, so some
+    $r$-thickening of it lies in $U$; every translate of the segment by $\|w\| \le r/2$ lies in
+    that thickening, and we take $\varepsilon = r/2$. -/)]
+theorem exists_pos_translatedSegment_subset {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {U : Set E} (hU : IsOpen U) {x y : E} (hxy : segment ℝ x y ⊆ U) :
+    ∃ ε > 0, ∀ w : E, ‖w‖ ≤ ε → ∀ s ∈ Icc (0 : ℝ) 1, y + w + s • (x - y) ∈ U := by
+  -- a thickening of the compact segment lies in the open set `U`
+  obtain ⟨r, hr, hrU⟩ := (isCompact_segment x y).exists_thickening_subset_open hU hxy
+  refine ⟨r / 2, half_pos hr, fun w hw s hs => hrU (add_mem_thickening_segment ?_ hs)⟩
+  rw [mem_ball_zero_iff]
+  linarith
+
 /-- **Translations arbitrarily close to `0` along which the mean value formula holds**: for `F`
 locally Lipschitz on an open set `U` and differentiable at every point of `U` outside a null set
 `N`, and a segment `[x, y] ⊆ U`, every neighborhood of `0` contains a translation `w` whose
@@ -347,10 +373,10 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 4.27
     Lemma~4.27(iii). -/)
   (proof := /-- The segment $[x, y]$ is compact and lies in the open set $U$, so there is
     $r > 0$ with $y + w + s (x - y) \in U$ for all $\|w\| \le r$ and $s \in [0, 1]$.  By
-    \cref{ctds:lemma:mvt-translated:i}, the translations $w$ whose segment meets $N$ for almost no
-    $s$ have full measure, and every ball of positive radius has positive measure; so every ball
-    of radius at most $r$ about $0$ contains such a $w$, and \cref{ctds:lemma:mvt-translated:ii}
-    gives the formula along it. -/)]
+    \cref{ctds:lemma:mvt-translated:i:avoid}, the translations $w$ whose segment meets $N$ for
+    almost no $s$ have full measure, and every ball of positive radius has positive measure;
+    so every ball of radius at most $r$ about $0$ contains such a $w$, and
+    \cref{ctds:lemma:mvt-translated:ii} gives the formula along it. -/)]
 theorem LocallyLipschitzOn.frequently_meanValue_translatedSegment {U N : Set E} {F : E → W}
     (hU : IsOpen U)
     (hF : LocallyLipschitzOn U F)
