@@ -27,11 +27,11 @@ reasons behind each rule below; read it when a rule is unclear.
 
 - Every public declaration gets a docstring and a `@[blueprint "label" …]` node, plus an
   `\inputleannode{label}` line in `blueprint/src/content.tex`.
-- Labels: `ctds:<kind>:<name>` only for a numbered item of Bullo's *Contraction Theory for
-  Dynamical Systems*; `thm:` / `lem:` / `def:` / `cor:` for everything else.
+- Labels start with the kind: `thm:` / `lem:` / `def:` / `cor:`. Reuse a prefix already in
+  `content.tex`; don't invent one.
 - Results from a textbook end their docstring and blueprint statement with
-  `Reference: <Author>, *<Title>* (<edition>), <item>.` Prose never mentions the book;
-  supporting lemmas carry no book reference.
+  `Reference: <Author>, *<Title>* (<edition>), <item>.` Prose describes the mathematics and
+  never mentions the source; supporting lemmas carry no textbook reference.
 
 ## Editing
 

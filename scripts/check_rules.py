@@ -10,12 +10,6 @@ HEAD (what a pull request against REF adds).  Only findings on added lines are r
 code does not block new work; `--all` reports findings on every line.
 
 Rules (the tag in brackets is printed with each finding):
-  [book]        prose names the source ("book", "exercise", "Bullo", "CTDS") outside a
-                `Reference:` paragraph: prose describes the mathematics, the source goes in the
-                `Reference:` line
-  [reference]   a `ctds:` declaration lacks the `Reference: Bullo` line in its docstring or in
-                its blueprint statement
-  [foundation]  a declaration without a `ctds:` label cites the book (`Reference: Bullo`)
   [conjunction] a statement with three or more `∧`-parts: split it
   [metric]      `∃ m : MetricSpace ...` or `.toUniformSpace` in a statement
   [at]          `@`-plumbing in a statement
@@ -38,17 +32,11 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-BOOK_WORDS = re.compile(
-    r"\bbook(?:'s|s)?\b|\bexercises?\b|as in the text"
-    r"|(?<!Proskurnikov and )(?<!F\. )\bBullo\b(?! and Proskurnikov)|\bCTDS\b",
-    re.IGNORECASE,
-)
 DECL_START = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|nonrec)\s+)*"
     r"(theorem|lemma|def|abbrev|instance|structure|class|example)\b"
 )
 BLUEPRINT = re.compile(r'blueprint\s+"([^"]+)"')
-BOOK_REFERENCE = "Reference: Bullo"
 NOTES = {"private"}
 
 
@@ -67,7 +55,6 @@ class Finding:
 @dataclass
 class Decl:
     label: str
-    doc: tuple[int, int] | None  # line range of the docstring (0-based, inclusive)
     attr: tuple[int, int]  # line range of the @[blueprint ...] attribute
     sig: tuple[int, int]  # line range of the signature, up to `:=` / `where`
 
@@ -130,15 +117,6 @@ def parse_decls(lines: list[str]) -> list[Decl]:
         m = BLUEPRINT.search(line)
         if not m or "@[" not in line:
             continue
-        # docstring: the `/-- ... -/` block ending just above the attribute
-        doc = None
-        j = i - 1
-        if j >= 0 and lines[j].rstrip().endswith("-/"):
-            k = j
-            while k >= 0 and "/--" not in lines[k]:
-                k -= 1
-            if k >= 0:
-                doc = (k, j)
         # attribute block and signature
         k = i
         while k < len(lines) and not DECL_START.match(lines[k]):
@@ -148,37 +126,13 @@ def parse_decls(lines: list[str]) -> list[Decl]:
         s = k
         while s < len(lines) and not sig_ends(lines[s]):
             s += 1
-        decls.append(Decl(m.group(1), doc, (i, k - 1), (k, min(s, len(lines) - 1))))
+        decls.append(Decl(m.group(1), (i, k - 1), (k, min(s, len(lines) - 1))))
     return decls
-
-
-def reference_lines(lines: list[str]) -> set[int]:
-    """Lines of `Reference:` paragraphs (exempt from [book]): from the `Reference:` line to the
-    end of its comment (`-/`) or blank line; for `--` comments, the run of `--` lines."""
-    exempt: set[int] = set()
-    n = 0
-    while n < len(lines):
-        if "Reference:" not in lines[n]:
-            n += 1
-            continue
-        if lines[n].lstrip().startswith("--"):
-            while n < len(lines) and lines[n].lstrip().startswith("--"):
-                exempt.add(n)
-                n += 1
-            continue
-        while n < len(lines) and lines[n].strip():
-            exempt.add(n)
-            if "-/" in lines[n]:
-                break
-            n += 1
-        n += 1
-    return exempt
 
 
 def check(path: Path) -> list[Finding]:
     lines = path.read_text(encoding="utf-8").splitlines()
     decls = parse_decls(lines)
-    exempt = reference_lines(lines)
     found: list[Finding] = []
 
     def add(n: int, tag: str, msg: str) -> None:
@@ -187,25 +141,10 @@ def check(path: Path) -> list[Finding]:
     for n, line in enumerate(lines):
         if re.match(r"^\s*private\s+(theorem|lemma|def|abbrev)\b", line):
             add(n, "private", "private declaration; a general fact belongs public, with a node")
-        if n in exempt or re.match(r"(Copyright|Authors?:)", line):
-            continue
-        # labels such as "ctds:thm:BCT" and \cref{ctds:...} are identifiers, not prose
-        prose = re.sub(r"ctds:[\w:.\-]+", "", line)
-        for m in BOOK_WORDS.finditer(prose):
-            add(n, "book", f"prose names the source: '{m.group(0)}'")
 
     for d in decls:
-        doc = "\n".join(lines[d.doc[0]:d.doc[1] + 1]) if d.doc else ""
         attr = "\n".join(lines[d.attr[0]:d.attr[1] + 1])
         sig = "\n".join(lines[d.sig[0]:d.sig[1] + 1])
-        if d.label.startswith("ctds:"):
-            if BOOK_REFERENCE not in doc:
-                add(d.attr[0], "reference", f"{d.label}: docstring has no '{BOOK_REFERENCE}' line")
-            if BOOK_REFERENCE not in attr.split("(proof :=")[0]:
-                add(d.attr[0], "reference",
-                    f"{d.label}: blueprint statement has no '{BOOK_REFERENCE}' line")
-        elif BOOK_REFERENCE in doc or BOOK_REFERENCE in attr:
-            add(d.attr[0], "foundation", f"{d.label}: not a `ctds:` node, but cites the book")
         if "\\texttt" in attr:
             add(d.attr[0], "texttt", f"{d.label}: Lean names in blueprint prose")
         parts = sig.count("∧") + 1

@@ -59,9 +59,8 @@ See `README.md` for how to build the project and the three ways to browse it
    its blueprint statement by hand; that is where drift comes from.
 6. **The mechanical conventions pass on the lines you add.** `scripts/check_rules.py` checks
    the parts of "Design conventions" below that a script can see: statements with three or
-   more `∧`-parts, `@` in statements, `\texttt` in blueprint prose, and the book-reference
-   rules for `ctds:` nodes. It runs on every PR, against the lines the PR adds, so older
-   code never blocks new work. Run it locally before pushing:
+   more `∧`-parts, `@` in statements, and `\texttt` in blueprint prose. It runs on every
+   PR, against the lines the PR adds, so older code never blocks new work. Run it locally before pushing:
    ```bash
    python3 scripts/check_rules.py                    # uncommitted changes
    python3 scripts/check_rules.py --base origin/main # everything on your branch
@@ -134,8 +133,7 @@ and the codebase less consistent.
   `UniformlyAsymptoticStableNA`); hypotheses are `h`-prefixed with a descriptive suffix
   (`hV_diff`, `hLie_nonpos`, `hΩ_compact`), matching Mathlib convention.
 - **Citing a textbook**: name the author, title and edition, then the item — e.g.
-  `Reference: Khalil, *Nonlinear Systems* (3rd ed.), Theorem 4.7.` or
-  `Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.2.`
+  `Reference: Khalil, *Nonlinear Systems* (3rd ed.), Theorem 4.7.`
   Numbers drift across editions, so a number is only meaningful next to the edition it
   comes from; never cite one without it. Where an item is better known by name
   (`Barbashin's theorem`, `the comparison lemma`), the name can stand in for the number.
@@ -161,15 +159,12 @@ and the codebase less consistent.
 
   **The source goes in the `Reference:` line, not in the prose.** Docstrings and blueprint
   text describe the mathematics ("for a strongly convex function, …"), not where it came
-  from ("as in the book", "see the exercise"). The Bullo formalization has a mechanical
-  version of these rules, checked by `scripts/check_rules.py`: a `ctds:` node carries the
-  `Reference: Bullo, …` line in both its docstring and its blueprint statement; a node
-  without the `ctds:` prefix never cites that book; and prose outside the `Reference:`
-  line never names it.
+  from ("as in the book", "see the exercise"). Supporting lemmas carry no reference to
+  the textbook whose result they serve.
 
-  **Mostly not a CI check** — `docBlame` verifies a docstring exists, not what it says,
-  and the script above covers only the Bullo citations. Treat this as required for new
-  and changed results, not as a claim that the existing source already complies.
+  **Not a CI check** — `docBlame` verifies a docstring exists, not what it says. Treat
+  this as required for new and changed results, not as a claim that the existing source
+  already complies.
 - **Blueprint annotations** (`@[blueprint "label" (statement := ...) (proof := ...)]`)
   follow visibility, not taste. **A public declaration gets a node** — if a result can't be
   found, it may as well not be proved, and being public is what makes it findable at all.
@@ -188,11 +183,10 @@ and the codebase less consistent.
   result in hiding: make it public and give it a node. `check_rules.py` prints a
   `[private]` note on each new one as a prompt to ask that question.
 
-  **Labels** say where a node comes from. `ctds:<kind>:<name>` (e.g. `ctds:thm:BCT`,
-  `ctds:lemma:…`) is a numbered item of Bullo's *Contraction Theory for Dynamical
-  Systems*, and nothing else. Everything else — results from other sources and supporting
-  mathematics — uses `thm:`, `lem:`, `def:` or `cor:`. Blueprint prose names mathematical
-  objects, not Lean identifiers: no `\texttt`.
+  **Labels** start with the kind of node: `thm:`, `lem:`, `def:` or `cor:`. A
+  formalization of one textbook may give that book's numbered items a prefix of their own;
+  look at the prefixes already in `content.tex` before inventing one. Blueprint prose names
+  mathematical objects, not Lean identifiers: no `\texttt`.
 
   A node is invisible until `content.tex` has an `\inputleannode` for it, so add that in
   the same change. `@[blueprint]` needs `import Architect` in the file; without it the
