@@ -48,6 +48,8 @@ The comparison lemma for scalar ODEs: if `u` is an exact solution of `u̇ = f(t,
 * `comparison_lemma` — the full comparison inequality `v ≤ u`.
 * `gronwall_bellman_comparison` — the Grönwall–Bellman Comparison Lemma: `D⁺ x ≤ a x + b` gives
   `x(t) ≤ e^{A(t₀, t)} x(t₀) + ∫_{t₀}^t e^{A(τ, t)} b(τ) dτ`, for `a` of either sign.
+* `le_exp_mul_add_integral_of_diniDerivRight_le` — its constant-rate form on a closed interval
+  `[0, T]`, with the continuity of the right-hand side (`continuous_exp_mul_add_integral`).
 * `nonlinear_comparison` — the comparison lemma for an autonomous, locally Lipschitz right-hand
   side: `D⁺ x ≤ f(x)`, `ṙ = f(r)` and `x(t₀) ≤ r(t₀)` give `x ≤ r`.
 * `nonlinear_comparison_of_antitoneOn` — the same for a nonincreasing `f`, with no Lipschitz
@@ -392,6 +394,80 @@ theorem gronwall_bellman_comparison_Ici {a b x : ℝ → ℝ} {t₀ : ℝ}
   gronwall_bellman_comparison (T := t + 1) (ha.mono Ico_subset_Ici_self)
     (hb.mono Ico_subset_Ici_self) (hx.mono Ico_subset_Ici_self) (fun s hs => hD s hs.1) t
     ⟨ht, lt_add_one t⟩
+
+/-- The right-hand side `e^{μ t} c + ∫₀ᵗ e^{(t-τ) μ} g(τ) dτ` of the forced bound is continuous. -/
+@[blueprint "lem:continuous-exp-mul-add-integral"
+  (title := "Continuity of the forced bound")
+  (latexEnv := "lemma")
+  (statement := /-- For $\mu, c \in \mathbb{R}$ and a continuous $g : \mathbb{R} \to \mathbb{R}$,
+    the function
+    \[ t \mapsto e^{\mu t} c + \int_0^t e^{(t - \tau) \mu} g(\tau)\, \mathrm{d}\tau \]
+    is continuous. -/)
+  (proof := /-- The integral equals $e^{\mu t} \int_0^t e^{-\tau \mu} g(\tau)\, \mathrm{d}\tau$.
+    The integral of a continuous function is continuous in its upper limit, and products and
+    sums of continuous functions are continuous. -/)]
+theorem continuous_exp_mul_add_integral
+    (μ c : ℝ)
+    {g : ℝ → ℝ}
+    (hg : Continuous g) :
+    Continuous fun t => Real.exp (μ * t) * c + ∫ τ in (0 : ℝ)..t, Real.exp ((t - τ) * μ) * g τ := by
+  have hk : Continuous fun τ => Real.exp (-(τ * μ)) * g τ :=
+    (Real.continuous_exp.comp (continuous_id.mul continuous_const).neg).mul hg
+  have hprim : Continuous fun t => ∫ τ in (0 : ℝ)..t, Real.exp (-(τ * μ)) * g τ :=
+    continuous_iff_continuousAt.2 fun b =>
+      (hk.integral_hasStrictDerivAt 0 b).hasDerivAt.continuousAt
+  have hint : (fun t => Real.exp (μ * t) * c + ∫ τ in (0 : ℝ)..t, Real.exp ((t - τ) * μ) * g τ) =
+      fun t => Real.exp (μ * t) * c +
+        Real.exp (μ * t) * ∫ τ in (0 : ℝ)..t, Real.exp (-(τ * μ)) * g τ := by
+    funext t
+    rw [← intervalIntegral.integral_const_mul]
+    refine congrArg (Real.exp (μ * t) * c + ·) (intervalIntegral.integral_congr fun τ _ => ?_)
+    rw [← mul_assoc, ← Real.exp_add, show μ * t + -(τ * μ) = (t - τ) * μ by ring]
+  rw [hint]
+  have he : Continuous fun t : ℝ => Real.exp (μ * t) :=
+    Real.continuous_exp.comp (continuous_const.mul continuous_id)
+  exact (he.mul continuous_const).add (he.mul hprim)
+
+/-- **Comparison on a closed interval** with a constant rate: if `g` is continuous on `[0, T]`,
+`b` is continuous and `D⁺ g(t) ≤ μ g(t) + b(t)` for `0 ≤ t < T`, then
+`g(t) ≤ e^{μ t} g(0) + ∫₀ᵗ e^{(t-τ) μ} b(τ) dτ` for `t ∈ [0, T]`. -/
+@[blueprint "lem:le-exp-mul-add-integral-of-diniDerivRight-le"
+  (title := "Comparison with a constant rate on a closed interval")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\mu, T \in \mathbb{R}$, let $g : \mathbb{R} \to \mathbb{R}$ be
+    continuous on $[0, T]$ and let $b : \mathbb{R} \to \mathbb{R}$ be continuous. If
+    $D^{+} g(t) \le \mu\, g(t) + b(t)$ for $0 \le t < T$, then, for every $t \in [0, T]$,
+    \[ g(t) \le e^{\mu t} g(0) + \int_0^t e^{(t - \tau) \mu} b(\tau)\, \mathrm{d}\tau. \] -/)
+  (proof := /-- The Comparison Lemma (\cref{ctds:ex:comparison-lemma:i}) gives the bound for
+    $0 \le t < T$, and continuity of both sides
+    (\cref{lem:continuous-exp-mul-add-integral}) extends it to $t = T$. -/)]
+theorem le_exp_mul_add_integral_of_diniDerivRight_le
+    {g b : ℝ → ℝ} {μ T : ℝ}
+    (hg : ContinuousOn g (Icc 0 T))
+    (hb : Continuous b)
+    (hD : ∀ t ∈ Ico 0 T, D⁺ g t ≤ ((μ * g t + b t : ℝ) : EReal)) :
+    ∀ t ∈ Icc 0 T, g t ≤ Real.exp (μ * t) * g 0 +
+      ∫ τ in (0 : ℝ)..t, Real.exp ((t - τ) * μ) * b τ := by
+  have hIco : ∀ t ∈ Ico 0 T, g t ≤ Real.exp (μ * t) * g 0 +
+      ∫ τ in (0 : ℝ)..t, Real.exp ((t - τ) * μ) * b τ := by
+    intro t ht
+    have h := gronwall_bellman_comparison (a := fun _ => μ) (b := b) (x := g) (t₀ := 0) (T := T)
+      continuousOn_const hb.continuousOn (hg.mono Ico_subset_Icc_self) hD t ht
+    simp only [intervalIntegral.integral_const, smul_eq_mul, sub_zero] at h
+    rwa [mul_comm μ t]
+  have hcont := continuous_exp_mul_add_integral μ (g 0) hb
+  intro t ht
+  rcases eq_or_lt_of_le ht.2 with htT | htT
+  · subst htT
+    rcases eq_or_lt_of_le ht.1 with h0 | h0
+    · subst h0
+      simp
+    · have hcl : t ∈ closure (Ico 0 t) := by
+        rw [closure_Ico h0.ne]
+        exact right_mem_Icc.2 h0.le
+      exact ContinuousWithinAt.closure_le hcl ((hg t ht).mono Ico_subset_Icc_self)
+        hcont.continuousWithinAt hIco
+  · exact hIco t ⟨ht.1, htT⟩
 
 /-! ## The nonlinear comparison lemma -/
 

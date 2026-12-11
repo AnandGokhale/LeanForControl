@@ -37,7 +37,9 @@ case `P = I`.  `Matrix.lambdaMax` and `Matrix.lambdaMin` are defined for every r
 largest and smallest real eigenvalue; on symmetrizable matrices they are the largest and smallest
 eigenvalue, and a symmetric `S` satisfies `λ_min(S) I ≤ S ≤ λ_max(S) I` in the Loewner order.
 On positive semidefinite matrices both are nonnegative, and on positive definite ones `λ_min` is
-positive.
+positive.  A real number is an eigenvalue of `S.complexify` iff it is a real eigenvalue of `S`
+(`ofReal_mem_spectrum_complexify_iff`), so the complex spectrum of a symmetric `S` is its real
+spectrum (`spectrum_complexify_of_isHermitian`).
 
 The third part defines, for every real square matrix, the spectral radius
 `Matrix.realSpectralRadius A = max {‖ν‖ | ν ∈ σ(A)}` and the spectral abscissa
@@ -322,6 +324,43 @@ theorem lambdaMin_smul_one_le {S : Matrix n n ℝ}
     lambdaMin S • 1 ≤ S := by
   rw [← Algebra.algebraMap_eq_smul_one, algebraMap_le_iff_le_spectrum hS.isSelfAdjoint]
   exact fun μ hμ => csInf_le S.finite_real_spectrum.bddBelow hμ
+
+/-- A real number is an eigenvalue of the complexification iff it is a real eigenvalue. -/
+@[blueprint "lem:ofReal-mem-spectrum-complexify-iff"
+  (title := "Real eigenvalues of a real matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For $S \in \mathbb{R}^{n \times n}$ and $r \in \mathbb{R}$, $r$ is an
+    eigenvalue of $S$ as a complex matrix if and only if $r$ is a real eigenvalue of $S$. -/)
+  (proof := /-- Both conditions say that $r$ is a root of the characteristic polynomial of $S$.
+    Mapping a real polynomial to $\mathbb{C}$ keeps its real roots. -/)]
+theorem ofReal_mem_spectrum_complexify_iff (S : Matrix n n ℝ) (r : ℝ) :
+    (r : ℂ) ∈ spectrum ℂ S.complexify ↔ r ∈ spectrum ℝ S := by
+  classical
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.mem_spectrum_iff_isRoot_charpoly,
+    complexify_eq_map, charpoly_map]
+  exact Polynomial.isRoot_map_iff (algebraMap ℝ ℂ).injective
+
+/-- For a real symmetric matrix, the spectrum of the complexification is the real spectrum. -/
+@[blueprint "lem:spectrum-complexify-of-isHermitian"
+  (title := "The spectrum of a real symmetric matrix is real")
+  (latexEnv := "lemma")
+  (statement := /-- For a symmetric $S \in \mathbb{R}^{n \times n}$, the complex spectrum of
+    $S$ is the image in $\mathbb{C}$ of its real spectrum. -/)
+  (proof := /-- As a complex matrix $S$ is Hermitian, so its eigenvalues are real. Apply
+    \cref{lem:ofReal-mem-spectrum-complexify-iff}. -/)]
+theorem spectrum_complexify_of_isHermitian {S : Matrix n n ℝ} (hS : S.IsHermitian) :
+    spectrum ℂ S.complexify = (↑) '' spectrum ℝ S := by
+  have hC : S.complexify.IsHermitian := by
+    rw [IsHermitian, complexify_conjTranspose, hS.isSymm.eq]
+  ext z
+  constructor
+  · intro hz
+    have hz' := hz
+    rw [hC.spectrum_eq_image_range] at hz'
+    obtain ⟨r, -, rfl⟩ := hz'
+    exact ⟨r, (ofReal_mem_spectrum_complexify_iff S r).1 hz, rfl⟩
+  · rintro ⟨r, hr, rfl⟩
+    exact (ofReal_mem_spectrum_complexify_iff S r).2 hr
 
 end RealSpectrum
 

@@ -17,8 +17,10 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
+public import Mathlib.LinearAlgebra.Matrix.Stochastic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Architect
+import ControlLib.Contraction.Norms.Lp
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 /-!
@@ -36,7 +38,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
   graph of positive entries is strongly connected by paths of positive length), `ρ(A)` is
   positive and algebraically simple, and its right and left eigenspaces are lines spanned by
   positive vectors.  If it is primitive (Mathlib's `Matrix.IsPrimitive`: some power is positive),
-  `|ν| < ρ(A)` for every other eigenvalue `ν`.
+  `|ν| < ρ(A)` for every other eigenvalue `ν`.  A row-stochastic matrix has `ρ(A) = 1`, so if it
+  is primitive its other real eigenvalues lie in `(-1, 1)`.  If `A` is irreducible with positive
+  diagonal, `Aᵀ A` is irreducible (`Matrix.isIrreducible_transpose_mul`).
 * **Metzler matrices** (`Matrix.IsMetzler`).  The same with the spectral abscissa `α(M)`
   (`Matrix.spectralAbscissa`) and the real part in place of `ρ` and the modulus: `α(M)` is an
   eigenvalue with nonnegative eigenvectors and, if the off-diagonal part `M - diagonal (diag M)`
@@ -1062,6 +1066,49 @@ theorem perron_frobenius_norm_lt
     rw [pow_succ, hpow k hAk, pow_succ] at h
     exact mul_left_cancel₀ (pow_ne_zero _ (Complex.ofReal_ne_zero.2 h0)) h
 
+/-- A row-stochastic matrix on a nonempty index type has spectral radius `1`. -/
+@[blueprint "lem:realSpectralRadius-eq-one-of-mem-rowStochastic"
+  (title := "The spectral radius of a row-stochastic matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Every row-stochastic $A \in \mathbb{R}^{n \times n}$, $n \ge 1$, has
+    spectral radius $\rho(A) = 1$. -/)
+  (proof := /-- The spectral radius is at most the induced $\ell_\infty$ norm, the largest row
+    sum, which is $1$. Since $A \mathbb{1}_n = \mathbb{1}_n$, $1$ is an eigenvalue, and
+    \cref{lem:norm-le-realSpectralRadius} gives $1 \le \rho(A)$. -/)]
+theorem realSpectralRadius_eq_one_of_mem_rowStochastic [Nonempty ι]
+    (hA : A ∈ rowStochastic ℝ ι) :
+    A.realSpectralRadius = 1 := by
+  obtain ⟨hnn, h1⟩ := mem_rowStochastic.1 hA
+  refine le_antisymm ((realSpectralRadius_le_opNorm (VectorNorm.lpNorm ℝ ⊤) A).trans ?_) ?_
+  · rw [opNorm_linfty]
+    refine Finset.sup'_le _ _ fun i _ ↦ ?_
+    have h := congrFun h1 i
+    simp only [mulVec, dotProduct, Pi.one_apply, mul_one] at h
+    simp only [abs_of_nonneg (hnn i _), h, le_refl]
+  · have h := norm_le_realSpectralRadius A ((ofReal_mem_spectrum_complexify_iff A 1).2
+      ((mem_spectrum_iff_exists_eigenpair A 1).2 ⟨1, one_ne_zero, by rw [h1, one_smul]⟩))
+    simpa using h
+
+/-- For a primitive row-stochastic matrix, every real eigenvalue `μ ≠ 1` has `|μ| < 1`. -/
+@[blueprint "lem:abs-lt-one-of-mem-rowStochastic-of-isPrimitive"
+  (title := "Eigenvalues of a primitive row-stochastic matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A \in \mathbb{R}^{n \times n}$, $n \ge 1$, be row stochastic and
+    primitive. Every real eigenvalue $\mu \neq 1$ of $A$ satisfies $|\mu| < 1$. -/)
+  (proof := /-- By \cref{lem:realSpectralRadius-eq-one-of-mem-rowStochastic},
+    $\rho(A) = 1$. The Perron-Frobenius theorem for primitive matrices (\cref{ctds:thm:pf:v})
+    gives $|\mu| < \rho(A)$ for every eigenvalue $\mu \neq \rho(A)$. -/)]
+theorem abs_lt_one_of_mem_rowStochastic_of_isPrimitive [Nonempty ι]
+    (hA : A ∈ rowStochastic ℝ ι) (hprim : A.IsPrimitive) {μ : ℝ} (hμ : μ ∈ spectrum ℝ A)
+    (hμ1 : μ ≠ 1) :
+    |μ| < 1 := by
+  obtain ⟨v, hv0, hv⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1
+    ((ofReal_mem_spectrum_complexify_iff A μ).2 hμ)
+  have h := perron_frobenius_norm_lt hprim hv0 hv
+    (by rw [realSpectralRadius_eq_one_of_mem_rowStochastic hA]; exact_mod_cast hμ1)
+  rwa [realSpectralRadius_eq_one_of_mem_rowStochastic hA, Complex.norm_real,
+    Real.norm_eq_abs] at h
+
 end Nonnegative
 
 /-! ## Metzler matrices -/
@@ -1248,6 +1295,49 @@ private lemma isPrimitive_of_isIrreducible_of_diag_pos {A : Matrix ι ι ℝ} (h
   induction m with
   | zero => simpa using hAk i j
   | succ m ih => exact hstep _ i j ih
+
+omit [DecidableEq ι] in
+/-- `Aᵀ A` is irreducible when `A` is irreducible with positive diagonal. -/
+@[blueprint "lem:isIrreducible-transpose-mul"
+  (title := "Irreducibility of the Gram matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A \in \mathbb{R}^{n \times n}$, $n \ge 1$, be nonnegative and
+    irreducible with $a_{ii} > 0$ for all $i$. Then $A^\top A$ is irreducible. -/)
+  (proof := /-- With $\delta = \min_i a_{ii} > 0$, the term $k = i$ of
+    $(A^\top A)_{ij} = \sum_k a_{ki} a_{kj}$ gives $A^\top A \ge \delta A$ entrywise. Hence
+    $(A^\top A)^k \ge \delta^k A^k$ for all $k$, and every positive entry of a power of $A$
+    gives a positive entry of the same power of $A^\top A$. -/)]
+theorem isIrreducible_transpose_mul [Nonempty ι] {A : Matrix ι ι ℝ}
+    (hirr : A.IsIrreducible) (hdiag : ∀ i, 0 < A i i) :
+    (Aᵀ * A).IsIrreducible := by
+  classical
+  set δ := Finset.univ.inf' Finset.univ_nonempty fun i ↦ A i i
+  have hδ : 0 < δ := (Finset.lt_inf'_iff _).2 fun i _ ↦ hdiag i
+  have hMnn : ∀ i j, 0 ≤ (Aᵀ * A) i j := fun i j ↦
+    Finset.sum_nonneg fun k _ ↦ mul_nonneg (hirr.nonneg k i) (hirr.nonneg k j)
+  have hδA : ∀ i j, 0 ≤ (δ • A) i j := fun i j ↦ mul_nonneg hδ.le (hirr.nonneg i j)
+  -- `δ A ≤ Aᵀ A` entrywise, by the term `k = i`
+  have hle : ∀ i j, (δ • A) i j ≤ (Aᵀ * A) i j := fun i j ↦ by
+    rw [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply]
+    calc δ * A i j ≤ A i i * A i j :=
+          mul_le_mul_of_nonneg_right (Finset.inf'_le _ (Finset.mem_univ i)) (hirr.nonneg i j)
+      _ ≤ ∑ k, Aᵀ i k * A k j :=
+          Finset.single_le_sum (f := fun k ↦ Aᵀ i k * A k j)
+            (fun k _ ↦ mul_nonneg (hirr.nonneg k i) (hirr.nonneg k j)) (Finset.mem_univ i)
+  have hpow : ∀ k i j, ((δ • A) ^ k) i j ≤ ((Aᵀ * A) ^ k) i j := by
+    intro k
+    induction k with
+    | zero => intro i j; simp
+    | succ k ih =>
+      intro i j
+      simp only [pow_succ, Matrix.mul_apply]
+      exact Finset.sum_le_sum fun l _ ↦ mul_le_mul (ih i l) (hle l j) (hδA l j)
+        (pow_apply_nonneg hMnn k i l)
+  refine (isIrreducible_iff_exists_pow_pos hMnn).2 fun i j ↦ ?_
+  obtain ⟨k, hk, hAk⟩ := (isIrreducible_iff_exists_pow_pos hirr.nonneg).1 hirr i j
+  refine ⟨k, hk, lt_of_lt_of_le ?_ (hpow k i j)⟩
+  rw [smul_pow, Matrix.smul_apply, smul_eq_mul]
+  exact mul_pos (pow_pos hδ k) hAk
 
 /-- **Perron–Frobenius Theorem for Metzler matrices**, right eigenspace: for a Metzler matrix
 whose off-diagonal part is irreducible, the eigenspace of the spectral abscissa `α(M)` is the

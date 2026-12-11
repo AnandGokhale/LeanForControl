@@ -216,6 +216,7 @@ function of an absolutely continuous curve.
 \inputleannode{lem:prod-norm-le-norm-fst-add-norm-snd}
 \inputleannode{lem:hasDerivWithinAt-norm-add-smul}
 \inputleannode{lem:derivWithin-norm-add-smul-le}
+\inputleannode{lem:derivWithin-abs-one-add-mul}
 
 \subsection{Positive definite functions}
 
@@ -495,6 +496,9 @@ curvature along rays integrates to a lower bound on the monotonicity of the fiel
 \subsection{Jacobians}
 
 \inputleannode{def:hasJacobianAt}
+\inputleannode{lem:hasJacobianAt-mulVec-add}
+\inputleannode{lem:hasJacobianAt-sum}
+\inputleannode{lem:hasJacobianAt-const-smul}
 \inputleannode{lem:integral-kamke-muller-of-isMetzler}
 
 \subsection{Lipschitz maps}
@@ -1122,6 +1126,10 @@ is its largest eigenvalue: the log norm in $\sqrt{x^\top P x}$.
 
 \inputleannode{lem:lambdaMin-smul-one-le}
 
+\inputleannode{lem:ofReal-mem-spectrum-complexify-iff}
+
+\inputleannode{lem:spectrum-complexify-of-isHermitian}
+
 \inputleannode{ctds:sec:spectral:spectral-radius}
 
 \inputleannode{ctds:sec:spectral:spectral-abscissa}
@@ -1399,6 +1407,10 @@ mapped to a negative one, on either side, or a diagonal Lyapunov matrix.
 
 \inputleannode{ctds:thm:pf:v}
 
+\inputleannode{lem:realSpectralRadius-eq-one-of-mem-rowStochastic}
+
+\inputleannode{lem:abs-lt-one-of-mem-rowStochastic-of-isPrimitive}
+
 \inputleannode{lem:realSpectralRadius-add-smul-one}
 
 \inputleannode{ctds:eq:monotonicity-alpha:majorant}
@@ -1423,6 +1435,7 @@ mapped to a negative one, on either side, or a diagonal Lyapunov matrix.
 \inputleannode{lem:exists-pos-vecMul-eq-spectralAbscissa-smul}
 \inputleannode{lem:isIrreducible-smul-of-pos}
 \inputleannode{lem:isIrreducible-diagonal-add-smul-sub-diagonal-diag}
+\inputleannode{lem:isIrreducible-transpose-mul}
 
 \inputleannode{lem:isMetzler-exists-pos-eigenvector-add-smul-vecMulVec-one}
 
@@ -1475,6 +1488,8 @@ matrices.
 \inputleannode{lem:isHermitian-rootMultiplicity-charpoly-eq-card}
 
 \inputleannode{lem:isHermitian-eq-of-eigenvalues-eq}
+
+\inputleannode{lem:isHermitian-eigenvalues-ne-of-dotProduct-ne-zero}
 
 \subsection{Laplacian matrices}
 
@@ -1682,6 +1697,8 @@ linear system.  Used by the equilibrium sets of affine averaging and affine flow
 
 \inputleannode{lem:setOf-mulVec-eq}
 
+\inputleannode{lem:mul-pseudoinverse-eq-one-of-rank-eq-card-rows}
+
 \subsection{Singular values}
 
 The smallest nonzero singular value of a linear map bounds its action away from the kernel, sharply.
@@ -1756,6 +1773,17 @@ corner.  Used throughout the Lur'e systems.
 \inputleannode{lem:lure-dotProduct-add-smul-mulVec-add-smul}
 
 \inputleannode{lem:lure-dotProduct-metricMatrix-mulVec}
+
+\subsection{Kronecker products}
+
+The entries of a Kronecker product acting on a vector indexed by pairs, and the two cases with an
+identity factor.
+
+\inputleannode{lem:kronecker-mulVec-apply}
+
+\inputleannode{lem:kronecker-one-left-mulVec-apply}
+
+\inputleannode{lem:kronecker-one-right-mulVec-apply}
 
 \section{Gronwall--Bellman inequality}
 
@@ -1870,6 +1898,10 @@ estimates for a function satisfying $m\, D^{+} m \le a\, m^2 + b\, m$ almost eve
 \inputleannode{ctds:ex:comparison-lemma:i}
 
 \inputleannode{ctds:ex:comparison-lemma:i:half-line}
+
+\inputleannode{lem:continuous-exp-mul-add-integral}
+
+\inputleannode{lem:le-exp-mul-add-integral-of-diniDerivRight-le}
 
 \inputleannode{ctds:lemma:promotion:iii}
 
@@ -2075,6 +2107,10 @@ equations, so the integral-form tools there apply to it with no continuity assum
 
 \inputleannode{lem:continuousSystem-isTrajectoryOn-norm-sub-le}
 
+\inputleannode{lem:continuousSystem-isTrajectoryOn-map-sub-eq-integral}
+
+\inputleannode{lem:continuousSystem-isTrajectoryOn-map-eq-of-map-vectorField-eq-zero}
+
 The classical solutions, differentiable with $\dot x(t) = F(t, x(t), u(t))$, are trajectories as
 soon as the field is integrable along them.  Conversely, a trajectory along which the field is
 continuous is classical, so for a continuous field the two notions coincide
@@ -2089,6 +2125,8 @@ continuous is classical, so for a continuous field the two notions coincide
 \inputleannode{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn}
 
 \inputleannode{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn-of-continuous}
+
+\inputleannode{lem:continuousSystem-isTrajectoryOn-hasDerivWithinAt-mulVec-add}
 
 \subsection{Functions along trajectories}
 
@@ -4012,6 +4050,8 @@ its operator and log norms relate to the unweighted ones.
 \inputleannode{lem:vectorNorm-norm-le-mul}
 \inputleannode{lem:vectorNorm-le-mul-norm}
 \inputleannode{def:vectorNorm-lpNorm}
+\inputleannode{lem:vectorNorm-lpNorm-top-le}
+\inputleannode{lem:vectorNorm-lpNorm-two-sq-eq-dotProduct-self}
 \inputleannode{def:vectorNorm-weighted}
 \inputleannode{def:vectorNorm-toContinuousLinearMap}
 \inputleannode{ctds:eq:j-to-i-induced-norm}
@@ -4078,6 +4118,8 @@ other with constants depending on $n$.
 \inputleannode{ctds:eq:equivalent-ellp-norms:ii}
 \inputleannode{ctds:eq:equivalent-ellp-norms:iii}
 \inputleannode{ctds:eq:equivalent-ellp-norms:iv}
+\inputleannode{lem:vectorNorm-abs-dotProduct-le-lpNorm-mul}
+\inputleannode{lem:vectorNorm-exists-dotProduct-eq-lpNorm}
 
 \inputleannode{thm:vectorNorm-opNorm-comap}
 \inputleannode{thm:vectorNorm-opNorm-weighted}
@@ -4451,6 +4493,7 @@ in a weighted Euclidean norm it gives the Demidovich conditions.
 \inputleannode{thm:regularPairing-oneSidedLipschitzVec-eq-iSup-logNorm}
 \inputleannode{thm:vectorNorm-lipschitzConstant-eq-iSup-opNorm}
 \inputleannode{thm:oneSidedLipschitz-weightedEuclidean-le-iff}
+\inputleannode{lem:vectorNorm-dotProduct-sub-le-of-logNorm-weighted-le}
 \inputleannode{thm:vectorNorm-oneSidedLipschitz-weighted-le-iff-pairing}
 \inputleannode{ctds:lemma:Demidovich-ct:ii-iii}
 \inputleannode{ctds:lemma:Demidovich-dt:ii-iii}
@@ -4576,7 +4619,9 @@ they exist for all forward time.
 \inputleannode{ctds:thm:osL-well-posedness:iii:displacement}
 \inputleannode{ctds:thm:osL-well-posedness:iii:exists}
 \inputleannode{ctds:thm:osL-well-posedness:iii:unique}
+\inputleannode{lem:continuousSystem-isTrajectoryOn-eqOn-Ici-of-vectorNorm-oneSidedLipschitz-le}
 \inputleannode{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}
+\inputleannode{lem:continuousSystem-isForwardCompleteOn-univ-of-vectorNorm-oneSidedLipschitz-le}
 
 A Lipschitz bound on the maps of a discrete-time system is a one-step bound on the distance
 between its trajectories; a one-sided Lipschitz bound on a vector field is a bound on the upper

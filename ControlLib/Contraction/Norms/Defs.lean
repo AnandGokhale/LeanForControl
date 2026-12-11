@@ -476,6 +476,22 @@ lemma lpNorm_top_apply (x : n → 𝕜) : lpNorm 𝕜 ⊤ x = ⨆ i, ‖x i‖ :
   simp [PiLp.norm_eq_ciSup]
 
 omit [DecidableEq n] in
+/-- The `ℓ_∞` norm is at most every bound on the entries. -/
+@[blueprint "lem:vectorNorm-lpNorm-top-le"
+  (title := "Bounding the $\\ell_\\infty$ norm entrywise")
+  (latexEnv := "lemma")
+  (statement := /-- For $n \ge 1$, $v \in \mathbb{R}^n$ and $b \in \mathbb{R}$, if $|v_i| \le b$
+    for every $i$, then $\|v\|_\infty \le b$ (\cref{def:vectorNorm-lpNorm}). -/)
+  (proof := /-- The $\ell_\infty$ norm is the largest $|v_i|$. -/)]
+theorem lpNorm_top_le
+    [Nonempty n]
+    {v : n → ℝ} {b : ℝ}
+    (h : ∀ i, |v i| ≤ b) :
+    lpNorm ℝ ⊤ v ≤ b := by
+  rw [lpNorm_top_apply]
+  exact ciSup_le fun i ↦ by simpa [Real.norm_eq_abs] using h i
+
+omit [DecidableEq n] in
 /-- The ℓ² norm is the square root of the sum of the squared moduli of the entries. -/
 lemma lpNorm_two_apply (x : n → 𝕜) : lpNorm 𝕜 2 x = √(∑ i, ‖x i‖ ^ 2) := by
   simp [EuclideanSpace.norm_eq]
@@ -484,6 +500,17 @@ omit [DecidableEq n] in
 /-- The square of the ℓ² norm is the sum of the squared moduli of the entries. -/
 lemma lpNorm_two_sq (x : n → 𝕜) : lpNorm 𝕜 2 x ^ 2 = ∑ i, ‖x i‖ ^ 2 := by
   simp [PiLp.norm_sq_eq_of_L2]
+
+omit [DecidableEq n] in
+/-- The squared Euclidean norm is the dot product with itself: `‖u‖₂² = uᵀ u`. -/
+@[blueprint "lem:vectorNorm-lpNorm-two-sq-eq-dotProduct-self"
+  (title := "Squared Euclidean norm as a dot product")
+  (latexEnv := "lemma")
+  (statement := /-- For $u \in \mathbb{R}^d$, $\|u\|_2^2 = u^\top u$. -/)
+  (proof := /-- Both sides are $\sum_a u_a^2$. -/)]
+theorem lpNorm_two_sq_eq_dotProduct_self (u : n → ℝ) : lpNorm ℝ 2 u ^ 2 = u ⬝ᵥ u := by
+  rw [lpNorm_two_sq]
+  simp [dotProduct, sq]
 
 /-- **The weighted norm** `x ↦ N (R x)`, for an invertible matrix `R`. -/
 @[blueprint "def:vectorNorm-weighted"

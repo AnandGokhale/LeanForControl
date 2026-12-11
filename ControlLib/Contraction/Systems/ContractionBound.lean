@@ -72,7 +72,10 @@ coordinates with `ContinuousSystem.IsContractingOn.of_oneSidedLipschitz_conj`:
   `J(t, x)` is at most `-c` on an open convex `C`, for almost every `t`, the system is contracting
   with rate `c` in `N (x - y)`;
 * `ContinuousSystem.exists_isContractingOn_of_isHurwitz` — an affine system `ẋ = A x + b(t)` with
-  `A` Hurwitz is contracting, with a positive rate, in `weightedEuclidean hP` for some `P ≻ 0`.
+  `A` Hurwitz is contracting, with a positive rate, in `weightedEuclidean hP` for some `P ≻ 0`;
+* `ContinuousSystem.isForwardCompleteOn_univ_of_vectorNorm_oneSidedLipschitz_le`,
+  `ContinuousSystem.IsTrajectoryOn.eqOn_Ici_of_vectorNorm_oneSidedLipschitz_le` — forward
+  completeness and uniqueness on `[t₀, ∞)` under `osL ≤ b(t)` in `N`.
 -/
 
 @[expose] public section
@@ -708,6 +711,53 @@ theorem IsTrajectoryOn.eqOn_Ici_of_oneSidedLipschitz_le {b : ℝ → ℝ}
     (hb.mono fun r hr => ht₀.trans hr.1) (fun r hr => hosL r (ht₀.trans hr.1))
     (hx.mono Icc_subset_Ici_self) (hy.mono Icc_subset_Ici_self) h₀ ⟨ht, le_rfl⟩
 
+/-- Uniqueness on `ℝⁿ` for all forward time under a one-sided Lipschitz bound in a norm: if the
+one-sided Lipschitz constant of the field of a system on `ℝⁿ` in the norm `N` satisfies
+`osL (F(t, ·, u(t))) ≤ b(t)` for `t ≥ 0`, with `b` continuous, two trajectories on `[t₀, ∞)`,
+`t₀ ≥ 0`, that agree at `t₀` agree on `[t₀, ∞)`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-eqOn-Ici-of-vectorNorm-oneSidedLipschitz-le"
+  (title := "Uniqueness for all forward time under a one-sided Lipschitz bound in a norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}) and
+    $b : [0, \infty) \to \mathbb{R}$ continuous with
+    $\operatorname{osL}(F(t, \cdot, u(t))) \le b(t)$ in $N$
+    (\cref{def:vectorNorm-oneSidedLipschitz}) for every $t \ge 0$.  If $t_0 \ge 0$ and $x, y$
+    are trajectories on $[t_0, \infty)$ (\cref{def:continuousSystem-isTrajectoryOn}) with
+    $x(t_0) = y(t_0)$, then $x = y$ on $[t_0, \infty)$. -/)
+  (proof := /-- Read the system on $\mathbb{R}^n$ carrying $N$ (\cref{def:withVectorNorm}).
+    The two trajectories are trajectories there
+    (\cref{thm:continuousSystem-isTrajectoryOn-iff-vectorNorm}), and the bound is the one-sided
+    Lipschitz bound of the norm (\cref{lem:vectorNorm-oneSidedLipschitz-univ}).  Forward
+    uniqueness there (\cref{ctds:thm:osL-well-posedness:iii:unique}) gives $x = y$. -/)]
+theorem IsTrajectoryOn.eqOn_Ici_of_vectorNorm_oneSidedLipschitz_le
+    {U Y n : Type*} [Fintype n] {N : VectorNorm ℝ (n → ℝ)} {s : ContinuousSystem (n → ℝ) U Y}
+    {u : ℝ → U} {b : ℝ → ℝ}
+    (hb : ContinuousOn b (Ici 0))
+    (hosL : ∀ t ≥ 0, N.oneSidedLipschitz univ (s.vectorField u t) ≤ b t)
+    {t₀ : ℝ} {x y : ℝ → n → ℝ}
+    (ht₀ : 0 ≤ t₀)
+    (hx : s.IsTrajectoryOn u x (Ici t₀))
+    (hy : s.IsTrajectoryOn u y (Ici t₀))
+    (h₀ : x t₀ = y t₀) :
+    EqOn x y (Ici t₀) := by
+  -- the system read on `ℝⁿ` carrying `N`, whose trajectories are those of `s`
+  let sN : ContinuousSystem (WithVectorNorm N) U Y :=
+    ⟨fun t x v ↦ WithVectorNorm.of N (s.F t x.vec v), fun t x v ↦ s.h t x.vec v⟩
+  have hsN : ∀ t x v, (sN.F t x v).vec = s.F t x.vec v := fun _ _ _ => rfl
+  have hxN : sN.IsTrajectoryOn u (fun t ↦ WithVectorNorm.of N (x t)) (Ici t₀) :=
+    (ContinuousSystem.isTrajectoryOn_iff_vectorNorm hsN).2 hx
+  have hyN : sN.IsTrajectoryOn u (fun t ↦ WithVectorNorm.of N (y t)) (Ici t₀) :=
+    (ContinuousSystem.isTrajectoryOn_iff_vectorNorm hsN).2 hy
+  -- `osL` on `ℝⁿ` carrying `N` is, by definition, `osL` in `N`
+  have hosLN : ∀ t ≥ 0, oneSidedLipschitz univ (sN.vectorField u t) ≤ b t := fun t ht => by
+    have h := hosL t ht
+    rw [VectorNorm.oneSidedLipschitz_univ] at h
+    exact h
+  intro t ht
+  exact congrArg WithVectorNorm.vec
+    (ContinuousSystem.IsTrajectoryOn.eqOn_Ici_of_oneSidedLipschitz_le hb hosLN ht₀ hxN hyN
+      (congrArg (WithVectorNorm.of N) h₀) ht)
+
 /-- **Forward completeness under a one-sided Lipschitz bound**: on a finite-dimensional `E`, if the
 field is continuous on `[0, ∞) × E` and `osL (F(t, ·, u(t))) ≤ b(t)` for `t ≥ 0`, with `b`
 continuous, the system is forward complete from every state at every initial time `t₀ ≥ 0`. -/
@@ -736,6 +786,56 @@ theorem isForwardCompleteOn_univ_of_oneSidedLipschitz_le [FiniteDimensional ℝ 
   exact ⟨y, hy, IsTrajectoryOn.eqOn_of_oneSidedLipschitz_le (p := RegularPairing.ofNorm E)
     (hb.mono fun r hr => ht₀.trans hr.1) (fun r hr => hosL r (ht₀.trans hr.1))
     (hy.mono Icc_subset_Ici_self) hx hy₀⟩
+
+/-- Forward completeness on `ℝⁿ` under a one-sided Lipschitz bound in a norm: if the field of a
+system on `ℝⁿ` is continuous on `[0, ∞) × ℝⁿ` and its one-sided Lipschitz constant in the norm
+`N` satisfies `osL (F(t, ·, u(t))) ≤ b(t)` for `t ≥ 0`, with `b` continuous, the system is forward
+complete from every state at every initial time `t₀ ≥ 0`. -/
+@[blueprint "lem:continuousSystem-isForwardCompleteOn-univ-of-vectorNorm-oneSidedLipschitz-le"
+  (title := "Forward completeness under a one-sided Lipschitz bound in a norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$ (\cref{def:vectorNorm}),
+    $(t, x) \mapsto F(t, x, u(t))$ continuous on $[0, \infty) \times \mathbb{R}^n$ and
+    $b : [0, \infty) \to \mathbb{R}$ continuous with
+    $\operatorname{osL}(F(t, \cdot, u(t))) \le b(t)$ in $N$
+    (\cref{def:vectorNorm-oneSidedLipschitz}) for every $t \ge 0$.  For every $t_0 \ge 0$ the
+    system is forward complete from $\mathbb{R}^n$ at time $t_0$ under $u$
+    (\cref{def:continuousSystem-isForwardCompleteOn}). -/)
+  (proof := /-- Read the system on $\mathbb{R}^n$ carrying $N$ (\cref{def:withVectorNorm}).
+    There the field is continuous and the bound is the one-sided Lipschitz bound of the norm
+    (\cref{lem:vectorNorm-oneSidedLipschitz-univ}), so the system there is forward complete
+    (\cref{lem:continuousSystem-isForwardCompleteOn-univ-of-oneSidedLipschitz-le}).  Forward
+    completeness transfers to coordinates
+    (\cref{thm:continuousSystem-isForwardCompleteOn-iff-vectorNorm}). -/)]
+theorem isForwardCompleteOn_univ_of_vectorNorm_oneSidedLipschitz_le
+    {U Y n : Type*} [Fintype n] {N : VectorNorm ℝ (n → ℝ)} {s : ContinuousSystem (n → ℝ) U Y}
+    {u : ℝ → U}
+    (hF : ContinuousOn (Function.uncurry (s.vectorField u)) (Ici 0 ×ˢ univ))
+    {b : ℝ → ℝ}
+    (hb : ContinuousOn b (Ici 0))
+    (hosL : ∀ t ≥ 0, N.oneSidedLipschitz univ (s.vectorField u t) ≤ b t)
+    {t₀ : ℝ}
+    (ht₀ : 0 ≤ t₀) :
+    s.IsForwardCompleteOn u t₀ univ := by
+  -- the system read on `ℝⁿ` carrying `N`
+  let e := WithVectorNorm.continuousLinearEquiv N
+  let sN : ContinuousSystem (WithVectorNorm N) U Y :=
+    ⟨fun t x v ↦ WithVectorNorm.of N (s.F t x.vec v), fun t x v ↦ s.h t x.vec v⟩
+  have hsN : ∀ t x v, (sN.F t x v).vec = s.F t x.vec v := fun _ _ _ => rfl
+  have himage : WithVectorNorm.of N '' (univ : Set (n → ℝ)) = univ :=
+    image_univ_of_surjective fun x => ⟨x.vec, rfl⟩
+  rw [← ContinuousSystem.isForwardCompleteOn_iff_vectorNorm hsN, himage]
+  refine ContinuousSystem.isForwardCompleteOn_univ_of_oneSidedLipschitz_le ?_ hb
+    (fun t ht => ?_) ht₀
+  · -- in coordinates the field is `e ∘ F ∘ (id × e⁻¹)`
+    have hc : Continuous fun p : ℝ × WithVectorNorm N ↦ (p.1, (e.symm p.2 : n → ℝ)) :=
+      continuous_fst.prodMk (e.symm.continuous.comp continuous_snd)
+    exact e.continuous.comp_continuousOn
+      (hF.comp hc.continuousOn fun p hp => ⟨hp.1, mem_univ _⟩)
+  · -- `osL` on `ℝⁿ` carrying `N` is, by definition, `osL` in `N`
+    have h := hosL t ht
+    rw [VectorNorm.oneSidedLipschitz_univ] at h
+    exact h
 
 end ContinuousSystem
 
