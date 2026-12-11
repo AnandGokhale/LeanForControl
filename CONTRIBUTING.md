@@ -5,6 +5,9 @@ conventions this library has settled on so far. If you're only fixing a typo or 
 proof, the "Non-negotiables" section is enough. If you're adding a new file or subject
 area, read "Design conventions" too.
 
+Working with a coding agent? `AGENTS.md` is the short checklist to give it; this document
+is the reasoning behind that checklist.
+
 See `README.md` for how to build the project and the three ways to browse it
 (Lean source, blueprint, doc-gen4).
 
@@ -24,7 +27,7 @@ See `README.md` for how to build the project and the three ways to browse it
 2. **No `sorry`, no `admit`.** A proof that doesn't go through isn't done.
 3. **Every public declaration needs a docstring** — the `docBlame` linter enforces this
    and will fail CI otherwise. (It only checks that a docstring exists, not what's in it —
-   see the `Reference:` convention below, which is not currently linted.)
+   see the `Reference:` convention below.)
 4. **New custom axioms must be justified and registered, not scattered inline.**
    - Only add an axiom for a standard, well-established mathematical result that isn't
      (yet) in Mathlib — e.g. Picard–Lindelöf existence, or a real-analysis smoothing
@@ -54,6 +57,17 @@ See `README.md` for how to build the project and the three ways to browse it
    declaration it is attached to — `statement`/`proof` are hand-written prose and nothing
    mechanical compares them against the Lean. If you change a declaration's *type*, re-read
    its blueprint statement by hand; that is where drift comes from.
+6. **The mechanical conventions pass on the lines you add.** `scripts/check_rules.py` checks
+   the parts of "Design conventions" below that a script can see: statements with three or
+   more `∧`-parts, `@` in statements, `\texttt` in blueprint prose, and the book-reference
+   rules for `ctds:` nodes. It runs on every PR, against the lines the PR adds, so older
+   code never blocks new work. Run it locally before pushing:
+   ```bash
+   python3 scripts/check_rules.py                    # uncommitted changes
+   python3 scripts/check_rules.py --base origin/main # everything on your branch
+   ```
+   It also prints `[private]` notes, which never fail the check (see "Blueprint
+   annotations" below).
 
 ## Design conventions
 
@@ -103,7 +117,10 @@ and the codebase less consistent.
   proofs) and a change only breaks its direct callers instead of one giant proof. Don't
   over-split, either — if a "sub-lemma" only ever gets used once and needs its own name,
   hypotheses, and doc comment to say less than the `have` block it replaced would have,
-  inline it instead.
+  inline it instead. A statement with three or more `∧`-parts is several facts: split it.
+- **State the most general result you proved.** Drop every hypothesis the proof does not
+  use (delete it; don't silence the unused-variable linter), and don't restate a Mathlib
+  lemma under a new name. Before writing a helper, search Mathlib and this library for it.
 - **Prefer pointwise hypotheses over trajectory-quantified ones** when formalizing a
   classical condition — e.g. `∀ x, fderiv ℝ V x (f x) ≤ 0` is easier to consume than
   `∀ φ t, HasDerivAt (V ∘ φ) ... t`. Write one chain-rule bridge lemma once
@@ -116,12 +133,12 @@ and the codebase less consistent.
 - **Naming**: predicates read as English (`IsLocalLyapunovFunction`, `LyapunovStable`,
   `UniformlyAsymptoticStableNA`); hypotheses are `h`-prefixed with a descriptive suffix
   (`hV_diff`, `hLie_nonpos`, `hΩ_compact`), matching Mathlib convention.
-- **Citing a textbook**: attribute the source by title only — e.g. `Reference: Khalil,
-  *Nonlinear Systems* (3rd ed.)` — without edition-specific theorem/lemma/definition
-  numbers. Numbers drift across editions and mean nothing to a reader who doesn't own
-  that exact edition. Refer to results by their descriptive or eponymous name instead
-  (`Barbashin's theorem`, `class-K sandwich bounds`, `Osgood's construction`), the way
-  the rest of the file names its own lemmas.
+- **Citing a textbook**: name the author, title and edition, then the item — e.g.
+  `Reference: Khalil, *Nonlinear Systems* (3rd ed.), Theorem 4.7.` or
+  `Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 8.2.`
+  Numbers drift across editions, so a number is only meaningful next to the edition it
+  comes from; never cite one without it. Where an item is better known by name
+  (`Barbashin's theorem`, `the comparison lemma`), the name can stand in for the number.
 - **Every control-theory result needs a `Reference:` line.** If a declaration states
   something about systems, trajectories, stability, controllability, observability or
   realizations — anything a reader could look up in a control textbook — its doc comment
@@ -142,9 +159,17 @@ and the codebase less consistent.
   that case; it produced twenty copies of "formalization infrastructure for ControlLib"
   and no information, so it's gone.)
 
-  **Not a CI check** — `docBlame` verifies a docstring exists, not what it says. Treat
-  this as required for new and changed results, not as a claim that the existing source
-  already complies.
+  **The source goes in the `Reference:` line, not in the prose.** Docstrings and blueprint
+  text describe the mathematics ("for a strongly convex function, …"), not where it came
+  from ("as in the book", "see the exercise"). The Bullo formalization has a mechanical
+  version of these rules, checked by `scripts/check_rules.py`: a `ctds:` node carries the
+  `Reference: Bullo, …` line in both its docstring and its blueprint statement; a node
+  without the `ctds:` prefix never cites that book; and prose outside the `Reference:`
+  line never names it.
+
+  **Mostly not a CI check** — `docBlame` verifies a docstring exists, not what it says,
+  and the script above covers only the Bullo citations. Treat this as required for new
+  and changed results, not as a claim that the existing source already complies.
 - **Blueprint annotations** (`@[blueprint "label" (statement := ...) (proof := ...)]`)
   follow visibility, not taste. **A public declaration gets a node** — if a result can't be
   found, it may as well not be proved, and being public is what makes it findable at all.
@@ -158,6 +183,16 @@ and the codebase less consistent.
   used — the definition already said it, and a node would be LaTeX overhead. (These are
   usually `@[simp]`; see the eight `ClassK.*_iff` / `*_apply` lemmas in
   `Comparison/ClassK.lean`.)
+
+  A `private` declaration that states a general fact — one another proof could use — is a
+  result in hiding: make it public and give it a node. `check_rules.py` prints a
+  `[private]` note on each new one as a prompt to ask that question.
+
+  **Labels** say where a node comes from. `ctds:<kind>:<name>` (e.g. `ctds:thm:BCT`,
+  `ctds:lemma:…`) is a numbered item of Bullo's *Contraction Theory for Dynamical
+  Systems*, and nothing else. Everything else — results from other sources and supporting
+  mathematics — uses `thm:`, `lem:`, `def:` or `cor:`. Blueprint prose names mathematical
+  objects, not Lean identifiers: no `\texttt`.
 
   A node is invisible until `content.tex` has an `\inputleannode` for it, so add that in
   the same change. `@[blueprint]` needs `import Architect` in the file; without it the
@@ -184,7 +219,12 @@ and the codebase less consistent.
 
 - Keep it focused: one subject area per PR.
 - `lake build` green locally first (the Mathlib cache from `lake exe cache get` makes
-  this fast after the first run).
+  this fast after the first run), then `scripts/check_rules.py --base origin/main` and
+  `scripts/check_blueprint_labels.py`.
+- Fill in the PR template: new public declarations with their labels, statements you
+  changed or generalized, and any deviation from the source. A changed statement is the
+  one thing a reviewer can't find by reading the diff of a single file — its callers
+  change too.
 - State the source of any new control-theory result in the PR description — see
   "Every control-theory result needs a `Reference:` line" above.
 - If you're introducing a new subject-area directory meant for ongoing work, add a

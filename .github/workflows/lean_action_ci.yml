@@ -20,3 +20,14 @@ jobs:
       # the pinned docgen-action@v1 release here predates the `deploy` input — it always
       # deploys, with no opt-out — so keeping it would race blueprint.yml's deploy and could
       # overwrite the fuller site with a bare doc-gen4-only one (which is what happened).
+
+  # The conventions of CONTRIBUTING.md that a script can check, on the lines a PR adds.
+  rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/check_rules.py --base "${{ github.event.pull_request.base.sha }}"
+      - run: python3 scripts/check_blueprint_labels.py
