@@ -558,7 +558,7 @@ theorem weightedLinfty_one_eq :
 omit [Fintype ι] in
 /-- For slopes in `[0, 1]`, `-I + Â = -I + (A - (I ∘ A))`. -/
 @[blueprint "lem:neural-neg-one-add-mixedSlopeMatrix-zero-one"
-  (title := "The mixed-slope matrix for slopes in $[0, 1]$")
+  (title := "The mixed-slope matrix for slopes between 0 and 1")
   (latexEnv := "lemma")
   (statement := /-- For $d_{\min} = 0$ and $d_{\max} = 1$, $-I_n + \widehat A = -I_n + (A - I_n
     \circ A)$. -/)
@@ -2449,7 +2449,7 @@ theorem _root_.VectorNorm.IsMonotone.weighted_diagonal {N : VectorNorm ℝ (ι �
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.3 (i). -/
 @[blueprint "ctds:ex:lognorm-diagonal-uncertainty-monotonic:Metzler-plus-bound:left"
-  (title := "Nonnegative-majorant bound on the log norm of $[d] A$")
+  (title := "Nonnegative-majorant bound on the log norm, left diagonal scaling")
   (latexEnv := "lemma")
   (statement := /-- For a monotonic norm (in particular a diagonally weighted one,
     \cref{ctds:ex:lognorm-diagonal-uncertainty-monotonic:weighted}) and every $d \in [0, 1]^n$,
@@ -2473,7 +2473,7 @@ theorem logNorm_diagonal_mul_le_nonnegMajorant {N : VectorNorm ℝ (ι → ℝ)}
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.3 (i). -/
 @[blueprint "ctds:ex:lognorm-diagonal-uncertainty-monotonic:Metzler-plus-bound:right"
-  (title := "Nonnegative-majorant bound on the log norm of $A [d]$")
+  (title := "Nonnegative-majorant bound on the log norm, right diagonal scaling")
   (latexEnv := "lemma")
   (statement := /-- For a monotonic norm (in particular a diagonally weighted one,
     \cref{ctds:ex:lognorm-diagonal-uncertainty-monotonic:weighted}) and every $d \in [0, 1]^n$,
@@ -2535,7 +2535,7 @@ theorem iInf_iSup_logNorm_diagonal_mul_le (p : ENNReal) [Fact (1 ≤ p)] (A : Ma
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.3 (iii). -/
 @[blueprint "ctds:ex:lognorm-diagonal-uncertainty-monotonic:norm-bound:left"
-  (title := "Norm bound on the log norm of $[d] A$")
+  (title := "Norm bound on the log norm, left diagonal scaling")
   (latexEnv := "lemma")
   (statement := /-- For a monotonic norm and every $d \in [0, 1]^n$, $\mu([d] A) \le \|A\|$
     (\cref{def:vectorNorm-opNorm}).
@@ -2557,7 +2557,7 @@ theorem logNorm_diagonal_mul_le_opNorm {N : VectorNorm ℝ (ι → ℝ)}
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.3 (iii). -/
 @[blueprint "ctds:ex:lognorm-diagonal-uncertainty-monotonic:norm-bound:right"
-  (title := "Norm bound on the log norm of $A [d]$")
+  (title := "Norm bound on the log norm, right diagonal scaling")
   (latexEnv := "lemma")
   (statement := /-- For a monotonic norm and every $d \in [0, 1]^n$, $\mu(A [d]) \le \|A\|$
     (\cref{def:vectorNorm-opNorm}).

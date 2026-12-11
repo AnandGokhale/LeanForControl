@@ -1559,7 +1559,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~10.14 (iii), equation (10.22). -/)
   (proof := /-- $\mathsf{F}(x^\star) = 0$ and the one-sided Lipschitz bounds give
-    $\llbracket \mathsf{F}(x), x - x^\star \rrbracket \le -c \min\{d, r\} d$; Cauchy--Schwarz. -/)]
+    $\pair{\mathsf{F}(x)}{x - x^\star} \le -c \min\{d, r\} d$; Cauchy--Schwarz. -/)]
 theorem le_speed_sparseField_finite (V : SparseVariant) {H : Matrix m ι ℝ} {b : m → ℝ} {lam : ℝ}
     (hlam : 0 < lam) {xs : ι → ℝ} (hxs : xs ∈ V.domain)
     (hmin : IsMinOn (sparseCost H b lam) V.domain xs)
@@ -1585,7 +1585,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~10.14 (iii), equation (10.22). -/)
   (proof := /-- $\mathsf{F}(x^\star) = 0$ and the one-sided Lipschitz bounds give
-    $\llbracket \mathsf{F}(x), x - x^\star \rrbracket \le -c \min\{d, r\} d$; Cauchy--Schwarz. -/)]
+    $\pair{\mathsf{F}(x)}{x - x^\star} \le -c \min\{d, r\} d$; Cauchy--Schwarz. -/)]
 theorem le_speed_sparseField_infinite (V : SparseVariant) {H : Matrix m ι ℝ} {b : m → ℝ} {lam : ℝ}
     (hlam : 0 < lam) {xs : ι → ℝ} (hxs : xs ∈ V.domain)
     (hmin : IsMinOn (sparseCost H b lam) V.domain xs)
