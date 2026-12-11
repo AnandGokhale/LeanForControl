@@ -20,7 +20,7 @@ import ControlLib.Contraction.Norms.OneSidedLipschitz
 
 The sparse reconstruction network, a firing-rate network solving the LASSO or the nonnegative
 LASSO: nonexpansivity in the norm weighted by `I + HᵀH`, equilibria and convergence, local
-contraction on a ball around the minimizer under a rank assumption, linear-exponential decay,
+contraction on a ball around the minimizer with the rate `c`, linear-exponential decay,
 restricted isometry bounds, the Euclidean rate on a fixed support, and an example without local
 contraction.
 -/
@@ -933,23 +933,77 @@ theorem sparseRate_pos_of_linearIndependent {H : Matrix m ι ℝ} {E : Set ι}
     exact mulVec_eq_zero_of_linearIndependent hrank hv1 hv2 (hvw ▸ hw)
   nlinarith
 
-/-- Under the rank assumption, `c > 0`.
+/-- If the rate is positive, the columns of `H` indexed by `E` are linearly independent. -/
+@[blueprint "lem:neural-sparse-linearIndependent-of-sparseRate-pos"
+  (title := "Independent columns from a positive rate")
+  (latexEnv := "lemma")
+  (statement := /-- If $c = 1 - \lambda_{\max}((P^{-1})_{EE}) > 0$
+    (\cref{ctds:eq:neural-sparse-rate}), then the columns of $H$ indexed by $E$ are linearly
+    independent. -/)
+  (proof := /-- If $v \ne 0$ vanishes off $E$ and $H v = 0$, then $P v = v$, so that
+    $v_E^\top (P^{-1})_{EE} v_E = \|v_E\|^2$ (\cref{lem:neural-sparse-submatrix-dotProduct-mulVec})
+    and $\lambda_{\max}((P^{-1})_{EE}) \ge 1$ (\cref{lem:le-lambdaMax-smul-one}). -/)]
+theorem linearIndependent_of_sparseRate_pos {H : Matrix m ι ℝ} {E : Set ι}
+    [DecidablePred (· ∈ E)] (hc : 0 < sparseRate H E) :
+    LinearIndependent ℝ (fun i : E => Hᵀ i.1) := by
+  have hP := posDef_one_add_transpose_mul_self H
+  rw [Fintype.linearIndependent_iff]
+  intro z hz
+  by_contra hne
+  push Not at hne
+  obtain ⟨v, hv1, hv2⟩ := exists_extension_of_subtype z
+  have hHv : H *ᵥ v = 0 := by
+    funext k
+    have hk := congrFun hz k
+    have hsum : (∑ c, z c • Hᵀ c.1) k = ∑ c : E, z c * H k c.1 := by
+      rw [Finset.sum_apply]; simp
+    rw [hsum, Pi.zero_apply, ← hv1, ← Finset.sum_subtype (Finset.univ.filter (· ∈ E)) (by simp)
+      (fun i => v i * H k i), Finset.sum_filter] at hk
+    simp only [mulVec, dotProduct, Pi.zero_apply]
+    refine Eq.trans (Finset.sum_congr rfl fun i _ => ?_) hk
+    have : (if i ∈ E then v i else 0) = v i := congrFun hv2 i
+    split_ifs at this ⊢ with h
+    · ring
+    · rw [← this]; ring
+  have hPv : (1 + Hᵀ * H) *ᵥ v = v := by
+    rw [add_mulVec, one_mulVec, ← mulVec_mulVec, hHv, mulVec_zero, add_zero]
+  have hinv : (1 + Hᵀ * H)⁻¹ *ᵥ v = v := by
+    conv_lhs => rw [← hPv]
+    rw [mulVec_mulVec, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hP.isUnit), one_mulVec]
+  set M := ((1 + Hᵀ * H)⁻¹).submatrix (Subtype.val : E → ι) (Subtype.val : E → ι)
+  have h1 := submatrix_dotProduct_mulVec ((1 + Hᵀ * H)⁻¹) E v
+  rw [hv1, hv2, hinv] at h1
+  have h2 := submatrix_dotProduct_mulVec 1 E v
+  rw [submatrix_one _ Subtype.val_injective, one_mulVec, one_mulVec, hv1, hv2] at h2
+  have hM : M.IsHermitian := hP.inv.isHermitian.submatrix _
+  have h3 := (le_lambdaMax_smul_one hM).dotProduct_mulVec_nonneg z
+  simp only [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub,
+    dotProduct_smul, smul_eq_mul] at h3
+  have hpos : 0 < z ⬝ᵥ z := by
+    obtain ⟨i, hi⟩ := hne
+    refine lt_of_le_of_ne (dotProduct_self_nonneg z) fun h => hi ?_
+    exact congrFun (dotProduct_self_eq_zero.1 h.symm) i
+  simp only [sparseRate] at hc
+  nlinarith
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.14 (ii). -/
+/-- The rate is positive if and only if the columns of `H` indexed by `E` are linearly
+independent.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.14. -/
 @[blueprint "ctds:thm:neural-sparse:rate:pos"
-  (title := "The local rate is positive")
-  (statement := /-- If the columns of $H$ indexed by $E$ are linearly independent, then $c > 0$.
+  (title := "The local rate is positive exactly for independent columns")
+  (statement := /-- $c > 0$ (\cref{ctds:eq:neural-sparse-rate}) if and only if the columns of $H$
+    indexed by $E$ are linearly independent.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.14 (ii). -/)
-  (proof := /-- By \cref{ctds:rem:neural-sparse-rank:formula},
-    $c = \lambda_{\min}(H_E^\top (I_m + H H^\top)^{-1} H_E) > 0$ when $H_E$ has full column rank.
-    -/)]
-theorem sparseRate_pos (V : SparseVariant) {H : Matrix m ι ℝ} {b : m → ℝ} {lam : ℝ}
-    {xs : ι → ℝ} [DecidablePred (· ∈ equicorrelationSet V H b lam xs)]
-    (hrank : LinearIndependent ℝ (fun i : equicorrelationSet V H b lam xs => Hᵀ i.1)) :
-    0 < (sparseRate H (equicorrelationSet V H b lam xs)) := by
-  exact sparseRate_pos_of_linearIndependent hrank
+    Theorem~10.14. -/)
+  (proof := /-- \cref{lem:neural-sparse-sparseRate-pos-of-linearIndependent} and
+    \cref{lem:neural-sparse-linearIndependent-of-sparseRate-pos}. -/)]
+theorem sparseRate_pos_iff (V : SparseVariant) {H : Matrix m ι ℝ} {b : m → ℝ} {lam : ℝ}
+    {xs : ι → ℝ} [DecidablePred (· ∈ equicorrelationSet V H b lam xs)] :
+    0 < sparseRate H (equicorrelationSet V H b lam xs) ↔
+      LinearIndependent ℝ (fun i : equicorrelationSet V H b lam xs => Hᵀ i.1) :=
+  ⟨linearIndependent_of_sparseRate_pos, sparseRate_pos_of_linearIndependent⟩
 
 omit [DecidableEq ι] in
 /-- At a minimizer, `sᵢ = λ` wherever `xᵢ ≠ 0`. -/
@@ -984,26 +1038,26 @@ theorem correlation_eq_of_ne_zero (V : SparseVariant) {H : Matrix m ι ℝ} {b :
     simp only [SparseVariant.correlation] at hle ⊢
     nlinarith
 
-omit [DecidableEq ι] in
-/-- Under the rank assumption, the minimizer is unique.
+/-- If `c > 0`, the minimizer is unique.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.14 (ii). -/
 @[blueprint "ctds:thm:neural-sparse:rate:unique"
   (title := "Unique minimizer of the sparse reconstruction problem")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, $x^\star$
-    is the unique
+  (statement := /-- If $c > 0$ (\cref{ctds:eq:neural-sparse-rate}), then $x^\star$ is the unique
     minimizer.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~10.14 (ii). -/)
   (proof := /-- Every minimizer is supported in $E$ and has the same fitted values $H x$; $H_E$ is
-    injective. -/)]
+    injective by \cref{ctds:thm:neural-sparse:rate:pos}. -/)]
 theorem eq_of_isMinOn_sparseCost (V : SparseVariant) {H : Matrix m ι ℝ} {b : m → ℝ} {lam : ℝ}
     (hlam : 0 < lam) {xs : ι → ℝ} (hxs : xs ∈ V.domain)
     (hmin : IsMinOn (sparseCost H b lam) V.domain xs)
-    (hrank : LinearIndependent ℝ (fun i : equicorrelationSet V H b lam xs => Hᵀ i.1)) {y : ι → ℝ}
+    [DecidablePred (· ∈ equicorrelationSet V H b lam xs)]
+    (hc : 0 < sparseRate H (equicorrelationSet V H b lam xs)) {y : ι → ℝ}
     (hy : y ∈ V.domain)
     (hym : IsMinOn (sparseCost H b lam) V.domain y) : y = xs := by
+  have hrank := linearIndependent_of_sparseRate_pos hc
   classical
   have hH := mulVec_eq_of_isMinOn V hlam hy hym hxs hmin
   have hc := correlation_eq_of_isMinOn V hlam hy hym hxs hmin
@@ -1277,14 +1331,14 @@ theorem sparseField_sub_dotProduct_le_ball (V : SparseVariant) {H : Matrix m ι 
   simp only [sparseRate]
   linarith
 
-/-- **Local contraction**: under the rank assumption, the network is strongly infinitesimally
+/-- **Local contraction**: the network is strongly infinitesimally
 contracting with rate `c` on the closed ball of radius `r` centred at the minimizer, in
 `‖·‖_{2,P^{1/2}}`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.14 (ii). -/
 @[blueprint "ctds:thm:neural-sparse:rate:contracting"
   (title := "Local contraction of sparse reconstruction networks")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, the network
+  (statement := /-- The network
     is strongly
     infinitesimally contracting with rate $c$ (\cref{ctds:eq:neural-sparse-rate}) on the closed ball
     $\{x : \|x - x^\star\|_{2,P^{1/2}} \le r\}$ (\cref{ctds:eq:neural-sparse-radius}).
@@ -1451,7 +1505,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
 (10.22). -/
 @[blueprint "ctds:thm:neural-sparse:linexp:dini:finite"
   (title := "Dini derivative of the distance to the minimizer, finite radius")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, with $r <
+  (statement := /-- With $r <
     +\infty$, along every
     trajectory the distance $d(t) = \|x(t) - x^\star\|_{2,P^{1/2}}$ satisfies
     $D^+ d(t) \le -c \min\{d(t), r\}$ (\cref{def:diniDerivRight}).
@@ -1484,7 +1538,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
 (10.22). -/
 @[blueprint "ctds:thm:neural-sparse:linexp:dini:infinite"
   (title := "Dini derivative of the distance to the minimizer, infinite radius")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, with $r =
+  (statement := /-- With $r =
     +\infty$, along every
     trajectory the distance $d(t) = \|x(t) - x^\star\|_{2,P^{1/2}}$ satisfies
     $D^+ d(t) \le -c \min\{d(t), r\}$ (\cref{def:diniDerivRight}).
@@ -1552,7 +1606,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
 (10.22). -/
 @[blueprint "ctds:thm:neural-sparse:linexp:speed:finite"
   (title := "Speed of sparse reconstruction networks, finite radius")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, with $r <
+  (statement := /-- With $r <
     +\infty$, for every
     $x$, $c \min\{\|x - x^\star\|_{2,P^{1/2}}, r\} \le \|\mathsf{F}(x)\|_{2,P^{1/2}}$.
 
@@ -1578,7 +1632,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
 (10.22). -/
 @[blueprint "ctds:thm:neural-sparse:linexp:speed:infinite"
   (title := "Speed of sparse reconstruction networks, infinite radius")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, with $r =
+  (statement := /-- With $r =
     +\infty$, for every
     $x$, $c \min\{\|x - x^\star\|_{2,P^{1/2}}, r\} \le \|\mathsf{F}(x)\|_{2,P^{1/2}}$.
 
@@ -1625,7 +1679,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
 (10.23). -/
 @[blueprint "ctds:thm:neural-sparse:linexp:led"
   (title := "Linear-exponential decay of the distance to the minimizer")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, if $r <
+  (statement := /-- If $c > 0$ (\cref{ctds:eq:neural-sparse-rate}) and $r <
     +\infty$, then
     $d(t) \le \operatorname{led}(t; d(0), r, c)$ for all $t \ge 0$
     (\cref{ctds:def:linear-exponential-decay}).
@@ -1637,7 +1691,7 @@ theorem dist_sparseField_le_led (V : SparseVariant) {H : Matrix m ι ℝ} {b : m
     (hlam : 0 < lam) {xs : ι → ℝ} (hxs : xs ∈ V.domain)
     (hmin : IsMinOn (sparseCost H b lam) V.domain xs)
     [DecidablePred (· ∈ equicorrelationSet V H b lam xs)]
-    (hrank : LinearIndependent ℝ (fun i : equicorrelationSet V H b lam xs => Hᵀ i.1))
+    (hc : 0 < sparseRate H (equicorrelationSet V H b lam xs))
       (hP : (1 + Hᵀ * H).PosDef) {r : ℝ} (hr : sparseRadius V H b lam xs = (r : EReal))
     {x : ℝ → ι → ℝ} (hx :
         (ContinuousSystem.timeInvariant (fun z _ => sparseField V H b lam z)
@@ -1648,7 +1702,7 @@ theorem dist_sparseField_le_led (V : SparseVariant) {H : Matrix m ι ℝ} {b : m
         (sparseRate H (equicorrelationSet V H b lam xs)) := by
   have hr0 : 0 < r := EReal.coe_pos.1 (hr ▸ sparseRadius_pos V hlam hxs hmin)
   refine le_linearExponentialDecay_of_diniDerivRight_le (apply_nonneg _ _) hr0
-    (sparseRate_pos_of_linearIndependent hrank) (continuousOn_dist_of_isTrajectoryOn hP hx xs)
+    hc (continuousOn_dist_of_isTrajectoryOn hP hx xs)
     le_rfl (fun τ hτ => ?_) t ht
   have h := diniDerivRight_dist_sparseField_le_finite V hlam hxs hmin hP hr hx hτ
   rwa [symmetricSaturation_of_nonneg (apply_nonneg _ _), neg_mul]
@@ -1659,9 +1713,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
 (10.23). -/
 @[blueprint "ctds:thm:neural-sparse:linexp:exp"
   (title := "Exponential decay for an infinite radius")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, if $r =
-    +\infty$, then
-    $d(t) \le e^{-ct} d(0)$ for all $t \ge 0$.
+  (statement := /-- If $r = +\infty$, then $d(t) \le e^{-ct} d(0)$ for all $t \ge 0$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
     Theorem~10.14 (iii), equation (10.23). -/)
@@ -1722,7 +1774,7 @@ theorem linearExponentialDecay_le_of_le {h₀ h₁ c t : ℝ} (hh₀ : 0 ≤ h�
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.14 (iii). -/
 @[blueprint "ctds:thm:neural-sparse:linexp:entry"
   (title := "Entry time into the ball of contraction")
-  (statement := /-- Under the rank assumption of \cref{ctds:thm:neural-sparse:rate:pos}, if $r <
+  (statement := /-- If $c > 0$ (\cref{ctds:eq:neural-sparse-rate}) and $r <
     +\infty$, every
     trajectory satisfies $d(t) \le r$ for $t \ge (d(0) - r)_+/(c r)$.
 
@@ -1734,7 +1786,7 @@ theorem dist_sparseField_le_radius (V : SparseVariant) {H : Matrix m ι ℝ} {b 
     (hlam : 0 < lam) {xs : ι → ℝ} (hxs : xs ∈ V.domain)
     (hmin : IsMinOn (sparseCost H b lam) V.domain xs)
     [DecidablePred (· ∈ equicorrelationSet V H b lam xs)]
-    (hrank : LinearIndependent ℝ (fun i : equicorrelationSet V H b lam xs => Hᵀ i.1))
+    (hc : 0 < sparseRate H (equicorrelationSet V H b lam xs))
       (hP : (1 + Hᵀ * H).PosDef) {r : ℝ}
     (hr : sparseRadius V H b lam xs = (r : EReal)) {x : ℝ → ι → ℝ}
       (hx :
@@ -1744,9 +1796,8 @@ theorem dist_sparseField_le_radius (V : SparseVariant) {H : Matrix m ι ℝ} {b 
       ((sparseRate H (equicorrelationSet V H b lam xs)) * r) ≤ t) :
     (VectorNorm.weightedEuclidean hP) (x t - xs) ≤ r := by
   have hr0 : 0 < r := EReal.coe_pos.1 (hr ▸ sparseRadius_pos V hlam hxs hmin)
-  have hc := sparseRate_pos_of_linearIndependent hrank
   have ht0 : 0 ≤ t := (div_nonneg (le_max_left _ _) (mul_pos hc hr0).le).trans ht
-  exact (dist_sparseField_le_led V hlam hxs hmin hrank hP hr hx ht0).trans
+  exact (dist_sparseField_le_led V hlam hxs hmin hc hP hr hx ht0).trans
     (linearExponentialDecay_le_of_le (apply_nonneg _ _) hr0 hc ht)
 
 /-! ### Sufficient conditions for the rank assumption -/
