@@ -151,6 +151,8 @@ visible gap rather than an unstated assumption that this library is continuous-t
 | The matrix exponential's complexification bridges | `complexification_exp`, `norm_complexification` | `MatrixAlgebra/Exponential.lean` | ✅ done |
 | A contractive power from a spectral radius bound (general Banach algebra, no matrices) | `exists_pow_norm_lt_one_of_spectralRadius_lt_one` | `Analysis/SpectralRadius.lean` | ✅ done |
 | Jordan normal form | — | `Jordan.lean` | planned |
+| Eigenvector expansions of a real symmetric matrix: expansion in the eigenvector basis, Parseval, the quadratic form in eigen-coordinates, root multiplicity of the characteristic polynomial | `IsHermitian.sum_eigenvectorBasis_smul`, `IsHermitian.dotProduct_eq_sum_eigenvectorBasis`, `IsHermitian.dotProduct_mulVec_eq_sum`, `IsHermitian.rootMultiplicity_charpoly_eq_card` and 6 more | `MatrixAlgebra/HermitianEigen.lean` | ✅ done |
+| Laplacian matrices of weighted digraphs (CTDS Appendix A, Sections A.5–A.6): consensus space and projection, zero row and column sums, spectrum and rank, algebraic connectivity, the matrix exponential of a Laplacian, consensus for the Laplacian flow | `IsLaplacian`, `laplacianOf`, `IsLaplacian.finrank_ker_eq`, `algebraicConnectivity`, `IsLaplacian.tendsto_exp_neg_smul`, … (86 declarations) | `MatrixAlgebra/Laplacian.lean` | ✅ done. To be relabeled and relocated when the network-systems book is formalized |
 
 `MatrixAlgebra/` deliberately has no `plan.md` of its own: like `Comparison/` and
 `Analysis/`, it is generic infrastructure serving other tracks, and its roadmap is the
