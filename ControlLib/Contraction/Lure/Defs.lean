@@ -6,14 +6,16 @@ Authors: Francesco Bullo
 module
 
 public import Architect
+public import ControlLib.Analysis.SpecialFunctions.Activation
 public import ControlLib.MatrixAlgebra.BlockForms
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # Lur'e systems: definitions
 
-Slope-restricted scalar maps and their multipliers, incremental multiplier matrices of a
-nonlinearity `Ψ : ℝᵐ → ℝ^q`, incrementally sector-bounded maps, the Lur'e vector field and
+The multipliers of slope-restricted scalar maps (`SlopeRestricted` lives in
+`Analysis/SpecialFunctions/Activation.lean`), incremental multiplier matrices of a nonlinearity
+`Ψ : ℝᵐ → ℝ^q`, incrementally sector-bounded maps, the Lur'e vector field and
 its vertex maps, the implicit Lur'e system `ImplicitSystem` with its feedbacks, well-posedness,
 vector field and output-input matrix `T`, the continuous- and discrete-time contraction
 matrices and multiplier certificates, the realizable increments, the weighted gradient
@@ -35,57 +37,6 @@ open VectorNorm (lpNorm)
 namespace Lure
 
 variable {m n p q : ℕ}
-
-/-- `φ` is `(σ₁, σ₂)` slope-restricted: the incremental sector bound
-`σ₁ (y₁ - y₂)² ≤ (φ y₁ - φ y₂)(y₁ - y₂) ≤ σ₂ (y₁ - y₂)²` holds for all `y₁, y₂`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 9.2. -/
-@[blueprint "ctds:eq:Corless-slope-restricted:increment"
-  (title := "Slope-restricted scalar map")
-  (statement := /-- For $\sigma_1, \sigma_2 \in \mathbb{R}$, a map $\varphi : \mathbb{R} \to
-    \mathbb{R}$ is \emph{$(\sigma_1, \sigma_2)$ slope-restricted} if
-    \[ \sigma_1 (y_1 - y_2)^2 \le \bigl(\varphi(y_1) - \varphi(y_2)\bigr)(y_1 - y_2)
-      \le \sigma_2 (y_1 - y_2)^2 \qquad \text{for all } y_1, y_2 \in \mathbb{R}. \]
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2), Section~9.2. -/)]
-def SlopeRestricted (σ₁ σ₂ : ℝ) (φ : ℝ → ℝ) : Prop :=
-  ∀ y₁ y₂ : ℝ,
-    σ₁ * (y₁ - y₂) ^ 2 ≤ (φ y₁ - φ y₂) * (y₁ - y₂) ∧
-      (φ y₁ - φ y₂) * (y₁ - y₂) ≤ σ₂ * (y₁ - y₂) ^ 2
-
-/-- A `(σ₁, σ₂)` slope restriction forces `σ₁ ≤ σ₂`: compare its two bounds at `y₁ = 1`,
-`y₂ = 0`. -/
-@[blueprint "lem:lure-slopeRestricted-le"
-  (title := "Slope bounds are ordered")
-  (latexEnv := "lemma")
-  (statement := /-- If $\varphi : \mathbb{R} \to \mathbb{R}$ is $(\sigma_1, \sigma_2)$
-    slope-restricted (\cref{ctds:eq:Corless-slope-restricted:increment}), then
-    $\sigma_1 \le \sigma_2$. -/)]
-theorem SlopeRestricted.le {σ₁ σ₂ : ℝ} {φ : ℝ → ℝ} (hφ : SlopeRestricted σ₁ σ₂ φ) :
-    σ₁ ≤ σ₂ := by
-  obtain ⟨h₁, h₂⟩ := hφ 1 0
-  norm_num at h₁ h₂
-  linarith
-
-/-- The linear function `t ↦ a t` is `(σ₁, σ₂)` slope-restricted when `σ₁ ≤ a ≤ σ₂`. -/
-@[blueprint "lem:lure-slopeRestricted-const-mul"
-  (title := "Slope restriction of a linear function")
-  (latexEnv := "lemma")
-  (statement := /-- If $a \in [\sigma_1, \sigma_2]$, then the linear function $t \mapsto a t$ is
-    $(\sigma_1, \sigma_2)$ slope-restricted
-    (\cref{ctds:eq:Corless-slope-restricted:increment}). -/)
-  (proof := /-- For all $y_1, y_2$, $(a y_1 - a y_2)(y_1 - y_2) = a (y_1 - y_2)^2$, which lies
-    between $\sigma_1 (y_1 - y_2)^2$ and $\sigma_2 (y_1 - y_2)^2$. -/)]
-theorem slopeRestricted_const_mul
-    {σ₁ σ₂ a : ℝ}
-    (h : a ∈ Set.Icc σ₁ σ₂) :
-    SlopeRestricted σ₁ σ₂ (fun t ↦ a * t) := by
-  intro y₁ y₂
-  dsimp only
-  have e : (a * y₁ - a * y₂) * (y₁ - y₂) = a * (y₁ - y₂) ^ 2 := by ring
-  rw [e]
-  exact ⟨mul_le_mul_of_nonneg_right h.1 (sq_nonneg _),
-    mul_le_mul_of_nonneg_right h.2 (sq_nonneg _)⟩
 
 /-- The multiplier matrix `M_{σ₁,σ₂}` of a `(σ₁, σ₂)` slope restriction, for `σ₁ ≤ σ₂`.  The
 formula is defined for all `σ₁, σ₂`; the theorems about it assume `σ₁ ≤ σ₂` or a slope

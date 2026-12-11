@@ -24,6 +24,7 @@ public import ControlLib.Analysis.OmegaLimit
 public import ControlLib.Analysis.OrderTopology
 public import ControlLib.Analysis.PositiveDefinite
 public import ControlLib.Analysis.SLemma
+public import ControlLib.Analysis.SpecialFunctions.Activation
 public import ControlLib.Analysis.SpecialFunctions.Exp
 public import ControlLib.Analysis.SpecialFunctions.LambertW
 public import ControlLib.Analysis.SpecialFunctions.Saturation

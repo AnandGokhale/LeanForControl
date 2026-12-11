@@ -982,6 +982,77 @@ case $a = b$ at every rate below the common one.
 
 \inputleannode{lem:real-expConvolutionKernel-self-le}
 
+\subsection{Activation functions}
+
+Slope-restricted scalar maps and their Lipschitz and derivative characterizations, the elementwise
+map of a family of activation functions with its Lipschitz and one-sided Lipschitz bounds and
+almost-everywhere diagonal Jacobian, the catalogue of activation functions (ReLU, unit saturation,
+hyperbolic tangent, logistic sigmoid, leaky and shifted ReLU, soft thresholding) with their slope
+classes, and activation functions as proximal operators.
+
+\inputleannode{ctds:eq:Corless-slope-restricted:increment}
+\inputleannode{lem:slopeRestricted-le}
+\inputleannode{lem:slopeRestricted-const-mul}
+\inputleannode{lem:slopeRestricted-iff-of-lt}
+\inputleannode{lem:slopeRestricted-iff-secant}
+\inputleannode{lem:slopeRestricted-exists-increment-eq-mul}
+\inputleannode{lem:slopeRestricted-mono}
+\inputleannode{lem:slopeRestricted-comp-add-const}
+\inputleannode{lem:slopeRestricted-lipschitzWith}
+\inputleannode{ctds:fact:activation-classes:Lipschitz}
+\inputleannode{ctds:fact:activation-classes:slope}
+\inputleannode{ctds:ex:slope-restricted-IMM:slope-bound}
+\inputleannode{ctds:ex:slope-restricted-IMM:slope-bound:ae}
+\inputleannode{def:relu}
+\inputleannode{ctds:fact:activation-functions:slope:relu-eq-saturation}
+\inputleannode{def:unitSaturation}
+\inputleannode{def:leakyReLU}
+\inputleannode{def:shiftedReLU}
+\inputleannode{lem:slopeRestricted-leakyReLU}
+\inputleannode{lem:relu-eq-leakyReLU-zero}
+\inputleannode{ctds:fact:activation-functions:slope:relu}
+\inputleannode{lem:relu-zero}
+\inputleannode{lem:slopeRestricted-zero-one-leakyReLU}
+\inputleannode{lem:leakyReLU-zero}
+\inputleannode{ctds:fact:activation-functions:leaky:Lipschitz}
+\inputleannode{ctds:fact:activation-functions:leaky:not-monotone}
+\inputleannode{lem:slopeRestricted-shiftedReLU}
+\inputleannode{ctds:fact:activation-functions:slope:saturation}
+\inputleannode{lem:slopeRestricted-unitSaturation}
+\inputleannode{lem:unitSaturation-zero}
+\inputleannode{ctds:fact:activation-functions:slope:tanh}
+\inputleannode{lem:real-one-sub-tanh-sq-pos}
+\inputleannode{lem:real-one-sub-tanh-sq-le-one}
+\inputleannode{lem:real-sigmoid-mul-one-sub-le}
+\inputleannode{ctds:fact:activation-functions:sigmoid}
+\inputleannode{ctds:fact:activation-functions:sigmoid:zero-one}
+\inputleannode{lem:slopeRestricted-softThreshold}
+\inputleannode{lem:softThreshold-zero}
+\inputleannode{lem:softThreshold-neg}
+\inputleannode{def:elementwiseMap}
+\inputleannode{lem:elementwiseMap-lipschitz-of-isMonotone}
+\inputleannode{lem:elementwiseMap-oneSidedLipschitz-le-of-isMonotone}
+\inputleannode{lem:elementwiseMap-oneSidedLipschitz-weightedL1-le}
+\inputleannode{lem:elementwiseMap-oneSidedLipschitz-weightedLinfty-le}
+\inputleannode{lem:elementwiseMap-oneSidedLipschitz-weightedEuclidean-le}
+\inputleannode{lem:ae-hasFDerivAt-elementwiseMap-diagonal}
+\inputleannode{lem:slopeRestricted-sq-sub-div-two-le-integral}
+\inputleannode{ctds:ex:proximal-activations:scalar}
+\inputleannode{ctds:ex:proximal-activations:scalar:zero}
+\inputleannode{lem:prox-eq-of-forall-lt}
+\inputleannode{lem:real-sub-lt-mul-log-sub-mul-log}
+\inputleannode{ctds:ex:proximal-activations:catalog:leaky-potential}
+\inputleannode{ctds:ex:proximal-activations:catalog:tanh-potential}
+\inputleannode{ctds:ex:proximal-activations:catalog:sigmoid-potential}
+\inputleannode{ctds:ex:proximal-activations:catalog:relu}
+\inputleannode{ctds:ex:proximal-activations:catalog:leaky}
+\inputleannode{ctds:ex:proximal-activations:catalog:tanh}
+\inputleannode{ctds:ex:proximal-activations:catalog:sigmoid}
+\inputleannode{ctds:ex:proximal-activations:catalog:tanh-endpoint}
+\inputleannode{ctds:ex:proximal-activations:catalog:sigmoid-endpoint-zero}
+\inputleannode{ctds:ex:proximal-activations:catalog:sigmoid-endpoint-one}
+\inputleannode{ctds:ex:proximal-activations:elementwise}
+
 \subsection{The S-Lemma}
 
 Quadratic functions and their matrices, Dines' theorem, and Yakubovich's S-Lemma in its
@@ -5347,8 +5418,6 @@ output-input matrix, the contraction matrices and multiplier certificates of the
 inequalities, and the design certificates.
 
 \inputleannode{ctds:eq:Corless-slope-restricted:increment}
-\inputleannode{lem:lure-slopeRestricted-le}
-\inputleannode{lem:lure-slopeRestricted-const-mul}
 \inputleannode{ctds:eq:M-for-sigma1sigma2}
 \inputleannode{ctds:def:imm}
 \inputleannode{ctds:def:imm-vector}
