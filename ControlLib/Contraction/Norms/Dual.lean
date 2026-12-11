@@ -12,7 +12,8 @@ public import ControlLib.Contraction.Norms.Defs
 # Dual norms
 
 The dual norm `N*(y) = sup_{N(x) ≤ 1} xᵀ y` of a norm `N` on `ℝⁿ`, as the operator norm of the
-functional `x ↦ xᵀ y` on `ℝⁿ` with the norm `N`.
+functional `x ↦ xᵀ y` on `ℝⁿ` with the norm `N`, the Hölder inequality `|xᵀ y| ≤ N(x) N*(y)`, and
+upper bounds on `N*(y)` from bounds on `xᵀ y`.
 -/
 
 @[expose] public section
@@ -60,5 +61,43 @@ theorem dotFunctional_injective (N : VectorNorm ℝ (ι → ℝ)) :
 noncomputable def dual (N : VectorNorm ℝ (ι → ℝ)) : VectorNorm ℝ (ι → ℝ) :=
   (induced (LinearEquiv.refl ℝ (StrongDual ℝ (WithVectorNorm N)))).comap (dotFunctional N)
     (dotFunctional_injective N)
+
+omit [DecidableEq ι] in
+/-- `|xᵀ y| ≤ N(x) N*(y)`. -/
+@[blueprint "lem:vectorNorm-abs-dotProduct-le-mul-dual"
+  (title := "Hölder inequality for a norm and its dual")
+  (latexEnv := "lemma")
+  (statement := /-- For every norm $N$ on $\mathbb{R}^n$ and all $x, y$,
+    $|x^\top y| \le N(x)\, N^*(y)$ (\cref{def:vectorNorm-dual}). -/)
+  (proof := /-- $N^*(y)$ is the operator norm of $x \mapsto x^\top y$. -/)]
+theorem abs_dotProduct_le_mul_dual (N : VectorNorm ℝ (ι → ℝ)) (x y : ι → ℝ) :
+    |x ⬝ᵥ y| ≤ N x * N.dual y := by
+  have h := (VectorNorm.dotFunctional N y).le_opNorm (WithVectorNorm.of N x)
+  have e : VectorNorm.dotFunctional N y (WithVectorNorm.of N x) = x ⬝ᵥ y := by
+    simp [VectorNorm.dotFunctional]
+  rw [e, Real.norm_eq_abs, WithVectorNorm.norm_of, mul_comm] at h
+  exact h
+
+omit [DecidableEq ι] in
+/-- If `b ≥ 0` and `xᵀ y ≤ b N(x)` for all `x`, then `N*(y) ≤ b`. -/
+@[blueprint "lem:vectorNorm-dual-le-of-dotProduct-le"
+  (title := "Upper bounds on a dual norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$, $y \in \mathbb{R}^n$ and $b \ge 0$.  If
+    $x^\top y \le b\, N(x)$ for all $x$, then $N^*(y) \le b$ (\cref{def:vectorNorm-dual}). -/)
+  (proof := /-- Apply the bound to $x$ and $-x$ to get $|x^\top y| \le b\, N(x)$, a bound on the
+    operator norm of $x \mapsto x^\top y$. -/)]
+theorem dual_le_of_dotProduct_le (N : VectorNorm ℝ (ι → ℝ)) {y : ι → ℝ} {b : ℝ} (hb : 0 ≤ b)
+    (h : ∀ x, x ⬝ᵥ y ≤ b * N x) : N.dual y ≤ b := by
+  change ‖VectorNorm.dotFunctional N y‖ ≤ b
+  refine ContinuousLinearMap.opNorm_le_bound _ hb fun z => ?_
+  have e : VectorNorm.dotFunctional N y z = z.vec ⬝ᵥ y := by
+    simp [VectorNorm.dotFunctional]
+  rw [e, Real.norm_eq_abs, abs_le, WithVectorNorm.norm_def]
+  constructor
+  · have := h (-z.vec)
+    rw [neg_dotProduct, map_neg_eq_map] at this
+    linarith
+  · exact h z.vec
 
 end VectorNorm

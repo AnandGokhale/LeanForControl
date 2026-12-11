@@ -53,24 +53,6 @@ theorem hasDerivAt_line_of_hasJacobianAt
     simpa using ((hasDerivAt_id s).smul_const w).const_add x
   simpa [Function.comp_def] using (hG (x + s • w)).comp_hasDerivAt s hline
 
-omit [DecidableEq ι] in
-/-- A vector annihilated by the orthogonal projection onto `Kᗮ` lies in `K`. -/
-@[blueprint "lem:semicontraction-mem-of-perpProj-mulVec-eq-zero"
-  (title := "Vectors annihilated by the perpendicular projection")
-  (latexEnv := "lemma")
-  (statement := /-- Let $\Pi_\perp$ be the orthogonal projection onto $\mathcal{K}^\perp$
-    (\cref{def:semicontraction-isPerpProj}). If $z \in \mathbb{R}^n$ satisfies
-    $\Pi_\perp z = \mathbb{0}_n$, then $z \in \mathcal{K}$. -/)
-  (proof := /-- By definition $z - \Pi_\perp z \in \mathcal{K}$, and $\Pi_\perp z = \mathbb{0}_n$.
-    -/)]
-theorem mem_of_perpProj_mulVec_eq_zero
-    {K : Submodule ℝ (ι → ℝ)} {Pr : Matrix ι ι ℝ}
-    (hPr : IsPerpProj K Pr)
-    {z : ι → ℝ}
-    (hz : Pr *ᵥ z = 0) :
-    z ∈ K := by
-  simpa [hz] using (hPr z).2
-
 /-- Two forms of infinitesimal invariance are equivalent:
 `J(t, x) K ⊆ K` for all `t, x` if and only if `F(t, x + K) - F(t, x) ⊆ K` for all `t, x`.
 

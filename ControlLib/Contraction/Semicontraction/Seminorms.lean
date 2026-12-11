@@ -11,12 +11,13 @@ public import ControlLib.Contraction.Semicontraction.Defs
 /-!
 # Seminorms
 
-Invariant subspaces in orthonormal coordinates and the consensus projection; the basic
-properties of seminorms (convexity, continuity, the reverse triangle inequality, kernel
-invariance); the weighted, disagreement and max-min seminorms; norms by restriction and seminorms
-by projection; and perpendicular projections: existence, uniqueness, symmetry, idempotence, the
-involution `(Kᗮ)ᗮ = K`, and the lower bound of a seminorm on the perpendicular complement of its
-kernel.
+Invariant subspaces in orthonormal coordinates, orthogonal splits from an orthogonal matrix and
+kernels in perpendicular coordinates, and the consensus projection; the basic properties of
+seminorms (convexity, continuity, the reverse triangle inequality, kernel invariance); the
+weighted, disagreement and max-min seminorms; norms by restriction and seminorms by projection;
+and perpendicular projections: existence, uniqueness, symmetry, idempotence, self-adjointness,
+the vectors they annihilate, the involution `(Kᗮ)ᗮ = K`, and the lower bound of a seminorm on the
+perpendicular complement of its kernel.
 -/
 
 @[expose] public section
@@ -67,6 +68,128 @@ theorem invariant_iff_offBlock_eq_zero
       _ = Vp *ᵥ (Vpᵀ *ᵥ (A *ᵥ (Vp *ᵥ w))) := by
         rw [add_mulVec, ← mulVec_mulVec _ Vq, h2, mulVec_zero, add_zero, ← mulVec_mulVec _ Vp]
 
+/-- Splitting the columns of an orthogonal matrix `U` by a predicate gives an orthogonal split. -/
+@[blueprint "lem:semicontraction-isOrthSplit-submatrix"
+  (title := "Orthogonal splits from an orthogonal matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $U \in \mathbb{R}^{n \times n}$ satisfy $U^\top U = U U^\top = I_n$,
+    and let $p$ be a predicate on the column indices. The columns of $U$ whose index satisfies
+    $p$ and the remaining columns form an orthogonal split
+    (\cref{def:semicontraction-isOrthSplit}). -/)
+  (proof := /-- The blocks of $U^\top U = I_n$ give orthonormality of each group and
+    orthogonality between the groups. Splitting the sum $U U^\top = \sum_k u_k u_k^\top$ over
+    the two groups gives the completeness relation. -/)]
+theorem isOrthSplit_submatrix {U : Matrix ι ι ℝ} (hU : Uᵀ * U = 1) (hU' : U * Uᵀ = 1)
+    (p : ι → Prop) [DecidablePred p] :
+    IsOrthSplit (U.submatrix id (Subtype.val : {k // p k} → ι))
+      (U.submatrix id (Subtype.val : {k // ¬ p k} → ι)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hU,
+      submatrix_one _ Subtype.val_injective]
+  · rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hU,
+      submatrix_one _ Subtype.val_injective]
+  · rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hU]
+    refine Matrix.ext fun a b ↦ ?_
+    rw [submatrix_apply, Matrix.zero_apply, one_apply_ne fun h : (a : ι) = b ↦ b.2 (h ▸ a.2)]
+  · refine Matrix.ext fun i j ↦ ?_
+    rw [← hU', Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, Matrix.mul_apply]
+    simp only [transpose_apply, submatrix_apply, id_eq]
+    exact Fintype.sum_subtype_add_sum_subtype p fun k ↦ U i k * U j k
+
+/-- For an orthonormal split `[Vp Vq]`, `Vqᵀ w = 0` if and only if `w ∈ image Vp`. -/
+@[blueprint "lem:semicontraction-orthSplit-transpose-mulVec-eq-zero-iff"
+  (title := "Kernel of the perpendicular coordinates")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V_p \in \mathbb{R}^{n \times k_1}$ and
+    $V_q \in \mathbb{R}^{n \times k_2}$ be such that $[V_p\ V_q]$ is orthonormal
+    (\cref{def:semicontraction-isOrthSplit}). For $w \in \mathbb{R}^n$,
+    $V_q^\top w = \mathbb{0}_{k_2}$ if and only if $w$ lies in the image of $V_p$. -/)
+  (proof := /-- If $V_q^\top w = \mathbb{0}_{k_2}$, then
+    $w = V_p V_p^\top w + V_q V_q^\top w = V_p V_p^\top w$. Conversely, $V_q^\top V_p = 0$. -/)]
+theorem orthSplit_transpose_mulVec_eq_zero_iff
+    {Vp : Matrix ι κ₁ ℝ} {Vq : Matrix ι κ₂ ℝ}
+    (hV : IsOrthSplit Vp Vq)
+    (w : ι → ℝ) :
+    Vqᵀ *ᵥ w = 0 ↔ w ∈ LinearMap.range Vp.mulVecLin := by
+  obtain ⟨-, -, hpq, hsum⟩ := hV
+  have hqp : Vqᵀ * Vp = 0 := by
+    rw [← transpose_transpose (Vqᵀ * Vp), transpose_mul, transpose_transpose, hpq, transpose_zero]
+  constructor
+  · intro h
+    refine ⟨Vpᵀ *ᵥ w, ?_⟩
+    rw [mulVecLin_apply]
+    calc Vp *ᵥ (Vpᵀ *ᵥ w) = Vp *ᵥ (Vpᵀ *ᵥ w) + Vq *ᵥ (Vqᵀ *ᵥ w) := by
+          rw [h, mulVec_zero, add_zero]
+      _ = w := by rw [mulVec_mulVec, mulVec_mulVec, ← add_mulVec, hsum, one_mulVec]
+  · rintro ⟨z, rfl⟩
+    rw [mulVecLin_apply, mulVec_mulVec, hqp, zero_mulVec]
+
+/-- For an orthonormal split `[Vp Vq]` and `S ≻ 0`, the kernel of `Vq S Vqᵀ` is `image Vp`. -/
+@[blueprint "lem:semicontraction-orthSplit-mulVec-eq-zero-iff"
+  (title := "Kernel of a weight in perpendicular coordinates")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V_p \in \mathbb{R}^{n \times k_1}$ and
+    $V_q \in \mathbb{R}^{n \times k_2}$ be such that $[V_p\ V_q]$ is orthonormal
+    (\cref{def:semicontraction-isOrthSplit}), and let $S = S^\top \succ 0$ in
+    $\mathbb{R}^{k_2 \times k_2}$. For $v \in \mathbb{R}^n$, $V_q S V_q^\top v = \mathbb{0}_n$ if
+    and only if $v$ lies in the image of $V_p$. -/)
+  (proof := /-- If $V_q S V_q^\top v = \mathbb{0}_n$, then $S V_q^\top v = \mathbb{0}_{k_2}$ since
+    $V_q^\top V_q = I_{k_2}$, so $V_q^\top v = \mathbb{0}_{k_2}$ and
+    $v = V_p V_p^\top v + V_q V_q^\top v = V_p V_p^\top v$. Conversely, $V_q^\top V_p = 0$. -/)]
+theorem orthSplit_mulVec_eq_zero_iff
+    {Vp : Matrix ι κ₁ ℝ} {Vq : Matrix ι κ₂ ℝ}
+    (hV : IsOrthSplit Vp Vq)
+    {S : Matrix κ₂ κ₂ ℝ}
+    (hS : S.PosDef)
+    (v : ι → ℝ) :
+    (Vq * S * Vqᵀ) *ᵥ v = 0 ↔ v ∈ LinearMap.range Vp.mulVecLin := by
+  obtain ⟨-, hqq, hpq, hsum⟩ := hV
+  have hqp : Vqᵀ * Vp = 0 := by
+    rw [← transpose_transpose (Vqᵀ * Vp), transpose_mul, transpose_transpose, hpq, transpose_zero]
+  constructor
+  · intro h
+    have hS0 : Vqᵀ *ᵥ ((Vq * S * Vqᵀ) *ᵥ v) = 0 := by rw [h, mulVec_zero]
+    rw [mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hqq, Matrix.one_mul,
+      ← mulVec_mulVec] at hS0
+    have hz : Vqᵀ *ᵥ v = 0 := by
+      by_contra hne
+      have := hS.dotProduct_mulVec_pos hne
+      rw [star_trivial, hS0, dotProduct_zero] at this
+      exact lt_irrefl _ this
+    refine ⟨Vpᵀ *ᵥ v, ?_⟩
+    rw [mulVecLin_apply]
+    calc Vp *ᵥ (Vpᵀ *ᵥ v) = Vp *ᵥ (Vpᵀ *ᵥ v) + Vq *ᵥ (Vqᵀ *ᵥ v) := by
+          rw [hz, mulVec_zero, add_zero]
+      _ = v := by rw [mulVec_mulVec, mulVec_mulVec, ← add_mulVec, hsum, one_mulVec]
+  · rintro ⟨z, rfl⟩
+    rw [mulVecLin_apply, mulVec_mulVec, Matrix.mul_assoc, hqp, Matrix.mul_zero, zero_mulVec]
+
+/-- With `kernel p = image Vp`, every vector `Vq w` is perpendicular to the kernel. -/
+@[blueprint "lem:semicontraction-orthSplit-mulVec-mem-perp"
+  (title := "The complementary block is perpendicular to the kernel")
+  (latexEnv := "lemma")
+  (statement := /-- Let $V_p \in \mathbb{R}^{n \times k_1}$ and
+    $V_q \in \mathbb{R}^{n \times k_2}$ be such that $[V_p\ V_q]$ is orthonormal
+    (\cref{def:semicontraction-isOrthSplit}), and let $p$ be a seminorm on $\mathbb{R}^n$ whose
+    kernel (\cref{ctds:sec:seminorms:kernel}) is the image of $V_p$. Then
+    $V_q w \in (\ker p)^\perp$ (\cref{def:semicontraction-perp}) for every
+    $w \in \mathbb{R}^{k_2}$. -/)
+  (proof := /-- For $z \in \mathbb{R}^{k_1}$, $(V_q w)^\top V_p z = w^\top V_q^\top V_p z = 0$,
+    since $V_p^\top V_q = 0$. -/)]
+theorem orthSplit_mulVec_mem_perp
+    {p : Seminorm ℝ (ι → ℝ)} {Vp : Matrix ι κ₁ ℝ} {Vq : Matrix ι κ₂ ℝ}
+    (hV : IsOrthSplit Vp Vq)
+    (hker : kernel p = LinearMap.range Vp.mulVecLin)
+    (w : κ₂ → ℝ) :
+    Vq *ᵥ w ∈ perp (kernel p) := by
+  intro v hv
+  rw [hker] at hv
+  obtain ⟨z, rfl⟩ := hv
+  change (Vq *ᵥ w) ⬝ᵥ (Vp *ᵥ z) = 0
+  rw [dotProduct_comm, ← dotProduct_transpose_mulVec, mulVec_mulVec,
+    show Vqᵀ * Vp = 0 by rw [← transpose_transpose (Vqᵀ * Vp), transpose_mul,
+      transpose_transpose, hV.2.2.1, transpose_zero], zero_mulVec, dotProduct_zero]
+
 /-- The matrix `Πₙ = Iₙ - (1/n) 𝟙 𝟙ᵀ` is the orthogonal projection onto `span {𝟙}ᗮ`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems*
@@ -91,31 +214,6 @@ theorem consensusProj_isPerpProj
     rw [dotProduct_smul, dotProduct_one, sum_consensusProj_mulVec, smul_zero]
   · rw [consensusProj_mulVec, sub_sub_cancel]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-
-/-- The matrix `Πₙ = Iₙ - (1/n) 𝟙 𝟙ᵀ` is positive semidefinite.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems*
-(ed. 2), Section 11.2, the consensus example. -/
-@[blueprint "ctds:sec:vector-subspaces:consensus:posSemidef"
-  (title := "The consensus projection is positive semidefinite")
-  (latexEnv := "lemma")
-  (statement := /-- For $n \ge 1$, the matrix $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n
-    \mathbb{1}_n^\top$ (\cref{def:laplacian-consensusProj}) is positive semidefinite.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems}
-    (ed.~2), Section~11.2. -/)
-  (proof := /-- $\Pi_n$ is symmetric, and it is idempotent because $\Pi_n x$ has zero sum
-    (\cref{lem:laplacian-sum-consensusProj-mulVec}).  Hence
-    $\Pi_n = \Pi_n^\top \Pi_n \succeq 0$. -/)]
-theorem posSemidef_consensusProj
-    [Nonempty ι] :
-    (consensusProj ι).PosSemidef := by
-  have hidem : (consensusProj ι)ᵀ * consensusProj ι = consensusProj ι := by
-    rw [consensusProj_transpose]
-    refine ext_iff_mulVec.2 fun x ↦ ?_
-    rw [← mulVec_mulVec, consensusProj_mulVec (consensusProj ι *ᵥ x), sum_consensusProj_mulVec,
-      mul_zero, zero_smul, sub_zero]
-  simpa [hidem] using posSemidef_conjTranspose_mul_self (consensusProj ι)
 
 omit [DecidableEq ι] in
 /-- A seminorm on `ℝⁿ` is bounded by a multiple of the sup norm. -/
@@ -642,6 +740,67 @@ theorem IsPerpProj.mul_self
     (hPr : IsPerpProj K Pr) :
     Pr * Pr = Pr :=
   ext_iff_mulVec.2 fun v ↦ by rw [← mulVec_mulVec, hPr.mulVec_eq.1 _ (hPr v).1]
+
+omit [DecidableEq ι] in
+/-- A vector annihilated by the orthogonal projection onto `Kᗮ` lies in `K`. -/
+@[blueprint "lem:semicontraction-mem-of-perpProj-mulVec-eq-zero"
+  (title := "Vectors annihilated by the perpendicular projection")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\Pi_\perp$ be the orthogonal projection onto $\mathcal{K}^\perp$
+    (\cref{def:semicontraction-isPerpProj}). If $z \in \mathbb{R}^n$ satisfies
+    $\Pi_\perp z = \mathbb{0}_n$, then $z \in \mathcal{K}$. -/)
+  (proof := /-- By definition $z - \Pi_\perp z \in \mathcal{K}$, and $\Pi_\perp z = \mathbb{0}_n$.
+    -/)]
+theorem mem_of_perpProj_mulVec_eq_zero
+    {K : Submodule ℝ (ι → ℝ)} {Pr : Matrix ι ι ℝ}
+    (hPr : IsPerpProj K Pr)
+    {z : ι → ℝ}
+    (hz : Pr *ᵥ z = 0) :
+    z ∈ K := by
+  simpa [hz] using (hPr z).2
+
+omit [DecidableEq ι] in
+/-- For the orthogonal projection `Π` onto `Kᗮ`, `xᵀ (Π z) = (Π x)ᵀ z`. -/
+@[blueprint "lem:semicontraction-dotProduct-perpProj"
+  (title := "Perpendicular projections are self-adjoint")
+  (latexEnv := "lemma")
+  (statement := /-- If $\Pi$ is the orthogonal projection onto $K^\perp$
+    (\cref{def:semicontraction-isPerpProj}), then $x^\top (\Pi z) = (\Pi x)^\top z$ for all
+    $x, z \in \mathbb{R}^n$. -/)
+  (proof := /-- The vectors $x - \Pi x$ and $z - \Pi z$ lie in $K$, so
+    $(x - \Pi x)^\top \Pi z = 0$ and $(\Pi x)^\top (z - \Pi z) = 0$. Both sides equal
+    $(\Pi x)^\top \Pi z$. -/)]
+theorem dotProduct_perpProj
+    {K : Submodule ℝ (ι → ℝ)} {Pr : Matrix ι ι ℝ}
+    (hPr : IsPerpProj K Pr)
+    (x z : ι → ℝ) :
+    x ⬝ᵥ (Pr *ᵥ z) = (Pr *ᵥ x) ⬝ᵥ z := by
+  have h1 : (x - Pr *ᵥ x) ⬝ᵥ (Pr *ᵥ z) = 0 := by
+    rw [dotProduct_comm]
+    exact (hPr z).1 _ (hPr x).2
+  have h2 : (Pr *ᵥ x) ⬝ᵥ (z - Pr *ᵥ z) = 0 := (hPr x).1 _ (hPr z).2
+  rw [sub_dotProduct] at h1
+  rw [dotProduct_sub] at h2
+  linarith
+
+omit [DecidableEq ι] in
+/-- For the orthogonal projection `Π` onto `Kᗮ` and `y ∈ Kᗮ`, `xᵀ y = (Π x)ᵀ y`. -/
+@[blueprint "lem:semicontraction-dotProduct-eq-perpProj-dotProduct"
+  (title := "Pairing with the perpendicular complement")
+  (latexEnv := "lemma")
+  (statement := /-- If $\Pi$ is the orthogonal projection onto $K^\perp$
+    (\cref{def:semicontraction-isPerpProj}) and $y \in K^\perp$, then
+    $x^\top y = (\Pi x)^\top y$ for every $x \in \mathbb{R}^n$. -/)
+  (proof := /-- $\Pi y = y$ (\cref{lem:semicontraction-isPerpProj-mulVec-eq}), and $\Pi$ is
+    self-adjoint (\cref{lem:semicontraction-dotProduct-perpProj}). -/)]
+theorem dotProduct_eq_perpProj_dotProduct
+    {K : Submodule ℝ (ι → ℝ)} {Pr : Matrix ι ι ℝ}
+    (hPr : IsPerpProj K Pr)
+    (x : ι → ℝ)
+    {y : ι → ℝ}
+    (hy : y ∈ perp K) :
+    x ⬝ᵥ y = (Pr *ᵥ x) ⬝ᵥ y := by
+  rw [← dotProduct_perpProj hPr, hPr.mulVec_eq.1 y hy]
 
 omit [DecidableEq ι] in
 /-- The perpendicular complement is an involution on subspaces of `ℝⁿ`. -/

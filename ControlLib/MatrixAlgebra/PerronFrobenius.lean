@@ -1117,16 +1117,6 @@ section Metzler
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
 
-/-- A real eigenpair of a real matrix is a complex eigenvalue of its complexification. -/
-private lemma ofReal_mem_spectrum_complexify {A : Matrix ι ι ℝ} {μ : ℝ} {v : ι → ℝ}
-    (hv : v ≠ 0) (hAv : A *ᵥ v = μ • v) :
-    (μ : ℂ) ∈ spectrum ℂ A.complexify := by
-  refine (mem_spectrum_iff_exists_eigenpair _ _).2 ⟨fun i => (v i : ℂ), ?_, ?_⟩
-  · intro h
-    exact hv (funext fun i => by simpa using congrFun h i)
-  · ext i
-    simpa [mulVec, dotProduct, Complex.ofReal_sum] using congrArg (fun w => ((w i : ℝ) : ℂ)) hAv
-
 /-- **The shift identity**: if the shift `M + γ • 1` of a nonempty square matrix is nonnegative,
 its spectral radius is `α(M) + γ`. -/
 @[blueprint "lem:realSpectralRadius-add-smul-one"
@@ -1151,9 +1141,8 @@ theorem realSpectralRadius_add_smul_one [Nonempty ι] {γ : ℝ}
   have hσ := spectrum_complexify_add_smul_one M γ
   -- `ρ(M + γ I)` is a real eigenvalue of `M + γ I` (Perron--Frobenius), so `ρ(M + γ I) - γ` is
   -- an eigenvalue `ν₀` of `M`
-  obtain ⟨v, hv, hSv⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1
+  obtain ⟨ν₀, hν₀, hν₀ρ⟩ := hσ ▸ (ofReal_mem_spectrum_complexify_iff _ _).2
     (spectrum_toLin' (M + γ • 1) ▸ (perron_frobenius hM).mem_spectrum)
-  obtain ⟨ν₀, hν₀, hν₀ρ⟩ := hσ ▸ ofReal_mem_spectrum_complexify hv hSv
   apply le_antisymm
   · have := re_le_spectralAbscissa M hν₀
     have := congrArg Complex.re hν₀ρ
@@ -1687,7 +1676,8 @@ theorem IsMetzler.isHurwitz_iff_exists_pos_mulVec_neg
       have hMv : M *ᵥ v = (γ * (C.realSpectralRadius - 1)) • v := by
         rw [hMC, smul_mulVec, sub_mulVec, hCv, one_mulVec, mul_smul, sub_smul, one_smul]
       obtain ⟨w, hw, hMw⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1
-        (ofReal_mem_spectrum_complexify hv hMv)
+        ((ofReal_mem_spectrum_complexify_iff _ _).2
+          ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hMv⟩))
       have := hH _ w hw hMw
       rw [Complex.ofReal_re] at this
       nlinarith
@@ -1846,7 +1836,8 @@ theorem IsMetzler.isHurwitz_iff_exists_pos_diagonal_lyapunov
     have hSv' : S *ᵥ v = (-hherm.eigenvalues i) • v := by
       rw [neg_smul, ← hSv, neg_mulVec, neg_neg]
     obtain ⟨w, hw, hSw⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1
-      (ofReal_mem_spectrum_complexify hv hSv')
+      ((ofReal_mem_spectrum_complexify_iff _ _).2
+        ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hSv'⟩))
     have := hSH _ w hw hSw
     rw [Complex.ofReal_re] at this
     linarith
@@ -2046,7 +2037,8 @@ theorem isHurwitz_neg_diagonal_add_iff_isSchur_diagonal_inv_mul {d : ι → ℝ}
     have hAv' : (diagonal d⁻¹ * N - 1) *ᵥ v = ((diagonal d⁻¹ * N).realSpectralRadius - 1) • v := by
       rw [sub_mulVec, hAv, one_mulVec, sub_smul, one_smul]
     obtain ⟨w, hw, hAw⟩ := (mem_spectrum_iff_exists_eigenpair _ _).1
-      (ofReal_mem_spectrum_complexify hv hAv')
+      ((ofReal_mem_spectrum_complexify_iff _ _).2
+        ((mem_spectrum_iff_exists_eigenpair _ _).2 ⟨v, hv, hAv'⟩))
     have := hH' _ w hw hAw
     rw [Complex.ofReal_re] at this
     linarith
