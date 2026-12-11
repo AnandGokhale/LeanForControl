@@ -143,7 +143,9 @@ public import ControlLib.MatrixAlgebra.CayleyHamilton
 public import ControlLib.MatrixAlgebra.Complexify
 public import ControlLib.MatrixAlgebra.EuclideanCLM
 public import ControlLib.MatrixAlgebra.Exponential
+public import ControlLib.MatrixAlgebra.HermitianEigen
 public import ControlLib.MatrixAlgebra.Jordan
+public import ControlLib.MatrixAlgebra.Laplacian
 public import ControlLib.MatrixAlgebra.Metzler
 public import ControlLib.MatrixAlgebra.PerronFrobenius
 public import ControlLib.MatrixAlgebra.PosDef
