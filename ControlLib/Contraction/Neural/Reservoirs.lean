@@ -15,8 +15,9 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 /-!
 # Recurrent neural networks: reservoir computing and system identification
 
-Reservoir iterations contracting in the state and Lipschitz in the input have the echo state
-property, forget their initial state and have fading memory; contracting echo state networks;
+Reservoir iterations contracting in the state forget their initial state and entrain to periodic
+inputs, and, if Lipschitz in the input, have the echo state property and fading memory;
+contracting echo state networks;
 necessary conditions; continuous-time reservoirs; the direct parametrization of contracting
 synaptic matrices; an example where a small spectral radius fails; deep reservoirs; and
 generalized synchronization with a driving system.
@@ -65,14 +66,18 @@ theorem norm_sub_le_pow_of_contracting {T : E → V → E} {u : ℤ → V} {ρ :
 
 omit [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup V] in
 /-- For a reservoir iteration contracting along the input, two solutions bounded on `k ≤ 0`
-coincide. -/
-@[blueprint "lem:neural-reservoir-solutions-unique"
+coincide.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (i). -/
+@[blueprint "ctds:thm:contracting-reservoirs:forgetting:unique"
   (title := "Solutions bounded in the past coincide")
-  (latexEnv := "lemma")
   (statement := /-- Let $\rho \in [0, 1)$ and let $\mathsf{T}(\cdot, u(k))$ be Lipschitz with
     constant $\rho$ for every $k$.  Two solutions of the reservoir iteration
     (\cref{ctds:eq:reservoir-iteration}) on $\mathbb{Z}$ that are bounded on $\{k \le 0\}$
-    coincide. -/)
+    coincide.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~10.17 (i). -/)
   (proof := /-- By \cref{lem:neural-reservoir-solutions-approach} from a time $k_0 \le \min(k, 0)$,
     $\|x(k) - y(k)\| \le \rho^{k - k_0} M$ with $M$ a bound of $\|x - y\|$ on $\{k \le 0\}$; let
     $k_0 \to -\infty$. -/)]
@@ -103,43 +108,35 @@ theorem eq_of_isReservoirSolution_of_contracting {T : E → V → E} {u : ℤ �
   have h0 : ‖x k - y k‖ ≤ 0 := ge_of_tendsto' hlim hle
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h0)
 
-omit [NormedSpace ℝ E] in
-/-- A reservoir iteration contracting along a bounded input, and Lipschitz in the input at the
-origin, has a bounded solution on `ℤ`. -/
+omit [NormedSpace ℝ E] [NormedAddCommGroup V] in
+/-- A reservoir iteration contracting along an input sequence `u` for which `T(0, u(k))` is
+bounded has a bounded solution on `ℤ`. -/
 @[blueprint "lem:neural-reservoir-exists-echo"
   (title := "Contracting reservoirs have echoes")
   (latexEnv := "lemma")
-  (statement := /-- Let $E$ be complete, $\rho \in [0, 1)$, $\ell \ge 0$, and $u$ a bounded input
-    sequence such that $\mathsf{T}(\cdot, u(k))$ is Lipschitz with constant $\rho$ for every $k$
-    and $\|\mathsf{T}(0, u(k)) - \mathsf{T}(0, u(0))\| \le \ell \|u(k) - u(0)\|$.  Then the
-    reservoir iteration (\cref{ctds:eq:reservoir-iteration}) has a bounded solution on
-    $\mathbb{Z}$ (\cref{ctds:def:echo-state-property:echo}). -/)
+  (statement := /-- Let $E$ be complete, $\rho \in [0, 1)$, and $u$ an input sequence such that
+    $\mathsf{T}(\cdot, u(k))$ is Lipschitz with constant $\rho$ for every $k$ and the sequence
+    $\{\mathsf{T}(0, u(k))\}_k$ is bounded.  Then the reservoir iteration
+    (\cref{ctds:eq:reservoir-iteration}) has a bounded solution on $\mathbb{Z}$
+    (\cref{ctds:def:echo-state-property:echo}). -/)
   (proof := /-- The map $x \mapsto (k \mapsto \mathsf{T}(x(k - 1), u(k - 1)))$ sends bounded
     sequences to bounded sequences and is a contraction with factor $\rho$ in the supremum norm;
     its fixed point (Banach contraction theorem) is a bounded solution. -/)]
-theorem exists_isEcho_of_contracting {T : E → V → E} {u : ℤ → V} {ρ ℓ : ℝ}
-    (hρ : ρ ∈ Ico (0 : ℝ) 1) (hℓ : 0 ≤ ℓ)
+theorem exists_isEcho_of_contracting {T : E → V → E} {u : ℤ → V} {ρ : ℝ}
+    (hρ : ρ ∈ Ico (0 : ℝ) 1)
     (hT : ∀ k x y, ‖T x (u k) - T y (u k)‖ ≤ ρ * ‖x - y‖)
-    (hTu : ∀ k, ‖T 0 (u k) - T 0 (u 0)‖ ≤ ℓ * ‖u k - u 0‖)
-    (hub : Bornology.IsBounded (range u)) : ∃ x, IsEcho T u x := by
-  obtain ⟨R, hR⟩ := hub.exists_norm_le
-  have hbd : ∀ (x : ℤ →ᵇ E) k, ‖T (x (k - 1)) (u (k - 1))‖ ≤
-      ρ * ‖x‖ + (ℓ * (R + R) + ‖T 0 (u 0)‖) := fun x k => by
+    (hb : Bornology.IsBounded (range fun k => T 0 (u k))) : ∃ x, IsEcho T u x := by
+  obtain ⟨B, hB⟩ := hb.exists_norm_le
+  have hbd : ∀ (x : ℤ →ᵇ E) k, ‖T (x (k - 1)) (u (k - 1))‖ ≤ ρ * ‖x‖ + B := fun x k => by
     have h1 := hT (k - 1) (x (k - 1)) 0
-    have h2 := hTu (k - 1)
-    have h3 : ‖u (k - 1) - u 0‖ ≤ R + R :=
-      (norm_sub_le _ _).trans (add_le_add (hR _ ⟨_, rfl⟩) (hR _ ⟨_, rfl⟩))
     have h4 : ‖x (k - 1)‖ ≤ ‖x‖ := x.norm_coe_le_norm _
+    have h5 := hB _ ⟨k - 1, rfl⟩
     calc ‖T (x (k - 1)) (u (k - 1))‖
-        ≤ ‖T (x (k - 1)) (u (k - 1)) - T 0 (u (k - 1))‖ + ‖T 0 (u (k - 1)) - T 0 (u 0)‖ +
-          ‖T 0 (u 0)‖ := by
-          have := norm_add₃_le (a := T (x (k - 1)) (u (k - 1)) - T 0 (u (k - 1)))
-            (b := T 0 (u (k - 1)) - T 0 (u 0)) (c := T 0 (u 0))
-          simpa using this
-      _ ≤ ρ * ‖x (k - 1)‖ + ℓ * (R + R) + ‖T 0 (u 0)‖ := by
+        ≤ ‖T (x (k - 1)) (u (k - 1)) - T 0 (u (k - 1))‖ + ‖T 0 (u (k - 1))‖ := by
+          simpa using norm_add_le (T (x (k - 1)) (u (k - 1)) - T 0 (u (k - 1))) (T 0 (u (k - 1)))
+      _ ≤ ρ * ‖x (k - 1)‖ + B := by
         gcongr
-        · simpa using h1
-        · exact h2.trans (by gcongr)
+        simpa using h1
       _ ≤ _ := by nlinarith [hρ.1]
   let F : (ℤ →ᵇ E) → (ℤ →ᵇ E) := fun x =>
     BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
@@ -160,7 +157,7 @@ omit [NormedSpace ℝ E] in
 /-- **Echoes**: a reservoir iteration contracting in the state and Lipschitz in the input has the
 echo state property.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (i). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iii). -/
 @[blueprint "ctds:thm:contracting-reservoirs:echo"
   (title := "Contracting reservoirs have the echo state property")
   (statement := /-- Let $\mathsf{T}(\cdot, u)$ be strongly contracting with factor $\rho \in [0, 1)$
@@ -171,45 +168,57 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
     sequence is its only solution on $\mathbb{Z}$ bounded as $k \to -\infty$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (i). -/)
-  (proof := /-- The discrete-time input-to-state stability estimate
-    (\cref{ctds:cor:discrete-ISS:i}) along the solutions started at times $k_0 \to -\infty$ gives a
-    Cauchy family whose limit is the echo; two solutions bounded in the past differ by at most
-    $\rho^{k - k_0}$ times a bounded quantity. -/)]
+    Theorem~10.17 (iii). -/)
+  (proof := /-- For a bounded input sequence, the Lipschitz bound makes
+    $\{\mathsf{T}(0, u(k))\}_k$ bounded, so \cref{lem:neural-reservoir-exists-echo} gives a bounded
+    solution, and \cref{ctds:thm:contracting-reservoirs:forgetting:unique} gives its uniqueness
+    among the solutions bounded in the past. -/)]
 theorem hasEchoStateProperty_of_contracting {T : E → V → E} {𝒰 : Set V} {ρ ℓ : ℝ}
-    (hρ : ρ ∈ Ico (0 : ℝ) 1) (hℓ : 0 ≤ ℓ)
+    (hρ : ρ ∈ Ico (0 : ℝ) 1)
     (hT : ∀ u ∈ 𝒰, ∀ x y, ‖T x u - T y u‖ ≤ ρ * ‖x - y‖)
     (hTu : ∀ x, ∀ u ∈ 𝒰, ∀ v ∈ 𝒰, ‖T x u - T x v‖ ≤ ℓ * ‖u - v‖) :
     HasEchoStateProperty T 𝒰 := by
   intro u hu hub
-  obtain ⟨x, hx⟩ := exists_isEcho_of_contracting hρ hℓ (fun k => hT _ (hu k))
-    (fun k => hTu 0 _ (hu k) _ (hu 0)) hub
+  obtain ⟨R, hR⟩ := hub.exists_norm_le
+  have hb : Bornology.IsBounded (range fun k => T 0 (u k)) := by
+    refine isBounded_iff_forall_norm_le.2 ⟨|ℓ| * (R + R) + ‖T 0 (u 0)‖, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    have h2 := hTu 0 _ (hu k) _ (hu 0)
+    have h3 : ‖u k - u 0‖ ≤ R + R :=
+      (norm_sub_le _ _).trans (add_le_add (hR _ ⟨_, rfl⟩) (hR _ ⟨_, rfl⟩))
+    calc ‖T 0 (u k)‖ ≤ ‖T 0 (u k) - T 0 (u 0)‖ + ‖T 0 (u 0)‖ := by
+          simpa using norm_add_le (T 0 (u k) - T 0 (u 0)) (T 0 (u 0))
+      _ ≤ |ℓ| * (R + R) + ‖T 0 (u 0)‖ := by
+        gcongr
+        calc ‖T 0 (u k) - T 0 (u 0)‖ ≤ ℓ * ‖u k - u 0‖ := h2
+          _ ≤ |ℓ| * ‖u k - u 0‖ := mul_le_mul_of_nonneg_right (le_abs_self ℓ) (norm_nonneg _)
+          _ ≤ |ℓ| * (R + R) := mul_le_mul_of_nonneg_left h3 (abs_nonneg ℓ)
+  obtain ⟨x, hx⟩ := exists_isEcho_of_contracting hρ (fun k => hT _ (hu k)) hb
   exact ⟨x, hx, fun y hy hyb => eq_of_isReservoirSolution_of_contracting hρ
     (fun k => hT _ (hu k)) hy hx.1 hyb (hx.2.subset (image_subset_range _ _))⟩
 
 omit [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup V] in
-/-- **Forgetting of the initial state**: every solution from time `k₀` approaches the echo
-geometrically with factor `ρ`.
+/-- **Forgetting of the initial state**: every solution from time `k₀` approaches a solution
+`x_u` on `ℤ` geometrically with factor `ρ`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (ii). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (i). -/
 @[blueprint "ctds:thm:contracting-reservoirs:forgetting"
   (title := "Contracting reservoirs forget the initial state")
   (statement := /-- Let $\mathsf{T}(\cdot, u)$ be strongly contracting with factor $\rho \in [0, 1)$
-    for every
-    $u \in \mathcal{U}$, and $\mathsf{T}(x, \cdot)$ be $\ell$-Lipschitz on $\mathcal{U}$ for every
-    $x$.  For each bounded input sequence $u$ with echo $x_u$, every solution $x$ from a time $k_0$
-    satisfies $\|x(k) - x_u(k)\| \le \rho^{k - k_0} \|x(k_0) - x_u(k_0)\|$ for $k \ge k_0$.
+    for every $u \in \mathcal{U}$.  For each input sequence $u$ and each solution $x_u$ on
+    $\mathbb{Z}$, every solution $x$ from a time $k_0$ satisfies
+    $\|x(k) - x_u(k)\| \le \rho^{k - k_0} \|x(k_0) - x_u(k_0)\|$ for $k \ge k_0$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (ii). -/)
+    Theorem~10.17 (i). -/)
   (proof := /-- Induction on $k$ with the contraction of $\mathsf{T}(\cdot, u(k))$. -/)]
 theorem norm_sub_echo_le {T : E → V → E} {𝒰 : Set V} {ρ : ℝ} (hρ : ρ ∈ Ico (0 : ℝ) 1)
     (hT : ∀ u ∈ 𝒰, ∀ x y, ‖T x u - T y u‖ ≤ ρ * ‖x - y‖)
     {u : ℤ → V} (hu : ∀ k, u k ∈ 𝒰)
-      {xu : ℤ → E} (hxu : IsEcho T u xu) {x : ℤ → E}
+      {xu : ℤ → E} (hxu : IsReservoirSolution T u xu) {x : ℤ → E}
     {k₀ : ℤ} (hx : ∀ k, k₀ ≤ k → x (k + 1) = T (x k) (u k)) {k : ℤ} (hk : k₀ ≤ k) :
     ‖x k - xu k‖ ≤ ρ ^ (k - k₀).toNat * ‖x k₀ - xu k₀‖ := by
-  exact norm_sub_le_pow_of_contracting hρ.1 (fun j => hT _ (hu j)) hx (fun j _ => hxu.1 j) hk
+  exact norm_sub_le_pow_of_contracting hρ.1 (fun j => hT _ (hu j)) hx (fun j _ => hxu j) hk
 
 /-- A sequence bounded above with `e(k + 1) ≤ ρ e(k) + a(k)`, `ρ ∈ [0, 1)` and `a ≥ 0` bounded,
 satisfies `e(k) ≤ Σ_{j ≥ 0} ρ^j a(k - j - 1)`. -/
@@ -259,7 +268,7 @@ theorem le_tsum_of_le_mul_add {e a : ℤ → ℝ} {ρ : ℝ} (hρ : ρ ∈ Ico (
 omit [NormedSpace ℝ E] in
 /-- **Fading memory**: the iteration has fading memory with weights `w_j = ℓ ρ^{j-1}`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iii). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iv). -/
 @[blueprint "ctds:thm:contracting-reservoirs:memory"
   (title := "Contracting reservoirs have fading memory")
   (statement := /-- Let $\mathsf{T}(\cdot, u)$ be strongly contracting with factor $\rho \in [0, 1)$
@@ -269,7 +278,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
     weights $w_j = \ell \rho^{j-1}$, $j \ge 1$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (iii). -/)
+    Theorem~10.17 (iv). -/)
   (proof := /-- The convolution bound of discrete-time input-to-state stability
     (\cref{ctds:cor:discrete-ISS:i}) applied to two echoes, started in the far past. -/)]
 theorem hasFadingMemory_of_contracting {T : E → V → E} {𝒰 : Set V} {ρ ℓ : ℝ}
@@ -278,7 +287,7 @@ theorem hasFadingMemory_of_contracting {T : E → V → E} {𝒰 : Set V} {ρ �
     (hTu : ∀ x, ∀ u ∈ 𝒰, ∀ v ∈ 𝒰, ‖T x u - T x v‖ ≤ ℓ * ‖u - v‖) :
     HasFadingMemory T 𝒰 (fun j => ℓ * ρ ^ (j - 1)) := by
   refine ⟨fun j => mul_nonneg hℓ (pow_nonneg hρ.1 _), ?_,
-    hasEchoStateProperty_of_contracting hρ hℓ hT hTu, ?_⟩
+    hasEchoStateProperty_of_contracting hρ hT hTu, ?_⟩
   · refine (summable_nat_add_iff 1).1 ?_
     simpa using (summable_geometric_of_lt_one hρ.1 hρ.2).mul_left ℓ
   intro u v xu xv hu hv hub hvb hxu hxv k
@@ -307,14 +316,14 @@ theorem hasFadingMemory_of_contracting {T : E → V → E} {𝒰 : Set V} {ρ �
 
 /-- The weights `ℓ ρ^{j-1}`, `j ≥ 1`, have sum `ℓ / (1 - ρ)`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iii). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iv). -/
 @[blueprint "ctds:thm:contracting-reservoirs:memory:sum"
   (title := "Sum of the fading-memory weights")
   (latexEnv := "lemma")
   (statement := /-- For $\rho \in [0, 1)$, $\sum_{j=1}^\infty \ell \rho^{j-1} = \ell / (1 - \rho)$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (iii). -/)
+    Theorem~10.17 (iv). -/)
   (proof := /-- Geometric series. -/)]
 theorem tsum_fading_weights {ρ ℓ : ℝ} (hρ : ρ ∈ Ico (0 : ℝ) 1) :
     ∑' j : ℕ, ℓ * ρ ^ j = ℓ / (1 - ρ) := by
@@ -323,7 +332,7 @@ theorem tsum_fading_weights {ρ ℓ : ℝ} (hρ : ρ ∈ Ico (0 : ℝ) 1) :
 omit [NormedSpace ℝ E] in
 /-- `x_u(k)` depends only on the inputs `u(j)`, `j < k`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iii). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iv). -/
 @[blueprint "ctds:thm:contracting-reservoirs:memory:causal"
   (title := "Echoes depend only on past inputs")
   (statement := /-- Let $\mathsf{T}(\cdot, u)$ be strongly contracting with factor $\rho \in [0, 1)$
@@ -332,7 +341,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
     $x$.  If two bounded input sequences agree before time $k$, their echoes agree at time $k$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (iii). -/)
+    Theorem~10.17 (iv). -/)
   (proof := /-- The fading-memory bound (\cref{ctds:thm:contracting-reservoirs:memory}) at time $k$
     involves
     only $u(j) - v(j)$ with $j < k$. -/)]
@@ -350,20 +359,19 @@ theorem echo_eq_of_eqOn_Iio {T : E → V → E} {𝒰 : Set V} {ρ ℓ : ℝ} (h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
 omit [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup V] in
-/-- **Entrainment**: a `p`-periodic input sequence has a `p`-periodic echo.
+/-- **Entrainment**: the echo of a `p`-periodic input sequence is `p`-periodic.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iv). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (ii). -/
 @[blueprint "ctds:thm:contracting-reservoirs:shift:periodic"
   (title := "Periodic inputs have periodic echoes")
   (statement := /-- Let $\mathsf{T}(\cdot, u)$ be strongly contracting with factor $\rho \in [0, 1)$
-    for every
-    $u \in \mathcal{U}$, and $\mathsf{T}(x, \cdot)$ be $\ell$-Lipschitz on $\mathcal{U}$ for every
-    $x$.  A $p$-periodic bounded input sequence has a $p$-periodic echo.
+    for every $u \in \mathcal{U}$.  A bounded solution $x_u$ on $\mathbb{Z}$ for a $p$-periodic
+    input sequence $u$ is $p$-periodic.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (iv). -/)
-  (proof := /-- \cref{ctds:thm:contracting-reservoirs:shift} with $s = p$ and uniqueness of the echo
-    (\cref{ctds:thm:contracting-reservoirs:echo}). -/)]
+    Theorem~10.17 (ii). -/)
+  (proof := /-- \cref{ctds:thm:contracting-reservoirs:shift} with $s = p$ and
+    \cref{ctds:thm:contracting-reservoirs:forgetting:unique}. -/)]
 theorem echo_periodic {T : E → V → E} {𝒰 : Set V} {ρ : ℝ} (hρ : ρ ∈ Ico (0 : ℝ) 1)
     (hT : ∀ u ∈ 𝒰, ∀ x y, ‖T x u - T y u‖ ≤ ρ * ‖x - y‖)
     {u : ℤ → V} (hu : ∀ k, u k ∈ 𝒰)
@@ -376,20 +384,48 @@ theorem echo_periodic {T : E → V → E} {𝒰 : Set V} {ρ : ℝ} (hρ : ρ �
     (hs.2.subset (image_subset_range _ _)) (hxu.2.subset (image_subset_range _ _))
   exact congrFun this k
 
+omit [NormedSpace ℝ E] [NormedAddCommGroup V] in
+/-- **Entrainment**: a `p`-periodic input sequence has a bounded solution on `ℤ`.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (ii). -/
+@[blueprint "ctds:thm:contracting-reservoirs:shift:periodic:exists"
+  (title := "Periodic inputs have echoes")
+  (statement := /-- Let $E$ be complete and let $\mathsf{T}(\cdot, u)$ be strongly contracting with
+    factor $\rho \in [0, 1)$ for every $u \in \mathcal{U}$.  Every $p$-periodic input sequence,
+    $p \ge 1$, has a bounded solution on $\mathbb{Z}$.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
+    Theorem~10.17 (ii). -/)
+  (proof := /-- The sequence $\{\mathsf{T}(0, u(k))\}_k$ takes at most $p$ values, so that
+    \cref{lem:neural-reservoir-exists-echo} applies. -/)]
+theorem exists_isEcho_of_periodic {T : E → V → E} {𝒰 : Set V} {ρ : ℝ} (hρ : ρ ∈ Ico (0 : ℝ) 1)
+    (hT : ∀ u ∈ 𝒰, ∀ x y, ‖T x u - T y u‖ ≤ ρ * ‖x - y‖)
+    {u : ℤ → V} (hu : ∀ k, u k ∈ 𝒰) {p : ℤ} (hp0 : 0 < p) (hp : ∀ k, u (k + p) = u k) :
+    ∃ xu, IsEcho T u xu := by
+  have hper : Function.Periodic u p := hp
+  have hmod : ∀ k, u k = u (k % p) := fun k => by
+    have h := (hper.zsmul (k / p)) (k % p)
+    rwa [smul_eq_mul, mul_comm (k / p) p, Int.emod_add_mul_ediv] at h
+  refine exists_isEcho_of_contracting hρ (fun k => hT _ (hu k)) ?_
+  refine ((Set.finite_Ico 0 p).image fun j => T 0 (u j)).isBounded.subset ?_
+  rintro _ ⟨k, rfl⟩
+  refine ⟨k % p, ⟨Int.emod_nonneg k hp0.ne', Int.emod_lt_of_pos k hp0⟩, ?_⟩
+  change T 0 (u (k % p)) = T 0 (u k)
+  rw [← hmod]
+
 omit [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup V] in
 /-- A constant input `ub` has a constant echo, the fixed point of `T(·, ub)`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iv). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (ii). -/
 @[blueprint "ctds:thm:contracting-reservoirs:shift:constant"
   (title := "Constant inputs have constant echoes")
   (statement := /-- Let $\mathsf{T}(\cdot, u)$ be strongly contracting with factor $\rho \in [0, 1)$
-    for every
-    $u \in \mathcal{U}$, and $\mathsf{T}(x, \cdot)$ be $\ell$-Lipschitz on $\mathcal{U}$ for every
-    $x$.  The echo of a constant input sequence $u(k) \equiv \bar u$ is constant, equal to the
-    fixed point of $\mathsf{T}(\cdot, \bar u)$.
+    for every $u \in \mathcal{U}$.  A bounded solution on $\mathbb{Z}$ for a constant input
+    sequence $u(k) \equiv \bar u$ is constant, equal to the fixed point of
+    $\mathsf{T}(\cdot, \bar u)$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (iv). -/)
+    Theorem~10.17 (ii). -/)
   (proof := /-- The constant sequence $\bar x$ is a bounded solution; uniqueness of the echo. -/)]
 theorem echo_const {T : E → V → E} {𝒰 : Set V} {ρ : ℝ} (hρ : ρ ∈ Ico (0 : ℝ) 1)
     (hT : ∀ u ∈ 𝒰, ∀ x y, ‖T x u - T y u‖ ≤ ρ * ‖x - y‖)
@@ -1709,7 +1745,7 @@ theorem hasEchoStateProperty_deepReservoirMap {L : ℕ} {d : ℕ → ℕ}
     (T' := fun x u => WithVectorNorm.of Nε (deepReservoirMap h A B b φ x.vec u))
     (fun _ _ => rfl) ?_
   refine hasEchoStateProperty_of_contracting (ρ := ((⨆ i, γ i) + 1) / 2) (ℓ := ℓin)
-    ⟨by linarith, by linarith⟩ hℓin0 (fun u _ x y => ?_) (fun x u _ v _ => ?_)
+    ⟨by linarith, by linarith⟩ (fun u _ x y => ?_) (fun x u _ v _ => ?_)
   · simp only [WithVectorNorm.norm_def, WithVectorNorm.vec_sub, hNε, Pi.sub_apply]
     exact hcon x.vec y.vec u
   · simp only [WithVectorNorm.norm_def, WithVectorNorm.vec_sub, hNε, Pi.sub_apply]

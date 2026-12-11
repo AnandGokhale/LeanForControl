@@ -432,7 +432,7 @@ variable {E V : Type*} [PseudoMetricSpace E]
 
 /-- **Time invariance**: the echo of the shifted input `k ↦ u(k + s)` is `k ↦ x_u(k + s)`.
 
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (iv). -/
+Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.17 (ii). -/
 @[blueprint "ctds:thm:contracting-reservoirs:shift"
   (title := "Echoes of shifted inputs")
   (statement := /-- For each $s \in \mathbb{Z}$, if $x_u$ is the echo of $u$, then $k \mapsto x_u(k
@@ -440,7 +440,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10
     of $k \mapsto u(k + s)$.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.17 (iv). -/)
+    Theorem~10.17 (ii). -/)
   (proof := /-- Substitute $k + s$ for $k$ in the iteration. -/)]
 theorem isEcho_shift {T : E → V → E} {u : ℤ → V} {xu : ℤ → E}
     (hxu : IsEcho T u xu) (s : ℤ) :
