@@ -28,7 +28,9 @@ property) applies to it unchanged.  This file has:
 * monotonic norms: monotonic iff absolute (`isMonotone_iff_absolute`), and the diagonally weighted
   ℓᵖ norms and the diagonally weighted Euclidean norms are monotonic
   (`isMonotone_weighted_lpNorm_diagonal`, `isMonotone_weightedEuclidean_diagonal`);
-* the comparison `‖v‖∞ ≤ ‖v‖₂ ≤ ‖v‖₁ ≤ √n ‖v‖₂ ≤ n ‖v‖∞` of the ℓᵖ norms;
+* the comparison `‖v‖∞ ≤ ‖v‖₂ ≤ ‖v‖₁ ≤ √n ‖v‖₂ ≤ n ‖v‖∞` of the ℓᵖ norms, and Hölder's inequality
+  `|xᵀ y| ≤ ‖x‖_p ‖y‖_q` with its equality case (`abs_dotProduct_le_lpNorm_mul`,
+  `exists_dotProduct_eq_lpNorm`);
 * the transfer theorems `opNorm_weighted`, `logNorm_weighted`, `oneSidedLipschitz_weighted`:
   `‖A‖_R = ‖R A R⁻¹‖`, `μ_R(A) = μ(R A R⁻¹)` and the same for one-sided Lipschitz constants;
 * the ℓ∞ log norm as the log norm on `n → ℝ` (`logNorm_lpNorm_top`), and the inner product
@@ -636,6 +638,117 @@ theorem sqrt_card_mul_lpNorm_two_le_card_mul_lpNorm_top (v : n → 𝕜) :
       ≤ √(Fintype.card n) * (√(Fintype.card n) * lpNorm 𝕜 ⊤ v) := by gcongr
     _ = Fintype.card n * lpNorm 𝕜 ⊤ v := by
       rw [← mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+
+omit [DecidableEq n] in
+/-- Hölder's inequality for the `ℓ_p` norms on `ℝⁿ`: `|xᵀ y| ≤ ‖x‖_p ‖y‖_q` for conjugate
+exponents `1/p + 1/q = 1`. -/
+@[blueprint "lem:vectorNorm-abs-dotProduct-le-lpNorm-mul"
+  (title := "Hölder's inequality")
+  (latexEnv := "lemma")
+  (statement := /-- For $p, q \in [1, \infty]$ with $1/p + 1/q = 1$ and
+    $x, y \in \mathbb{R}^n$, $|x^\top y| \le \|x\|_p \, \|y\|_q$
+    (\cref{def:vectorNorm-lpNorm}). -/)
+  (proof := /-- The triangle inequality gives $|x^\top y| \le \sum_i |x_i| |y_i|$. For
+    $p = \infty$ or $q = \infty$ each $|x_i|$, respectively $|y_i|$, is at most the $\ell_\infty$
+    norm. Otherwise the finite-sum Hölder inequality bounds the sum. -/)]
+theorem abs_dotProduct_le_lpNorm_mul
+    {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hpq : p.HolderConjugate q)
+    (x y : n → ℝ) :
+    |x ⬝ᵥ y| ≤ lpNorm ℝ p x * lpNorm ℝ q y := by
+  have := hpq
+  have habs : |x ⬝ᵥ y| ≤ ∑ i, |x i| * |y i| := by
+    simpa [dotProduct, abs_mul] using Finset.abs_sum_le_sum_abs (fun i ↦ x i * y i) Finset.univ
+  by_cases hp : p = ⊤
+  · have hq : q = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one p q).1 hp
+    subst hp hq
+    rw [lpNorm_one_apply, Finset.mul_sum]
+    refine habs.trans (Finset.sum_le_sum fun i _ ↦ ?_)
+    rw [Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (PiLp.norm_apply_le (WithLp.toLp ⊤ x) i) (abs_nonneg _)
+  by_cases hq : q = ⊤
+  · have hp1 : p = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one q p).1 hq
+    subst hq hp1
+    rw [lpNorm_one_apply, Finset.sum_mul]
+    refine habs.trans (Finset.sum_le_sum fun i _ ↦ ?_)
+    rw [Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (PiLp.norm_apply_le (WithLp.toLp ⊤ y) i) (abs_nonneg _)
+  have hr := ENNReal.HolderConjugate.toReal_of_ne_top hp hq
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero p q) hp
+  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero q p) hq
+  rw [lpNorm_apply, lpNorm_apply, PiLp.norm_eq_sum hp0, PiLp.norm_eq_sum hq0]
+  refine habs.trans ?_
+  simpa [abs_abs] using
+    Real.inner_le_Lp_mul_Lq Finset.univ (fun i ↦ |x i|) (fun i ↦ |y i|) hr
+
+omit [DecidableEq n] in
+/-- Hölder's inequality is attained: for conjugate exponents `1/p + 1/q = 1`, some `z` with
+`‖z‖_p ≤ 1` has `zᵀ y = ‖y‖_q`. -/
+@[blueprint "lem:vectorNorm-exists-dotProduct-eq-lpNorm"
+  (title := "Hölder's inequality is attained")
+  (latexEnv := "lemma")
+  (statement := /-- For $p, q \in [1, \infty]$ with $1/p + 1/q = 1$ and $y \in \mathbb{R}^n$,
+    there exists $z \in \mathbb{R}^n$ with $\|z\|_p \le 1$ and $z^\top y = \|y\|_q$
+    (\cref{def:vectorNorm-lpNorm}). -/)
+  (proof := /-- Let $s_i = \pm 1$ be the sign of $y_i$. For $q = \infty$ take $z = s_i e_i$ at an
+    index $i$ maximizing $|y_i|$. For $q = 1$ take $z = s$. Otherwise take $z_i = s_i g_i$, where
+    $g \ge 0$ with $\sum_i g_i^p \le 1$ attains the finite-sum Hölder inequality for
+    $(|y_i|)_i$. -/)]
+theorem exists_dotProduct_eq_lpNorm
+    {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hpq : p.HolderConjugate q)
+    (y : n → ℝ) :
+    ∃ z, lpNorm ℝ p z ≤ 1 ∧ z ⬝ᵥ y = lpNorm ℝ q y := by
+  classical
+  have := hpq
+  set s : n → ℝ := fun i ↦ if 0 ≤ y i then 1 else -1 with hs
+  have hsy : ∀ i, s i * y i = |y i| := fun i ↦ by
+    by_cases h : 0 ≤ y i
+    · simp [hs, h, abs_of_nonneg h]
+    · simp [hs, h, abs_of_neg (not_le.1 h)]
+  have hsabs : ∀ i, |s i| = 1 := fun i ↦ by by_cases h : 0 ≤ y i <;> simp [hs, h]
+  by_cases hq : q = ⊤
+  · have hp : p = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one q p).1 hq
+    subst hq hp
+    rcases isEmpty_or_nonempty n with hn | hn
+    · exact ⟨0, by simp, by simp [Subsingleton.elim y 0]⟩
+    obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ |y i|
+    refine ⟨Pi.single i (s i), ?_, ?_⟩
+    · rw [lpNorm_one_apply, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
+        (by simp)]
+      simp [Real.norm_eq_abs, hsabs]
+    · rw [single_dotProduct, hsy]
+      exact le_antisymm (PiLp.norm_apply_le (WithLp.toLp ⊤ y) i) (lpNorm_top_le hi)
+  by_cases hq1 : q = 1
+  · have hp : p = ⊤ := (ENNReal.HolderConjugate.eq_top_iff_eq_one p q).2 hq1
+    subst hq1 hp
+    refine ⟨s, ?_, ?_⟩
+    · rw [lpNorm_top_apply]
+      exact Real.iSup_le (fun i ↦ by rw [Real.norm_eq_abs, hsabs]) zero_le_one
+    · simp only [dotProduct, hsy, lpNorm_one_apply, Real.norm_eq_abs]
+  have hp : p ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one p q).2 hq1
+  have : q.HolderConjugate p := inferInstance
+  have hr := ENNReal.HolderConjugate.toReal_of_ne_top hq hp
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero p q) hp
+  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero q p) hq
+  obtain ⟨⟨g, hg, hgv⟩, -⟩ := NNReal.isGreatest_Lp Finset.univ (fun i ↦ ‖y i‖₊) hr
+  have hg' : ∑ i, (g i : ℝ) ^ p.toReal ≤ 1 := by
+    have := NNReal.coe_le_coe.2 hg
+    push_cast at this
+    exact this
+  have hgv' : ∑ i, |y i| * (g i : ℝ) = (∑ i, |y i| ^ q.toReal) ^ (1 / q.toReal) := by
+    have := congrArg (fun r : NNReal ↦ (r : ℝ)) hgv
+    push_cast at this
+    simpa [Real.norm_eq_abs] using this
+  refine ⟨fun i ↦ s i * g i, ?_, ?_⟩
+  · rw [lpNorm_apply, PiLp.norm_eq_sum hp0]
+    simp only [Real.norm_eq_abs, abs_mul, hsabs, one_mul, NNReal.abs_eq]
+    exact Real.rpow_le_one (Finset.sum_nonneg fun i _ ↦ by positivity) hg' (by positivity)
+  · rw [lpNorm_apply, PiLp.norm_eq_sum hq0]
+    simp only [Real.norm_eq_abs, ← hgv', dotProduct]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← hsy i]
+    ring
 
 end Comparison
 

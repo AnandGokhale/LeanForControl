@@ -14,8 +14,9 @@ public import Mathlib.Analysis.Matrix.Spectrum
 Coordinates of real vectors in the orthonormal eigenbasis `b₁, …, bₙ` of a real symmetric
 matrix `S`, written with the dot product of `ι → ℝ`: the expansion `x = Σᵢ (bᵢ ⬝ᵥ x) bᵢ`,
 Parseval's identity, the eigen-coordinates of `S x`, the quadratic form `x ⬝ᵥ S x` and the
-squared norm of `S x` as weighted sums of squared eigen-coordinates, and the multiplicity of a
-root of the characteristic polynomial as a count of eigenvalues.
+squared norm of `S x` as weighted sums of squared eigen-coordinates, the multiplicity of a
+root of the characteristic polynomial as a count of eigenvalues, and the eigen-coordinates of a
+vector orthogonal to an eigenvector `𝟙` of a simple eigenvalue.
 -/
 
 @[expose] public section
@@ -198,5 +199,25 @@ theorem eq_of_eigenvalues_eq (hS : S.IsHermitian) {c : ℝ}
   have hj' : j ∈ Finset.univ.filter fun k ↦ c = hS.eigenvalues k := by simp [hj]
   rw [ha, Finset.mem_singleton] at hi' hj'
   rw [hi', hj']
+
+/-- A nonvanishing eigen-coordinate of `v ⊥ 𝟙` belongs to an eigenvalue `≠ c`, when `S 𝟙 = c 𝟙`
+and `c` is a simple eigenvalue. -/
+@[blueprint "lem:isHermitian-eigenvalues-ne-of-dotProduct-ne-zero"
+  (title := "Eigen-coordinates on the complement of the all-ones vector")
+  (latexEnv := "lemma")
+  (statement := /-- Let $S \in \mathbb{R}^{n \times n}$ be symmetric with orthonormal eigenbasis
+    $b_1, \dots, b_n$ and eigenvalues $\lambda_1, \dots, \lambda_n$. Let
+    $S \mathbb{1}_n = c \mathbb{1}_n$, with $c$ a simple root of the characteristic polynomial
+    of $S$, and let $v^\top \mathbb{1}_n = 0$. If $b_i^\top v \neq 0$, then
+    $\lambda_i \neq c$. -/)
+  (proof := /-- If $\lambda_i = c$, then no other eigenvalue equals $c$
+    (\cref{lem:isHermitian-eq-of-eigenvalues-eq}), so $b_i^\top v = 0$
+    (\cref{lem:isHermitian-eigenvectorBasis-dotProduct-eq-zero}). -/)]
+theorem eigenvalues_ne_of_dotProduct_ne_zero (hS : S.IsHermitian) {c : ℝ}
+    (hc : S *ᵥ 1 = c • 1) (hmult : S.charpoly.rootMultiplicity c = 1) {v : ι → ℝ}
+    (hv : v ⬝ᵥ 1 = 0) {i : ι} (hi : ⇑(hS.eigenvectorBasis i) ⬝ᵥ v ≠ 0) :
+    hS.eigenvalues i ≠ c := fun hic ↦
+  hi (hS.eigenvectorBasis_dotProduct_eq_zero hc
+    (fun _ hj hjc ↦ hj (hS.eq_of_eigenvalues_eq hmult hjc hic)) hv)
 
 end Matrix.IsHermitian

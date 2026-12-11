@@ -22,6 +22,8 @@ A map `F : ℝⁿ → ℝⁿ`, on `n → ℝ`, has Jacobian matrix `A` at `x` wh
 
 * `Matrix.toCLM` — a matrix as a continuous linear map on `n → ℝ`.
 * `HasJacobianAt F A x` — `F` is differentiable at `x` with Jacobian matrix `A`.
+* `hasJacobianAt_mulVec_add`, `HasJacobianAt.sum`, `HasJacobianAt.const_smul` — the Jacobian of
+  an affine map, of a finite sum of maps and of a scaled map.
 * `integral_kamke_muller_of_isMetzler` — on a convex set, a map with Metzler Jacobians satisfies
   the Kamke–Müller condition: `y ≤ x` and `yᵢ = xᵢ` give `F(y)ᵢ ≤ F(x)ᵢ`.
 -/
@@ -53,6 +55,52 @@ with derivative `v ↦ A v`. -/
     $DF(x) v = A v$. -/)]
 abbrev HasJacobianAt (F : (n → ℝ) → n → ℝ) (A : Matrix n n ℝ) (x : n → ℝ) : Prop :=
   HasFDerivAt F A.toCLM x
+
+/-- The affine map `z ↦ A z + c` has Jacobian `A`. -/
+@[blueprint "lem:hasJacobianAt-mulVec-add"
+  (title := "The Jacobian of an affine map")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ and $c \in \mathbb{R}^n$, the map
+    $z \mapsto Az + c$ has Jacobian $A$ (\cref{def:hasJacobianAt}) at every
+    $x \in \mathbb{R}^n$. -/)
+  (proof := /-- A linear map is its own derivative, and adding a constant does not change the
+    derivative. -/)]
+theorem hasJacobianAt_mulVec_add
+    (A : Matrix n n ℝ)
+    (c x : n → ℝ) :
+    HasJacobianAt (fun z ↦ A *ᵥ z + c) A x :=
+  A.toCLM.hasFDerivAt.add_const c
+
+/-- A finite sum of maps with Jacobians `Jᵢ` at `x` has the Jacobian `Σᵢ Jᵢ` at `x`. -/
+@[blueprint "lem:hasJacobianAt-sum"
+  (title := "Jacobian of a finite sum of maps")
+  (latexEnv := "lemma")
+  (statement := /-- Let $s$ be a finite index set. If each $F_i : \mathbb{R}^d \to \mathbb{R}^d$,
+    $i \in s$, has the Jacobian $J_i$ at $x$ (\cref{def:hasJacobianAt}), then
+    $u \mapsto \sum_{i \in s} F_i(u)$ has the Jacobian $\sum_{i \in s} J_i$ at $x$. -/)
+  (proof := /-- The derivative of a sum is the sum of the derivatives, and
+    $\bigl(\sum_i J_i\bigr) v = \sum_i J_i v$. -/)]
+theorem HasJacobianAt.sum {α : Type*} {s : Finset α} {F : α → (n → ℝ) → n → ℝ}
+    {J : α → Matrix n n ℝ} {x : n → ℝ} (hF : ∀ i ∈ s, HasJacobianAt (F i) (J i) x) :
+    HasJacobianAt (fun u ↦ ∑ i ∈ s, F i u) (∑ i ∈ s, J i) x := by
+  refine (HasFDerivAt.fun_sum hF).congr_fderiv ?_
+  ext v j
+  simp only [FunLike.coe_sum, Finset.sum_apply, toCLM_apply, sum_mulVec]
+
+/-- A map with the Jacobian `A` at `x`, scaled by `r`, has the Jacobian `r A` at `x`. -/
+@[blueprint "lem:hasJacobianAt-const-smul"
+  (title := "Jacobian of a scaled map")
+  (latexEnv := "lemma")
+  (statement := /-- If $F : \mathbb{R}^d \to \mathbb{R}^d$ has the Jacobian $A$ at $x$
+    (\cref{def:hasJacobianAt}) and $r \in \mathbb{R}$, then $u \mapsto r F(u)$ has the
+    Jacobian $r A$ at $x$. -/)
+  (proof := /-- The derivative is linear, and $(r A) v = r (A v)$. -/)]
+theorem HasJacobianAt.const_smul {F : (n → ℝ) → n → ℝ} {A : Matrix n n ℝ}
+    {x : n → ℝ} (hF : HasJacobianAt F A x) (r : ℝ) :
+    HasJacobianAt (fun u ↦ r • F u) (r • A) x := by
+  refine (HasFDerivAt.const_smul hF r).congr_fderiv ?_
+  ext v j
+  simp only [FunLike.coe_smul, Pi.smul_apply, toCLM_apply, smul_mulVec]
 
 open Set in
 /-- **The integral Kamke–Müller condition from a Metzler Jacobian**: on a convex set `C`, for `F`

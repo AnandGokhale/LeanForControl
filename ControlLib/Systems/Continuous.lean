@@ -72,7 +72,8 @@ A trajectory is absolutely continuous on the segments of its set
 locally Lipschitz near the graph of the trajectory — integrated bound, monotonicity, level bound,
 exponential decay — are `IsTrajectoryOn.sub_le_integral_of_lieDerivative_le` and its neighbours;
 `IsTrajectoryOn.sub_le_integral_of_fderiv_le` and `IsTrajectoryOn.antitoneOn_of_fderiv_nonpos` are
-the forms for a time-invariant `V(x)`.
+the forms for a time-invariant `V(x)`.  A continuous linear functional that vanishes on the field
+is constant along every trajectory (`IsTrajectoryOn.map_eq_of_map_vectorField_eq_zero`).
 
 ## Why separate continuous- and discrete-time objects
 
@@ -653,6 +654,55 @@ lemma IsTrajectoryOn.norm_sub_le (h : s.IsTrajectoryOn u x I) {a b B : ℝ} (hab
   rw [(h a b hab hJ).2]
   exact intervalIntegral.norm_integral_le_const_mul hab hB
 
+/-- Along a trajectory of a continuous-time system, a continuous linear functional `ℓ` satisfies
+`ℓ(x(b) - x(a)) = ∫ₐᵇ ℓ(f(τ, x(τ), u(τ))) dτ`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-map-sub-eq-integral"
+  (title := "Linear functionals along a trajectory")
+  (latexEnv := "lemma")
+  (statement := /-- Let $x$ be a trajectory of a continuous-time system
+    $\dot x = f(t, x, u(t))$ with state space $E$ on $I \subseteq \mathbb{R}$
+    (\cref{def:continuousSystem-isTrajectoryOn}), let $\ell : E \to \mathbb{R}$ be a continuous
+    linear functional and let $a \le b$ with $[a, b] \subseteq I$. Then
+    \[ \ell\bigl(x(b) - x(a)\bigr) = \int_a^b \ell\bigl(f(\tau, x(\tau), u(\tau))\bigr)\, d\tau. \]
+    -/)
+  (proof := /-- The trajectory satisfies $x(b) - x(a) = \int_a^b f(\tau, x(\tau), u(\tau))\, d\tau$
+    with an integrable integrand, and the continuous linear map $\ell$ commutes with the
+    integral. -/)]
+theorem IsTrajectoryOn.map_sub_eq_integral
+    (hx : s.IsTrajectoryOn u x I)
+    (ℓ : E →L[ℝ] ℝ)
+    {a b : ℝ}
+    (hab : a ≤ b)
+    (hI : Icc a b ⊆ I) :
+    ℓ (x b - x a) = ∫ τ in a..b, ℓ (s.vectorField u τ (x τ)) := by
+  obtain ⟨hint, heq⟩ := hx a b hab hI
+  rw [heq]
+  exact (ℓ.intervalIntegral_comp_comm hint).symm
+
+/-- A continuous linear functional `ℓ` that vanishes on the vector field of a continuous-time
+system is constant along its trajectories. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-map-eq-of-map-vectorField-eq-zero"
+  (title := "Linear conserved quantities")
+  (latexEnv := "lemma")
+  (statement := /-- Let $\ell : E \to \mathbb{R}$ be a continuous linear functional on the state
+    space of a continuous-time system $\dot x = f(t, x, u(t))$ with
+    $\ell\bigl(f(t, z, u(t))\bigr) = 0$ for all $t$ and $z$. Then every trajectory $x$ on
+    $I \subseteq \mathbb{R}$ (\cref{def:continuousSystem-isTrajectoryOn}) satisfies
+    $\ell(x(b)) = \ell(x(a))$ for all $a \le b$ with $[a, b] \subseteq I$. -/)
+  (proof := /-- \cref{lem:continuousSystem-isTrajectoryOn-map-sub-eq-integral} with a zero
+    integrand. -/)]
+theorem IsTrajectoryOn.map_eq_of_map_vectorField_eq_zero
+    (hx : s.IsTrajectoryOn u x I)
+    {ℓ : E →L[ℝ] ℝ}
+    (hℓ : ∀ τ z, ℓ (s.vectorField u τ z) = 0)
+    {a b : ℝ}
+    (hab : a ≤ b)
+    (hI : Icc a b ⊆ I) :
+    ℓ (x b) = ℓ (x a) := by
+  have h := hx.map_sub_eq_integral ℓ hab hI
+  simp only [hℓ, intervalIntegral.integral_zero] at h
+  rwa [map_sub, sub_eq_zero] at h
+
 /-! ### Classical solutions -/
 
 /-- **Classical solutions are trajectories**: an integral curve of
@@ -765,6 +815,33 @@ theorem isTrajectoryOn_iff_isIntegralCurveOn_of_continuous
       (hF.comp_continuousOn (continuousOn_id.prodMk (h.continuousOn hI)))).1 h,
     fun h => (isTrajectoryOn_iff_isIntegralCurveOn hI
       (hF.comp_continuousOn (continuousOn_id.prodMk h.continuousOn))).2 h⟩
+
+open Matrix in
+/-- A trajectory on an interval `I` of `ẋ = A x + u(t)` with a continuous input is a classical
+solution: it has derivative `A x(t) + u(t)` within `I` at every `t ∈ I`. -/
+@[blueprint "lem:continuousSystem-isTrajectoryOn-hasDerivWithinAt-mulVec-add"
+  (title := "Trajectories of a linear system are classical solutions")
+  (latexEnv := "lemma")
+  (statement := /-- Let $A \in \mathbb{R}^{n \times n}$, let $u : \mathbb{R} \to \mathbb{R}^n$
+    be continuous and let $I \subseteq \mathbb{R}$ be an interval. Every trajectory $x$ on $I$
+    (\cref{def:continuousSystem-isTrajectoryOn}) of the time-invariant system
+    (\cref{def:continuousSystem-timeInvariant}) $\dot x = A x + u(t)$ has derivative
+    $A x(t) + u(t)$ within $I$ at every $t \in I$. -/)
+  (proof := /-- The field $(t, y) \mapsto A y + u(t)$ is jointly continuous, so
+    \cref{thm:continuousSystem-isTrajectoryOn-iff-isIntegralCurveOn-of-continuous} applies. -/)]
+theorem IsTrajectoryOn.hasDerivWithinAt_mulVec_add {ι : Type*} [Fintype ι]
+    {A : Matrix ι ι ℝ} {x u : ℝ → ι → ℝ} {I : Set ℝ}
+    (hx : (ContinuousSystem.timeInvariant (fun y w ↦ A *ᵥ y + w) (fun _ _ ↦ ())).IsTrajectoryOn
+      u x I)
+    (hu : Continuous u)
+    (hI : I.OrdConnected) :
+    ∀ t ∈ I, HasDerivWithinAt x (A *ᵥ x t + u t) I t := by
+  have hF : Continuous (Function.uncurry
+      ((ContinuousSystem.timeInvariant (fun y w ↦ A *ᵥ y + w) (fun _ _ ↦ ())).vectorField u)) := by
+    change Continuous fun z : ℝ × (ι → ℝ) => A *ᵥ z.2 + u z.1
+    exact (continuous_const.matrix_mulVec continuous_snd).add (hu.comp continuous_fst)
+  have hcurve := (ContinuousSystem.isTrajectoryOn_iff_isIntegralCurveOn_of_continuous hF hI).1 hx
+  exact fun t ht => hcurve t ht
 
 /-! ### The derivative of a function along the system -/
 

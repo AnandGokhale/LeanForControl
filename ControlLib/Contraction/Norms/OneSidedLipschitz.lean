@@ -1492,6 +1492,34 @@ theorem oneSidedLipschitz_weightedEuclidean_le_iff {P : Matrix n n ℝ} (hP : P.
     WithVectorNorm.inner_weightedEuclidean]
   exact Iff.rfl
 
+/-- A log-norm bound on the Jacobian gives the one-sided Lipschitz bound
+`(Q (x - y))ᵀ Q (G x - G y) ≤ β ‖Q (x - y)‖₂²`. -/
+@[blueprint "lem:vectorNorm-dotProduct-sub-le-of-logNorm-weighted-le"
+  (title := "One-sided Lipschitz bound from a weighted log norm")
+  (latexEnv := "lemma")
+  (statement := /-- Let $Q \in \mathbb{R}^{d \times d}$ be invertible and
+    $G : \mathbb{R}^d \to \mathbb{R}^d$ have the Jacobian $J_G(x)$ at every $x$, with
+    $\mu_{2,Q}(J_G(x)) \le \beta$ for all $x$.  Then, for all $x, y \in \mathbb{R}^d$,
+    \[ \bigl(Q (x - y)\bigr)^\top Q \bigl(G(x) - G(y)\bigr) \le \beta \|Q (x - y)\|_2^2. \] -/)
+  (proof := /-- The one-sided Lipschitz constant of $G$ in $\|Q \cdot\|_2$ is the supremum of
+    the log norms of its Jacobian, hence at most $\beta$.  In the weighted Euclidean norm with
+    weight $Q^\top Q$, this bound is the stated inequality. -/)]
+theorem dotProduct_sub_le_of_logNorm_weighted_le {Q : Matrix n n ℝ} (hQ : IsUnit Q)
+    {G : (n → ℝ) → n → ℝ} {JG : (n → ℝ) → Matrix n n ℝ} (hG : ∀ x, HasJacobianAt G (JG x) x)
+    {β : ℝ} (hβ : ∀ x, ((lpNorm ℝ 2).weighted hQ).logNorm (JG x) ≤ β) (x y : n → ℝ) :
+    (Q *ᵥ (x - y)) ⬝ᵥ (Q *ᵥ (G x - G y)) ≤ β * ((Q *ᵥ (x - y)) ⬝ᵥ (Q *ᵥ (x - y))) := by
+  have h := VectorNorm.oneSidedLipschitz_eq_iSup_logNorm ((lpNorm ℝ 2).weighted hQ) isOpen_univ
+    convex_univ fun x (_ : x ∈ univ) => hG x
+  have hle : ((lpNorm ℝ 2).weighted hQ).oneSidedLipschitz univ G ≤ β := by
+    rw [h]
+    exact iSup₂_le fun x _ => EReal.coe_le_coe_iff.2 (hβ x)
+  rw [weighted_lpNorm_two_eq_weightedEuclidean hQ, oneSidedLipschitz_weightedEuclidean_le_iff]
+    at hle
+  have := hle x trivial y trivial
+  rw [conjTranspose_eq_transpose_of_trivial, ← mulVec_mulVec, dotProduct_mulVec (G x - G y),
+    dotProduct_mulVec (x - y), vecMul_transpose, vecMul_transpose] at this
+  rwa [dotProduct_comm (Q *ᵥ (x - y))]
+
 end VectorNorm
 
 namespace Matrix

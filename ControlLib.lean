@@ -94,6 +94,18 @@ public import ControlLib.Contraction.Properties.Equilibrium
 public import ControlLib.Contraction.Properties.IncrementalISS
 public import ControlLib.Contraction.Properties.Robustness
 public import ControlLib.Contraction.Properties.Tracking
+public import ControlLib.Contraction.Semicontraction.Averaging
+public import ControlLib.Contraction.Semicontraction.Defs
+public import ControlLib.Contraction.Semicontraction.Diffusive
+public import ControlLib.Contraction.Semicontraction.Duality
+public import ControlLib.Contraction.Semicontraction.InducedSeminorm
+public import ControlLib.Contraction.Semicontraction.LaplacianFlows
+public import ControlLib.Contraction.Semicontraction.LinearBounds
+public import ControlLib.Contraction.Semicontraction.ModalDisagreement
+public import ControlLib.Contraction.Semicontraction.PartialContraction
+public import ControlLib.Contraction.Semicontraction.PsdSeminorm
+public import ControlLib.Contraction.Semicontraction.Seminorms
+public import ControlLib.Contraction.Semicontraction.VirtualSystems
 public import ControlLib.Contraction.Systems.ContractionBound
 public import ControlLib.Contraction.Systems.Defs
 public import ControlLib.Examples.FixedPoint
@@ -145,6 +157,7 @@ public import ControlLib.MatrixAlgebra.EuclideanCLM
 public import ControlLib.MatrixAlgebra.Exponential
 public import ControlLib.MatrixAlgebra.HermitianEigen
 public import ControlLib.MatrixAlgebra.Jordan
+public import ControlLib.MatrixAlgebra.Kronecker
 public import ControlLib.MatrixAlgebra.Laplacian
 public import ControlLib.MatrixAlgebra.Metzler
 public import ControlLib.MatrixAlgebra.PerronFrobenius

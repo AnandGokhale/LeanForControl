@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Architect
 import Mathlib.Analysis.Matrix.Hermitian
@@ -23,6 +24,7 @@ in the Euclidean inner product.
   conditions `A A† A = A`, `A† A A† = A†`, `(A A†)ᵀ = A A†`, `(A† A)ᵀ = A† A`; the first and third
   say that `A A†` is the orthogonal projector onto `im A`.
 * `Matrix.setOf_mulVec_eq` — for `y ∈ im A`, the solutions of `A x = y` are `A† y + ker A`.
+* `Matrix.mul_pseudoinverse_eq_one_of_rank_eq_card_rows` — `R R† = I` for `R` of full row rank.
 -/
 
 @[expose] public section
@@ -188,5 +190,33 @@ theorem setOf_mulVec_eq {y : m → ℝ} (hy : y ∈ LinearMap.range A.mulVecLin)
     mulVec_add, mulVec_neg, mulVec_mulVec, ← Matrix.mul_assoc, mul_pseudoinverse_mul_self,
     neg_add_eq_zero]
   exact eq_comm
+
+/-- A matrix `R ∈ ℝ^{k×n}` of full row rank `k` satisfies `R R† = I_k`. -/
+@[blueprint "lem:mul-pseudoinverse-eq-one-of-rank-eq-card-rows"
+  (title := "Pseudoinverse of a full row-rank matrix")
+  (latexEnv := "lemma")
+  (statement := /-- If $R \in \mathbb{R}^{k \times n}$ has full row rank $k$, then its
+    Moore--Penrose pseudoinverse $R^\dagger$ (\cref{def:pseudoinverse}) satisfies
+    $R R^\dagger = I_k$. -/)
+  (proof := /-- The matrix $R$ is onto, and $(R R^\dagger - I_k) R = 0$
+    (\cref{lem:mul-pseudoinverse-mul-self}), so $R R^\dagger - I_k$ vanishes on the image of
+    $R$, which is $\mathbb{R}^k$. -/)]
+theorem mul_pseudoinverse_eq_one_of_rank_eq_card_rows
+    {R : Matrix m n ℝ}
+    (hR : R.rank = Fintype.card m) :
+    R * R.pseudoinverse = 1 := by
+  have hsurj : LinearMap.range R.mulVecLin = ⊤ := by
+    apply Submodule.eq_top_of_finrank_eq
+    rw [← Matrix.rank, hR, Module.finrank_fintype_fun_eq_card]
+  have h0 : (R * R.pseudoinverse - 1) * R = 0 := by
+    rw [Matrix.sub_mul, mul_pseudoinverse_mul_self, Matrix.one_mul, sub_self]
+  rw [← sub_eq_zero]
+  apply Matrix.toLin'.injective
+  apply LinearMap.ext
+  intro y
+  obtain ⟨x, hx⟩ : y ∈ LinearMap.range R.mulVecLin := hsurj ▸ Submodule.mem_top
+  rw [← hx]
+  simp only [Matrix.toLin'_apply, Matrix.mulVecLin_apply, mulVec_mulVec, h0, zero_mulVec,
+    map_zero, LinearMap.zero_apply]
 
 end Matrix
