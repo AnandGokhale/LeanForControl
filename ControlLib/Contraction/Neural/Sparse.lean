@@ -1992,58 +1992,6 @@ theorem sparseRate_ge_of_restrictedIsometry {H : Matrix m ι ℝ} {E : Set ι}
 
 /-! ### The Euclidean rate on a fixed support -/
 
-/-- **Local Euclidean rate**: at a strictly complementary minimizer with support `E`, if `H_E` has
-full column rank and `β = ‖Π_E H_{Eᶜ}‖₂ < 2`, the network is strongly infinitesimally contracting
-in `ℓ₂` near the minimizer with rate `c₂ = (1 + ν - √((1 - ν)² + νβ²))/2`,
-`ν = λ_min(H_EᵀH_E)`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.16 (i). -/
-@[blueprint "ctds:ex:neural-sparse-Euclidean:rate"
-  (title := "The Euclidean local rate on a fixed support")
-  (latexEnv := "lemma")
-  (statement := /-- At a strictly complementary minimizer $x^\star$ with support the equicorrelation
-    set $E$, with
-    $E$ and its complement nonempty and $H_E$ of full column rank, let
-    $\nu = \lambda_{\min}(H_E^\top H_E)$ and $\beta = \|\Pi_E H_{E^c}\|_2$, with
-    $\Pi_E = H_E (H_E^\top H_E)^{-1} H_E^\top$.  If $\beta < 2$, the network is strongly
-    infinitesimally contracting in the $\ell_2$ norm on a neighborhood of $x^\star$ with rate
-    $c_2 = \frac12 (1 + \nu - \sqrt{(1 - \nu)^2 + \nu \beta^2})$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E10.16 (i). -/)
-  (proof := /-- Near $x^\star$ the slopes are $1$ on $E$ and $0$ off $E$; the symmetric part of the
-    resulting constant Jacobian is a $2 \times 2$ block matrix whose largest eigenvalue is $-c_2$.
-    -/)]
-theorem exists_nhds_oneSidedLipschitz_sparseField_le (V : SparseVariant) {H : Matrix m ι ℝ}
-    {b : m → ℝ} {lam : ℝ} (hlam : 0 < lam) {xs : ι → ℝ} (hxs : xs ∈ V.domain)
-    (hmin : IsMinOn (sparseCost H b lam) V.domain xs)
-    (hsupp : {i | xs i ≠ 0} = equicorrelationSet V H b lam xs)
-    (hEne : (equicorrelationSet V H b lam xs).Nonempty)
-      (hEc : (equicorrelationSet V H b lam xs)ᶜ.Nonempty)
-      [DecidablePred (· ∈ equicorrelationSet V H b lam xs)]
-    (hrank : LinearIndependent ℝ (fun i : equicorrelationSet V H b lam xs => Hᵀ i.1))
-    {β : ℝ} (hβ₀ : 0 ≤ β)
-    (hβ : β ^ 2 = (((H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι)) *
-      ((H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι))ᵀ * H.submatrix id
-        (Subtype.val : equicorrelationSet V H b lam xs → ι))⁻¹ *
-      (H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι))ᵀ * H.submatrix id
-        (Subtype.val : ((equicorrelationSet V H b lam xs)ᶜ : Set ι) → ι))ᵀ *
-      ((H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι)) *
-      ((H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι))ᵀ * H.submatrix id
-        (Subtype.val : equicorrelationSet V H b lam xs → ι))⁻¹ *
-      (H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι))ᵀ * H.submatrix id
-        (Subtype.val : ((equicorrelationSet V H b lam xs)ᶜ : Set ι) → ι))).lambdaMax)
-    (hβ2 : β < 2) :
-    ∃ U ∈ nhds xs, (VectorNorm.lpNorm ℝ 2).oneSidedLipschitz U (sparseField V H b lam) ≤
-      ((-((1 + ((H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι))ᵀ *
-          H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι)).lambdaMin -
-        √((1 - ((H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι))ᵀ *
-          H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι)).lambdaMin) ^ 2 +
-          ((H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι))ᵀ *
-            H.submatrix id (Subtype.val : equicorrelationSet V H b lam xs → ι)).lambdaMin * β ^ 2))
-              / 2) : ℝ) : EReal) := by
-  sorry
-
 /-- For `H = [1 ε]`, the network written entrywise. -/
 @[blueprint "lem:neural-sparse-example-two-apply"
   (title := "The network for a two-variable example")
@@ -2127,7 +2075,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E
   (latexEnv := "lemma")
   (statement := /-- For the LASSO with $H = [1\ \varepsilon]$, $0 < \varepsilon < 1$ and $b >
     \lambda$, the rate
-    $c_2 = 1 - \varepsilon/2$ of \cref{ctds:ex:neural-sparse-Euclidean:rate} is the largest rate of
+    $c_2 = 1 - \varepsilon/2$ is the largest rate of
     strong infinitesimal contractivity in $\ell_2$ on a neighborhood of the minimizer.
 
     Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
@@ -2574,46 +2522,6 @@ theorem not_exists_estimate_sparseField_example {ε : ℝ} (hε : ε ∈ Ioo (0 
   linarith
 
 /-! ### Exponential convergence to a unique minimizer -/
-
-/-- **Unique minimizer**: if the minimizer is unique, there are `r > 0` and `c > 0` with local
-exponential convergence in the ball of radius `r` and global linear-exponential decay.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.17 (i). -/
-@[blueprint "ctds:ex:neural-sparse-unique:local"
-  (title := "Exponential convergence to a unique minimizer")
-  (latexEnv := "lemma")
-  (statement := /-- If $x^\star$ is the unique minimizer of the sparse reconstruction problem, there
-    exist $r > 0$
-    and $c > 0$ such that every trajectory with $\|x(0) - x^\star\|_{2,P^{1/2}} \le r$ satisfies
-    $\|x(t) - x^\star\|_{2,P^{1/2}} \le e^{-ct} \|x(0) - x^\star\|_{2,P^{1/2}}$ for $t \ge 0$, and
-    every
-    trajectory satisfies $\|x(t) - x^\star\|_{2,P^{1/2}} \le
-    \operatorname{led}(t; \|x(0) - x^\star\|_{2,P^{1/2}}, r, c)$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E10.17 (i). -/)
-  (proof := /-- Near $x^\star$ the network is piecewise affine with finitely many Hurwitz pieces
-    sharing a
-    quadratic dissipation; nonexpansivity extends the local estimate. -/)]
-theorem exists_exp_led_sparseField (V : SparseVariant) {H : Matrix m ι ℝ} {b : m → ℝ} {lam : ℝ}
-    (hlam : 0 < lam) {xs : ι → ℝ} (hxs : xs ∈ V.domain)
-    (hmin : IsMinOn (sparseCost H b lam) V.domain xs)
-    (huniq : ∀ y ∈ V.domain, IsMinOn (sparseCost H b lam) V.domain y → y = xs)
-      (hP : (1 + Hᵀ * H).PosDef) :
-    ∃ r > 0, ∃ c > 0,
-      (∀ x : ℝ → ι → ℝ,
-          (ContinuousSystem.timeInvariant (fun z _ => sparseField V H b lam z)
-            fun _ _ => ()).IsTrajectoryOn (fun _ => ()) x (Ici 0) →
-        (VectorNorm.weightedEuclidean hP) (x 0 - xs) ≤ r → ∀ t, 0 ≤ t →
-          (VectorNorm.weightedEuclidean hP) (x t - xs) ≤
-            Real.exp (-c * t) * (VectorNorm.weightedEuclidean hP) (x 0 - xs)) ∧
-      ∀ x : ℝ → ι → ℝ,
-          (ContinuousSystem.timeInvariant (fun z _ => sparseField V H b lam z)
-            fun _ _ => ()).IsTrajectoryOn (fun _ => ()) x (Ici 0) → ∀ t,
-        0 ≤ t →
-        (VectorNorm.weightedEuclidean hP) (x t - xs) ≤
-          linearExponentialDecay t ((VectorNorm.weightedEuclidean hP) (x 0 - xs)) r c := by
-  sorry
 
 /-- The cost for `H = [1 1]`, `b = λ`. -/
 @[blueprint "lem:neural-sparse-example-sparseCost-eq"

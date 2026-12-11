@@ -2343,28 +2343,6 @@ theorem re_add_norm_le_of_isFiringRateSlopeCTCertificate {A P : Matrix ι ι ℝ
     ring
   nlinarith [norm_nonneg μ]
 
-/-- For a normal `A` and `c ∈ (0, 1]`, the spectral condition gives the certificate with
-`Λ = I` and `P = 2(1 - c)I - (A + Aᵀ)/2`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.12 (ii). -/
-@[blueprint "ctds:ex:neural-Hurwitz-diagonal:spectral:converse"
-  (title := "Spectral test for normal synaptic matrices")
-  (latexEnv := "lemma")
-  (statement := /-- If $A$ is normal, $c \in (0, 1]$ and $\operatorname{Re}(\lambda) + |\lambda| \le
-    2(1 - c)$ for
-    every eigenvalue, then \cref{ctds:eq:neural-certificates:firing-rate-slope-ct} holds with
-    $C = I_n$, $\Lambda = I_n$ and $P = 2(1 - c) I_n - (A + A^\top)/2$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E10.12 (ii). -/)
-  (proof := /-- Diagonalize $A$ unitarily; the certificate splits into $2 \times 2$ blocks, one per
-    eigenvalue, each negative semidefinite by the spectral condition. -/)]
-theorem isFiringRateSlopeCTCertificate_of_normal {A : Matrix ι ι ℝ} (hA : A * Aᵀ = Aᵀ * A)
-    {c : ℝ} (hc : c ∈ Ioc (0 : ℝ) 1)
-    (hspec : ∀ μ ∈ spectrum ℂ A.complexify, μ.re + ‖μ‖ ≤ 2 * (1 - c)) :
-    IsFiringRateSlopeCTCertificate 1 A ((2 * (1 - c)) • 1 - (1 / 2 : ℝ) • (A + Aᵀ)) 1 c := by
-  sorry
-
 /-- For `A = [0, 4; -4, 0]`, `A - I₂` is Hurwitz diagonally stable.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.12 (iii). -/
@@ -2384,28 +2362,6 @@ theorem isHurwitzDiagonallyStable_skew_four :
   convert (PosDef.one (n := Fin 2) (R := ℝ)).smul (two_pos (α := ℝ)) using 1
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> norm_num
-
-/-- For `A = [0, 4; -4, 0]`, the ReLU and `u = 0`, the firing-rate model is infinitesimally
-nonexpansive with respect to no norm.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Exercise E10.12 (iii). -/
-@[blueprint "ctds:ex:neural-Hurwitz-diagonal:insufficiency"
-  (title := "Diagonal stability does not give nonexpansivity")
-  (latexEnv := "lemma")
-  (statement := /-- For $A = \left[\begin{smallmatrix} 0 & 4 \\ -4 & 0 \end{smallmatrix}\right]$, $C
-    = I_2$, the
-    ReLU (\cref{def:relu}) in both components and $u = 0$, the firing-rate model is not
-    infinitesimally nonexpansive with respect to any norm on $\mathbb{R}^2$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Exercise~E10.12 (iii). -/)
-  (proof := /-- On the two open cones where $(Ax)_1$ and $(Ax)_2$ have opposite signs the Jacobian
-    is
-    constant; the product of the two matrix exponentials along a closed orbit has spectral radius
-    larger than $1$. -/)]
-theorem not_oneSidedLipschitz_firingRateField_relu_skew_le (N : VectorNorm ℝ (Fin 2 → ℝ)) :
-    ¬ N.oneSidedLipschitz univ (firingRateField 1 !![(0 : ℝ), 4; -4, 0] (fun _ => relu) 0) ≤ 0 := by
-  sorry
 
 /-- For the cyclic skew-symmetric `A`, `A - I₃` is Hurwitz diagonally stable.
 

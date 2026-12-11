@@ -572,31 +572,6 @@ theorem tsum_echoState_weights {ρ h β : ℝ} (hρ : ρ < 1) (hh : h ∈ Ioc (0
 
 /-! ### Necessary conditions -/
 
-/-- If the spectral radius of `(1 - h)I + hA` exceeds `1`, the network with `Φ = tanh` and `b = 0`
-does not have the echo state property for the zero input.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 10.19 (i). -/
-@[blueprint "ctds:rem:reservoir-design:necessity"
-  (title := "A large linearization excludes the echo state property")
-  (latexEnv := "lemma")
-  (statement := /-- In the setting of \cref{ctds:rem:reservoir-design:necessity:fixed-point}, if
-    $\rho((1 - h) I_n + h A) > 1$ (\cref{ctds:sec:spectral:spectral-radius}), the network does not
-    have
-    the echo state property.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Remark~10.19 (i). -/)
-  (proof := /-- The origin is an unstable fixed point; a solution on its unstable manifold is
-    bounded in the
-    past and differs from the echo $0$. -/)]
-theorem not_hasEchoStateProperty_of_realSpectralRadius [Fintype κ] {h : ℝ}
-    (hh : h ∈ Ioc (0 : ℝ) 1) {A : Matrix ι ι ℝ}
-    (hA : 1 < ((1 - h) • 1 + h • A).realSpectralRadius) :
-    ¬ HasEchoStateProperty
-      (fun x (u : κ → ℝ) => echoStateMap h A (0 : Matrix ι κ ℝ) 0 (fun _ => Real.tanh) x u) {0} :=
-      by
-  sorry
-
 /-- A real eigenpair of a real matrix gives a complex eigenvalue of its complexification. -/
 @[blueprint "lem:neural-ofReal-mem-spectrum-complexify"
   (title := "Real eigenvalues are complex eigenvalues")
@@ -695,61 +670,6 @@ theorem hasFadingMemory_of_nonneg [Fintype κ] [DecidableEq κ] {A : Matrix ι �
   exact hasFadingMemory_echoStateReservoir (VectorNorm.isMonotone_weighted_lpNorm_diagonal ⊤ _)
     NU le_rfl hlt hh B b hφ
 
-/-- For a nonnegative `A` with `ρ(A) > 1`, `Φ = tanh` and `b = 0`, the network does not have the
-echo state property.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 10.19 (ii). -/
-@[blueprint "ctds:rem:reservoir-design:nonnegative:no-echo"
-  (title := "Nonnegative synaptic matrices with large spectral radius")
-  (latexEnv := "lemma")
-  (statement := /-- For a nonnegative $A$ with $\rho(A) > 1$, $\Phi = \tanh$ and $b = 0$, the
-    network does not have
-    the echo state property.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Remark~10.19 (ii). -/)
-  (proof := /-- \cref{ctds:rem:reservoir-design:nonnegative:radius} and
-    \cref{ctds:rem:reservoir-design:necessity}. -/)]
-theorem not_hasEchoStateProperty_of_nonneg [Fintype κ] {A : Matrix ι ι ℝ}
-    (hA : A.IsNonnegative) (hρ : 1 < A.realSpectralRadius) {h : ℝ} (hh : h ∈ Ioc (0 : ℝ) 1) :
-    ¬ HasEchoStateProperty
-      (fun x (u : κ → ℝ) => echoStateMap h A (0 : Matrix ι κ ℝ) 0 (fun _ => Real.tanh) x u) {0} :=
-      by
-  have hι : Nonempty ι := by
-    by_contra hne
-    rw [not_nonempty_iff] at hne
-    rw [realSpectralRadius_of_isEmpty] at hρ
-    linarith
-  refine not_hasEchoStateProperty_of_realSpectralRadius hh ?_
-  rw [realSpectralRadius_leaky_of_nonneg hA hh]
-  nlinarith [hh.1]
-
-/-- **Continuous-time reservoirs**: for `(0, 1)` slope-restricted activations and `α(M) < 1`, each
-bounded continuous input has exactly one bounded solution on `ℝ`.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 10.19 (iv). -/
-@[blueprint "ctds:rem:reservoir-design:continuous"
-  (title := "Continuous-time reservoirs have unique bounded solutions")
-  (latexEnv := "lemma")
-  (statement := /-- For $\dot x = -x + \Phi(A x + B u(t) + b)$ with $(0, 1)$ slope-restricted
-    activation functions and
-    $\alpha(\lceil A \rceil_{\mathrm{Mzr}}) < 1$, each bounded continuous input
-    $u : \mathbb{R} \to \mathbb{R}^m$ has exactly one bounded solution on $\mathbb{R}$.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Remark~10.19 (iv). -/)
-  (proof := /-- Contractivity in a weighted $\ell_\infty$ norm
-    (\cref{ctds:cor:neural-Metzler:reducible:firing-rate})
-    and the convolution bound of continuous-time input-to-state stability. -/)]
-theorem existsUnique_bounded_solution_firingRate [Fintype κ] {A : Matrix ι ι ℝ} {B : Matrix ι κ ℝ}
-    {b : ι → ℝ} {φ : ι → ℝ → ℝ}
-    (hφ : ∀ i, SlopeRestricted 0 1 (φ i)) (hα : (metzlerMajorant A).spectralAbscissa < 1)
-      {u : ℝ → κ → ℝ}
-    (huc : Continuous u) (hub : Bornology.IsBounded (range u)) :
-    ∃! x : ℝ → ι → ℝ, Bornology.IsBounded (range x) ∧
-      ∀ t, HasDerivAt x (-x t + elementwiseMap φ (A *ᵥ x t + B *ᵥ u t + b)) t := by
-  sorry
-
 /-- Two solutions of the continuous-time firing-rate reservoir with `C = I` under inputs `u`, `v`,
 in a weighted `ℓ∞` norm in which the field is contracting with rate `c` for every input, satisfy
 `D⁺‖x_u - x_v‖ ≤ -c ‖x_u - x_v‖ + ‖B‖ NU(u - v)`. -/
@@ -841,7 +761,8 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Remark 10.
 @[blueprint "ctds:rem:reservoir-design:continuous:memory"
   (title := "Fading memory of continuous-time reservoirs")
   (latexEnv := "lemma")
-  (statement := /-- In the setting of \cref{ctds:rem:reservoir-design:continuous}, with a weighted
+  (statement := /-- For $\dot x = -x + \Phi(A x + B u(t) + b)$ with $(0, 1)$ slope-restricted
+    activation functions and $\alpha(\lceil A \rceil_{\mathrm{Mzr}}) < 1$, with a weighted
     $\ell_\infty$ norm and
     a rate $c$ of \cref{ctds:cor:neural-Metzler:reducible:firing-rate}, the bounded solutions $x_u$,
     $x_v$
@@ -938,24 +859,6 @@ theorem norm_sub_le_integral_firingRate [Fintype κ] [DecidableEq κ] {A : Matri
   exact ge_of_tendsto hlim ((eventually_lt_atBot t).mono fun t₀ ht₀ => hbound t₀ ht₀)
 
 /-! ### Direct parametrization -/
-
-/-- The direct parametrization `𝖠` is smooth.
-
-Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Theorem 10.20. -/
-@[blueprint "ctds:thm:neural-direct-parametrization:smooth"
-  (title := "The direct parametrization is smooth")
-  (statement := /-- The map $\mathsf{A}$ of \cref{ctds:thm:neural-direct-parametrization:map} is
-    smooth.
-
-    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems} (ed.~2),
-    Theorem~10.20. -/)
-  (proof := /-- $I_n + Z^\top Z \succeq I_n$, and the inverse square root is smooth on positive
-    definite
-    matrices. -/)]
-theorem contDiff_directParametrization (ρ : ℝ) :
-    ContDiff ℝ ⊤ (fun p : (ι → ℝ) × (ι → ι → ℝ) =>
-      fun i j => directParametrization ρ p.1 (Matrix.of p.2) i j) := by
-  sorry
 
 omit [DecidableEq ι] in
 /-- `‖Z w‖₂² ≤ (∑ᵢⱼ Zᵢⱼ²) ‖w‖₂²`. -/

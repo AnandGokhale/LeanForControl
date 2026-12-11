@@ -40,8 +40,8 @@ items at the start of the chapter shifted every later theorem-like number by two
 
 ## Declarations
 
-This table is generated from the code and lists every blueprint declaration of the chapter (525,
-7 of them with `sorry`) with its file and line; the Perron–Frobenius rows are the four lemmas
+This table is generated from the code and lists every blueprint declaration of the chapter (517,
+all proved) with its file and line; the Perron–Frobenius rows are the four lemmas
 added to `MatrixAlgebra/PerronFrobenius.lean` for this chapter.
 
 | Book item | Kind | Lean name | Blueprint label | File | Status |
@@ -407,24 +407,22 @@ added to `MatrixAlgebra/PerronFrobenius.lean` for this chapter.
 | Exercise E10.12 (i) | theorem | `Neural.lyapunov_of_isFiringRateSlopeCTCertificate` | `ctds:ex:neural-Hurwitz-diagonal:necessity` | `ControlLib/Contraction/Neural/Certificates.lean:2213` | proved |
 | Exercise E10.12 (i) | theorem | `Neural.isHurwitzDiagonallyStable_of_isFiringRateSlopeCTCertificate` | `ctds:ex:neural-Hurwitz-diagonal:necessity:hds` | `ControlLib/Contraction/Neural/Certificates.lean:2239` | proved |
 | Exercise E10.12 (ii) | theorem | `Neural.re_add_norm_le_of_isFiringRateSlopeCTCertificate` | `ctds:ex:neural-Hurwitz-diagonal:spectral` | `ControlLib/Contraction/Neural/Certificates.lean:2263` | proved |
-| Exercise E10.12 (ii) | theorem | `Neural.isFiringRateSlopeCTCertificate_of_normal` | `ctds:ex:neural-Hurwitz-diagonal:spectral:converse` | `ControlLib/Contraction/Neural/Certificates.lean:2362` | sorry |
-| Exercise E10.12 (iii) | theorem | `Neural.isHurwitzDiagonallyStable_skew_four` | `ctds:ex:neural-Hurwitz-diagonal:insufficiency:hds` | `ControlLib/Contraction/Neural/Certificates.lean:2381` | proved |
-| Exercise E10.12 (iii) | theorem | `Neural.not_oneSidedLipschitz_firingRateField_relu_skew_le` | `ctds:ex:neural-Hurwitz-diagonal:insufficiency` | `ControlLib/Contraction/Neural/Certificates.lean:2406` | sorry |
-| Exercise E10.12 (iv) | theorem | `Neural.isHurwitzDiagonallyStable_cyclic` | `ctds:ex:neural-Hurwitz-diagonal:conservatism:hds` | `ControlLib/Contraction/Neural/Certificates.lean:2423` | proved |
-| Exercise E10.12 (iv) | theorem | `Neural.oneSidedLipschitz_firingRateField_cyclic_le` | `ctds:ex:neural-Hurwitz-diagonal:conservatism:contracting` | `ControlLib/Contraction/Neural/Certificates.lean:2445` | proved |
-| Exercise E10.12 (iv) | theorem | `Neural.not_isFiringRateSlopeCTCertificate_cyclic` | `ctds:ex:neural-Hurwitz-diagonal:conservatism:no-certificate` | `ControlLib/Contraction/Neural/Certificates.lean:2505` | proved |
-| Exercise E10.13 (i) | theorem | `Neural.logNorm_diagonal_subgradient` | `ctds:ex:neural-worst-vertex:subgradient` | `ControlLib/Contraction/Neural/Certificates.lean:2557` | proved |
-| Exercise E10.13 (ii) | theorem | `Neural.logNorm_greedy_lt` | `ctds:ex:neural-worst-vertex:search` | `ControlLib/Contraction/Neural/Certificates.lean:2604` | proved |
-| Exercise E10.13 (ii) | theorem | `Neural.logNorm_vertex_le_iSup` | `ctds:ex:neural-worst-vertex:search:lower-bound` | `ControlLib/Contraction/Neural/Certificates.lean:2653` | proved |
-| — | theorem | `Neural.dotProduct_diagonal_mulVec_le` | `lem:neural-dotProduct-diagonal-mulVec-le` | `ControlLib/Contraction/Neural/Certificates.lean:2670` | proved |
-| Exercise E10.13 (iii) | theorem | `Neural.worstCaseSet_nonempty` | `ctds:ex:neural-worst-vertex:nearest:nonempty` | `ControlLib/Contraction/Neural/Certificates.lean:2688` | proved |
-| Exercise E10.13 (iii) | theorem | `Neural.isClosed_worstCaseSet` | `ctds:ex:neural-worst-vertex:nearest:closed` | `ControlLib/Contraction/Neural/Certificates.lean:2725` | proved |
-| Exercise E10.13 (iii) | theorem | `Neural.convex_worstCaseSet` | `ctds:ex:neural-worst-vertex:nearest:convex` | `ControlLib/Contraction/Neural/Certificates.lean:2750` | proved |
-| — | theorem | `Neural.existsUnique_norm_sub_le_of_isComplete_convex` | `lem:existsUnique-norm-sub-le-of-isComplete-convex` | `ControlLib/Contraction/Neural/Certificates.lean:2781` | proved |
-| Exercise E10.13 (iii) | theorem | `Neural.existsUnique_nearest_worstCaseSet` | `ctds:ex:neural-worst-vertex:nearest:unique` | `ControlLib/Contraction/Neural/Certificates.lean:2817` | proved |
-| Exercise E10.14 (i) | theorem | `Neural.isFiringRateSlopeCTCertificate_submatrix` | `ctds:ex:neural-interconnections:subnetworks:slope` | `ControlLib/Contraction/Neural/Certificates.lean:2871` | proved |
-| Exercise E10.14 (i) | theorem | `Neural.isFiringRateLipschitzCTCertificate_submatrix` | `ctds:ex:neural-interconnections:subnetworks:Lipschitz` | `ControlLib/Contraction/Neural/Certificates.lean:2897` | proved |
-| Exercise E10.14 (ii) | theorem | `Neural.not_isFiringRateSlopeCTCertificate_of_submatrix` | `ctds:ex:neural-interconnections:coupling` | `ControlLib/Contraction/Neural/Certificates.lean:2935` | proved |
+| Exercise E10.12 (iii) | theorem | `Neural.isHurwitzDiagonallyStable_skew_four` | `ctds:ex:neural-Hurwitz-diagonal:insufficiency:hds` | `ControlLib/Contraction/Neural/Certificates.lean:2359` | proved |
+| Exercise E10.12 (iv) | theorem | `Neural.isHurwitzDiagonallyStable_cyclic` | `ctds:ex:neural-Hurwitz-diagonal:conservatism:hds` | `ControlLib/Contraction/Neural/Certificates.lean:2379` | proved |
+| Exercise E10.12 (iv) | theorem | `Neural.oneSidedLipschitz_firingRateField_cyclic_le` | `ctds:ex:neural-Hurwitz-diagonal:conservatism:contracting` | `ControlLib/Contraction/Neural/Certificates.lean:2401` | proved |
+| Exercise E10.12 (iv) | theorem | `Neural.not_isFiringRateSlopeCTCertificate_cyclic` | `ctds:ex:neural-Hurwitz-diagonal:conservatism:no-certificate` | `ControlLib/Contraction/Neural/Certificates.lean:2461` | proved |
+| Exercise E10.13 (i) | theorem | `Neural.logNorm_diagonal_subgradient` | `ctds:ex:neural-worst-vertex:subgradient` | `ControlLib/Contraction/Neural/Certificates.lean:2513` | proved |
+| Exercise E10.13 (ii) | theorem | `Neural.logNorm_greedy_lt` | `ctds:ex:neural-worst-vertex:search` | `ControlLib/Contraction/Neural/Certificates.lean:2560` | proved |
+| Exercise E10.13 (ii) | theorem | `Neural.logNorm_vertex_le_iSup` | `ctds:ex:neural-worst-vertex:search:lower-bound` | `ControlLib/Contraction/Neural/Certificates.lean:2609` | proved |
+| — | theorem | `Neural.dotProduct_diagonal_mulVec_le` | `lem:neural-dotProduct-diagonal-mulVec-le` | `ControlLib/Contraction/Neural/Certificates.lean:2626` | proved |
+| Exercise E10.13 (iii) | theorem | `Neural.worstCaseSet_nonempty` | `ctds:ex:neural-worst-vertex:nearest:nonempty` | `ControlLib/Contraction/Neural/Certificates.lean:2644` | proved |
+| Exercise E10.13 (iii) | theorem | `Neural.isClosed_worstCaseSet` | `ctds:ex:neural-worst-vertex:nearest:closed` | `ControlLib/Contraction/Neural/Certificates.lean:2681` | proved |
+| Exercise E10.13 (iii) | theorem | `Neural.convex_worstCaseSet` | `ctds:ex:neural-worst-vertex:nearest:convex` | `ControlLib/Contraction/Neural/Certificates.lean:2706` | proved |
+| — | theorem | `Neural.existsUnique_norm_sub_le_of_isComplete_convex` | `lem:existsUnique-norm-sub-le-of-isComplete-convex` | `ControlLib/Contraction/Neural/Certificates.lean:2737` | proved |
+| Exercise E10.13 (iii) | theorem | `Neural.existsUnique_nearest_worstCaseSet` | `ctds:ex:neural-worst-vertex:nearest:unique` | `ControlLib/Contraction/Neural/Certificates.lean:2773` | proved |
+| Exercise E10.14 (i) | theorem | `Neural.isFiringRateSlopeCTCertificate_submatrix` | `ctds:ex:neural-interconnections:subnetworks:slope` | `ControlLib/Contraction/Neural/Certificates.lean:2827` | proved |
+| Exercise E10.14 (i) | theorem | `Neural.isFiringRateLipschitzCTCertificate_submatrix` | `ctds:ex:neural-interconnections:subnetworks:Lipschitz` | `ControlLib/Contraction/Neural/Certificates.lean:2853` | proved |
+| Exercise E10.14 (ii) | theorem | `Neural.not_isFiringRateSlopeCTCertificate_of_submatrix` | `ctds:ex:neural-interconnections:coupling` | `ControlLib/Contraction/Neural/Certificates.lean:2891` | proved |
 | — | theorem | `Neural.SparseVariant.sq_sub_activation_le` | `lem:neural-sparse-activation-firmly-nonexpansive` | `ControlLib/Contraction/Neural/Sparse.lean:48` | proved |
 | — | theorem | `Neural.transpose_mulVec_dotProduct` | `lem:neural-sparse-transpose-mulVec-dotProduct` | `ControlLib/Contraction/Neural/Sparse.lean:65` | proved |
 | — | theorem | `Neural.dotProduct_self_nonneg` | `lem:neural-sparse-dotProduct-self-nonneg` | `ControlLib/Contraction/Neural/Sparse.lean:76` | proved |
@@ -483,21 +481,19 @@ added to `MatrixAlgebra/PerronFrobenius.lean` for this chapter.
 | Remark 10.15 | theorem | `Neural.linearIndependent_of_restrictedIsometry` | `ctds:rem:neural-sparse-rank:rank` | `ControlLib/Contraction/Neural/Sparse.lean:1859` | proved |
 | — | theorem | `Neural.dotProduct_mulVec_one_add_le` | `lem:neural-sparse-dotProduct-mulVec-one-add-le` | `ControlLib/Contraction/Neural/Sparse.lean:1901` | proved |
 | Remark 10.15 | theorem | `Neural.sparseRate_ge_of_restrictedIsometry` | `ctds:rem:neural-sparse-rank:bound` | `ControlLib/Contraction/Neural/Sparse.lean:1949` | proved |
-| Exercise E10.16 (i) | theorem | `Neural.exists_nhds_oneSidedLipschitz_sparseField_le` | `ctds:ex:neural-sparse-Euclidean:rate` | `ControlLib/Contraction/Neural/Sparse.lean:2017` | sorry |
-| — | theorem | `Neural.sparseField_example_two_apply` | `lem:neural-sparse-example-two-apply` | `ControlLib/Contraction/Neural/Sparse.lean:2056` | proved |
-| — | theorem | `Neural.eq_of_isMinOn_sparseCost_example` | `lem:neural-sparse-example-eq-of-isMinOn` | `ControlLib/Contraction/Neural/Sparse.lean:2081` | proved |
-| Exercise E10.16 (ii) | theorem | `Neural.le_of_oneSidedLipschitz_sparseField_example` | `ctds:ex:neural-sparse-Euclidean:sharp` | `ControlLib/Contraction/Neural/Sparse.lean:2138` | proved |
-| — | theorem | `Neural.abs_apply_le_weightedEuclidean` | `lem:neural-sparse-abs-apply-le-weightedEuclidean` | `ControlLib/Contraction/Neural/Sparse.lean:2188` | proved |
-| — | theorem | `Neural.dist_le_of_isTrajectoryOn` | `lem:neural-sparse-dist-le` | `ControlLib/Contraction/Neural/Sparse.lean:2211` | proved |
-| — | theorem | `Neural.sqrt_example_le` | `lem:neural-sparse-example-sqrt-le` | `ControlLib/Contraction/Neural/Sparse.lean:2241` | proved |
-| — | theorem | `Neural.sparseField_example_eq_of_abs_lt` | `lem:neural-sparse-example-affine` | `ControlLib/Contraction/Neural/Sparse.lean:2305` | proved |
-| Exercise E10.16 (ii) | theorem | `Neural.exists_estimate_sparseField_example` | `ctds:ex:neural-sparse-Euclidean:sharp:estimate` | `ControlLib/Contraction/Neural/Sparse.lean:2348` | proved |
-| Exercise E10.16 (ii) | theorem | `Neural.not_exists_estimate_sparseField_example` | `ctds:ex:neural-sparse-Euclidean:sharp:no-estimate` | `ControlLib/Contraction/Neural/Sparse.lean:2457` | proved |
-| Exercise E10.17 (i) | theorem | `Neural.exists_exp_led_sparseField` | `ctds:ex:neural-sparse-unique:local` | `ControlLib/Contraction/Neural/Sparse.lean:2598` | sorry |
-| — | theorem | `Neural.sparseCost_example_eq` | `lem:neural-sparse-example-sparseCost-eq` | `ControlLib/Contraction/Neural/Sparse.lean:2625` | proved |
-| Exercise E10.17 (ii) | theorem | `Neural.isMinOn_sparseCost_example_iff` | `ctds:ex:neural-sparse-unique:no-contraction:unique` | `ControlLib/Contraction/Neural/Sparse.lean:2643` | proved |
-| — | theorem | `Neural.sparseField_example_eq` | `lem:neural-sparse-example-sparseField-eq` | `ControlLib/Contraction/Neural/Sparse.lean:2683` | proved |
-| Exercise E10.17 (ii) | theorem | `Neural.not_oneSidedLipschitz_sparseField_example_lt` | `ctds:ex:neural-sparse-unique:no-contraction` | `ControlLib/Contraction/Neural/Sparse.lean:2713` | proved |
+| — | theorem | `Neural.sparseField_example_two_apply` | `lem:neural-sparse-example-two-apply` | `ControlLib/Contraction/Neural/Sparse.lean:2004` | proved |
+| — | theorem | `Neural.eq_of_isMinOn_sparseCost_example` | `lem:neural-sparse-example-eq-of-isMinOn` | `ControlLib/Contraction/Neural/Sparse.lean:2029` | proved |
+| Exercise E10.16 (ii) | theorem | `Neural.le_of_oneSidedLipschitz_sparseField_example` | `ctds:ex:neural-sparse-Euclidean:sharp` | `ControlLib/Contraction/Neural/Sparse.lean:2086` | proved |
+| — | theorem | `Neural.abs_apply_le_weightedEuclidean` | `lem:neural-sparse-abs-apply-le-weightedEuclidean` | `ControlLib/Contraction/Neural/Sparse.lean:2136` | proved |
+| — | theorem | `Neural.dist_le_of_isTrajectoryOn` | `lem:neural-sparse-dist-le` | `ControlLib/Contraction/Neural/Sparse.lean:2159` | proved |
+| — | theorem | `Neural.sqrt_example_le` | `lem:neural-sparse-example-sqrt-le` | `ControlLib/Contraction/Neural/Sparse.lean:2189` | proved |
+| — | theorem | `Neural.sparseField_example_eq_of_abs_lt` | `lem:neural-sparse-example-affine` | `ControlLib/Contraction/Neural/Sparse.lean:2253` | proved |
+| Exercise E10.16 (ii) | theorem | `Neural.exists_estimate_sparseField_example` | `ctds:ex:neural-sparse-Euclidean:sharp:estimate` | `ControlLib/Contraction/Neural/Sparse.lean:2296` | proved |
+| Exercise E10.16 (ii) | theorem | `Neural.not_exists_estimate_sparseField_example` | `ctds:ex:neural-sparse-Euclidean:sharp:no-estimate` | `ControlLib/Contraction/Neural/Sparse.lean:2405` | proved |
+| — | theorem | `Neural.sparseCost_example_eq` | `lem:neural-sparse-example-sparseCost-eq` | `ControlLib/Contraction/Neural/Sparse.lean:2533` | proved |
+| Exercise E10.17 (ii) | theorem | `Neural.isMinOn_sparseCost_example_iff` | `ctds:ex:neural-sparse-unique:no-contraction:unique` | `ControlLib/Contraction/Neural/Sparse.lean:2551` | proved |
+| — | theorem | `Neural.sparseField_example_eq` | `lem:neural-sparse-example-sparseField-eq` | `ControlLib/Contraction/Neural/Sparse.lean:2591` | proved |
+| Exercise E10.17 (ii) | theorem | `Neural.not_oneSidedLipschitz_sparseField_example_lt` | `ctds:ex:neural-sparse-unique:no-contraction` | `ControlLib/Contraction/Neural/Sparse.lean:2621` | proved |
 | — | theorem | `Neural.norm_sub_le_pow_of_contracting` | `lem:neural-reservoir-solutions-approach` | `ControlLib/Contraction/Neural/Reservoirs.lean:49` | proved |
 | — | theorem | `Neural.eq_of_isReservoirSolution_of_contracting` | `lem:neural-reservoir-solutions-unique` | `ControlLib/Contraction/Neural/Reservoirs.lean:79` | proved |
 | — | theorem | `Neural.exists_isEcho_of_contracting` | `lem:neural-reservoir-exists-echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:120` | proved |
@@ -514,46 +510,42 @@ added to `MatrixAlgebra/PerronFrobenius.lean` for this chapter.
 | Corollary 10.18 | theorem | `Neural.lipschitzConstant_echoStateMap_le` | `ctds:cor:firing-rate-reservoirs:contracting` | `ControlLib/Contraction/Neural/Reservoirs.lean:492` | proved |
 | Corollary 10.18 | theorem | `Neural.hasFadingMemory_echoStateReservoir` | `ctds:cor:firing-rate-reservoirs:memory` | `ControlLib/Contraction/Neural/Reservoirs.lean:524` | proved |
 | Corollary 10.18 | theorem | `Neural.tsum_echoState_weights` | `ctds:cor:firing-rate-reservoirs:sum` | `ControlLib/Contraction/Neural/Reservoirs.lean:563` | proved |
-| Remark 10.19 (i) | theorem | `Neural.not_hasEchoStateProperty_of_realSpectralRadius` | `ctds:rem:reservoir-design:necessity` | `ControlLib/Contraction/Neural/Reservoirs.lean:592` | sorry |
-| — | theorem | `Neural.ofReal_mem_spectrum_complexify_of_mulVec_eq` | `lem:neural-ofReal-mem-spectrum-complexify` | `ControlLib/Contraction/Neural/Reservoirs.lean:609` | proved |
-| Remark 10.19 (ii) | theorem | `Neural.realSpectralRadius_leaky_of_nonneg` | `ctds:rem:reservoir-design:nonnegative:radius` | `ControlLib/Contraction/Neural/Reservoirs.lean:633` | proved |
-| Remark 10.19 (ii) | theorem | `Neural.hasFadingMemory_of_nonneg` | `ctds:rem:reservoir-design:nonnegative:echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:683` | proved |
-| Remark 10.19 (ii) | theorem | `Neural.not_hasEchoStateProperty_of_nonneg` | `ctds:rem:reservoir-design:nonnegative:no-echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:713` | proved |
-| Remark 10.19 (iv) | theorem | `Neural.existsUnique_bounded_solution_firingRate` | `ctds:rem:reservoir-design:continuous` | `ControlLib/Contraction/Neural/Reservoirs.lean:744` | sorry |
-| — | theorem | `Neural.diniDerivRight_norm_sub_firingRate_le` | `lem:neural-diniDerivRight-norm-sub-firingRate-le` | `ControlLib/Contraction/Neural/Reservoirs.lean:771` | proved |
-| Remark 10.19 (iv) | theorem | `Neural.norm_sub_le_integral_firingRate` | `ctds:rem:reservoir-design:continuous:memory` | `ControlLib/Contraction/Neural/Reservoirs.lean:856` | proved |
-| Theorem 10.20 | theorem | `Neural.contDiff_directParametrization` | `ctds:thm:neural-direct-parametrization:smooth` | `ControlLib/Contraction/Neural/Reservoirs.lean:955` | sorry |
-| — | theorem | `Neural.dotProduct_mulVec_self_le_sum_sq` | `lem:neural-dotProduct-mulVec-self-le-sum-sq` | `ControlLib/Contraction/Neural/Reservoirs.lean:969` | proved |
-| — | theorem | `Neural.diagonal_exp_half_mul_neg` | `lem:neural-diagonal-exp-half-mul-neg` | `ControlLib/Contraction/Neural/Reservoirs.lean:984` | proved |
-| — | theorem | `Neural.diagonal_exp_neg_mul_half` | `lem:neural-diagonal-exp-neg-mul-half` | `ControlLib/Contraction/Neural/Reservoirs.lean:995` | proved |
-| — | theorem | `Neural.diagonal_exp_eq_mul` | `lem:neural-diagonal-exp-eq-mul` | `ControlLib/Contraction/Neural/Reservoirs.lean:1006` | proved |
-| — | theorem | `Neural.dotProduct_directParametrization_le` | `lem:neural-dotProduct-directParametrization-le` | `ControlLib/Contraction/Neural/Reservoirs.lean:1025` | proved |
-| Theorem 10.20 (i) | theorem | `Neural.opNorm_directParametrization_lt` | `ctds:thm:neural-direct-parametrization:contractivity` | `ControlLib/Contraction/Neural/Reservoirs.lean:1089` | proved |
-| Theorem 10.20 (i) | theorem | `Neural.hasFadingMemory_directParametrization` | `ctds:thm:neural-direct-parametrization:echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:1123` | proved |
-| Theorem 10.20 (ii) | theorem | `Neural.posDef_iff_exists_directParametrization` | `ctds:thm:neural-direct-parametrization:surjectivity` | `ControlLib/Contraction/Neural/Reservoirs.lean:1150` | proved |
-| — | theorem | `Neural.mem_spectrum_complexify_fin_two_iff` | `lem:neural-mem-spectrum-complexify-fin-two-iff` | `ControlLib/Contraction/Neural/Reservoirs.lean:1236` | proved |
-| Exercise E10.18 (i) | theorem | `Neural.realSpectralRadius_example` | `ctds:ex:reservoir-spectral-radius:spectrum:radius` | `ControlLib/Contraction/Neural/Reservoirs.lean:1255` | proved |
-| Exercise E10.18 (i) | theorem | `Neural.exists_opNorm_example_lt` | `ctds:ex:reservoir-spectral-radius:spectrum:norm` | `ControlLib/Contraction/Neural/Reservoirs.lean:1291` | proved |
-| Exercise E10.18 (i) | theorem | `Neural.one_lt_realSpectralRadius_abs_example` | `ctds:ex:reservoir-spectral-radius:spectrum:abs` | `ControlLib/Contraction/Neural/Reservoirs.lean:1330` | proved |
-| Exercise E10.18 (i) | theorem | `Neural.not_isSchurDiagonallyStable_example` | `ctds:ex:reservoir-spectral-radius:spectrum:schur` | `ControlLib/Contraction/Neural/Reservoirs.lean:1365` | proved |
-| Exercise E10.18 (ii) | theorem | `Neural.realSpectralRadius_vertex_example` | `ctds:ex:reservoir-spectral-radius:vertex` | `ControlLib/Contraction/Neural/Reservoirs.lean:1383` | proved |
-| Exercise E10.18 (ii) | theorem | `Neural.one_lt_iSup_lipschitzConstant_example` | `ctds:ex:reservoir-spectral-radius:vertex:no-contraction` | `ControlLib/Contraction/Neural/Reservoirs.lean:1423` | proved |
-| Exercise E10.18 (iii) | theorem | `Neural.fixedPoint_example_one_one` | `ctds:ex:reservoir-spectral-radius:fixed-points:plus` | `ControlLib/Contraction/Neural/Reservoirs.lean:1466` | proved |
-| Exercise E10.18 (iii) | theorem | `Neural.fixedPoint_example_neg_one_one` | `ctds:ex:reservoir-spectral-radius:fixed-points:minus` | `ControlLib/Contraction/Neural/Reservoirs.lean:1485` | proved |
-| Exercise E10.18 (iii) | theorem | `Neural.not_hasEchoStateProperty_example` | `ctds:ex:reservoir-spectral-radius:fixed-points` | `ControlLib/Contraction/Neural/Reservoirs.lean:1504` | proved |
-| Exercise E10.18 (iv) | theorem | `Neural.exists_opNorm_weightedLinfty_lt` | `ctds:ex:reservoir-spectral-radius:nonnegative` | `ControlLib/Contraction/Neural/Reservoirs.lean:1532` | proved |
-| Exercise E10.19 (i) | theorem | `Neural.deepReservoirMap_lipschitz` | `ctds:ex:deep-reservoirs:contraction` | `ControlLib/Contraction/Neural/Reservoirs.lean:1563` | proved |
-| Exercise E10.19 (i) | theorem | `Neural.exists_eps_deepReservoirMap_lipschitz` | `ctds:ex:deep-reservoirs:contraction:factor` | `ControlLib/Contraction/Neural/Reservoirs.lean:1644` | proved |
-| — | theorem | `Neural.exists_vectorNorm_iSup` | `lem:neural-exists-vectorNorm-iSup` | `ControlLib/Contraction/Neural/Reservoirs.lean:1693` | proved |
-| — | theorem | `Neural.hasEchoStateProperty_of_continuousLinearEquiv` | `lem:neural-hasEchoStateProperty-of-continuousLinearEquiv` | `ControlLib/Contraction/Neural/Reservoirs.lean:1730` | proved |
-| Exercise E10.19 (i) | theorem | `Neural.hasEchoStateProperty_deepReservoirMap` | `ctds:ex:deep-reservoirs:contraction:echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:1767` | proved |
-| Exercise E10.20 | theorem | `Neural.continuous_echoMapOperator` | `ctds:ex:generalized-synchronization:continuous` | `ControlLib/Contraction/Neural/Reservoirs.lean:1857` | proved |
-| Exercise E10.20 (i) | theorem | `Neural.norm_echoMapOperator_sub_le` | `ctds:ex:generalized-synchronization:contraction` | `ControlLib/Contraction/Neural/Reservoirs.lean:1890` | proved |
-| Exercise E10.20 (ii) | theorem | `Neural.existsUnique_echoMap` | `ctds:ex:generalized-synchronization:map` | `ControlLib/Contraction/Neural/Reservoirs.lean:1913` | proved |
-| Exercise E10.20 (ii) | theorem | `Neural.eq_echoMap_iff` | `ctds:ex:generalized-synchronization:map:characterization` | `ControlLib/Contraction/Neural/Reservoirs.lean:1947` | proved |
-| Exercise E10.20 (iii) | theorem | `Neural.isEcho_echoMap` | `ctds:ex:generalized-synchronization:sync` | `ControlLib/Contraction/Neural/Reservoirs.lean:1977` | proved |
-| Exercise E10.20 (iii) | theorem | `Neural.norm_sub_echoMap_le` | `ctds:ex:generalized-synchronization:sync:forgetting` | `ControlLib/Contraction/Neural/Reservoirs.lean:2004` | proved |
-| Exercise E10.20 (iv) | theorem | `Neural.norm_echoMap_sub_le` | `ctds:ex:generalized-synchronization:Lipschitz` | `ControlLib/Contraction/Neural/Reservoirs.lean:2036` | proved |
+| — | theorem | `Neural.ofReal_mem_spectrum_complexify_of_mulVec_eq` | `lem:neural-ofReal-mem-spectrum-complexify` | `ControlLib/Contraction/Neural/Reservoirs.lean:584` | proved |
+| Remark 10.19 (ii) | theorem | `Neural.realSpectralRadius_leaky_of_nonneg` | `ctds:rem:reservoir-design:nonnegative:radius` | `ControlLib/Contraction/Neural/Reservoirs.lean:608` | proved |
+| Remark 10.19 (ii) | theorem | `Neural.hasFadingMemory_of_nonneg` | `ctds:rem:reservoir-design:nonnegative:echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:658` | proved |
+| — | theorem | `Neural.diniDerivRight_norm_sub_firingRate_le` | `lem:neural-diniDerivRight-norm-sub-firingRate-le` | `ControlLib/Contraction/Neural/Reservoirs.lean:691` | proved |
+| Remark 10.19 (iv) | theorem | `Neural.norm_sub_le_integral_firingRate` | `ctds:rem:reservoir-design:continuous:memory` | `ControlLib/Contraction/Neural/Reservoirs.lean:777` | proved |
+| — | theorem | `Neural.dotProduct_mulVec_self_le_sum_sq` | `lem:neural-dotProduct-mulVec-self-le-sum-sq` | `ControlLib/Contraction/Neural/Reservoirs.lean:872` | proved |
+| — | theorem | `Neural.diagonal_exp_half_mul_neg` | `lem:neural-diagonal-exp-half-mul-neg` | `ControlLib/Contraction/Neural/Reservoirs.lean:887` | proved |
+| — | theorem | `Neural.diagonal_exp_neg_mul_half` | `lem:neural-diagonal-exp-neg-mul-half` | `ControlLib/Contraction/Neural/Reservoirs.lean:898` | proved |
+| — | theorem | `Neural.diagonal_exp_eq_mul` | `lem:neural-diagonal-exp-eq-mul` | `ControlLib/Contraction/Neural/Reservoirs.lean:909` | proved |
+| — | theorem | `Neural.dotProduct_directParametrization_le` | `lem:neural-dotProduct-directParametrization-le` | `ControlLib/Contraction/Neural/Reservoirs.lean:928` | proved |
+| Theorem 10.20 (i) | theorem | `Neural.opNorm_directParametrization_lt` | `ctds:thm:neural-direct-parametrization:contractivity` | `ControlLib/Contraction/Neural/Reservoirs.lean:992` | proved |
+| Theorem 10.20 (i) | theorem | `Neural.hasFadingMemory_directParametrization` | `ctds:thm:neural-direct-parametrization:echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:1026` | proved |
+| Theorem 10.20 (ii) | theorem | `Neural.posDef_iff_exists_directParametrization` | `ctds:thm:neural-direct-parametrization:surjectivity` | `ControlLib/Contraction/Neural/Reservoirs.lean:1053` | proved |
+| — | theorem | `Neural.mem_spectrum_complexify_fin_two_iff` | `lem:neural-mem-spectrum-complexify-fin-two-iff` | `ControlLib/Contraction/Neural/Reservoirs.lean:1139` | proved |
+| Exercise E10.18 (i) | theorem | `Neural.realSpectralRadius_example` | `ctds:ex:reservoir-spectral-radius:spectrum:radius` | `ControlLib/Contraction/Neural/Reservoirs.lean:1158` | proved |
+| Exercise E10.18 (i) | theorem | `Neural.exists_opNorm_example_lt` | `ctds:ex:reservoir-spectral-radius:spectrum:norm` | `ControlLib/Contraction/Neural/Reservoirs.lean:1194` | proved |
+| Exercise E10.18 (i) | theorem | `Neural.one_lt_realSpectralRadius_abs_example` | `ctds:ex:reservoir-spectral-radius:spectrum:abs` | `ControlLib/Contraction/Neural/Reservoirs.lean:1233` | proved |
+| Exercise E10.18 (i) | theorem | `Neural.not_isSchurDiagonallyStable_example` | `ctds:ex:reservoir-spectral-radius:spectrum:schur` | `ControlLib/Contraction/Neural/Reservoirs.lean:1268` | proved |
+| Exercise E10.18 (ii) | theorem | `Neural.realSpectralRadius_vertex_example` | `ctds:ex:reservoir-spectral-radius:vertex` | `ControlLib/Contraction/Neural/Reservoirs.lean:1286` | proved |
+| Exercise E10.18 (ii) | theorem | `Neural.one_lt_iSup_lipschitzConstant_example` | `ctds:ex:reservoir-spectral-radius:vertex:no-contraction` | `ControlLib/Contraction/Neural/Reservoirs.lean:1326` | proved |
+| Exercise E10.18 (iii) | theorem | `Neural.fixedPoint_example_one_one` | `ctds:ex:reservoir-spectral-radius:fixed-points:plus` | `ControlLib/Contraction/Neural/Reservoirs.lean:1369` | proved |
+| Exercise E10.18 (iii) | theorem | `Neural.fixedPoint_example_neg_one_one` | `ctds:ex:reservoir-spectral-radius:fixed-points:minus` | `ControlLib/Contraction/Neural/Reservoirs.lean:1388` | proved |
+| Exercise E10.18 (iii) | theorem | `Neural.not_hasEchoStateProperty_example` | `ctds:ex:reservoir-spectral-radius:fixed-points` | `ControlLib/Contraction/Neural/Reservoirs.lean:1407` | proved |
+| Exercise E10.18 (iv) | theorem | `Neural.exists_opNorm_weightedLinfty_lt` | `ctds:ex:reservoir-spectral-radius:nonnegative` | `ControlLib/Contraction/Neural/Reservoirs.lean:1435` | proved |
+| Exercise E10.19 (i) | theorem | `Neural.deepReservoirMap_lipschitz` | `ctds:ex:deep-reservoirs:contraction` | `ControlLib/Contraction/Neural/Reservoirs.lean:1466` | proved |
+| Exercise E10.19 (i) | theorem | `Neural.exists_eps_deepReservoirMap_lipschitz` | `ctds:ex:deep-reservoirs:contraction:factor` | `ControlLib/Contraction/Neural/Reservoirs.lean:1547` | proved |
+| — | theorem | `Neural.exists_vectorNorm_iSup` | `lem:neural-exists-vectorNorm-iSup` | `ControlLib/Contraction/Neural/Reservoirs.lean:1596` | proved |
+| — | theorem | `Neural.hasEchoStateProperty_of_continuousLinearEquiv` | `lem:neural-hasEchoStateProperty-of-continuousLinearEquiv` | `ControlLib/Contraction/Neural/Reservoirs.lean:1633` | proved |
+| Exercise E10.19 (i) | theorem | `Neural.hasEchoStateProperty_deepReservoirMap` | `ctds:ex:deep-reservoirs:contraction:echo` | `ControlLib/Contraction/Neural/Reservoirs.lean:1670` | proved |
+| Exercise E10.20 | theorem | `Neural.continuous_echoMapOperator` | `ctds:ex:generalized-synchronization:continuous` | `ControlLib/Contraction/Neural/Reservoirs.lean:1760` | proved |
+| Exercise E10.20 (i) | theorem | `Neural.norm_echoMapOperator_sub_le` | `ctds:ex:generalized-synchronization:contraction` | `ControlLib/Contraction/Neural/Reservoirs.lean:1793` | proved |
+| Exercise E10.20 (ii) | theorem | `Neural.existsUnique_echoMap` | `ctds:ex:generalized-synchronization:map` | `ControlLib/Contraction/Neural/Reservoirs.lean:1816` | proved |
+| Exercise E10.20 (ii) | theorem | `Neural.eq_echoMap_iff` | `ctds:ex:generalized-synchronization:map:characterization` | `ControlLib/Contraction/Neural/Reservoirs.lean:1850` | proved |
+| Exercise E10.20 (iii) | theorem | `Neural.isEcho_echoMap` | `ctds:ex:generalized-synchronization:sync` | `ControlLib/Contraction/Neural/Reservoirs.lean:1880` | proved |
+| Exercise E10.20 (iii) | theorem | `Neural.norm_sub_echoMap_le` | `ctds:ex:generalized-synchronization:sync:forgetting` | `ControlLib/Contraction/Neural/Reservoirs.lean:1907` | proved |
+| Exercise E10.20 (iv) | theorem | `Neural.norm_echoMap_sub_le` | `ctds:ex:generalized-synchronization:Lipschitz` | `ControlLib/Contraction/Neural/Reservoirs.lean:1939` | proved |
 | Example 10.3 | theorem | `Neural.two_neuron_mulVec` | `ctds:exa:two-neuron-Hopfield-revisited:perron` | `ControlLib/Examples/Neural.lean:40` | proved |
 | Example 10.3 | theorem | `Neural.oneSidedLipschitz_two_neuron` | `ctds:exa:two-neuron-Hopfield-revisited:osL` | `ControlLib/Examples/Neural.lean:63` | proved |
 | — | theorem | `Neural.spectralAbscissa_metzlerMajorant_two_neuron_lt` | `lem:neural-spectralAbscissa-metzlerMajorant-two-neuron-lt` | `ControlLib/Examples/Neural.lean:93` | proved |
@@ -587,15 +579,19 @@ added to `MatrixAlgebra/PerronFrobenius.lean` for this chapter.
   the constants) is stated as the foundation `rate_le_dissipation_of_hopfield`
   (`lem:neural-hopfield-rate-le-dissipation`), for the Hopfield field only.
 
-## Remaining sorries
+## Not yet formalized
 
-| Item | Lean name | What is missing |
+The library admits no `sorry`, so these statements are left out of the chapter until their
+missing ingredients exist.  Each row names the statement and the library result it needs.
+
+| Item | Planned Lean name | What is missing |
 |---|---|---|
 | Exercise E10.12 (ii) | `isFiringRateSlopeCTCertificate_of_normal` | the Schur-complement reduction is proved; missing is the spectral theorem for real normal matrices (simultaneous diagonalization of the commuting `A + Aᵀ` and `AᵀA`), not in Mathlib |
 | Exercise E10.12 (iii) | `not_oneSidedLipschitz_firingRateField_relu_skew_le` | `μ_N(J) ≤ 0 ⇒ ‖exp(tJ)‖_N ≤ 1`, the closed forms `exp(tJₖ) = e^{−t}(I + tNₖ)` of the two vertex Jacobians, and `μ_N(Jₖ) ≤ 0` from the one-sided Lipschitz bound on the cones where the field is linear; then `exp(J₁) exp(J₂)` has an eigenvalue of modulus `> 1` |
 | Exercise E10.16 (i) | `exists_nhds_oneSidedLipschitz_sparseField_le` | strict complementarity at the minimizer, affineness of the field on a ball, and eigenvalue bounds for the `(E, Eᶜ)` block Jacobian on subtypes |
 | Exercise E10.17 (i) | `exists_exp_led_sparseField` | the piecewise-affine structure of the field near `x⋆`, ray scaling, and a compactness minimum over the sphere |
 | Remark 10.19 (i) | `not_hasEchoStateProperty_of_realSpectralRadius` | a nonzero solution on `ℤ` bounded on `(−∞, 0]` (an unstable manifold, or discrete-time instability by linearization together with a global attractor) |
+| Remark 10.19 (ii), last claim | `not_hasEchoStateProperty_of_nonneg` | no echo state property when `ρ(A) > 1` for nonnegative `A`; it follows from Remark 10.19 (i) and waits for it |
 | Remark 10.19 (iv) | `existsUnique_bounded_solution_firingRate` | existence of a solution on all of `ℝ` that is bounded (a pullback construction); uniqueness is easy, and the library only has forward solutions on `[t₀, ∞)` |
 | Theorem 10.20 | `contDiff_directParametrization` | smoothness of the matrix square root `CFC.sqrt` on positive definite matrices (implicit function theorem for `X ↦ X²` with a Sylvester-equation argument), not in Mathlib |
 
