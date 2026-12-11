@@ -1311,6 +1311,90 @@ theorem perron_frobenius_metzler_eigenspace_transpose
   rw [← spectralAbscissa_transpose]
   exact perron_frobenius_metzler_eigenspace hMT
 
+/-- **Positive dominant right eigenvector of an irreducible Metzler matrix**: if the off-diagonal
+part of `M` is irreducible, then `M v = α(M) v` for some `v > 0`. -/
+@[blueprint "lem:exists-pos-mulVec-eq-spectralAbscissa-smul"
+  (title := "Positive dominant right eigenvector of an irreducible Metzler matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler and irreducible (as in
+    \cref{ctds:thm:pf:Metzler:iv}).  Then $M v = \alpha(M) v$ for some
+    $v \in \mathbb{R}^n_{>0}$ (\cref{ctds:sec:spectral:spectral-abscissa}). -/)
+  (proof := /-- The positive vector spanning the eigenspace of $\alpha(M)$
+    (\cref{ctds:thm:pf:Metzler:iv}) lies in it. -/)]
+theorem exists_pos_mulVec_eq_spectralAbscissa_smul
+    (hM : (M - diagonal M.diag).IsIrreducible) :
+    ∃ v : ι → ℝ, (∀ i, 0 < v i) ∧ M *ᵥ v = M.spectralAbscissa • v := by
+  obtain ⟨v, hv, hspan⟩ := perron_frobenius_metzler_eigenspace hM
+  have hmem : v ∈ Module.End.eigenspace (toLin' M) M.spectralAbscissa := by
+    rw [hspan]
+    exact Submodule.mem_span_singleton_self v
+  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hmem
+  exact ⟨v, hv, hmem⟩
+
+/-- **Positive dominant left eigenvector of an irreducible Metzler matrix**: if the off-diagonal
+part of `M` is irreducible, then `wᵀ M = α(M) wᵀ` for some `w > 0`. -/
+@[blueprint "lem:exists-pos-vecMul-eq-spectralAbscissa-smul"
+  (title := "Positive dominant left eigenvector of an irreducible Metzler matrix")
+  (latexEnv := "lemma")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ be Metzler and irreducible (as in
+    \cref{ctds:thm:pf:Metzler:iv}).  Then $w^\top M = \alpha(M) w^\top$ for some
+    $w \in \mathbb{R}^n_{>0}$ (\cref{ctds:sec:spectral:spectral-abscissa}). -/)
+  (proof := /-- The positive vector spanning the eigenspace of $M^\top$ for $\alpha(M)$
+    (\cref{ctds:thm:pf:Metzler:iv:left}) lies in it. -/)]
+theorem exists_pos_vecMul_eq_spectralAbscissa_smul
+    (hM : (M - diagonal M.diag).IsIrreducible) :
+    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧ w ᵥ* M = M.spectralAbscissa • w := by
+  obtain ⟨w, hw, hspan⟩ := perron_frobenius_metzler_eigenspace_transpose hM
+  have hmem : w ∈ Module.End.eigenspace (toLin' Mᵀ) M.spectralAbscissa := by
+    rw [hspan]
+    exact Submodule.mem_span_singleton_self w
+  rw [Module.End.mem_eigenspace_iff, toLin'_apply, mulVec_transpose] at hmem
+  exact ⟨w, hw, hmem⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A positive multiple of an irreducible matrix is irreducible. -/
+@[blueprint "lem:isIrreducible-smul-of-pos"
+  (title := "Positive multiples of irreducible matrices")
+  (latexEnv := "lemma")
+  (statement := /-- If $B \in \mathbb{R}^{n \times n}$ is nonnegative and irreducible and
+    $d > 0$, then $d B$ is nonnegative and irreducible. -/)
+  (proof := /-- $(d B)^k = d^k B^k$ has the positive entries of $B^k$. -/)]
+theorem IsIrreducible.smul_of_pos [Finite ι] {B : Matrix ι ι ℝ} (hB : B.IsIrreducible) {d : ℝ}
+    (hd : 0 < d) : (d • B).IsIrreducible := by
+  cases nonempty_fintype ι
+  classical
+  have hnn : ∀ i j, 0 ≤ (d • B) i j := fun i j => mul_nonneg hd.le (hB.nonneg i j)
+  refine (isIrreducible_iff_exists_pow_pos hnn).2 fun i j => ?_
+  obtain ⟨k, hk, hBk⟩ := (isIrreducible_iff_exists_pow_pos hB.nonneg).1 hB i j
+  have e : ((d • B) ^ k) i j = d ^ k * (B ^ k) i j := by
+    rw [smul_pow]
+    rfl
+  exact ⟨k, hk, e ▸ mul_pos (pow_pos hd k) hBk⟩
+
+omit [Fintype ι] in
+/-- Adding a diagonal matrix and multiplying by a positive scalar preserve the irreducibility of
+the off-diagonal part. -/
+@[blueprint "lem:isIrreducible-diagonal-add-smul-sub-diagonal-diag"
+  (title := "Irreducibility of the off-diagonal part of a diagonal shift")
+  (latexEnv := "lemma")
+  (statement := /-- Let $M \in \mathbb{R}^{n \times n}$ have irreducible off-diagonal part
+    $M - [\operatorname{diag}(M)]$, let $D \in \mathbb{R}^n$ and $d > 0$.  Then
+    $[D] + d M$ has irreducible off-diagonal part. -/)
+  (proof := /-- The off-diagonal part of $[D] + d M$ is $d$ times that of $M$
+    (\cref{lem:isIrreducible-smul-of-pos}). -/)]
+theorem isIrreducible_diagonal_add_smul_sub_diagonal_diag [Finite ι]
+    (hM : (M - diagonal M.diag).IsIrreducible) (D : ι → ℝ) {d : ℝ} (hd : 0 < d) :
+    (diagonal D + d • M - diagonal (diagonal D + d • M).diag).IsIrreducible := by
+  have h : diagonal D + d • M - diagonal (diagonal D + d • M).diag =
+      d • (M - diagonal M.diag) := by
+    ext i j
+    by_cases hij : i = j
+    · subst hij
+      simp
+    · simp [hij]
+  rw [h]
+  exact hM.smul_of_pos hd
+
 /-- **Positive dominant eigenvector of a Metzler matrix plus `δ 𝟙 𝟙ᵀ`**: for a Metzler `M` and
 `δ > 0`, `M + δ 𝟙 𝟙ᵀ` has a positive right eigenvector for its spectral abscissa. -/
 @[blueprint "lem:isMetzler-exists-pos-eigenvector-add-smul-vecMulVec-one"

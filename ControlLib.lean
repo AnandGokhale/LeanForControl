@@ -59,6 +59,12 @@ public import ControlLib.Contraction.Lure.Multipliers
 public import ControlLib.Contraction.Lure.PassivityAndBoundedReal
 public import ControlLib.Contraction.Lure.Vertices
 public import ControlLib.Contraction.Lure.WeightedGradient
+public import ControlLib.Contraction.Neural.Certificates
+public import ControlLib.Contraction.Neural.Defs
+public import ControlLib.Contraction.Neural.NonEuclidean
+public import ControlLib.Contraction.Neural.Reservoirs
+public import ControlLib.Contraction.Neural.Sparse
+public import ControlLib.Contraction.Neural.Vertices
 public import ControlLib.Contraction.Nonexpansive.AffineAveraging
 public import ControlLib.Contraction.Nonexpansive.Convergence
 public import ControlLib.Contraction.Nonexpansive.Dichotomy
@@ -70,6 +76,7 @@ public import ControlLib.Contraction.Norms.ComplexNorms
 public import ControlLib.Contraction.Norms.CompositeNorm
 public import ControlLib.Contraction.Norms.CurveNormDerivative
 public import ControlLib.Contraction.Norms.Defs
+public import ControlLib.Contraction.Norms.Dual
 public import ControlLib.Contraction.Norms.LipschitzAlmostEverywhere
 public import ControlLib.Contraction.Norms.LogNorm
 public import ControlLib.Contraction.Norms.Lp
@@ -95,6 +102,7 @@ public import ControlLib.Examples.HilbertMetric
 public import ControlLib.Examples.Interconnection
 public import ControlLib.Examples.Lipschitz
 public import ControlLib.Examples.Lure
+public import ControlLib.Examples.Neural
 public import ControlLib.Examples.Nonexpansive
 public import ControlLib.Examples.NonlinearSystems
 public import ControlLib.Examples.Norms
@@ -146,6 +154,8 @@ public import ControlLib.MatrixAlgebra.Rank
 public import ControlLib.MatrixAlgebra.SingularValues
 public import ControlLib.MatrixAlgebra.Spectrum
 public import ControlLib.MatrixAlgebra.Triangularization
+public import ControlLib.NeuralNetworks.Basic
+public import ControlLib.NeuralNetworks.Models
 public import ControlLib.ODEs.Analytic
 public import ControlLib.ODEs.ComparisonLemma
 public import ControlLib.ODEs.DefsPeanoBaker
