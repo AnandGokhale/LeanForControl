@@ -1511,6 +1511,20 @@ The consensus space and the projection $\Pi_n$, Laplacian matrices of weighted d
 
 \inputleannode{lem:laplacian-consensusProj-transpose}
 
+\inputleannode{lem:laplacian-consensusProj-mul-self}
+
+\inputleannode{ctds:sec:vector-subspaces:consensus:posSemidef}
+
+\inputleannode{lem:laplacian-sqrt-consensusProj}
+
+\inputleannode{lem:laplacian-consensusProj-mul-of-vecMul}
+
+\inputleannode{lem:laplacian-consensusProj-mul-of-vecMul-one}
+
+\inputleannode{lem:laplacian-mul-consensusProj-of-mulVec-one}
+
+\inputleannode{lem:laplacian-transpose-mul-consensusProj-of-vecMul}
+
 \inputleannode{def:laplacian-isLaplacian}
 
 \inputleannode{ctds:sec:Laplacian-matrices:digraph-laplacian}
@@ -1598,6 +1612,10 @@ The consensus space and the projection $\Pi_n$, Laplacian matrices of weighted d
 \inputleannode{lem:laplacian-algebraicConnectivity-mul-le}
 
 \inputleannode{ctds:lemma:alg-conn:i-min}
+
+\inputleannode{lem:laplacian-neg-le-smul-consensusProj-iff}
+
+\inputleannode{lem:laplacian-isLeast-neg-le-smul-consensusProj}
 
 \inputleannode{ctds:lemma:alg-conn:i}
 
@@ -4136,6 +4154,8 @@ $x \mapsto x^\top y$.
 \inputleannode{def:vectorNorm-dotFunctional}
 \inputleannode{lem:vectorNorm-dotFunctional-injective}
 \inputleannode{def:vectorNorm-dual}
+\inputleannode{lem:vectorNorm-abs-dotProduct-le-mul-dual}
+\inputleannode{lem:vectorNorm-dual-le-of-dotProduct-le}
 
 \subsection{Polyhedral norms}
 
@@ -6121,8 +6141,6 @@ interconnections.
 \inputleannode{lem:neural-eq-zero-of-posSemidef-neg-transpose-mul-mul}
 \inputleannode{lem:neural-posSemidef-fromBlocks-diag}
 \inputleannode{lem:neural-lipschitzConstant-weightedEuclidean-le-ofReal}
-\inputleannode{lem:neural-abs-dotProduct-le-mul-dual}
-\inputleannode{lem:neural-dual-le-of-dotProduct-le}
 \inputleannode{lem:neural-exists-dual-le-one-dotProduct-eq}
 \inputleannode{lem:neural-opNorm-dual-transpose}
 \inputleannode{lem:neural-logNorm-dual-transpose}
@@ -6433,9 +6451,15 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 
 \inputleannode{ctds:sec:vector-subspaces:invariance}
 
-\inputleannode{ctds:sec:vector-subspaces:consensus:perp-proj}
+\inputleannode{lem:semicontraction-isOrthSplit-submatrix}
 
-\inputleannode{ctds:sec:vector-subspaces:consensus:posSemidef}
+\inputleannode{lem:semicontraction-orthSplit-transpose-mulVec-eq-zero-iff}
+
+\inputleannode{lem:semicontraction-orthSplit-mulVec-eq-zero-iff}
+
+\inputleannode{lem:semicontraction-orthSplit-mulVec-mem-perp}
+
+\inputleannode{ctds:sec:vector-subspaces:consensus:perp-proj}
 
 \inputleannode{lem:semicontraction-seminorm-le-mul-norm}
 
@@ -6476,6 +6500,12 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 \inputleannode{lem:semicontraction-isPerpProj-symm}
 
 \inputleannode{lem:semicontraction-isPerpProj-idem}
+
+\inputleannode{lem:semicontraction-mem-of-perpProj-mulVec-eq-zero}
+
+\inputleannode{lem:semicontraction-dotProduct-perpProj}
+
+\inputleannode{lem:semicontraction-dotProduct-eq-perpProj-dotProduct}
 
 \inputleannode{lem:semicontraction-perp-perp}
 
@@ -6559,8 +6589,6 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 
 \inputleannode{ctds:eq:linear-bounds:ct-solution}
 
-\inputleannode{lem:semicontraction-orthSplit-mulVec-mem-perp}
-
 \inputleannode{lem:semicontraction-orthSplit-eq-zero-of-seminorm-eq-zero}
 
 \inputleannode{ctds:lemma:wellp-seminorms:coordinates:seminorm}
@@ -6599,8 +6627,6 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 
 \inputleannode{ctds:lemma:wellp-seminorms-ell2:invariant:log-seminorm}
 
-\inputleannode{lem:semicontraction-orthSplit-mulVec-eq-zero-iff}
-
 \inputleannode{lem:semicontraction-kernel-psdSeminorm-orthSplit}
 
 \inputleannode{lem:semicontraction-psdSeminorm-orthSplit-comp}
@@ -6618,8 +6644,6 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 \subsection{Semicontracting and partially contracting systems}
 
 \inputleannode{lem:semicontraction-hasDerivAt-line-of-hasJacobianAt}
-
-\inputleannode{lem:semicontraction-mem-of-perpProj-mulVec-eq-zero}
 
 \inputleannode{ctds:eq:inf-invariance}
 
@@ -6689,9 +6713,7 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 
 \inputleannode{ctds:eq:dual-seminorm:kernel}
 
-\inputleannode{lem:semicontraction-dotProduct-perpProj}
-
-\inputleannode{lem:semicontraction-dotProduct-eq-perpProj-dotProduct}
+\inputleannode{lem:semicontraction-dualSeminorm-eq-dual}
 
 \inputleannode{ctds:lemma:proj-dist-duality:dual:dist}
 
@@ -6781,25 +6803,11 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 
 \inputleannode{lem:semicontraction-mem-perp-kernel-disagreement-iff}
 
-\inputleannode{lem:semicontraction-sqrt-consensusProj}
-
 \inputleannode{lem:semicontraction-disagreement-eq-psdSeminorm}
 
 \inputleannode{lem:semicontraction-disagreement-sq}
 
 \inputleannode{lem:semicontraction-inducedSeminorm-disagreement-eq}
-
-\inputleannode{lem:semicontraction-consensusProj-mul-of-vecMul}
-
-\inputleannode{lem:semicontraction-consensusProj-mul-of-vecMul-one}
-
-\inputleannode{lem:semicontraction-mul-consensusProj-of-mulVec-one}
-
-\inputleannode{lem:semicontraction-transpose-mul-consensusProj-of-vecMul}
-
-\inputleannode{lem:semicontraction-neg-le-smul-consensusProj-iff}
-
-\inputleannode{lem:semicontraction-isLeast-neg-le-smul-consensusProj}
 
 \inputleannode{lem:semicontraction-isLeast-inducedSeminorm-disagreement}
 
@@ -6842,8 +6850,6 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 \inputleannode{ctds:cor:timevarying-Laplacian-flow:ii:bound}
 
 \inputleannode{ctds:cor:timevarying-Laplacian-flow:ii:average}
-
-\inputleannode{lem:semicontraction-isOrthSplit-submatrix}
 
 \inputleannode{ctds:cor:affine-Laplacian-flow:ess-abscissa-neg}
 
@@ -6934,8 +6940,6 @@ Seminorms, induced seminorms and log seminorms, semicontraction and partial cont
 \inputleannode{ctds:eq:modal-disagreement}
 
 \inputleannode{lem:semicontraction-modalDisagreement-apply}
-
-\inputleannode{lem:semicontraction-orthSplit-transpose-mulVec-eq-zero-iff}
 
 \inputleannode{ctds:eq:modal-disagreement:kernel}
 

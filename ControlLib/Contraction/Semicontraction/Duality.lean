@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import ControlLib.Contraction.Semicontraction.Seminorms
 public import ControlLib.Contraction.Semicontraction.InducedSeminorm
+public import ControlLib.Contraction.Norms.Dual
 import ControlLib.Contraction.Norms.WeightedNorm
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -23,8 +24,9 @@ import Mathlib.Tactic.Positivity
 
 The projection and distance seminorms of a subspace `K` of `ℝⁿ` and their normalizations, the
 explicit projection and distance consensus seminorms for `p = 1, 2, ∞` (with medians for the
-`ℓ₁` distance), the dual seminorm, the duality of the two seminorms for conjugate exponents, the
-Markov contraction inequality, and the duality of their induced seminorms and log seminorms.
+`ℓ₁` distance), the dual seminorm (for a norm, its dual norm), the duality of the two seminorms
+for conjugate exponents, the Markov contraction inequality, and the duality of their induced
+seminorms and log seminorms.
 -/
 
 @[expose] public section
@@ -746,47 +748,46 @@ theorem kernel_dualSeminorm
     exact hy.1 x hx
 
 omit [DecidableEq ι] in
-/-- For the orthogonal projection `Π` onto `Kᗮ`, `xᵀ (Π z) = (Π x)ᵀ z`. -/
-@[blueprint "lem:semicontraction-dotProduct-perpProj"
-  (title := "Perpendicular projections are self-adjoint")
+/-- The dual seminorm of a norm `N` is the dual norm `N*`. -/
+@[blueprint "lem:semicontraction-dualSeminorm-eq-dual"
+  (title := "The dual seminorm of a norm is its dual norm")
   (latexEnv := "lemma")
-  (statement := /-- If $\Pi$ is the orthogonal projection onto $K^\perp$
-    (\cref{def:semicontraction-isPerpProj}), then $x^\top (\Pi z) = (\Pi x)^\top z$ for all
-    $x, z \in \mathbb{R}^n$. -/)
-  (proof := /-- The vectors $x - \Pi x$ and $z - \Pi z$ lie in $K$, so
-    $(x - \Pi x)^\top \Pi z = 0$ and $(\Pi x)^\top (z - \Pi z) = 0$. Both sides equal
-    $(\Pi x)^\top \Pi z$. -/)]
-theorem dotProduct_perpProj
-    {K : Submodule ℝ (ι → ℝ)} {Pr : Matrix ι ι ℝ}
-    (hPr : IsPerpProj K Pr)
-    (x z : ι → ℝ) :
-    x ⬝ᵥ (Pr *ᵥ z) = (Pr *ᵥ x) ⬝ᵥ z := by
-  have h1 : (x - Pr *ᵥ x) ⬝ᵥ (Pr *ᵥ z) = 0 := by
-    rw [dotProduct_comm]
-    exact (hPr z).1 _ (hPr x).2
-  have h2 : (Pr *ᵥ x) ⬝ᵥ (z - Pr *ᵥ z) = 0 := (hPr x).1 _ (hPr z).2
-  rw [sub_dotProduct] at h1
-  rw [dotProduct_sub] at h2
-  linarith
-
-omit [DecidableEq ι] in
-/-- For the orthogonal projection `Π` onto `Kᗮ` and `y ∈ Kᗮ`, `xᵀ y = (Π x)ᵀ y`. -/
-@[blueprint "lem:semicontraction-dotProduct-eq-perpProj-dotProduct"
-  (title := "Pairing with the perpendicular complement")
-  (latexEnv := "lemma")
-  (statement := /-- If $\Pi$ is the orthogonal projection onto $K^\perp$
-    (\cref{def:semicontraction-isPerpProj}) and $y \in K^\perp$, then
-    $x^\top y = (\Pi x)^\top y$ for every $x \in \mathbb{R}^n$. -/)
-  (proof := /-- $\Pi y = y$ (\cref{lem:semicontraction-isPerpProj-mulVec-eq}), and $\Pi$ is
-    self-adjoint (\cref{lem:semicontraction-dotProduct-perpProj}). -/)]
-theorem dotProduct_eq_perpProj_dotProduct
-    {K : Submodule ℝ (ι → ℝ)} {Pr : Matrix ι ι ℝ}
-    (hPr : IsPerpProj K Pr)
-    (x : ι → ℝ)
-    {y : ι → ℝ}
-    (hy : y ∈ perp K) :
-    x ⬝ᵥ y = (Pr *ᵥ x) ⬝ᵥ y := by
-  rw [← dotProduct_perpProj hPr, hPr.mulVec_eq.1 y hy]
+  (statement := /-- For a norm $N$ on $\mathbb{R}^n$ (\cref{def:vectorNorm}), the dual seminorm
+    of $N$ (\cref{ctds:eq:dual-seminorm:def}) is the dual norm $N^*$
+    (\cref{def:vectorNorm-dual}). -/)
+  (proof := /-- The kernel of $N$ is $\{0\}$, so its perpendicular complement is
+    $\mathbb{R}^n$ and the dual seminorm of $N$ at $x$ is the maximum of $x^\top y$ over
+    $N(y) \le 1$ (\cref{ctds:eq:dual-seminorm:max}). Each such $y$ satisfies
+    $x^\top y \le N(y)\, N^*(x) \le N^*(x)$ (\cref{lem:vectorNorm-abs-dotProduct-le-mul-dual}).
+    Conversely, scaling $z \ne 0$ to $N(z) = 1$ bounds $z^\top x$ by $N(z)$ times the dual
+    seminorm of $N$ at $x$, and \cref{lem:vectorNorm-dual-le-of-dotProduct-le} bounds
+    $N^*(x)$. -/)]
+theorem dualSeminorm_eq_dual (N : VectorNorm ℝ (ι → ℝ)) :
+    dualSeminorm N.toSeminorm = N.dual.toSeminorm := by
+  ext x
+  change dualSeminorm N.toSeminorm x = N.dual x
+  -- the kernel of a norm is `{0}`, so its perpendicular complement is everything
+  have hperp : ∀ y, y ∈ perp (kernel N.toSeminorm) := fun y v hv ↦ by
+    rw [eq_zero_of_map_eq_zero N (mem_kernel_iff.1 hv), dotProduct_zero]
+  obtain ⟨⟨y₀, ⟨-, hy₀⟩, hy₀x⟩, hmax⟩ := dualSeminorm_isGreatest N.toSeminorm x
+  apply le_antisymm
+  · rw [← hy₀x]
+    calc x ⬝ᵥ y₀ ≤ |y₀ ⬝ᵥ x| := by
+          rw [dotProduct_comm]
+          exact le_abs_self _
+      _ ≤ N y₀ * N.dual x := abs_dotProduct_le_mul_dual N y₀ x
+      _ ≤ N.dual x := mul_le_of_le_one_left (apply_nonneg _ _) hy₀
+  · refine dual_le_of_dotProduct_le N (apply_nonneg _ _) fun z ↦ ?_
+    rcases eq_or_ne z 0 with rfl | hz
+    · simp
+    have hNz : 0 < N z := (apply_nonneg N z).lt_of_ne (fun h ↦ hz (eq_zero_of_map_eq_zero N h.symm))
+    have hu : N.toSeminorm ((N z)⁻¹ • z) ≤ 1 := by
+      change N ((N z)⁻¹ • z) ≤ 1
+      rw [map_smul_eq_mul, Real.norm_eq_abs, abs_inv, abs_of_pos hNz, inv_mul_cancel₀ hNz.ne']
+    have h := hmax ⟨_, ⟨hperp _, hu⟩, rfl⟩
+    simp only [dotProduct_smul, smul_eq_mul] at h
+    rw [dotProduct_comm, ← le_div_iff₀' (inv_pos.2 hNz), div_inv_eq_mul] at h
+    exact h
 
 omit [DecidableEq ι] in
 /-- The dual of the distance seminorm of a subspace `K` is a projection seminorm:

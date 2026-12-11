@@ -356,32 +356,6 @@ theorem linear_ct_bound
 
 /-! ### Induced seminorms in coordinates -/
 
-/-- With `kernel p = image Vp`, every vector `Vq w` is perpendicular to the kernel. -/
-@[blueprint "lem:semicontraction-orthSplit-mulVec-mem-perp"
-  (title := "The complementary block is perpendicular to the kernel")
-  (latexEnv := "lemma")
-  (statement := /-- Let $V_p \in \mathbb{R}^{n \times k_1}$ and
-    $V_q \in \mathbb{R}^{n \times k_2}$ be such that $[V_p\ V_q]$ is orthonormal
-    (\cref{def:semicontraction-isOrthSplit}), and let $p$ be a seminorm on $\mathbb{R}^n$ whose
-    kernel (\cref{ctds:sec:seminorms:kernel}) is the image of $V_p$. Then
-    $V_q w \in (\ker p)^\perp$ (\cref{def:semicontraction-perp}) for every
-    $w \in \mathbb{R}^{k_2}$. -/)
-  (proof := /-- For $z \in \mathbb{R}^{k_1}$, $(V_q w)^\top V_p z = w^\top V_q^\top V_p z = 0$,
-    since $V_p^\top V_q = 0$. -/)]
-theorem orthSplit_mulVec_mem_perp
-    {p : Seminorm ℝ (ι → ℝ)} {Vp : Matrix ι κ₁ ℝ} {Vq : Matrix ι κ₂ ℝ}
-    (hV : IsOrthSplit Vp Vq)
-    (hker : kernel p = LinearMap.range Vp.mulVecLin)
-    (w : κ₂ → ℝ) :
-    Vq *ᵥ w ∈ perp (kernel p) := by
-  intro v hv
-  rw [hker] at hv
-  obtain ⟨z, rfl⟩ := hv
-  change (Vq *ᵥ w) ⬝ᵥ (Vp *ᵥ z) = 0
-  rw [dotProduct_comm, ← dotProduct_transpose_mulVec, mulVec_mulVec,
-    show Vqᵀ * Vp = 0 by rw [← transpose_transpose (Vqᵀ * Vp), transpose_mul,
-      transpose_transpose, hV.2.2.1, transpose_zero], zero_mulVec, dotProduct_zero]
-
 /-- With `kernel p = image Vp`, the restricted seminorm `w ↦ p (Vq w)` is a norm. -/
 @[blueprint "lem:semicontraction-orthSplit-eq-zero-of-seminorm-eq-zero"
   (title := "The restricted seminorm is a norm")

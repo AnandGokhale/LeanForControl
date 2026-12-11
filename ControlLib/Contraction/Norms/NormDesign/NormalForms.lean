@@ -212,16 +212,6 @@ end Extension
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- A real eigenvalue of `A` is a complex eigenvalue of `A`. -/
-private lemma ofReal_mem_spectrum_complexify {A : Matrix n n ℝ} {s : ℝ}
-    (hs : s ∈ spectrum ℝ A) :
-    (s : ℂ) ∈ spectrum ℂ A.complexify := by
-  obtain ⟨w, hw0, hw⟩ := (mem_spectrum_iff_exists_eigenpair A s).1 hs
-  refine (mem_spectrum_iff_exists_eigenpair _ _).2
-    ⟨fun i => (w i : ℂ), fun h => hw0 (funext fun i => by simpa using congrFun h i), ?_⟩
-  ext i
-  simpa [hw, complexify_eq_map, Function.comp_def] using ((algebraMap ℝ ℂ).map_mulVec A w i).symm
-
 /-- **The ℓ₂ norm is optimal for a symmetric matrix**: `‖A‖₂ = ρ(A)`.
 
 Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Section 3.5. -/
@@ -263,7 +253,7 @@ theorem isOptimal_lpNorm_two_of_isSymm {A : Matrix n n ℝ} (hA : A.IsSymm) :
         abs_of_nonneg (Real.sqrt_nonneg _)⟩
       rw [mulVec_add, mulVec_mulVec, hv, mulVec_smul, smul_add, smul_smul,
         Real.mul_self_sqrt hμ0.le, add_comm]
-  have hsρ := norm_le_realSpectralRadius A (ofReal_mem_spectrum_complexify hs)
+  have hsρ := norm_le_realSpectralRadius A ((ofReal_mem_spectrum_complexify_iff A s).2 hs)
   rw [Complex.norm_real, Real.norm_eq_abs, hsμ] at hsρ
   calc μ = √μ ^ 2 := (Real.sq_sqrt hμ0.le).symm
     _ ≤ A.realSpectralRadius ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hsρ 2
@@ -291,7 +281,7 @@ theorem isLogOptimal_lpNorm_two_of_isSymm {A : Matrix n n ℝ} (hA : A.IsSymm) :
   -- `μ₂(A)` is an eigenvalue of `(A + Aᵀ) / 2 = A`
   have h := (logNorm_euclidean_isGreatest A).1
   rw [hA.eq, ← two_smul ℝ A, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul] at h
-  simpa using re_le_spectralAbscissa A (ofReal_mem_spectrum_complexify h)
+  simpa using re_le_spectralAbscissa A ((ofReal_mem_spectrum_complexify_iff A _).2 h)
 
 /-! ### `ε`-optimal norms via triangularization -/
 

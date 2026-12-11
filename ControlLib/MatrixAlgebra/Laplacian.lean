@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.Combinatorics.Quiver.ConnectedComponent
+public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import ControlLib.MatrixAlgebra.Exponential
@@ -26,11 +27,13 @@ import Mathlib.LinearAlgebra.Matrix.Gershgorin
 # Laplacian matrices
 
 The consensus space `span {𝟙}` and the projection `Πₙ = Iₙ - (1/n) 𝟙 𝟙ᵀ` onto its perpendicular
-complement.  Laplacian matrices: `-L` Metzler with zero row sums, the Laplacian of a weight
-matrix and its relation to Mathlib's `SimpleGraph.lapMatrix`, the adjacency digraph of a
+complement: `Πₙ` is idempotent, positive semidefinite and its own square root, and fixes matrices
+with zero column sums.  Laplacian matrices: `-L` Metzler with zero row sums, the Laplacian of a
+weight matrix and its relation to Mathlib's `SimpleGraph.lapMatrix`, the adjacency digraph of a
 Laplacian and its globally reachable nodes.  The results: a maximum principle, the kernel
 `span {𝟙}` and the range `vᗮ` of a Laplacian with a globally reachable node, the quadratic form
-of a weight-balanced Laplacian, and the algebraic connectivity.
+of a weight-balanced Laplacian, and the algebraic connectivity, also as the optimal value of a
+linear matrix inequality in `Πₙ`.
 
 Further results: weight-balanced digraphs and zero row sums, the spectrum and rank of a Laplacian
 and the sinks of its condensation digraph, the algebraic connectivity as the second smallest
@@ -155,6 +158,124 @@ theorem consensusProj_transpose :
   rw [consensusProj, transpose_sub, transpose_one, transpose_smul]
   ext i j
   simp
+
+/-- `Πₙ` is idempotent. -/
+@[blueprint "lem:laplacian-consensusProj-mul-self"
+  (title := "The projection is idempotent")
+  (latexEnv := "lemma")
+  (statement := /-- $\Pi_n \Pi_n = \Pi_n$ (\cref{def:laplacian-consensusProj}). -/)
+  (proof := /-- For $n \ge 1$, the vector $\Pi_n x$ has zero sum
+    (\cref{lem:laplacian-sum-consensusProj-mulVec}), so $\Pi_n \Pi_n x = \Pi_n x$
+    (\cref{lem:laplacian-consensusProj-mulVec}). For $n = 0$ both sides are the empty
+    matrix. -/)]
+theorem consensusProj_mul_self :
+    consensusProj ι * consensusProj ι = consensusProj ι := by
+  cases isEmpty_or_nonempty ι
+  · ext i
+    exact isEmptyElim i
+  refine ext_iff_mulVec.2 fun x ↦ ?_
+  rw [← mulVec_mulVec, consensusProj_mulVec (consensusProj ι *ᵥ x), sum_consensusProj_mulVec,
+    mul_zero, zero_smul, sub_zero]
+
+/-- The matrix `Πₙ = Iₙ - (1/n) 𝟙 𝟙ᵀ` is positive semidefinite.
+
+Reference: Bullo, *Contraction Theory for Dynamical Systems*
+(ed. 2), Section 11.2, the consensus example. -/
+@[blueprint "ctds:sec:vector-subspaces:consensus:posSemidef"
+  (title := "The consensus projection is positive semidefinite")
+  (latexEnv := "lemma")
+  (statement := /-- For $n \ge 1$, the matrix $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n
+    \mathbb{1}_n^\top$ (\cref{def:laplacian-consensusProj}) is positive semidefinite.
+
+    Reference: Bullo, \emph{Contraction Theory for Dynamical Systems}
+    (ed.~2), Section~11.2. -/)
+  (proof := /-- $\Pi_n$ is symmetric, and it is idempotent because $\Pi_n x$ has zero sum
+    (\cref{lem:laplacian-sum-consensusProj-mulVec}).  Hence
+    $\Pi_n = \Pi_n^\top \Pi_n \succeq 0$. -/)]
+theorem posSemidef_consensusProj
+    [Nonempty ι] :
+    (consensusProj ι).PosSemidef := by
+  have hidem : (consensusProj ι)ᵀ * consensusProj ι = consensusProj ι := by
+    rw [consensusProj_transpose]
+    refine ext_iff_mulVec.2 fun x ↦ ?_
+    rw [← mulVec_mulVec, consensusProj_mulVec (consensusProj ι *ᵥ x), sum_consensusProj_mulVec,
+      mul_zero, zero_smul, sub_zero]
+  simpa [hidem] using posSemidef_conjTranspose_mul_self (consensusProj ι)
+
+open scoped MatrixOrder in
+/-- `Πₙ` is its own square root. -/
+@[blueprint "lem:laplacian-sqrt-consensusProj"
+  (title := "The square root of the consensus projection")
+  (latexEnv := "lemma")
+  (statement := /-- For $n \ge 1$, the positive semidefinite square root of $\Pi_n$
+    (\cref{def:laplacian-consensusProj}) is $\Pi_n^{1/2} = \Pi_n$. -/)
+  (proof := /-- $\Pi_n$ is positive semidefinite
+    (\cref{ctds:sec:vector-subspaces:consensus:posSemidef}) and $\Pi_n \Pi_n = \Pi_n$
+    (\cref{lem:laplacian-consensusProj-mul-self}), so $\Pi_n$ is the unique positive
+    semidefinite square root of itself. -/)]
+theorem sqrt_consensusProj [Nonempty ι] :
+    CFC.sqrt (consensusProj ι) = consensusProj ι :=
+  CFC.sqrt_unique consensusProj_mul_self (nonneg_iff_posSemidef.2 posSemidef_consensusProj)
+
+/-- `Πₙ M = M` when the columns of `M` sum to `0`. -/
+@[blueprint "lem:laplacian-consensusProj-mul-of-vecMul"
+  (title := "The consensus projection fixes matrices with zero column sums")
+  (latexEnv := "lemma")
+  (statement := /-- For $M \in \mathbb{R}^{n \times n}$ with $\mathbb{1}_n^\top M = 0$,
+    $\Pi_n M = M$. -/)
+  (proof := /-- $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$ and
+    $\mathbb{1}_n \mathbb{1}_n^\top M = 0$. -/)]
+theorem consensusProj_mul_of_vecMul {M : Matrix ι ι ℝ} (h : 1 ᵥ* M = 0) :
+    consensusProj ι * M = M := by
+  have hJ : (of fun _ _ ↦ (1 : ℝ)) * M = 0 := by
+    ext i j
+    simpa [Matrix.mul_apply, vecMul, dotProduct] using congrFun h j
+  rw [consensusProj, sub_mul, one_mul, Matrix.smul_mul, hJ, smul_zero, sub_zero]
+
+/-- `Πₙ A = A - (1/n) 𝟙 𝟙ᵀ` when the columns of `A` sum to `1`. -/
+@[blueprint "lem:laplacian-consensusProj-mul-of-vecMul-one"
+  (title := "The consensus projection times a column-stochastic matrix")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with
+    $\mathbb{1}_n^\top A = \mathbb{1}_n^\top$,
+    $\Pi_n A = A - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$. -/)
+  (proof := /-- $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$ and
+    $\mathbb{1}_n \mathbb{1}_n^\top A = \mathbb{1}_n \mathbb{1}_n^\top$. -/)]
+theorem consensusProj_mul_of_vecMul_one {A : Matrix ι ι ℝ} (h : 1 ᵥ* A = 1) :
+    consensusProj ι * A = A - (Fintype.card ι : ℝ)⁻¹ • of fun _ _ ↦ (1 : ℝ) := by
+  have hJ : (of fun _ _ ↦ (1 : ℝ)) * A = of fun _ _ ↦ (1 : ℝ) := by
+    ext i j
+    simpa [Matrix.mul_apply, vecMul, dotProduct] using congrFun h j
+  rw [consensusProj, sub_mul, one_mul, Matrix.smul_mul, hJ]
+
+/-- `A Πₙ = A - (1/n) 𝟙 𝟙ᵀ` when the rows of `A` sum to `1`. -/
+@[blueprint "lem:laplacian-mul-consensusProj-of-mulVec-one"
+  (title := "A row-stochastic matrix times the consensus projection")
+  (latexEnv := "lemma")
+  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with $A \mathbb{1}_n = \mathbb{1}_n$,
+    $A \Pi_n = A - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$. -/)
+  (proof := /-- $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$ and
+    $A \mathbb{1}_n \mathbb{1}_n^\top = \mathbb{1}_n \mathbb{1}_n^\top$. -/)]
+theorem mul_consensusProj_of_mulVec_one {A : Matrix ι ι ℝ} (h : A *ᵥ 1 = 1) :
+    A * consensusProj ι = A - (Fintype.card ι : ℝ)⁻¹ • of fun _ _ ↦ (1 : ℝ) := by
+  have hJ : A * (of fun _ _ ↦ (1 : ℝ)) = of fun _ _ ↦ (1 : ℝ) := by
+    ext i j
+    simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun h i
+  rw [consensusProj, mul_sub, mul_one, Matrix.mul_smul, hJ]
+
+/-- `Mᵀ Πₙ = Mᵀ` when the columns of `M` sum to `0`. -/
+@[blueprint "lem:laplacian-transpose-mul-consensusProj-of-vecMul"
+  (title := "The transpose of a matrix with zero column sums")
+  (latexEnv := "lemma")
+  (statement := /-- For $M \in \mathbb{R}^{n \times n}$ with $\mathbb{1}_n^\top M = 0$,
+    $M^\top \Pi_n = M^\top$. -/)
+  (proof := /-- Transpose \cref{lem:laplacian-consensusProj-mul-of-vecMul}, using
+    $\Pi_n^\top = \Pi_n$. -/)]
+theorem transpose_mul_consensusProj_of_vecMul {M : Matrix ι ι ℝ} (h : 1 ᵥ* M = 0) :
+    Mᵀ * consensusProj ι = Mᵀ := by
+  calc Mᵀ * consensusProj ι = Mᵀ * (consensusProj ι)ᵀ := by rw [consensusProj_transpose]
+    _ = (consensusProj ι * M)ᵀ := (transpose_mul _ _).symm
+    _ = Mᵀ := by rw [consensusProj_mul_of_vecMul h]
 
 /-! ### Laplacian matrices -/
 
@@ -1414,6 +1535,80 @@ theorem isLeast_algebraicConnectivity
   have hlam : algebraicConnectivity L = v₀ ⬝ᵥ (L *ᵥ v₀) := hleast.csInf_eq
   rw [hlam]
   exact hleast
+
+open scoped MatrixOrder in
+/-- The LMI `-Q ⪯ b Πₙ`, for symmetric `Q` with `Q 𝟙 = 0`, holds iff `-b ‖v‖² ≤ vᵀ Q v` for
+every `v ⊥ 𝟙`. -/
+@[blueprint "lem:laplacian-neg-le-smul-consensusProj-iff"
+  (title := "A linear matrix inequality in the consensus projection")
+  (latexEnv := "lemma")
+  (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$, $n \ge 1$, be symmetric with
+    $Q \mathbb{1}_n = 0$, and let $b \in \mathbb{R}$. Then $-Q \preceq b\, \Pi_n$ if and only if
+    $-b\, v^\top v \le v^\top Q v$ for every $v$ with $v^\top \mathbb{1}_n = 0$. -/)
+  (proof := /-- Every $x$ satisfies $x^\top \Pi_n x = \|\Pi_n x\|_2^2$ and
+    $x^\top Q x = (\Pi_n x)^\top Q (\Pi_n x)$, with $\Pi_n x \perp \mathbb{1}_n$. On
+    $\mathbb{1}_n^\perp$, $\Pi_n v = v$. -/)]
+theorem neg_le_smul_consensusProj_iff [Nonempty ι] {Q : Matrix ι ι ℝ} (hQ : Qᵀ = Q)
+    (hQ1 : Q *ᵥ 1 = 0) (b : ℝ) :
+    -Q ≤ b • consensusProj ι ↔
+      ∀ v : ι → ℝ, v ⬝ᵥ 1 = 0 → -b * (v ⬝ᵥ v) ≤ v ⬝ᵥ (Q *ᵥ v) := by
+  have hPt := consensusProj_transpose (ι := ι)
+  have hPP := consensusProj_mul_self (ι := ι)
+  have hfix : ∀ v : ι → ℝ, v ⬝ᵥ 1 = 0 → consensusProj ι *ᵥ v = v := fun v hv ↦ by
+    rw [consensusProj_mulVec, ← dotProduct_one, hv, mul_zero, zero_smul, sub_zero]
+  have hherm : (b • consensusProj ι + Q).IsHermitian := by
+    simp only [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_add,
+      transpose_smul, hPt, hQ]
+  -- `xᵀ Πₙ x = ‖Πₙ x‖²` and `xᵀ Q x = (Πₙ x)ᵀ Q (Πₙ x)`
+  have hP2 : ∀ x : ι → ℝ, x ⬝ᵥ (consensusProj ι *ᵥ x) =
+      (consensusProj ι *ᵥ x) ⬝ᵥ (consensusProj ι *ᵥ x) := fun x ↦ by
+    calc x ⬝ᵥ (consensusProj ι *ᵥ x)
+        = x ⬝ᵥ (consensusProj ι *ᵥ (consensusProj ι *ᵥ x)) := by rw [mulVec_mulVec, hPP]
+      _ = _ := by rw [dotProduct_mulVec, ← mulVec_transpose, hPt]
+  have h1Q : ∀ x : ι → ℝ, (1 : ι → ℝ) ⬝ᵥ (Q *ᵥ x) = 0 := fun x ↦ by
+    rw [dotProduct_mulVec, ← mulVec_transpose, hQ, hQ1, zero_dotProduct]
+  have hQ2 : ∀ x : ι → ℝ, x ⬝ᵥ (Q *ᵥ x) =
+      (consensusProj ι *ᵥ x) ⬝ᵥ (Q *ᵥ (consensusProj ι *ᵥ x)) := fun x ↦ by
+    rw [consensusProj_mulVec, mulVec_sub, mulVec_smul, hQ1, smul_zero, sub_zero,
+      sub_dotProduct, smul_dotProduct, h1Q, smul_zero, sub_zero]
+  have hP1 : ∀ x : ι → ℝ, (consensusProj ι *ᵥ x) ⬝ᵥ 1 = 0 := fun x ↦ by
+    rw [dotProduct_one]
+    exact sum_consensusProj_mulVec x
+  rw [Matrix.le_iff, posSemidef_iff_dotProduct_mulVec]
+  simp only [sub_neg_eq_add, hherm, true_and, star_trivial, add_mulVec, smul_mulVec,
+    dotProduct_add, dotProduct_smul, smul_eq_mul]
+  refine ⟨fun h v hv ↦ ?_, fun h x ↦ ?_⟩
+  · have := h v
+    rw [hfix v hv] at this
+    linarith
+  · have := h _ (hP1 x)
+    rw [hP2 x, hQ2 x]
+    linarith
+
+open scoped MatrixOrder in
+/-- `-λ₂(Q)` is the least `b` with `-Q ⪯ b Πₙ`, for symmetric `Q` with `Q 𝟙 = 0`. -/
+@[blueprint "lem:laplacian-isLeast-neg-le-smul-consensusProj"
+  (title := "The algebraic connectivity as the optimal value of a linear matrix inequality")
+  (latexEnv := "lemma")
+  (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$, $n \ge 2$, be symmetric with
+    $Q \mathbb{1}_n = 0$. Then $-\lambda_2(Q)$ (\cref{def:laplacian-algebraicConnectivity}) is
+    the least $b \in \mathbb{R}$ with $-Q \preceq b\, \Pi_n$. -/)
+  (proof := /-- By \cref{lem:laplacian-neg-le-smul-consensusProj-iff}, $b$ is feasible if
+    and only if $-b \le v^\top Q v$ for all unit vectors $v \perp \mathbb{1}_n$. The least value
+    of this quadratic form is $\lambda_2(Q)$, and it is attained
+    (\cref{ctds:lemma:alg-conn:i-min}). -/)]
+theorem isLeast_neg_le_smul_consensusProj (hn : 1 < Fintype.card ι)
+    {Q : Matrix ι ι ℝ} (hQ : Qᵀ = Q) (hQ1 : Q *ᵥ 1 = 0) :
+    IsLeast {b | -Q ≤ b • consensusProj ι} (-algebraicConnectivity Q) := by
+  have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
+  refine ⟨(neg_le_smul_consensusProj_iff hQ hQ1 _).2 fun v hv ↦ ?_, fun b hb ↦ ?_⟩
+  · rw [neg_neg]
+    exact algebraicConnectivity_mul_le Q (by rwa [← dotProduct_one])
+  · obtain ⟨v, ⟨hv1, hvv⟩, hv⟩ := (isLeast_algebraicConnectivity hn Q).1
+    have h := (neg_le_smul_consensusProj_iff hQ hQ1 b).1 hb v hv1
+    rw [hvv, mul_one] at h
+    simp only at hv
+    linarith
 
 /-- For a symmetric Laplacian, `λ₂(L)` is the second smallest eigenvalue (Courant-Fischer).
 

@@ -319,44 +319,6 @@ theorem lipschitzConstant_weightedEuclidean_le_ofReal {P : Matrix ι ι ℝ} (hP
 /-! ### Dual norms and transposes -/
 
 omit [DecidableEq ι] in
-/-- `|xᵀ y| ≤ N(x) N*(y)`. -/
-@[blueprint "lem:neural-abs-dotProduct-le-mul-dual"
-  (title := "Hölder inequality for a norm and its dual")
-  (latexEnv := "lemma")
-  (statement := /-- For every norm $N$ on $\mathbb{R}^n$ and all $x, y$,
-    $|x^\top y| \le N(x)\, N^*(y)$ (\cref{def:vectorNorm-dual}). -/)
-  (proof := /-- $N^*(y)$ is the operator norm of $x \mapsto x^\top y$. -/)]
-theorem abs_dotProduct_le_mul_dual (N : VectorNorm ℝ (ι → ℝ)) (x y : ι → ℝ) :
-    |x ⬝ᵥ y| ≤ N x * N.dual y := by
-  have h := (VectorNorm.dotFunctional N y).le_opNorm (WithVectorNorm.of N x)
-  have e : VectorNorm.dotFunctional N y (WithVectorNorm.of N x) = x ⬝ᵥ y := by
-    simp [VectorNorm.dotFunctional]
-  rw [e, Real.norm_eq_abs, WithVectorNorm.norm_of, mul_comm] at h
-  exact h
-
-omit [DecidableEq ι] in
-/-- If `b ≥ 0` and `xᵀ y ≤ b N(x)` for all `x`, then `N*(y) ≤ b`. -/
-@[blueprint "lem:neural-dual-le-of-dotProduct-le"
-  (title := "Upper bounds on a dual norm")
-  (latexEnv := "lemma")
-  (statement := /-- Let $N$ be a norm on $\mathbb{R}^n$, $y \in \mathbb{R}^n$ and $b \ge 0$.  If
-    $x^\top y \le b\, N(x)$ for all $x$, then $N^*(y) \le b$ (\cref{def:vectorNorm-dual}). -/)
-  (proof := /-- Apply the bound to $x$ and $-x$ to get $|x^\top y| \le b\, N(x)$, a bound on the
-    operator norm of $x \mapsto x^\top y$. -/)]
-theorem dual_le_of_dotProduct_le (N : VectorNorm ℝ (ι → ℝ)) {y : ι → ℝ} {b : ℝ} (hb : 0 ≤ b)
-    (h : ∀ x, x ⬝ᵥ y ≤ b * N x) : N.dual y ≤ b := by
-  change ‖VectorNorm.dotFunctional N y‖ ≤ b
-  refine ContinuousLinearMap.opNorm_le_bound _ hb fun z => ?_
-  have e : VectorNorm.dotFunctional N y z = z.vec ⬝ᵥ y := by
-    simp [VectorNorm.dotFunctional]
-  rw [e, Real.norm_eq_abs, abs_le, WithVectorNorm.norm_def]
-  constructor
-  · have := h (-z.vec)
-    rw [neg_dotProduct, map_neg_eq_map] at this
-    linarith
-  · exact h z.vec
-
-omit [DecidableEq ι] in
 /-- Every `x` has a dual vector: some `y` with `N*(y) ≤ 1` and `xᵀ y = N(x)`. -/
 @[blueprint "lem:neural-exists-dual-le-one-dotProduct-eq"
   (title := "Dual vectors")
@@ -391,7 +353,8 @@ theorem exists_dual_le_one_dotProduct_eq (N : VectorNorm ℝ (ι → ℝ)) (x : 
   (statement := /-- For every norm $N$ on $\mathbb{R}^n$ and $A \in \mathbb{R}^{n \times n}$,
     $\|A^\top\|_{N^*} = \|A\|_N$ (\cref{def:vectorNorm-opNorm}, \cref{def:vectorNorm-dual}). -/)
   (proof := /-- $x^\top A^\top y = (A x)^\top y$.  The bound $|x^\top y| \le N(x) N^*(y)$
-    (\cref{lem:neural-abs-dotProduct-le-mul-dual}) and \cref{lem:neural-dual-le-of-dotProduct-le}
+    (\cref{lem:vectorNorm-abs-dotProduct-le-mul-dual}) and
+    \cref{lem:vectorNorm-dual-le-of-dotProduct-le}
     give $\|A^\top\|_{N^*} \le \|A\|_N$; a dual vector of $A x$
     (\cref{lem:neural-exists-dual-le-one-dotProduct-eq}) gives the reverse bound. -/)]
 theorem opNorm_dual_transpose (N : VectorNorm ℝ (ι → ℝ)) (A : Matrix ι ι ℝ) :
@@ -400,15 +363,15 @@ theorem opNorm_dual_transpose (N : VectorNorm ℝ (ι → ℝ)) (A : Matrix ι �
     rw [dotProduct_mulVec, vecMul_transpose]
   refine le_antisymm (N.dual.opNorm_le_bound _ (N.opNorm_nonneg A) fun y => ?_)
     (N.opNorm_le_bound _ (N.dual.opNorm_nonneg _) fun x => ?_)
-  · refine dual_le_of_dotProduct_le N (by positivity [N.opNorm_nonneg A, apply_nonneg N.dual y])
-      fun x => ?_
+  · refine VectorNorm.dual_le_of_dotProduct_le N
+      (by positivity [N.opNorm_nonneg A, apply_nonneg N.dual y]) fun x => ?_
     rw [hT]
-    have h1 := (le_abs_self _).trans (abs_dotProduct_le_mul_dual N (A *ᵥ x) y)
+    have h1 := (le_abs_self _).trans (VectorNorm.abs_dotProduct_le_mul_dual N (A *ᵥ x) y)
     have h2 := N.le_opNorm A x
     nlinarith [apply_nonneg N.dual y, apply_nonneg N x]
   · obtain ⟨y, hy, hxy⟩ := exists_dual_le_one_dotProduct_eq N (A *ᵥ x)
     rw [← hxy, ← hT]
-    have h1 := (le_abs_self _).trans (abs_dotProduct_le_mul_dual N x (Aᵀ *ᵥ y))
+    have h1 := (le_abs_self _).trans (VectorNorm.abs_dotProduct_le_mul_dual N x (Aᵀ *ᵥ y))
     have h2 := N.dual.le_opNorm Aᵀ y
     have h3 := mul_le_mul_of_nonneg_left h2 (apply_nonneg N x)
     have h4 := mul_le_mul_of_nonneg_left hy

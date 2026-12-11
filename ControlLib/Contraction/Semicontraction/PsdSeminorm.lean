@@ -394,46 +394,6 @@ theorem isLeast_logSeminorm_psdSeminorm_of_invariant
   have h := isLeast_logSeminorm_psdSeminorm hP hPK hK hPr A
   rwa [hPA, hPA'] at h
 
-/-- For an orthonormal split `[Vp Vq]` and `S ≻ 0`, the kernel of `Vq S Vqᵀ` is `image Vp`. -/
-@[blueprint "lem:semicontraction-orthSplit-mulVec-eq-zero-iff"
-  (title := "Kernel of a weight in perpendicular coordinates")
-  (latexEnv := "lemma")
-  (statement := /-- Let $V_p \in \mathbb{R}^{n \times k_1}$ and
-    $V_q \in \mathbb{R}^{n \times k_2}$ be such that $[V_p\ V_q]$ is orthonormal
-    (\cref{def:semicontraction-isOrthSplit}), and let $S = S^\top \succ 0$ in
-    $\mathbb{R}^{k_2 \times k_2}$. For $v \in \mathbb{R}^n$, $V_q S V_q^\top v = \mathbb{0}_n$ if
-    and only if $v$ lies in the image of $V_p$. -/)
-  (proof := /-- If $V_q S V_q^\top v = \mathbb{0}_n$, then $S V_q^\top v = \mathbb{0}_{k_2}$ since
-    $V_q^\top V_q = I_{k_2}$, so $V_q^\top v = \mathbb{0}_{k_2}$ and
-    $v = V_p V_p^\top v + V_q V_q^\top v = V_p V_p^\top v$. Conversely, $V_q^\top V_p = 0$. -/)]
-theorem orthSplit_mulVec_eq_zero_iff
-    {Vp : Matrix ι κ₁ ℝ} {Vq : Matrix ι κ₂ ℝ}
-    (hV : IsOrthSplit Vp Vq)
-    {S : Matrix κ₂ κ₂ ℝ}
-    (hS : S.PosDef)
-    (v : ι → ℝ) :
-    (Vq * S * Vqᵀ) *ᵥ v = 0 ↔ v ∈ LinearMap.range Vp.mulVecLin := by
-  obtain ⟨-, hqq, hpq, hsum⟩ := hV
-  have hqp : Vqᵀ * Vp = 0 := by
-    rw [← transpose_transpose (Vqᵀ * Vp), transpose_mul, transpose_transpose, hpq, transpose_zero]
-  constructor
-  · intro h
-    have hS0 : Vqᵀ *ᵥ ((Vq * S * Vqᵀ) *ᵥ v) = 0 := by rw [h, mulVec_zero]
-    rw [mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hqq, Matrix.one_mul,
-      ← mulVec_mulVec] at hS0
-    have hz : Vqᵀ *ᵥ v = 0 := by
-      by_contra hne
-      have := hS.dotProduct_mulVec_pos hne
-      rw [star_trivial, hS0, dotProduct_zero] at this
-      exact lt_irrefl _ this
-    refine ⟨Vpᵀ *ᵥ v, ?_⟩
-    rw [mulVecLin_apply]
-    calc Vp *ᵥ (Vpᵀ *ᵥ v) = Vp *ᵥ (Vpᵀ *ᵥ v) + Vq *ᵥ (Vqᵀ *ᵥ v) := by
-          rw [hz, mulVec_zero, add_zero]
-      _ = v := by rw [mulVec_mulVec, mulVec_mulVec, ← add_mulVec, hsum, one_mulVec]
-  · rintro ⟨z, rfl⟩
-    rw [mulVecLin_apply, mulVec_mulVec, Matrix.mul_assoc, hqp, Matrix.mul_zero, zero_mulVec]
-
 /-- For an orthonormal split `[Vp Vq]` and `S ≻ 0`, the kernel of `‖·‖_{2,P^{1/2}}` with
 `P = Vq S Vqᵀ` is `image Vp`. -/
 @[blueprint "lem:semicontraction-kernel-psdSeminorm-orthSplit"

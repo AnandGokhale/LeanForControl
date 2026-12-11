@@ -34,7 +34,7 @@ matrices, the rate of a compact set of Laplacians, the time-varying Laplacian fl
 affine Laplacian flow.
 
 Supporting facts: the spectra of real symmetric matrices, the disagreement seminorm on `𝟙ᗮ`, and
-linear matrix inequalities in the consensus projection `Πₙ`.
+linear matrix inequalities for the induced and log disagreement seminorms.
 -/
 
 @[expose] public section
@@ -575,19 +575,6 @@ theorem mem_perp_kernel_disagreement_iff [Nonempty ι] {v : ι → ℝ} :
     v ∈ perp (kernel (disagreement ι)) ↔ v ⬝ᵥ 1 = 0 := by
   rw [kernel_disagreement, mem_perp_consensusSpace_iff, dotProduct_one]
 
-/-- `Πₙ` is its own square root. -/
-@[blueprint "lem:semicontraction-sqrt-consensusProj"
-  (title := "The square root of the consensus projection")
-  (latexEnv := "lemma")
-  (statement := /-- For $n \ge 1$, the positive semidefinite square root of $\Pi_n$
-    (\cref{def:laplacian-consensusProj}) is $\Pi_n^{1/2} = \Pi_n$. -/)
-  (proof := /-- $\Pi_n$ is positive semidefinite and $\Pi_n \Pi_n = \Pi_n$, so $\Pi_n$ is the
-    unique positive semidefinite square root of itself. -/)]
-theorem sqrt_consensusProj [Nonempty ι] :
-    CFC.sqrt (consensusProj ι) = consensusProj ι :=
-  CFC.sqrt_unique consensusProj_isPerpProj.mul_self
-    (nonneg_iff_posSemidef.2 posSemidef_consensusProj)
-
 /-- The disagreement seminorm is the positive semidefinite seminorm of `Πₙ`. -/
 @[blueprint "lem:semicontraction-disagreement-eq-psdSeminorm"
   (title := "The disagreement seminorm as a weighted seminorm")
@@ -595,7 +582,7 @@ theorem sqrt_consensusProj [Nonempty ι] :
   (statement := /-- For $n \ge 1$, the disagreement seminorm
     (\cref{ctds:exa:seminorms:ii:disagreement}) is the seminorm
     $v \mapsto \|P^{1/2} v\|_2$ of $P = \Pi_n$ (\cref{def:semicontraction-psdSeminorm}). -/)
-  (proof := /-- $\Pi_n^{1/2} = \Pi_n$ by \cref{lem:semicontraction-sqrt-consensusProj}. -/)]
+  (proof := /-- $\Pi_n^{1/2} = \Pi_n$ by \cref{lem:laplacian-sqrt-consensusProj}. -/)]
 theorem disagreement_eq_psdSeminorm [Nonempty ι] :
     disagreement ι = psdSeminorm (consensusProj ι) := by
   rw [psdSeminorm, sqrt_consensusProj]
@@ -658,139 +645,6 @@ end Disagreement
 /-! ### Linear matrix inequalities in `Πₙ` -/
 
 section LMI
-
-/-- `Πₙ M = M` when the columns of `M` sum to `0`. -/
-@[blueprint "lem:semicontraction-consensusProj-mul-of-vecMul"
-  (title := "The consensus projection fixes matrices with zero column sums")
-  (latexEnv := "lemma")
-  (statement := /-- For $M \in \mathbb{R}^{n \times n}$ with $\mathbb{1}_n^\top M = 0$,
-    $\Pi_n M = M$. -/)
-  (proof := /-- $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$ and
-    $\mathbb{1}_n \mathbb{1}_n^\top M = 0$. -/)]
-theorem consensusProj_mul_of_vecMul {M : Matrix ι ι ℝ} (h : 1 ᵥ* M = 0) :
-    consensusProj ι * M = M := by
-  have hJ : (of fun _ _ ↦ (1 : ℝ)) * M = 0 := by
-    ext i j
-    simpa [Matrix.mul_apply, vecMul, dotProduct] using congrFun h j
-  rw [consensusProj, sub_mul, one_mul, Matrix.smul_mul, hJ, smul_zero, sub_zero]
-
-/-- `Πₙ A = A - (1/n) 𝟙 𝟙ᵀ` when the columns of `A` sum to `1`. -/
-@[blueprint "lem:semicontraction-consensusProj-mul-of-vecMul-one"
-  (title := "The consensus projection times a column-stochastic matrix")
-  (latexEnv := "lemma")
-  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with
-    $\mathbb{1}_n^\top A = \mathbb{1}_n^\top$,
-    $\Pi_n A = A - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$. -/)
-  (proof := /-- $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$ and
-    $\mathbb{1}_n \mathbb{1}_n^\top A = \mathbb{1}_n \mathbb{1}_n^\top$. -/)]
-theorem consensusProj_mul_of_vecMul_one {A : Matrix ι ι ℝ} (h : 1 ᵥ* A = 1) :
-    consensusProj ι * A = A - (Fintype.card ι : ℝ)⁻¹ • of fun _ _ ↦ (1 : ℝ) := by
-  have hJ : (of fun _ _ ↦ (1 : ℝ)) * A = of fun _ _ ↦ (1 : ℝ) := by
-    ext i j
-    simpa [Matrix.mul_apply, vecMul, dotProduct] using congrFun h j
-  rw [consensusProj, sub_mul, one_mul, Matrix.smul_mul, hJ]
-
-/-- `A Πₙ = A - (1/n) 𝟙 𝟙ᵀ` when the rows of `A` sum to `1`. -/
-@[blueprint "lem:semicontraction-mul-consensusProj-of-mulVec-one"
-  (title := "A row-stochastic matrix times the consensus projection")
-  (latexEnv := "lemma")
-  (statement := /-- For $A \in \mathbb{R}^{n \times n}$ with $A \mathbb{1}_n = \mathbb{1}_n$,
-    $A \Pi_n = A - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$. -/)
-  (proof := /-- $\Pi_n = I_n - \frac{1}{n} \mathbb{1}_n \mathbb{1}_n^\top$ and
-    $A \mathbb{1}_n \mathbb{1}_n^\top = \mathbb{1}_n \mathbb{1}_n^\top$. -/)]
-theorem mul_consensusProj_of_mulVec_one {A : Matrix ι ι ℝ} (h : A *ᵥ 1 = 1) :
-    A * consensusProj ι = A - (Fintype.card ι : ℝ)⁻¹ • of fun _ _ ↦ (1 : ℝ) := by
-  have hJ : A * (of fun _ _ ↦ (1 : ℝ)) = of fun _ _ ↦ (1 : ℝ) := by
-    ext i j
-    simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun h i
-  rw [consensusProj, mul_sub, mul_one, Matrix.mul_smul, hJ]
-
-/-- `Mᵀ Πₙ = Mᵀ` when the columns of `M` sum to `0`. -/
-@[blueprint "lem:semicontraction-transpose-mul-consensusProj-of-vecMul"
-  (title := "The transpose of a matrix with zero column sums")
-  (latexEnv := "lemma")
-  (statement := /-- For $M \in \mathbb{R}^{n \times n}$ with $\mathbb{1}_n^\top M = 0$,
-    $M^\top \Pi_n = M^\top$. -/)
-  (proof := /-- Transpose \cref{lem:semicontraction-consensusProj-mul-of-vecMul}, using
-    $\Pi_n^\top = \Pi_n$. -/)]
-theorem transpose_mul_consensusProj_of_vecMul {M : Matrix ι ι ℝ} (h : 1 ᵥ* M = 0) :
-    Mᵀ * consensusProj ι = Mᵀ := by
-  calc Mᵀ * consensusProj ι = Mᵀ * (consensusProj ι)ᵀ := by rw [consensusProj_transpose]
-    _ = (consensusProj ι * M)ᵀ := (transpose_mul _ _).symm
-    _ = Mᵀ := by rw [consensusProj_mul_of_vecMul h]
-
-/-- The LMI `-Q ⪯ b Πₙ`, for symmetric `Q` with `Q 𝟙 = 0`, holds iff `-b ‖v‖² ≤ vᵀ Q v` for
-every `v ⊥ 𝟙`. -/
-@[blueprint "lem:semicontraction-neg-le-smul-consensusProj-iff"
-  (title := "A linear matrix inequality in the consensus projection")
-  (latexEnv := "lemma")
-  (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$, $n \ge 1$, be symmetric with
-    $Q \mathbb{1}_n = 0$, and let $b \in \mathbb{R}$. Then $-Q \preceq b\, \Pi_n$ if and only if
-    $-b\, v^\top v \le v^\top Q v$ for every $v$ with $v^\top \mathbb{1}_n = 0$. -/)
-  (proof := /-- Every $x$ satisfies $x^\top \Pi_n x = \|\Pi_n x\|_2^2$ and
-    $x^\top Q x = (\Pi_n x)^\top Q (\Pi_n x)$, with $\Pi_n x \perp \mathbb{1}_n$. On
-    $\mathbb{1}_n^\perp$, $\Pi_n v = v$. -/)]
-theorem neg_le_smul_consensusProj_iff [Nonempty ι] {Q : Matrix ι ι ℝ} (hQ : Qᵀ = Q)
-    (hQ1 : Q *ᵥ 1 = 0) (b : ℝ) :
-    -Q ≤ b • consensusProj ι ↔
-      ∀ v : ι → ℝ, v ⬝ᵥ 1 = 0 → -b * (v ⬝ᵥ v) ≤ v ⬝ᵥ (Q *ᵥ v) := by
-  have hPr := consensusProj_isPerpProj (ι := ι)
-  have hPt := hPr.transpose_eq
-  have hPP := hPr.mul_self
-  have hfix : ∀ v : ι → ℝ, v ⬝ᵥ 1 = 0 → consensusProj ι *ᵥ v = v := fun v hv ↦
-    hPr.mulVec_eq.1 v ((mem_perp_consensusSpace_iff v).2 (by rwa [← dotProduct_one]))
-  have hherm : (b • consensusProj ι + Q).IsHermitian := by
-    simp only [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_add,
-      transpose_smul, hPt, hQ]
-  -- `xᵀ Πₙ x = ‖Πₙ x‖²` and `xᵀ Q x = (Πₙ x)ᵀ Q (Πₙ x)`
-  have hP2 : ∀ x : ι → ℝ, x ⬝ᵥ (consensusProj ι *ᵥ x) =
-      (consensusProj ι *ᵥ x) ⬝ᵥ (consensusProj ι *ᵥ x) := fun x ↦ by
-    calc x ⬝ᵥ (consensusProj ι *ᵥ x)
-        = x ⬝ᵥ (consensusProj ι *ᵥ (consensusProj ι *ᵥ x)) := by rw [mulVec_mulVec, hPP]
-      _ = _ := by rw [dotProduct_mulVec, ← mulVec_transpose, hPt]
-  have h1Q : ∀ x : ι → ℝ, (1 : ι → ℝ) ⬝ᵥ (Q *ᵥ x) = 0 := fun x ↦ by
-    rw [dotProduct_mulVec, ← mulVec_transpose, hQ, hQ1, zero_dotProduct]
-  have hQ2 : ∀ x : ι → ℝ, x ⬝ᵥ (Q *ᵥ x) =
-      (consensusProj ι *ᵥ x) ⬝ᵥ (Q *ᵥ (consensusProj ι *ᵥ x)) := fun x ↦ by
-    rw [consensusProj_mulVec, mulVec_sub, mulVec_smul, hQ1, smul_zero, sub_zero,
-      sub_dotProduct, smul_dotProduct, h1Q, smul_zero, sub_zero]
-  have hP1 : ∀ x : ι → ℝ, (consensusProj ι *ᵥ x) ⬝ᵥ 1 = 0 := fun x ↦ by
-    rw [dotProduct_one]
-    exact sum_consensusProj_mulVec x
-  rw [Matrix.le_iff, posSemidef_iff_dotProduct_mulVec]
-  simp only [sub_neg_eq_add, hherm, true_and, star_trivial, add_mulVec, smul_mulVec,
-    dotProduct_add, dotProduct_smul, smul_eq_mul]
-  refine ⟨fun h v hv ↦ ?_, fun h x ↦ ?_⟩
-  · have := h v
-    rw [hfix v hv] at this
-    linarith
-  · have := h _ (hP1 x)
-    rw [hP2 x, hQ2 x]
-    linarith
-
-/-- `-λ₂(Q)` is the least `b` with `-Q ⪯ b Πₙ`, for symmetric `Q` with `Q 𝟙 = 0`. -/
-@[blueprint "lem:semicontraction-isLeast-neg-le-smul-consensusProj"
-  (title := "The algebraic connectivity as the optimal value of a linear matrix inequality")
-  (latexEnv := "lemma")
-  (statement := /-- Let $Q \in \mathbb{R}^{n \times n}$, $n \ge 2$, be symmetric with
-    $Q \mathbb{1}_n = 0$. Then $-\lambda_2(Q)$ (\cref{def:laplacian-algebraicConnectivity}) is
-    the least $b \in \mathbb{R}$ with $-Q \preceq b\, \Pi_n$. -/)
-  (proof := /-- By \cref{lem:semicontraction-neg-le-smul-consensusProj-iff}, $b$ is feasible if
-    and only if $-b \le v^\top Q v$ for all unit vectors $v \perp \mathbb{1}_n$. The least value
-    of this quadratic form is $\lambda_2(Q)$, and it is attained
-    (\cref{ctds:lemma:alg-conn:i-min}). -/)]
-theorem isLeast_neg_le_smul_consensusProj (hn : 1 < Fintype.card ι)
-    {Q : Matrix ι ι ℝ} (hQ : Qᵀ = Q) (hQ1 : Q *ᵥ 1 = 0) :
-    IsLeast {b | -Q ≤ b • consensusProj ι} (-algebraicConnectivity Q) := by
-  have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
-  refine ⟨(neg_le_smul_consensusProj_iff hQ hQ1 _).2 fun v hv ↦ ?_, fun b hb ↦ ?_⟩
-  · rw [neg_neg]
-    exact algebraicConnectivity_mul_le Q (by rwa [← dotProduct_one])
-  · obtain ⟨v, ⟨hv1, hvv⟩, hv⟩ := (isLeast_algebraicConnectivity hn Q).1
-    have h := (neg_le_smul_consensusProj_iff hQ hQ1 b).1 hb v hv1
-    rw [hvv, mul_one] at h
-    simp only at hv
-    linarith
 
 /-- The LMI for the induced disagreement seminorm of a matrix with `A 𝟙 = c 𝟙`. -/
 @[blueprint "lem:semicontraction-isLeast-inducedSeminorm-disagreement"
@@ -1052,7 +906,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 11.2
     (ed.~2), Lemma~11.21 (i). -/)
   (proof := /-- Both numbers are the least $b$ with $-L \preceq b\, \Pi_n$, by
     \cref{ctds:lemma:disagreement-seminorms:symmetric:log-lmi} and
-    \cref{lem:semicontraction-isLeast-neg-le-smul-consensusProj}. -/)]
+    \cref{lem:laplacian-isLeast-neg-le-smul-consensusProj}. -/)]
 theorem logSeminorm_disagreement_eq_neg_algebraicConnectivity_of_isSymm
     {A : Matrix ι ι ℝ}
     (hn : 1 < Fintype.card ι)
@@ -1394,7 +1248,7 @@ Reference: Bullo, *Contraction Theory for Dynamical Systems* (ed. 2), Lemma 11.2
     (ed.~2), Lemma~11.21 (ii). -/)
   (proof := /-- Since the columns of $L$ sum to zero, $-\Pi_n L - L^\top \Pi_n = -(L + L^\top)$,
     and the least $b$ with $-(L + L^\top) \preceq 2b\, \Pi_n$ is $-\lambda_2(L + L^\top)/2$
-    (\cref{lem:semicontraction-isLeast-neg-le-smul-consensusProj}). Conclude with
+    (\cref{lem:laplacian-isLeast-neg-le-smul-consensusProj}). Conclude with
     \cref{ctds:lemma:disagreement-seminorms:doubly-stochastic:log-lmi}. -/)]
 theorem logSeminorm_disagreement_eq_neg_algebraicConnectivity_div_two
     {A : Matrix ι ι ℝ}
@@ -1866,34 +1720,6 @@ theorem timeVaryingLaplacianFlow_sum_eq
     (Icc_subset_Icc le_rfl ht.2)
   simpa only [LinearMap.coe_toContinuousLinearMap', dotProductBilin_apply_apply,
     one_dotProduct] using h
-
-/-- Splitting the columns of an orthogonal matrix `U` by a predicate gives an orthogonal split. -/
-@[blueprint "lem:semicontraction-isOrthSplit-submatrix"
-  (title := "Orthogonal splits from an orthogonal matrix")
-  (latexEnv := "lemma")
-  (statement := /-- Let $U \in \mathbb{R}^{n \times n}$ satisfy $U^\top U = U U^\top = I_n$,
-    and let $p$ be a predicate on the column indices. The columns of $U$ whose index satisfies
-    $p$ and the remaining columns form an orthogonal split
-    (\cref{def:semicontraction-isOrthSplit}). -/)
-  (proof := /-- The blocks of $U^\top U = I_n$ give orthonormality of each group and
-    orthogonality between the groups. Splitting the sum $U U^\top = \sum_k u_k u_k^\top$ over
-    the two groups gives the completeness relation. -/)]
-theorem isOrthSplit_submatrix {U : Matrix ι ι ℝ} (hU : Uᵀ * U = 1) (hU' : U * Uᵀ = 1)
-    (p : ι → Prop) [DecidablePred p] :
-    IsOrthSplit (U.submatrix id (Subtype.val : {k // p k} → ι))
-      (U.submatrix id (Subtype.val : {k // ¬ p k} → ι)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hU,
-      submatrix_one _ Subtype.val_injective]
-  · rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hU,
-      submatrix_one _ Subtype.val_injective]
-  · rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hU]
-    refine Matrix.ext fun a b ↦ ?_
-    rw [submatrix_apply, Matrix.zero_apply, one_apply_ne fun h : (a : ι) = b ↦ b.2 (h ▸ a.2)]
-  · refine Matrix.ext fun i j ↦ ?_
-    rw [← hU', Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, Matrix.mul_apply]
-    simp only [transpose_apply, submatrix_apply, id_eq]
-    exact Fintype.sum_subtype_add_sum_subtype p fun k ↦ U i k * U j k
 
 open Polynomial in
 /-- For the Laplacian `L` of a digraph with a globally reachable node, with `n ≥ 2`: an

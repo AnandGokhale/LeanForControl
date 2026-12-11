@@ -12,6 +12,7 @@ public import ControlLib.Systems.Continuous
 import ControlLib.Contraction.Norms.LogNorm
 import ControlLib.Contraction.Norms.WeightedNorm
 import ControlLib.Contraction.Semicontraction.Diffusive
+import ControlLib.Contraction.Semicontraction.Seminorms
 import ControlLib.MatrixAlgebra.Kronecker
 
 /-!
@@ -22,7 +23,6 @@ disagreement modes `z_k = (v_kᵀ ⊗ I_d) x` along orthonormal eigenvectors `v_
 Laplacian `L` define the modal disagreement seminorm `(Σ_k ‖Q z_k‖_p²)^{1/2}`, which is defined in
 `Semicontraction/Defs.lean`. This file proves:
 
-* the kernel of the perpendicular coordinates `Vqᵀ` of an orthonormal split is the image of `Vp`;
 * the kernel of the modal disagreement seminorm is the consensus space;
 * the eigenvalue of a disagreement mode is at least the algebraic connectivity `λ₂(L)`;
 * along the network, the modal disagreement seminorm decays at the rate `μ_{p,Q}(𝒜) - λ₂(L)`.
@@ -40,34 +40,6 @@ namespace Semicontraction
 
 variable {ι κ κ₁ κ₂ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [Fintype κ₁] [DecidableEq κ₁] [Fintype κ₂] [DecidableEq κ₂]
-
-/-- For an orthonormal split `[Vp Vq]`, `Vqᵀ w = 0` if and only if `w ∈ image Vp`. -/
-@[blueprint "lem:semicontraction-orthSplit-transpose-mulVec-eq-zero-iff"
-  (title := "Kernel of the perpendicular coordinates")
-  (latexEnv := "lemma")
-  (statement := /-- Let $V_p \in \mathbb{R}^{n \times k_1}$ and
-    $V_q \in \mathbb{R}^{n \times k_2}$ be such that $[V_p\ V_q]$ is orthonormal
-    (\cref{def:semicontraction-isOrthSplit}). For $w \in \mathbb{R}^n$,
-    $V_q^\top w = \mathbb{0}_{k_2}$ if and only if $w$ lies in the image of $V_p$. -/)
-  (proof := /-- If $V_q^\top w = \mathbb{0}_{k_2}$, then
-    $w = V_p V_p^\top w + V_q V_q^\top w = V_p V_p^\top w$. Conversely, $V_q^\top V_p = 0$. -/)]
-theorem orthSplit_transpose_mulVec_eq_zero_iff
-    {Vp : Matrix ι κ₁ ℝ} {Vq : Matrix ι κ₂ ℝ}
-    (hV : IsOrthSplit Vp Vq)
-    (w : ι → ℝ) :
-    Vqᵀ *ᵥ w = 0 ↔ w ∈ LinearMap.range Vp.mulVecLin := by
-  obtain ⟨-, -, hpq, hsum⟩ := hV
-  have hqp : Vqᵀ * Vp = 0 := by
-    rw [← transpose_transpose (Vqᵀ * Vp), transpose_mul, transpose_transpose, hpq, transpose_zero]
-  constructor
-  · intro h
-    refine ⟨Vpᵀ *ᵥ w, ?_⟩
-    rw [mulVecLin_apply]
-    calc Vp *ᵥ (Vpᵀ *ᵥ w) = Vp *ᵥ (Vpᵀ *ᵥ w) + Vq *ᵥ (Vqᵀ *ᵥ w) := by
-          rw [h, mulVec_zero, add_zero]
-      _ = w := by rw [mulVec_mulVec, mulVec_mulVec, ← add_mulVec, hsum, one_mulVec]
-  · rintro ⟨z, rfl⟩
-    rw [mulVecLin_apply, mulVec_mulVec, hqp, zero_mulVec]
 
 /-- The kernel of the modal disagreement seminorm is the consensus space: all node blocks equal.
 
