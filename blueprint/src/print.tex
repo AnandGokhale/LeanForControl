@@ -13,6 +13,8 @@
 \documentclass[letter]{report}
 
 \usepackage{geometry}
+\usepackage{authblk}
+\renewcommand\Affilfont{\small}
 
 \usepackage{expl3}
 
@@ -26,7 +28,11 @@
 \input{macros/print}
 
 \title{ControlLib}
-\author{Anand Gokhale \qquad Francesco Bullo \\[0.5em] \small University of California, Santa Barbara \and George J. Pappas \\[0.5em] \small University of Pennsylvania}
+\author[1]{Anand Gokhale}
+\author[2]{George J. Pappas}
+\author[1]{Francesco Bullo}
+\affil[1]{University of California, Santa Barbara}
+\affil[2]{University of Pennsylvania}
 
 \begin{document}
 \maketitle
