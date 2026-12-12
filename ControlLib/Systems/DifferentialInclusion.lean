@@ -7,6 +7,8 @@ module
 
 public import ControlLib.Analysis.SetValued
 public import ControlLib.Analysis.Filippov
+public import ControlLib.Analysis.Nonsmooth.Regular
+public import ControlLib.Analysis.Nonsmooth.SetValuedLieDerivative
 public import ControlLib.Systems.Continuous
 public import Architect
 
@@ -36,6 +38,10 @@ solutions are *strong*.
   `isSolutionOn_const` at an equilibrium — basic properties of solutions.
 * `IsWeaklyInvariant`, `IsStronglyInvariant` — invariance of a set for some, respectively every,
   solution, and `largestWeaklyInvariantSubset`, the union of the weakly invariant subsets of a set.
+* `IsSolutionOn.ae_differentiableAt_comp`, `IsSolutionOn.ae_deriv_comp_mem_setValuedLieDerivative`
+  and `IsSolutionOn.antitoneOn_comp` — a locally Lipschitz regular function along a solution:
+  its derivative lies in the set-valued Lie derivative almost everywhere, so it is nonincreasing
+  when that Lie derivative is nonpositive.
 
 ## Conventions
 
@@ -446,5 +452,113 @@ lemma isWeaklyInvariant_largestWeaklyInvariantSubset :
 lemma IsWeaklyInvariant.subset_largestWeaklyInvariantSubset (hM : S.IsWeaklyInvariant M)
     (hMN : M ⊆ N) : M ⊆ S.largestWeaklyInvariantSubset N :=
   subset_sUnion_of_mem ⟨hMN, hM⟩
+
+/-! ## Locally Lipschitz functions along solutions -/
+
+/-- **A locally Lipschitz function along a solution is differentiable almost everywhere.**  If
+`f` is locally Lipschitz on a set `D` containing a solution on `[a, b]`, then `t ↦ f (x t)` is
+differentiable at almost every `t ∈ [a, b]`.
+
+Reference: Cortés, *Discontinuous dynamical systems* (IEEE Control Systems Magazine, 2008),
+Proposition 10. -/
+@[blueprint "thm:differentialInclusion-isSolutionOn-ae-differentiableAt-comp"
+  (title := "Locally Lipschitz functions along solutions")
+  (statement := /-- Let $E$ be finite-dimensional, $x$ a solution of $\dot x \in F(x)$ on
+    $[a, b]$ (\cref{def:differentialInclusion-isSolutionOn}) with values in $D$, and
+    $f : E \to \mathbb{R}$ locally Lipschitz on $D$.  Then $t \mapsto f(x(t))$ is differentiable
+    at almost every $t \in [a, b]$.
+
+    Reference: Cort\'es, \emph{Discontinuous dynamical systems} (IEEE Control Systems Magazine,
+    2008), Proposition 10. -/)
+  (proof := /-- The solution is absolutely continuous on $[a, b]$
+    (\cref{thm:differentialInclusion-isSolutionOn-iff-ae-hasDerivAt}), so $f \circ x$ is
+    absolutely continuous (\cref{lem:locallyLipschitzOn-comp-absolutelyContinuousOnInterval}),
+    and a real absolutely continuous function is differentiable almost everywhere. -/)]
+theorem IsSolutionOn.ae_differentiableAt_comp [FiniteDimensional ℝ E] {f : E → ℝ} {D : Set E}
+    {a b : ℝ} (h : S.IsSolutionOn x (Icc a b)) (hf : LocallyLipschitzOn D f)
+    (hxD : MapsTo x (Icc a b) D) :
+    ∀ᵐ t, t ∈ Icc a b → DifferentiableAt ℝ (fun s => f (x s)) t := by
+  rcases le_or_gt a b with hab | hab
+  · have hx := ((isSolutionOn_iff_ae_hasDerivAt ordConnected_Icc).1 h).1 a b hab subset_rfl
+    have hfx := hf.comp_absolutelyContinuousOnInterval (by rwa [uIcc_of_le hab]) hx
+    filter_upwards [hfx.ae_differentiableAt] with t ht htI
+    exact ht (by rwa [uIcc_of_le hab])
+  · exact ae_of_all _ fun t ht => absurd (ht.1.trans ht.2) (not_le.2 hab)
+
+section Inner
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [FiniteDimensional ℝ H]
+
+/-- **The derivative of a regular function along a solution lies in the set-valued Lie
+derivative.**  If `f` is locally Lipschitz and regular on an open set `D` containing a solution on
+`[a, b]`, then at almost every `t ∈ [a, b]` the derivative of `t ↦ f (x t)` belongs to the
+set-valued Lie derivative of `f` along `F` at `x t`.
+
+Reference: Cortés, *Discontinuous dynamical systems* (IEEE Control Systems Magazine, 2008),
+Proposition 10. -/
+@[blueprint "thm:differentialInclusion-isSolutionOn-ae-deriv-comp-mem-setValuedLieDerivative"
+  (title := "Regular functions along solutions")
+  (statement := /-- Let $E$ be a finite-dimensional real inner product space, $D \subseteq E$
+    open, $f : E \to \mathbb{R}$ locally Lipschitz on $D$ and regular at every point of $D$
+    (\cref{def:isClarkeRegularAt}), and $x$ a solution of $\dot x \in F(x)$ on $[a, b]$
+    (\cref{def:differentialInclusion-isSolutionOn}) with values in $D$.  Then, for almost every
+    $t \in [a, b]$,
+    \[ \frac{\mathrm{d}}{\mathrm{d}t} f(x(t)) \in \widetilde{\mathcal{L}}_F f(x(t)) \]
+    (\cref{def:setValuedLieDerivative}).
+
+    Reference: Cort\'es, \emph{Discontinuous dynamical systems} (IEEE Control Systems Magazine,
+    2008), Proposition 10. -/)
+  (proof := /-- At almost every $t$, $x$ has a derivative $w \in F(x(t))$
+    (\cref{thm:differentialInclusion-isSolutionOn-iff-ae-hasDerivAt}) and $f \circ x$ is
+    differentiable
+    (\cref{thm:differentialInclusion-isSolutionOn-ae-differentiableAt-comp}).  At such $t$,
+    $\langle \zeta, w \rangle = (f \circ x)'(t)$ for every $\zeta \in \partial f(x(t))$
+    (\cref{lem:isClarkeRegularAt-inner-eq-of-hasDerivAt}), so $w$ witnesses the membership. -/)]
+theorem IsSolutionOn.ae_deriv_comp_mem_setValuedLieDerivative {S : DifferentialInclusion H}
+    {x : ℝ → H} {f : H → ℝ} {D : Set H} {a b : ℝ} (h : S.IsSolutionOn x (Icc a b))
+    (hD : IsOpen D) (hf : LocallyLipschitzOn D f) (hreg : ∀ y ∈ D, IsClarkeRegularAt f y)
+    (hxD : MapsTo x (Icc a b) D) :
+    ∀ᵐ t, t ∈ Icc a b → deriv (fun s => f (x s)) t ∈ setValuedLieDerivative S.F f (x t) := by
+  filter_upwards [h.ae_differentiableAt_comp hf hxD,
+    ((isSolutionOn_iff_ae_hasDerivAt ordConnected_Icc).1 h).2] with t hdiff hder ht
+  obtain ⟨w, hwF, hw⟩ := hder ht
+  have hxt := hxD ht
+  obtain ⟨K, U, hU, hK⟩ := hf hxt
+  rw [hD.nhdsWithin_eq hxt] at hU
+  exact ⟨w, hwF, fun ζ hζ =>
+    (hreg _ hxt).inner_eq_of_hasDerivAt hU hK hw (hdiff ht).hasDerivAt hζ⟩
+
+/-- **A function with nonpositive set-valued Lie derivative decreases along solutions.**  If `f`
+is locally Lipschitz and regular on an open set `D`, and every element of its set-valued Lie
+derivative along `F` is nonpositive on `D`, then `t ↦ f (x t)` is nonincreasing along every
+solution on `[a, b]` with values in `D`. -/
+@[blueprint "lem:differentialInclusion-isSolutionOn-antitoneOn-comp"
+  (title := "Nonpositive set-valued Lie derivative")
+  (latexEnv := "lemma")
+  (statement := /-- Under the hypotheses of
+    \cref{thm:differentialInclusion-isSolutionOn-ae-deriv-comp-mem-setValuedLieDerivative}, if
+    every element of $\widetilde{\mathcal{L}}_F f(y)$ is nonpositive for every $y \in D$, then
+    $t \mapsto f(x(t))$ is nonincreasing on $[a, b]$. -/)
+  (proof := /-- $f \circ x$ is absolutely continuous on $[a, b]$
+    (\cref{lem:locallyLipschitzOn-comp-absolutelyContinuousOnInterval}), and its derivative is
+    nonpositive almost everywhere by
+    \cref{thm:differentialInclusion-isSolutionOn-ae-deriv-comp-mem-setValuedLieDerivative}, so
+    \cref{lem:absolutelyContinuousOnInterval-antitoneOn-of-deriv-nonpos} applies. -/)]
+lemma IsSolutionOn.antitoneOn_comp {S : DifferentialInclusion H} {x : ℝ → H} {f : H → ℝ}
+    {D : Set H} {a b : ℝ} (h : S.IsSolutionOn x (Icc a b)) (hD : IsOpen D)
+    (hf : LocallyLipschitzOn D f) (hreg : ∀ y ∈ D, IsClarkeRegularAt f y)
+    (hle : ∀ y ∈ D, ∀ c ∈ setValuedLieDerivative S.F f y, c ≤ 0) (hxD : MapsTo x (Icc a b) D) :
+    AntitoneOn (fun s => f (x s)) (Icc a b) := by
+  rcases le_or_gt a b with hab | hab
+  · have hx := ((isSolutionOn_iff_ae_hasDerivAt ordConnected_Icc).1 h).1 a b hab subset_rfl
+    have hfx := hf.comp_absolutelyContinuousOnInterval (by rwa [uIcc_of_le hab]) hx
+    refine hfx.antitoneOn_of_deriv_nonpos ?_
+    filter_upwards [h.ae_deriv_comp_mem_setValuedLieDerivative hD hf hreg hxD] with t ht htI
+    exact hle _ (hxD (Ioo_subset_Icc_self htI)) _ (ht (Ioo_subset_Icc_self htI))
+  · intro s hs
+    exact absurd (hs.1.trans hs.2) (not_le.2 hab)
+
+end Inner
 
 end DifferentialInclusion

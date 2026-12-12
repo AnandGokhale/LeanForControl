@@ -20,6 +20,9 @@ public import ControlLib.Analysis.Lipschitz
 public import ControlLib.Analysis.Metric.Geodesic
 public import ControlLib.Analysis.Metric.HilbertMetric
 public import ControlLib.Analysis.MonotoneFunctions
+public import ControlLib.Analysis.Nonsmooth.ClarkeGradient
+public import ControlLib.Analysis.Nonsmooth.Regular
+public import ControlLib.Analysis.Nonsmooth.SetValuedLieDerivative
 public import ControlLib.Analysis.Norm
 public import ControlLib.Analysis.OmegaLimit
 public import ControlLib.Analysis.OrderTopology
@@ -196,6 +199,8 @@ public import ControlLib.Stability.Discrete.Defs
 public import ControlLib.Stability.Discrete.ISS
 public import ControlLib.Stability.Discrete.LyapunovTheorems
 public import ControlLib.Stability.Inclusion.Defs
+public import ControlLib.Stability.Inclusion.LyapunovFunctions
+public import ControlLib.Stability.Inclusion.LyapunovTheorems
 public import ControlLib.Systems.Continuous
 public import ControlLib.Systems.DifferentialInclusion
 public import ControlLib.Systems.Discrete

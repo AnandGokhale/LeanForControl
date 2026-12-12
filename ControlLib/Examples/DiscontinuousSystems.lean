@@ -25,11 +25,13 @@ read as differential inclusions `ẋ ∈ {X(x)}` (`DifferentialInclusion.ofVecto
 * The field equal to `1` at rational points and to `-1` elsewhere is discontinuous everywhere, yet
   its Filippov map is `{-1}` (`filippovMap`) and its Filippov solutions from `x₀` are exactly
   `t ↦ x₀ - t`.
+* The generalized gradient of `|y|` at `0` is `[-1, 1]` (`clarkeGradient`), and `-|y|` is not
+  regular at `0` (`IsClarkeRegularAt`).
 -/
 
 @[expose] public section
 
-open Set Filter Topology MeasureTheory DifferentialInclusion
+open Set Filter Topology Metric MeasureTheory DifferentialInclusion
 
 /-! ## A field with no solution from the discontinuity -/
 
@@ -224,3 +226,64 @@ example (x₀ : ℝ) {x : ℝ → ℝ} (hx0 : x 0 = x₀) :
     rw [h b (hI ⟨hab, le_rfl⟩), h a (hI ⟨le_rfl, hab⟩), intervalIntegral.integral_const,
       smul_eq_mul]
     ring
+
+/-! ## Generalized gradients and regularity -/
+
+-- The generalized gradient of the absolute value at `0` is the segment `[-1, 1]`: its generalized
+-- directional derivative at `0` is `v ↦ |v|`, and `ζ v ≤ |v|` for every `v` exactly when
+-- `|ζ| ≤ 1`.
+-- Reference: Cortés, *Discontinuous dynamical systems* (IEEE Control Systems Magazine, 2008),
+-- Example 13.
+example : clarkeGradient (fun y : ℝ => |y|) 0 = Icc (-1) 1 := by
+  have hL : LipschitzOnWith 1 (fun y : ℝ => |y|) univ :=
+    (LipschitzWith.of_dist_le_mul fun a b => by
+      simpa [Real.dist_eq] using abs_abs_sub_abs_le_abs_sub a b).lipschitzOnWith
+  have hdd : ∀ v : ℝ, clarkeDirDeriv (fun y : ℝ => |y|) 0 v = |v| := by
+    intro v
+    refine le_antisymm ?_ ?_
+    · simpa [Real.norm_eq_abs] using
+        (le_abs_self _).trans (abs_clarkeDirDeriv_le univ_mem hL v)
+    · refine le_clarkeDirDeriv_of_tendsto univ_mem hL tendsto_const_nhds tendsto_id ?_
+      filter_upwards [self_mem_nhdsWithin] with h hh
+      have hh' : 0 < h := hh
+      simp [abs_mul, abs_of_pos hh', hh'.ne']
+  ext ζ
+  simp only [mem_clarkeGradient_iff, hdd, Real.inner_apply, mem_Icc]
+  constructor
+  · intro h
+    have h1 := h 1
+    have h2 := h (-1)
+    norm_num at h1 h2
+    constructor <;> linarith
+  · rintro ⟨h1, h2⟩ v
+    rcases le_total 0 v with hv | hv
+    · rw [abs_of_nonneg hv]
+      nlinarith
+    · rw [abs_of_nonpos hv]
+      nlinarith
+
+-- The function `y ↦ -|y|` is not regular at `0`: its right derivative at `0` in the direction `1`
+-- is `-1`, while its generalized directional derivative there is at least `1`, as the quotients
+-- based at `y = -h` show.
+-- Reference: Cortés, *Discontinuous dynamical systems* (IEEE Control Systems Magazine, 2008),
+-- Example 15.
+example : ¬ IsClarkeRegularAt (fun y : ℝ => -|y|) 0 := by
+  intro hreg
+  have hL : LipschitzOnWith 1 (fun y : ℝ => -|y|) univ :=
+    (LipschitzWith.of_dist_le_mul fun a b => by
+      simpa [Real.dist_eq, abs_sub_comm] using abs_abs_sub_abs_le_abs_sub b a).lipschitzOnWith
+  have hlim : Tendsto (fun h : ℝ => (-|0 + h • (1 : ℝ)| - -|(0 : ℝ)|) / h) (𝓝[>] 0)
+      (𝓝 (-1)) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with h hh
+    have hh' : 0 < h := hh
+    simp [abs_of_pos hh', hh'.ne']
+  have heq := tendsto_nhds_unique (hreg 1) hlim
+  have hge : (1 : ℝ) ≤ clarkeDirDeriv (fun y : ℝ => -|y|) 0 1 := by
+    have hy : Tendsto (fun h : ℝ => -h) (𝓝[>] 0) (𝓝 0) := by
+      simpa using ((tendsto_id (x := 𝓝[>] (0 : ℝ))).mono_right nhdsWithin_le_nhds).neg
+    refine le_clarkeDirDeriv_of_tendsto univ_mem hL hy tendsto_id ?_
+    filter_upwards [self_mem_nhdsWithin] with h hh
+    have hh' : 0 < h := hh
+    simp [abs_of_pos hh', hh'.ne']
+  linarith

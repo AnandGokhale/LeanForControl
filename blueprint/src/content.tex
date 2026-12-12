@@ -614,6 +614,61 @@ the point.
 
 \inputleannode{lem:filippovMap-neg-sign-of-ne-zero}
 
+\subsection{Nonsmooth analysis}
+
+Clarke's generalized directional derivative and generalized gradient replace the derivative and
+the gradient for functions that are only locally Lipschitz.  Regular functions are those whose
+one-sided directional derivatives exist and agree with the generalized ones, and for them the
+derivative along a curve is determined by every element of the generalized gradient.  The
+set-valued Lie derivative collects the possible derivatives of a function along the solutions of
+a differential inclusion.
+
+\inputleannode{def:clarkeDirDeriv}
+
+\inputleannode{lem:eventually-abs-sub-div-le-of-lipschitzOnWith}
+
+\inputleannode{lem:abs-clarkeDirDeriv-le}
+
+\inputleannode{lem:le-clarkeDirDeriv-of-tendsto}
+
+\inputleannode{lem:hasStrictFDerivAt-tendsto-sub-div}
+
+\inputleannode{lem:clarkeDirDeriv-eq-of-hasStrictFDerivAt}
+
+\inputleannode{def:clarkeGradient}
+
+\inputleannode{lem:mem-clarkeGradient-iff}
+
+\inputleannode{lem:convex-clarkeGradient}
+
+\inputleannode{lem:isClosed-clarkeGradient}
+
+\inputleannode{lem:clarkeGradient-subset-closedBall}
+
+\inputleannode{lem:isCompact-clarkeGradient}
+
+\inputleannode{thm:clarkeGradient-eq-singleton-of-hasStrictFDerivAt}
+
+\inputleannode{def:isClarkeCritical}
+
+\inputleannode{lem:isLocalMin-isClarkeCritical}
+
+\inputleannode{lem:isLocalMax-isClarkeCritical}
+
+\inputleannode{def:isClarkeRegularAt}
+
+\inputleannode{lem:isClarkeRegularAt-of-hasStrictFDerivAt}
+
+\inputleannode{lem:isClarkeRegularAt-eq-clarkeDirDeriv-of-hasDerivAt}
+
+\inputleannode{lem:isClarkeRegularAt-inner-eq-of-hasDerivAt}
+
+\inputleannode{def:setValuedLieDerivative}
+
+\inputleannode{lem:mem-setValuedLieDerivative-iff}
+
+\inputleannode{lem:setValuedLieDerivative-eq-image-of-hasStrictFDerivAt}
+
 \subsection{Fixed points}
 
 Banach's contraction theorem with its error estimates, and its variations: parametrized and
@@ -2496,6 +2551,14 @@ exist or be unique.
 
 \inputleannode{lem:differentialInclusion-isWeaklyInvariant-subset-largestWeaklyInvariantSubset}
 
+\subsection{Locally Lipschitz functions along solutions}
+
+\inputleannode{thm:differentialInclusion-isSolutionOn-ae-differentiableAt-comp}
+
+\inputleannode{thm:differentialInclusion-isSolutionOn-ae-deriv-comp-mem-setValuedLieDerivative}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-antitoneOn-comp}
+
 \section{Discrete time}
 
 \inputleannode{def:discreteSystem}
@@ -3300,6 +3363,17 @@ constrains every solution.
 \inputleannode{def:differentialInclusion-stronglyStable}
 
 \inputleannode{def:differentialInclusion-stronglyAsymptoticallyStable}
+
+\section{Nonsmooth Lyapunov functions}
+
+A nonsmooth Lyapunov function is locally Lipschitz and regular, and its decrease along solutions
+is measured by the set-valued Lie derivative (\cref{def:setValuedLieDerivative}).
+
+\inputleannode{def:differentialInclusion-isNonsmoothLyapunovFunctionOn}
+
+\inputleannode{def:differentialInclusion-isStrictNonsmoothLyapunovFunctionOn}
+
+\inputleannode{thm:differentialInclusion-isNonsmoothLyapunovFunctionOn-stronglyStable}
 
 \chapter{Stability of discrete-time systems}
 
