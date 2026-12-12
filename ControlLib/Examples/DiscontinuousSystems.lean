@@ -22,6 +22,9 @@ read as differential inclusions `ẋ ∈ {X(x)}` (`DifferentialInclusion.ofVecto
 * A field equal to `1` for `x > 0`, to `1/2` at `0` and to `-1` for `x < 0` has two Carathéodory
   solutions starting at `0`, `t ↦ t` and `t ↦ -t`, and no classical one: by Darboux's theorem a
   derivative cannot jump from `1/2` to `1`.
+* The field equal to `1` at rational points and to `-1` elsewhere is discontinuous everywhere, yet
+  its Filippov map is `{-1}` (`filippovMap`) and its Filippov solutions from `x₀` are exactly
+  `t ↦ x₀ - t`.
 -/
 
 @[expose] public section
@@ -176,3 +179,48 @@ example {T : ℝ} (hT : 0 < T) {x : ℝ → ℝ} (hx0 : x 0 = 0) :
     (m := 3 / 4) (by rw [h0]; norm_num) (by simp [hX, hxt]; norm_num)
   simp only [hX] at hc
   split_ifs at hc <;> norm_num at hc
+
+/-! ## A field discontinuous everywhere with unique Filippov solutions -/
+
+-- The field equal to `1` at rational points and to `-1` elsewhere is discontinuous everywhere.
+-- The rationals form a null set, so its Filippov map is `{-1}` at every point, and its Filippov
+-- solutions from `x₀` are exactly `t ↦ x₀ - t`.
+-- Reference: Cortés, *Discontinuous dynamical systems* (IEEE Control Systems Magazine, 2008),
+-- Example 12.
+open Classical in
+example (x : ℝ) :
+    filippovMap (fun y : ℝ => if y ∈ range ((↑) : ℚ → ℝ) then (1 : ℝ) else -1) x = {-1} := by
+  rw [filippovMap_congr_ae (Y := fun _ => (-1 : ℝ)), filippovMap_const]
+  filter_upwards [compl_mem_ae_iff.2 ((countable_range ((↑) : ℚ → ℝ)).measure_zero volume)]
+    with y hy
+  simp [show y ∉ range ((↑) : ℚ → ℝ) from hy]
+
+open Classical in
+example (x₀ : ℝ) {x : ℝ → ℝ} (hx0 : x 0 = x₀) :
+    (filippov fun y : ℝ => if y ∈ range ((↑) : ℚ → ℝ) then (1 : ℝ) else -1).IsSolutionOn x
+      (Ici 0) ↔ ∀ t, 0 ≤ t → x t = x₀ - t := by
+  have hF : (filippov fun y : ℝ => if y ∈ range ((↑) : ℚ → ℝ) then (1 : ℝ) else -1) =
+      ofVectorField fun _ => -1 := by
+    refine DifferentialInclusion.ext (funext fun y => ?_)
+    simp only [filippov_F, ofVectorField_F]
+    rw [filippovMap_congr_ae (Y := fun _ => (-1 : ℝ)), filippovMap_const]
+    filter_upwards [compl_mem_ae_iff.2 ((countable_range ((↑) : ℚ → ℝ)).measure_zero volume)]
+      with y hy
+    simp [show y ∉ range ((↑) : ℚ → ℝ) from hy]
+  rw [hF]
+  constructor
+  · rintro ⟨v, hv, hint⟩ t ht
+    have h := (hint 0 t ht Icc_subset_Ici_self).2
+    have hconst : ∫ s in (0 : ℝ)..t, v s = ∫ _ in (0 : ℝ)..t, (-1 : ℝ) := by
+      refine intervalIntegral.integral_congr_ae ?_
+      filter_upwards [hv] with s hs hsI
+      rw [uIoc_of_le ht] at hsI
+      exact hs (mem_Ici.2 hsI.1.le)
+    rw [hconst, intervalIntegral.integral_const, smul_eq_mul, hx0] at h
+    linarith
+  · intro h
+    refine ⟨fun _ => -1, Eventually.of_forall fun _ _ => rfl,
+      fun a b hab hI => ⟨intervalIntegrable_const, ?_⟩⟩
+    rw [h b (hI ⟨hab, le_rfl⟩), h a (hI ⟨le_rfl, hab⟩), intervalIntegral.integral_const,
+      smul_eq_mul]
+    ring

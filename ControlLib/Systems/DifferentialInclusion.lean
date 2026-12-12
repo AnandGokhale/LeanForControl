@@ -6,6 +6,7 @@ Authors: Francesco Bullo
 module
 
 public import ControlLib.Analysis.SetValued
+public import ControlLib.Analysis.Filippov
 public import ControlLib.Systems.Continuous
 public import Architect
 
@@ -23,6 +24,9 @@ solutions are *strong*.
 
 * `DifferentialInclusion E` — the inclusion `ẋ ∈ F(x)`; `ofVectorField X` is the differential
   equation `ẋ = X(x)`, as the inclusion `ẋ ∈ {X(x)}`.
+* `DifferentialInclusion.filippov X` — the Filippov inclusion `ẋ ∈ 𝓕[X](x)` of a possibly
+  discontinuous vector field, whose solutions are the Filippov solutions of `ẋ = X(x)`.  For
+  continuous `X` it is `ofVectorField X` (`filippov_eq_ofVectorField_of_continuous`).
 * `DifferentialInclusion.IsSolutionOn` — a Carathéodory solution on a set of times: an integral of
   a velocity that lies in `F(x(t))` at almost every time.
   `isSolutionOn_iff_ae_hasDerivAt` relates it to the classical formulation, an absolutely
@@ -104,6 +108,49 @@ equilibria of differential inclusions. -/
     2008), equilibria of differential inclusions. -/)]
 def IsEquilibrium (S : DifferentialInclusion E) (p : E) : Prop :=
   0 ∈ S.F p
+
+/-! ## The Filippov inclusion of a vector field -/
+
+section Filippov
+
+variable [MeasureSpace E]
+
+/-- The **Filippov inclusion** `ẋ ∈ 𝓕[X](x)` of a vector field `X : E → E`, whose right-hand side
+is the Filippov set-valued map `filippovMap X`.  Its solutions (`IsSolutionOn`) are the Filippov
+solutions of `ẋ = X(x)`.
+
+Reference: Cortés, *Discontinuous dynamical systems* (IEEE Control Systems Magazine, 2008),
+equation (21). -/
+@[simps, blueprint "def:differentialInclusion-filippov"
+  (title := "Filippov inclusion of a vector field")
+  (statement := /-- Let $E$ be a normed space with a measure.  The \emph{Filippov inclusion} of a
+    map $X : E \to E$ is the differential inclusion (\cref{def:differentialInclusion})
+    \[ \dot x \in \mathcal F[X](x), \]
+    with $\mathcal F[X]$ the Filippov set-valued map (\cref{def:filippovMap}).  Its solutions
+    (\cref{def:differentialInclusion-isSolutionOn}) are the \emph{Filippov solutions} of
+    $\dot x = X(x)$.
+
+    Reference: Cort\'es, \emph{Discontinuous dynamical systems} (IEEE Control Systems Magazine,
+    2008), equation (21). -/)]
+def filippov (X : E → E) : DifferentialInclusion E where
+  F := filippovMap X
+
+/-- For a continuous vector field, the Filippov inclusion is the differential equation itself, when
+nonempty open sets have positive measure: Filippov solutions are Carathéodory solutions. -/
+@[blueprint "lem:differentialInclusion-filippov-eq-ofVectorField-of-continuous"
+  (title := "Filippov inclusion of a continuous vector field")
+  (latexEnv := "lemma")
+  (statement := /-- Let the measure on $E$ be positive on nonempty open sets.  If $X$ is
+    continuous, the Filippov inclusion of $X$ (\cref{def:differentialInclusion-filippov}) is
+    $\dot x \in \{X(x)\}$ (\cref{def:differentialInclusion-ofVectorField}). -/)
+  (proof := /-- $\mathcal F[X](y) = \{X(y)\}$ at every $y$
+    (\cref{lem:filippovMap-eq-singleton-of-continuousAt}). -/)]
+lemma filippov_eq_ofVectorField_of_continuous [(volume : Measure E).IsOpenPosMeasure] {X : E → E}
+    (hX : Continuous X) : filippov X = ofVectorField X :=
+  DifferentialInclusion.ext <| funext fun _ =>
+    filippovMap_eq_singleton_of_continuousAt hX.continuousAt
+
+end Filippov
 
 /-! ## Solutions -/
 

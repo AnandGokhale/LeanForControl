@@ -9,6 +9,7 @@ public import ControlLib.Analysis.ConvexAnalysis.Prox
 public import ControlLib.Analysis.ConvexAnalysis.StrongConvex
 public import ControlLib.Analysis.ConvexAnalysis.Subdifferential
 public import ControlLib.Analysis.DiniDeriv
+public import ControlLib.Analysis.Filippov
 public import ControlLib.Analysis.FixedPoint
 public import ControlLib.Analysis.FrechetDerivative
 public import ControlLib.Analysis.IntegralCurves
