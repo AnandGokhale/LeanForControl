@@ -24,6 +24,7 @@ public import ControlLib.Analysis.OmegaLimit
 public import ControlLib.Analysis.OrderTopology
 public import ControlLib.Analysis.PositiveDefinite
 public import ControlLib.Analysis.SLemma
+public import ControlLib.Analysis.SetValued
 public import ControlLib.Analysis.SpecialFunctions.Activation
 public import ControlLib.Analysis.SpecialFunctions.Exp
 public import ControlLib.Analysis.SpecialFunctions.LambertW
@@ -108,6 +109,7 @@ public import ControlLib.Contraction.Semicontraction.Seminorms
 public import ControlLib.Contraction.Semicontraction.VirtualSystems
 public import ControlLib.Contraction.Systems.ContractionBound
 public import ControlLib.Contraction.Systems.Defs
+public import ControlLib.Examples.DiscontinuousSystems
 public import ControlLib.Examples.FixedPoint
 public import ControlLib.Examples.Gradient
 public import ControlLib.Examples.HilbertMetric
@@ -192,5 +194,7 @@ public import ControlLib.Stability.Continuous.LyapunovTheorems
 public import ControlLib.Stability.Discrete.Defs
 public import ControlLib.Stability.Discrete.ISS
 public import ControlLib.Stability.Discrete.LyapunovTheorems
+public import ControlLib.Stability.Inclusion.Defs
 public import ControlLib.Systems.Continuous
+public import ControlLib.Systems.DifferentialInclusion
 public import ControlLib.Systems.Discrete

@@ -38,6 +38,9 @@ hypotheses are stated on the open interval `Ioo a b`, the weakest form.
   `ae_mem_interior_imp_of_forall_Icc_subset` passes such a statement from the segments inside a
   set to its interior, and `Set.OrdConnected.ae_mem_interior` says that almost every point of an
   interval is interior.
+* `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_finiteDimensional` — the fundamental
+  theorem of calculus for an absolutely continuous curve in a finite-dimensional space, whose
+  derivative is integrable (`intervalIntegrable_deriv_of_finiteDimensional`).
 * `HasDerivAt.abs_le_norm_of_norm` — the derivative of `t ↦ ‖f t‖` is at most `‖f'‖` in absolute
   value.
 * `AbsolutelyContinuousOnInterval.sub_le_integral_of_deriv_le` — an almost-everywhere bound on the
@@ -322,6 +325,95 @@ theorem Set.OrdConnected.ae_mem_interior {I : Set ℝ}
     with t ht htI
   by_contra hint
   exact ht ⟨subset_closure htI, hint⟩
+
+/-! ## The fundamental theorem of calculus in finite dimensions
+
+Mathlib proves the fundamental theorem of calculus for real-valued absolutely continuous functions.
+In a finite-dimensional space it follows coordinate by coordinate in a basis. -/
+
+namespace AbsolutelyContinuousOnInterval
+
+/-- **Derivative in coordinates.**  An absolutely continuous curve in a finite-dimensional space
+has, at almost every time, the derivative whose coordinates in a basis are the derivatives of its
+coordinates. -/
+@[blueprint "lem:absolutelyContinuousOnInterval-ae-hasDerivAt-sum-basis"
+  (title := "The derivative of an absolutely continuous curve in coordinates")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space with a basis $(e_i)$.  If
+    $x = \sum_i x_i e_i : \mathbb{R} \to E$ is absolutely continuous on $[a, b]$, then for
+    almost every $t \in [a, b]$, $x$ is differentiable at $t$ with
+    $\dot x(t) = \sum_i \dot x_i(t)\, e_i$. -/)
+  (proof := /-- Each coordinate $x_i$ is a linear, hence Lipschitz, image of $x$, so it is
+    absolutely continuous and differentiable almost everywhere; differentiate
+    $x = \sum_i x_i e_i$ term by term. -/)]
+lemma ae_hasDerivAt_sum_basis {ι : Type*} [Fintype ι] [FiniteDimensional ℝ E]
+    (bs : Module.Basis ι ℝ E) {x : ℝ → E} (hx : AbsolutelyContinuousOnInterval x a b) :
+    ∀ᵐ t, t ∈ uIcc a b →
+      HasDerivAt x (∑ i, deriv (fun s => bs.repr (x s) i) t • bs i) t := by
+  filter_upwards [ae_all_iff.2 fun i => ((LinearMap.toContinuousLinearMap
+    (bs.coord i)).lipschitzWith.comp_absolutelyContinuousOnInterval hx).ae_differentiableAt]
+    with t ht htab
+  have hx_eq : x = fun s => ∑ i, bs.repr (x s) i • bs i :=
+    funext fun s => (bs.sum_repr (x s)).symm
+  conv => enter [1]; rw [hx_eq]
+  exact HasDerivAt.fun_sum fun i _ => ((ht i htab).hasDerivAt).smul_const (bs i)
+
+/-- **The derivative of an absolutely continuous curve in a finite-dimensional space is
+integrable.** -/
+@[blueprint "lem:absolutelyContinuousOnInterval-intervalIntegrable-deriv"
+  (title := "The derivative of an absolutely continuous curve is integrable")
+  (latexEnv := "lemma")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space.  If $x : \mathbb{R} \to E$
+    is absolutely continuous on $[a, b]$, then its derivative $\dot x$, which exists almost
+    everywhere, is integrable on $[a, b]$. -/)
+  (proof := /-- In a basis $(e_i)$ of $E$, $x = \sum_i x_i e_i$ with absolutely continuous real
+    coordinates $x_i$, so $\dot x = \sum_i \dot x_i e_i$ almost everywhere, and each
+    $\dot x_i$ is integrable. -/)]
+theorem intervalIntegrable_deriv_of_finiteDimensional [FiniteDimensional ℝ E] {x : ℝ → E}
+    (hx : AbsolutelyContinuousOnInterval x a b) : IntervalIntegrable (deriv x) volume a b := by
+  let bs := Module.finBasis ℝ E
+  have hc : ∀ i, AbsolutelyContinuousOnInterval (fun t => bs.repr (x t) i) a b := fun i =>
+    (LinearMap.toContinuousLinearMap (bs.coord i)).lipschitzWith.comp_absolutelyContinuousOnInterval
+      hx
+  have hsum : IntervalIntegrable (fun t => ∑ i, deriv (fun s => bs.repr (x s) i) t • bs i)
+      volume a b := by
+    have h := IntervalIntegrable.sum (μ := volume) (a := a) (b := b) Finset.univ
+      (f := fun i t => deriv (fun s => bs.repr (x s) i) t • bs i) fun i _ =>
+        intervalIntegrable_iff.2
+          ((intervalIntegrable_iff.1 (hc i).intervalIntegrable_deriv).smul_const (bs i))
+    rwa [Finset.sum_fn] at h
+  refine intervalIntegrable_iff.2 ((intervalIntegrable_iff.1 hsum).congr ?_)
+  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_uIoc]
+  filter_upwards [hx.ae_hasDerivAt_sum_basis bs] with t ht htab
+  exact (ht (uIoc_subset_uIcc htab)).deriv.symm
+
+/-- **Fundamental theorem of calculus for absolutely continuous curves in a finite-dimensional
+space**: `∫ t in a..b, deriv x t = x b - x a`. -/
+@[blueprint "thm:absolutelyContinuousOnInterval-integral-deriv-eq-sub"
+  (title := "Fundamental theorem of calculus for absolutely continuous curves")
+  (statement := /-- Let $E$ be a finite-dimensional real normed space.  If $x : \mathbb{R} \to E$
+    is absolutely continuous on $[a, b]$, then
+    \[ \int_a^b \dot x(t)\,\mathrm{d}t = x(b) - x(a). \] -/)
+  (proof := /-- Write $\dot x = \sum_i \dot x_i e_i$ in a basis, as in
+    \cref{lem:absolutelyContinuousOnInterval-intervalIntegrable-deriv}, integrate term by term,
+    and apply the fundamental theorem of calculus to each real coordinate $x_i$. -/)]
+theorem integral_deriv_eq_sub_of_finiteDimensional [FiniteDimensional ℝ E] [CompleteSpace E]
+    {x : ℝ → E} (hx : AbsolutelyContinuousOnInterval x a b) :
+    ∫ t in a..b, deriv x t = x b - x a := by
+  let bs := Module.finBasis ℝ E
+  have hc : ∀ i, AbsolutelyContinuousOnInterval (fun t => bs.repr (x t) i) a b := fun i =>
+    (LinearMap.toContinuousLinearMap (bs.coord i)).lipschitzWith.comp_absolutelyContinuousOnInterval
+      hx
+  rw [intervalIntegral.integral_congr_ae
+      (g := fun t => ∑ i, deriv (fun s => bs.repr (x s) i) t • bs i)
+      (by filter_upwards [hx.ae_hasDerivAt_sum_basis bs] with t ht htab
+          exact (ht (uIoc_subset_uIcc htab)).deriv),
+    intervalIntegral.integral_finsetSum fun i _ => intervalIntegrable_iff.2
+      ((intervalIntegrable_iff.1 (hc i).intervalIntegrable_deriv).smul_const (bs i))]
+  simp_rw [intervalIntegral.integral_smul_const, (hc _).integral_deriv_eq_sub,
+    sub_smul, Finset.sum_sub_distrib, bs.sum_repr]
+
+end AbsolutelyContinuousOnInterval
 
 /-! ## The derivative of the norm of a curve -/
 

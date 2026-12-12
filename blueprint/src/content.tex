@@ -193,6 +193,14 @@ function of an absolutely continuous curve.
 
 \inputleannode{lem:ordConnected-ae-mem-interior}
 
+In finite dimensions, an absolutely continuous curve is the integral of its derivative.
+
+\inputleannode{lem:absolutelyContinuousOnInterval-ae-hasDerivAt-sum-basis}
+
+\inputleannode{lem:absolutelyContinuousOnInterval-intervalIntegrable-deriv}
+
+\inputleannode{thm:absolutelyContinuousOnInterval-integral-deriv-eq-sub}
+
 \inputleannode{lem:hasDerivAt-abs-le-norm-of-norm}
 
 \inputleannode{lem:absolutelyContinuousOnInterval-sub-le-integral-of-deriv-le}
@@ -527,6 +535,23 @@ homogeneous and subadditive, and is submultiplicative under composition.
 \inputleannode{ctds:ex:cts-Lip:ii}
 
 \inputleannode{def:strictlyContractingOn}
+
+\subsection{Set-valued maps}
+
+Local boundedness, upper hemicontinuity and Lipschitz continuity in the Hausdorff distance for
+maps whose values are sets, and the one-sided Lipschitz condition for set-valued vector fields.
+
+\inputleannode{def:isLocallyBounded}
+
+\inputleannode{lem:isLocallyBounded-isBounded-biUnion-of-isCompact}
+
+\inputleannode{lem:upperHemicontinuousAt-iff-forall-thickening}
+
+\inputleannode{def:hausdorffLocallyLipschitz}
+
+\inputleannode{lem:hausdorffLocallyLipschitz-upperHemicontinuousAt}
+
+\inputleannode{def:setValuedOneSidedLipschitzOn}
 
 \subsection{Fixed points}
 
@@ -2362,6 +2387,50 @@ origin of a positive monotone system is nondecreasing and bounds the others from
 
 \inputleannode{lem:continuousSystem-cascade-isTrajectoryOn-iff}
 
+\section{Differential inclusions}
+
+A differential inclusion has a set of admissible velocities at each state.  Solutions are
+absolutely continuous curves whose derivative is admissible at almost every time; they need not
+exist or be unique.
+
+\inputleannode{def:differentialInclusion}
+
+\inputleannode{def:differentialInclusion-ofVectorField}
+
+\inputleannode{def:differentialInclusion-isEquilibrium}
+
+\inputleannode{def:differentialInclusion-isSolutionOn}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-const}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-mono}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-comp-add}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-of-forall-subset}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-continuousOn}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-lipschitzOnWith}
+
+\inputleannode{thm:differentialInclusion-isSolutionOn-iff-ae-hasDerivAt}
+
+\inputleannode{lem:differentialInclusion-isSolutionOn-ofVectorField-iff-isTrajectoryOn}
+
+\subsection{Invariance}
+
+\inputleannode{def:differentialInclusion-isWeaklyInvariant}
+
+\inputleannode{def:differentialInclusion-isStronglyInvariant}
+
+\inputleannode{def:differentialInclusion-largestWeaklyInvariantSubset}
+
+\inputleannode{lem:differentialInclusion-largestWeaklyInvariantSubset-subset}
+
+\inputleannode{lem:differentialInclusion-isWeaklyInvariant-largestWeaklyInvariantSubset}
+
+\inputleannode{lem:differentialInclusion-isWeaklyInvariant-subset-largestWeaklyInvariantSubset}
+
 \section{Discrete time}
 
 \inputleannode{def:discreteSystem}
@@ -3154,6 +3223,18 @@ The quadratic certificate is fed to Chetaev's theorem (\cref{thm:exponential-che
 \inputleannode{thm:positive-real-eigenvalue-unstable}
 
 \inputleannode{thm:unstable-linear-of-eigenvalue-re-pos}
+
+\chapter{Stability of differential inclusions}
+
+Solutions of a differential inclusion need not be unique, so each stability notion comes in a weak
+form, which asks for one well-behaved solution from each initial state, and a strong form, which
+constrains every solution.
+
+\inputleannode{def:differentialInclusion-weaklyStable}
+
+\inputleannode{def:differentialInclusion-stronglyStable}
+
+\inputleannode{def:differentialInclusion-stronglyAsymptoticallyStable}
 
 \chapter{Stability of discrete-time systems}
 
