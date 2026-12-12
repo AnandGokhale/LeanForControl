@@ -81,6 +81,7 @@ public import ControlLib.Contraction.Norms.LipschitzAlmostEverywhere
 public import ControlLib.Contraction.Norms.LogNorm
 public import ControlLib.Contraction.Norms.Lp
 public import ControlLib.Contraction.Norms.LpPairings
+public import ControlLib.Contraction.Norms.NormDesign.DiagonalStability
 public import ControlLib.Contraction.Norms.NormDesign.HurwitzSchur
 public import ControlLib.Contraction.Norms.NormDesign.NormalForms
 public import ControlLib.Contraction.Norms.NormDesign.Perron
