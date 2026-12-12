@@ -20,7 +20,7 @@
 
 title: ControlLib
 #email: your-email@example.com
-description: by Anand Gokhale, George J. Pappas, and Francesco Bullo
+description: by Anand Gokhale and Francesco Bullo
 baseurl: "" # the subpath of your site, e.g. /blog
 url: "https://AnandGokhale.github.io/ControlLib" # the base hostname & protocol for your site, e.g. http://example.com
 twitter_username:
