@@ -1085,6 +1085,27 @@ inequalities.
 
 \inputleannode{ctds:lemma:S-revised+revised:forms}
 
+\subsection{Least squares and minimum-norm solutions}
+
+For a linear map $A$ between finite-dimensional inner product spaces with adjoint $A^*$, the
+normal equations characterize the minimizers of the residual norm; when $A$ is injective, $A^*A$
+gives the least-squares solution, and when $A$ is surjective, $A A^*$ gives the minimum-norm
+solution.
+
+\inputleannode{thm:isMinOn-norm-sub-apply-iff}
+
+\inputleannode{lem:isUnit-adjoint-comp-self-iff-injective}
+
+\inputleannode{lem:isUnit-self-comp-adjoint-iff-surjective}
+
+\inputleannode{thm:isMinOn-norm-sub-apply-iff-eq}
+
+\inputleannode{lem:apply-leastSquares-eq-starProjection}
+
+\inputleannode{lem:apply-minNorm}
+
+\inputleannode{thm:norm-minNorm-lt}
+
 \section{Matrix algebra}
 
 \subsection{Spectrum}
@@ -1700,8 +1721,11 @@ $\ker(v^{\mathsf T})$.  Used by the affine averaging and affine flow systems.
 
 \subsection{The Moore--Penrose pseudoinverse}
 
-The pseudoinverse of a real matrix, its four Penrose conditions, and the solution set of a solvable
-linear system.  Used by the equilibrium sets of affine averaging and affine flow systems.
+The pseudoinverse of a real matrix, its four Penrose conditions, the solution set of a solvable
+linear system, the full-rank formulas $A^{\dagger} = A^{\mathsf T}(A A^{\mathsf T})^{-1}$ and
+$A^{\dagger} = (A^{\mathsf T} A)^{-1} A^{\mathsf T}$, the projection matrix $A A^{\dagger}$, and $A^{\dagger} y$ as the minimum-norm and least-squares
+solution of $Ax = y$ for any rank.
+Used by the equilibrium sets of affine averaging and affine flow systems.
 
 \inputleannode{def:pseudoinverse}
 
@@ -1716,6 +1740,24 @@ linear system.  Used by the equilibrium sets of affine averaging and affine flow
 \inputleannode{lem:setOf-mulVec-eq}
 
 \inputleannode{lem:mul-pseudoinverse-eq-one-of-rank-eq-card-rows}
+
+\inputleannode{lem:isUnit-mul-transpose-of-rank-eq-card-rows}
+
+\inputleannode{cor:pseudoinverse-eq-transpose-mul-inv}
+
+\inputleannode{lem:pseudoinverse-mul-self-eq-one-of-rank-eq-card-cols}
+
+\inputleannode{lem:isUnit-transpose-mul-self-of-rank-eq-card-cols}
+
+\inputleannode{cor:pseudoinverse-eq-inv-mul-transpose}
+
+\inputleannode{lem:sub-mul-pseudoinverse-mulVec-dotProduct-mulVec}
+
+\inputleannode{thm:norm-pseudoinverse-mulVec-lt}
+
+\inputleannode{thm:isMinOn-norm-sub-mulVec-iff}
+
+\inputleannode{cor:isMinOn-norm-sub-mulVec-iff-eq-of-rank-eq-card-cols}
 
 \subsection{Singular values}
 

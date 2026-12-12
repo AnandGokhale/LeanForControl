@@ -14,6 +14,7 @@ public import ControlLib.Analysis.FrechetDerivative
 public import ControlLib.Analysis.IntegralCurves
 public import ControlLib.Analysis.Integrals
 public import ControlLib.Analysis.Jacobian
+public import ControlLib.Analysis.LeastSquares
 public import ControlLib.Analysis.LieDerivative
 public import ControlLib.Analysis.Lipschitz
 public import ControlLib.Analysis.Metric.Geodesic
@@ -108,12 +109,14 @@ public import ControlLib.Contraction.Semicontraction.Seminorms
 public import ControlLib.Contraction.Semicontraction.VirtualSystems
 public import ControlLib.Contraction.Systems.ContractionBound
 public import ControlLib.Contraction.Systems.Defs
+public import ControlLib.Examples.Analysis.LeastSquares
 public import ControlLib.Examples.FixedPoint
 public import ControlLib.Examples.Gradient
 public import ControlLib.Examples.HilbertMetric
 public import ControlLib.Examples.Interconnection
 public import ControlLib.Examples.Lipschitz
 public import ControlLib.Examples.Lure
+public import ControlLib.Examples.MatrixAlgebra.Pseudoinverse
 public import ControlLib.Examples.Neural
 public import ControlLib.Examples.Nonexpansive
 public import ControlLib.Examples.NonlinearSystems
